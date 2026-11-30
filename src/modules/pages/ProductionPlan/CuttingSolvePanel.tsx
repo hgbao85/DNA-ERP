@@ -16,8 +16,9 @@
 
 import { focusAttr } from '../../../utils/notificationLink'
 import { Fragment, useEffect, useState } from 'react'
-import { AlertTriangle, Check, ChevronDown, ChevronRight, ChevronUp, Loader2 } from 'lucide-react'
+import { AlertTriangle, Check, ChevronDown, ChevronRight, ChevronUp, Loader2, X } from 'lucide-react'
 import type { CuttingBatchSolve, CuttingSolveLine } from '../../../services/cutting-batch-api'
+import { solveHeaderState } from './gomDotCatUi'
 import type { CuttingMachineContext, CuttingPatternMachineGroup } from '../../../services/cutting-proposals-api'
 import {
   fmtBundles, fmtBundleSummary, groupHint, lineMachine, linesMachine, machineLabel, patternGroupColors, patternGroupLabel, punchedSegmentsText,
@@ -89,14 +90,31 @@ function StatusBadge({ solve }: { solve: CuttingBatchSolve }) {
     display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600,
     padding: '3px 10px', borderRadius: 20, whiteSpace: 'nowrap',
   }
-  if (solve.displayStatus === 'CALCULATING') {
+  const state = solveHeaderState(solve)
+  // (30/11/2026) Lượt còn chờ hàng đợi chưa chạy - không hiện "đã chạy N giây" như lượt đang chạy.
+  if (state.kind === 'QUEUED') {
+    return (
+      <span style={{ ...base, background: 'var(--bg-eceff1)', color: 'var(--fg-546e7a)' }}>
+        <Loader2 size={12} className="spin" /> Đang chờ (thứ {state.position})
+      </span>
+    )
+  }
+  if (state.kind === 'RUNNING') {
     return (
       <span style={{ ...base, background: 'var(--bg-eceff1)', color: 'var(--fg-546e7a)' }}>
         <Loader2 size={12} className="spin" /> Đang tính… (đã chạy <ElapsedText requestedAt={solve.requestedAt} />)
       </span>
     )
   }
-  if (solve.displayStatus === 'NEEDS_ACTION') {
+  // (30/11/2026) KHSX tự huỷ: xám trung tính, không phải "Cần xử lý".
+  if (state.kind === 'CANCELLED') {
+    return (
+      <span style={{ ...base, background: 'var(--surface2)', color: 'var(--text2)' }}>
+        <X size={12} /> Đã huỷ
+      </span>
+    )
+  }
+  if (state.kind === 'NEEDS_ACTION') {
     return (
       <span style={{ ...base, background: 'var(--bg-fee2e2)', color: 'var(--fg-b91c1c)' }}>
         <AlertTriangle size={12} /> Cần xử lý
@@ -508,6 +526,8 @@ interface Props {
   onRecalc: (solve: CuttingBatchSolve) => void
   /** Xoá lượt tính này khỏi danh sách (chỉ lượt đã xong/lỗi, chưa dùng tạo lệnh sản xuất). */
   onDiscard: (solve: CuttingBatchSolve) => void
+  /** (30/11/2026) Huỷ lượt đang tính (đang chờ hàng đợi hoặc đang chạy). */
+  onCancel: (solve: CuttingBatchSolve) => void
   /** Bấm ở trạng thái rỗng: quay lại tab chọn SKU. */
   onGoChoose: () => void
   isMobile: boolean
@@ -559,6 +579,11 @@ function summaryText(s: CuttingBatchSolve, workshops: { id: string; name: string
     const m = machineLabel(solveMachine(s))
     return m ? `${m} · đang tính` : ''
   }
+  // (30/11/2026) Lượt KHSX tự huỷ không phải lỗi solver.
+  if (s.displayStatus === 'CANCELLED') {
+    const m = machineLabel(solveMachine(s))
+    return m ? `${m} · đã huỷ` : ''
+  }
   if (s.status === 'FAILED') return 'Solver lỗi'
   if (s.totalBarsAll == null) return ''
   const pct = s.wastePercentage != null ? ` · hao hụt ${fmtPercent(s.wastePercentage)}%` : ''
@@ -576,7 +601,7 @@ function summaryText(s: CuttingBatchSolve, workshops: { id: string; name: string
  * quay lại tab chọn để chỉnh và tính lại.
  */
 export default function CuttingSolvePanel({
-  solves, expandedId, onToggle, creating, onCreateInvoice, onRecalc, onDiscard, onGoChoose, isMobile, workshops,
+  solves, expandedId, onToggle, creating, onCreateInvoice, onRecalc, onDiscard, onCancel, onGoChoose, isMobile, workshops,
 }: Props) {
   if (solves.length === 0) {
     return (
@@ -648,10 +673,29 @@ export default function CuttingSolvePanel({
                       : null}
                     . Có thể mất từ vài giây tới vài phút. Bạn có thể rời màn này — kết quả vẫn được giữ và sẽ có
                     thông báo khi xong. Nếu đang có lượt khác chạy thì lượt này xếp hàng chờ tới lượt.
+                    {s.queuePosition != null && (
+                      <> Hiện đang <b>chờ tới lượt (thứ {s.queuePosition})</b>.</>
+                    )}
+                    <div style={{ marginTop: 8 }}>
+                      {/* 30/11/2026: trước đây không có cách dừng lượt tính, lượt treo/không cần nữa phải chờ hết giờ. */}
+                      <button
+                        onClick={() => onCancel(s)}
+                        style={{ fontSize: 12, fontWeight: 600, padding: '4px 12px', minHeight: isMobile ? 40 : undefined, background: 'var(--surface)', border: '1px solid var(--fg-fca5a5)', borderRadius: 'var(--radius)', cursor: 'pointer', color: 'var(--fg-991b1b)' }}
+                      >
+                        Huỷ lượt tính
+                      </button>
+                    </div>
                   </div>
                 )}
 
-                {s.status === 'FAILED' && s.displayStatus !== 'CALCULATING' && (
+                {/* (30/11/2026) Đã huỷ: 1 dòng xám thay hộp đỏ "Solver lỗi". */}
+                {s.displayStatus === 'CANCELLED' && (
+                  <div style={{ padding: '11px 14px', fontSize: 12.5, color: 'var(--text2)' }}>
+                    Đã huỷ lượt tính{s.completedAt ? ` lúc ${fmtShortTime(s.completedAt)}` : ''}. Muốn có kết quả thì bấm “Tính lại với chế độ khác” hoặc tính lại ở tab “Chọn và tính”.
+                  </div>
+                )}
+
+                {s.status === 'FAILED' && s.displayStatus !== 'CALCULATING' && s.displayStatus !== 'CANCELLED' && (
                   <div style={{ margin: '11px 14px', background: 'var(--bg-fee2e2)', border: '1px solid var(--fg-fca5a5)', color: 'var(--fg-991b1b)', borderRadius: 'var(--radius)', padding: '9px 12px', fontSize: 12.5 }}>
                     Solver lỗi: {s.errorMessage ?? 'không rõ nguyên nhân'}. Quay lại tab “Chọn và tính” để tính lại.
                   </div>
