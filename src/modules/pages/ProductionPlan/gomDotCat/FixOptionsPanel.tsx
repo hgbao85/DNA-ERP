@@ -167,16 +167,21 @@ export default function FixOptionsPanel({ panelRef, ...p }: FixOptionsPanelProps
         <FixMaterialBlock key={m.materialId} m={m} label={nameOf(m)} stdLenMm={p.stdLenMm} shared={shared} />
       ))}
 
+      {fix?.solverBusy && (
+        <div role="status" style={noteText('var(--fg-b45309)')}>
+          Máy đang tính một lượt cắt chính thức nên chưa tính được các cách xử lý cho đợt này. Đợi lượt đó xong rồi bấm “Tải lại”.
+        </div>
+      )}
       {groups.unknown.length > 0 && (
         <div style={noteText('var(--text2)')}>
-          Chưa kiểm kịp: {groups.unknown.map((m) => nameOf(m)).join(', ')} — bấm “Tải lại” để thử lại.
+          Chưa kiểm kịp: {groups.unknown.map((m) => nameOf(m)).join(', ')}{fix?.solverBusy ? '.' : ' — bấm “Tải lại” để thử lại.'}
         </div>
       )}
       {groups.ok.length > 0 && (
         <OkList ok={groups.ok} stdLabel={`cây chuẩn ${fmtBarMm(p.stdLenMm)}`} isMobile={p.isMobile} nameOf={nameOf} />
       )}
       {fix && (fix.addAllItemIds?.length || fix.addAllReason) && <AddAllRow fix={fix} isMobile={p.isMobile} onAddItems={p.onAddItems} />}
-      {fix?.incomplete && (
+      {fix?.incomplete && !fix.solverBusy && (
         <div style={{ marginTop: 6, fontSize: 11.5, color: 'var(--text2)' }}>
           Một số cách xử lý chưa tính kịp trong thời gian cho phép — bấm “Tải lại” để tính tiếp.
         </div>
