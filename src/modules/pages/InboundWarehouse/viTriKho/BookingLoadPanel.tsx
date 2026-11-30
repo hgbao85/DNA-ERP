@@ -117,7 +117,10 @@ function PickTable({ lines, container, containers, bookingId, onPickContainer, o
   )
 }
 
-/** Lấy ở 1 ô: số + QUÉT TEM ô (bằng chứng đứng đúng ô). */
+/**
+ * Lấy hàng: số + QUÉT TEM ô (bằng chứng đứng ở ô nào). Lượt 6 (Nhân chốt 30/11/2026 câu 15): ô gợi ý chỉ là gợi ý - quét ô khác
+ * cũng được, miễn ô có hàng đúng SKU + lệnh/PO của dòng booking (BE kiểm, sai thì báo "Sai mã" / "ô chỉ có N bộ").
+ */
 function PickBox({ bookingId, line, loc, container, onClose, onDone }: {
   bookingId: string; line: VtkPickLine; loc: VtkPickLocation; container: VtkContainer | null
   onClose: () => void; onDone: (f: Flash) => void
@@ -127,23 +130,24 @@ function PickBox({ bookingId, line, loc, container, onClose, onDone }: {
   const [err, setErr] = useState<string | null>(null)
   const retryKey = useRetrySafeKey()
   const n = toQty(qty)
-  const check = pickCheck({ container, line, stockQty: loc.qty, qty: n, busy })
+  // Không kẹp theo tồn ô gợi ý - thủ kho có thể quét ô khác; tồn ô thật do BE kiểm.
+  const check = pickCheck({ container, line, qty: n, busy })
   const scanned = async (token: string) => {
     if (!check.ok || !container) return
     setBusy(true); setErr(null)
-    const body = { containerId: container.id, bookingLineId: line.lineId, locationToken: token, expectedLocationId: loc.locationId, qty: n }
+    const body = { containerId: container.id, bookingLineId: line.lineId, locationToken: token, qty: n }
     try {
       await pickToContainer(bookingId, body, retryKey.take(body))
       retryKey.settle()
-      onDone({ tone: 'ok', text: `Đã lấy ${n} bộ ${tripleText(line)} ở ô ${loc.code} vào ${container.containerNo ?? `cont #${container.id}`}` })
+      onDone({ tone: 'ok', text: `Đã lấy ${n} bộ ${tripleText(line)} vào ${container.containerNo ?? `cont #${container.id}`}` })
     } catch (e) { retryKey.settle(e); setErr(errMsg(e)) } finally { setBusy(false) }
   }
   return (
     <div style={{ marginTop: 8, padding: 10, border: '1px dashed var(--border)', borderRadius: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <span>Lấy ở ô <b>{loc.code}</b></span>
+        <span>Lấy (gợi ý ô <b>{loc.code}</b>, có {loc.qty} bộ)</span>
         <input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="numeric" aria-label="Số bộ lấy" style={numStyle} />
-        <span>bộ, rồi quét tem ô {loc.code}:</span>
+        <span>bộ, rồi quét tem ô đang lấy (ô khác cũng được nếu đúng hàng):</span>
         <ScanInput label="Quét ô" disabled={!check.ok} onToken={(t) => void scanned(t)} />
         <button type="button" onClick={onClose} style={{ ...btn(false), padding: '4px 8px' }} aria-label="Đóng"><X size={13} /></button>
       </div>

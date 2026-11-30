@@ -62,6 +62,8 @@ describe('viTriKhoModel (vị trí kho Thành phẩm, 25/11/2026)', () => {
     expect(pickCheck({ container: open, line: { remainingQty: 3 }, stockQty: 5, qty: 4 }).reason).toBe('Booking chỉ còn phải lấy 3 bộ')
     expect(pickCheck({ container: open, line: { remainingQty: 3 }, stockQty: 2, qty: 3 }).reason).toBe('Ô này chỉ có 2 bộ')
     expect(pickCheck({ container: open, line: { remainingQty: 3 }, stockQty: 5, qty: 3 }).ok).toBe(true)
+    // Lượt 6: không truyền tồn ô (quét ô khác được) thì chỉ kẹp theo số còn phải lấy.
+    expect(pickCheck({ container: open, line: { remainingQty: 3 }, qty: 3 }).ok).toBe(true)
   })
 
   it('V7: đóng cont cần số cont, seal, ≥ 1 ảnh, có hàng (cùng luật BE)', () => {
