@@ -521,6 +521,8 @@ export interface CuttingBatchFixOptions {
   addAllItemIds: string[] | null;
   addAllReason: string | null;
   incomplete: boolean;
+  /** (30/11/2026) Máy đang tính lượt cắt chính thức nên BE chỉ trả phần đã tính sẵn; BE cũ không có trường này. */
+  solverBusy?: boolean;
 }
 
 /** BE ngân sách 60 s + dư cho bài đang chạy dở (http chung chỉ chờ 20 s). */
