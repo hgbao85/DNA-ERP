@@ -87,14 +87,15 @@ export function moveCheck(o: { fromCode: string | null; toCode: string | null; i
 }
 
 /** V6: lấy hàng 1 dòng danh sách - cont đang mở, số không vượt số gợi ý tối đa (còn phải lấy, tồn ô). */
-export function pickCheck(o: { container: Pick<VtkContainer, 'status'> | null; line: Pick<VtkPickLine, 'remainingQty'>; stockQty: number; qty: number; busy?: boolean }): FormCheck {
+export function pickCheck(o: { container: Pick<VtkContainer, 'status'> | null; line: Pick<VtkPickLine, 'remainingQty'>; stockQty?: number; qty: number; busy?: boolean }): FormCheck {
   if (o.busy) return no('Đang lưu…')
   if (!o.container) return no('Tạo / chọn cont đang load trước')
   if (o.container.status !== 'OPEN') return no('Cont đã đóng - chọn cont đang load')
   if (o.line.remainingQty <= 0) return no('Dòng này đã lấy đủ')
   if (o.qty <= 0) return no('Nhập số bộ')
   if (o.qty > o.line.remainingQty) return no(`Booking chỉ còn phải lấy ${o.line.remainingQty} bộ`)
-  if (o.qty > o.stockQty) return no(`Ô này chỉ có ${o.stockQty} bộ`)
+  // Lượt 6: lấy hàng không còn kẹp theo ô gợi ý (quét ô khác được) - không truyền stockQty thì để BE kiểm tồn ô thật.
+  if (o.stockQty !== undefined && o.qty > o.stockQty) return no(`Ô này chỉ có ${o.stockQty} bộ`)
   return ok
 }
 

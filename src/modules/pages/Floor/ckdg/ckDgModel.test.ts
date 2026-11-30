@@ -61,25 +61,37 @@ describe('ckDgModel', () => {
   describe('KCS chuyền kiểm (C2)', () => {
     const b = batch()
     it('mặc định tin số báo', () => {
-      expect(kcsDefaults(b)).toEqual({ passed: 8, rework: 2, scrap: 0 })
+      expect(kcsDefaults(b)).toEqual({ passed: 8, rework: 2, scrap: 0, frame: 0, weave: 0, both: 0 })
       expect(kcsGradeCheck(b, kcsDefaults(b), null).ok).toBe(true)
     })
     it('hạ số đạt: lỗi dồn sang làm lại, cần nguyên nhân', () => {
       const g = kcsSetPassed(b, kcsDefaults(b), 6)
-      expect(g).toEqual({ passed: 6, rework: 4, scrap: 0 })
+      expect(g).toEqual({ passed: 6, rework: 4, scrap: 0, frame: 0, weave: 0, both: 0 })
       expect(kcsExtraDefect(b, 6)).toBe(2)
       expect(kcsGradeCheck(b, g, null).reason).toMatch(/nguyên nhân/)
       expect(kcsGradeCheck(b, g, '3').ok).toBe(true)
     })
     it('đạt không vượt số báo đạt (kẹp lại)', () => {
       expect(kcsSetPassed(b, kcsDefaults(b), 99).passed).toBe(8)
-      expect(kcsGradeCheck(b, { passed: 9, rework: 1, scrap: 0 }, '3').reason).toMatch(/không quá/)
+      expect(kcsGradeCheck(b, { passed: 9, rework: 1, scrap: 0, frame: 0, weave: 0, both: 0 }, '3').reason).toMatch(/không quá/)
     })
     it('câu 9a (25/11): không còn chấm bỏ - lỗi đều là làm lại; tổng phải khớp', () => {
-      expect(kcsGradeCheck(b, { passed: 8, rework: 1, scrap: 1 }, null).reason).toMatch(/Không còn chấm/)
-      expect(kcsGradeCheck(b, { passed: 8, rework: 0, scrap: 0 }, null).reason).toMatch(/phải bằng 10/)
+      expect(kcsGradeCheck(b, { passed: 8, rework: 1, scrap: 1, frame: 0, weave: 0, both: 0 }, null).reason).toMatch(/Không còn chấm/)
+      expect(kcsGradeCheck(b, { passed: 8, rework: 0, scrap: 0, frame: 0, weave: 0, both: 0 }, null).reason).toMatch(/phải bằng 10/)
       // Đợt mở từ dữ liệu cũ có bỏ: đổi đạt thì bỏ về 0, dồn hết sang làm lại.
-      expect(kcsSetPassed(b, { passed: 8, rework: 1, scrap: 1 }, 5)).toEqual({ passed: 5, rework: 5, scrap: 0 })
+      expect(kcsSetPassed(b, { passed: 8, rework: 1, scrap: 1, frame: 0, weave: 0, both: 0 }, 5)).toEqual({ passed: 5, rework: 5, scrap: 0, frame: 0, weave: 0, both: 0 })
+    })
+    it('lượt 5 (30/11): mảnh có đan làm lại > 0 phải tách khung / đan / cả hai, tổng khớp', () => {
+      const w = batch({ pieceIsWoven: true })
+      const g = kcsDefaults(w)
+      expect(kcsGradeCheck(w, g, null).reason).toContain('phải bằng số làm lại (2)')
+      expect(kcsGradeCheck(w, { ...g, frame: 1, both: 1 }, null).ok).toBe(true)
+      // Đổi số đạt giữ nguyên số đã tách - tổng lệch thì báo lại.
+      const g2 = kcsSetPassed(w, { ...g, frame: 1, both: 1 }, 7)
+      expect(g2).toMatchObject({ rework: 3, frame: 1, both: 1 })
+      expect(kcsGradeCheck(w, g2, '3').reason).toContain('phải bằng số làm lại (3)')
+      // Mảnh không đan: không cần tách.
+      expect(kcsGradeCheck(b, kcsDefaults(b), null).ok).toBe(true)
     })
   })
 
@@ -92,6 +104,11 @@ describe('ckDgModel', () => {
       kcs: { passedQty: 7, reworkQty: 2, scrapQty: 1, defectReason: null, photoUrl: null, note: null, reviewedByName: 'K', reviewedAt: null, transferCheckResultId: '9' },
     })
     expect(batchKcsText(done)).toBe('KCS: đạt 7 · làm lại 2 · bỏ 1')
+    const split = batch({
+      status: 'KCS_DONE',
+      kcs: { passedQty: 7, reworkQty: 3, scrapQty: 0, reworkFrameQty: 1, reworkWeaveQty: 0, reworkBothQty: 2, defectReason: null, photoUrl: null, note: null, reviewedByName: 'K', reviewedAt: null, transferCheckResultId: '9' },
+    })
+    expect(batchKcsText(split)).toBe('KCS: đạt 7 · làm lại 3 (khung 1, cả hai 2)')
     expect(monitorTotals([batch(), done])).toEqual({ awaiting: 1, awaitingQty: 10, passed: 7, rework: 2, scrap: 1 })
   })
 

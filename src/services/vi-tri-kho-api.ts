@@ -171,7 +171,7 @@ export const getPickList = (bookingId: string) => http.get<VtkPickList>(`/vi-tri
 
 export const pickToContainer = (
   bookingId: string,
-  data: { containerId: string; bookingLineId: string; locationToken: string; expectedLocationId?: string; qty: number },
+  data: { containerId: string; bookingLineId: string; locationToken: string; qty: number },
   k: string,
 ) => http.post<VtkWriteResult>(`/vi-tri-kho/bookings/${enc(bookingId)}/pick`, data, key(k))
 
