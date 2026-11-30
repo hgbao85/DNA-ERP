@@ -21,8 +21,16 @@ import {
   btn, card, chip, chipRow, column, fieldInput, hint, label, loadingText, numInput, pickChip, tabColumn,
 } from '../scan/scanUi'
 import {
-  batchKcsText, batchReportText, kcsDefaults, kcsExtraDefect, kcsGradeCheck, kcsSetPassed, toQty, type KcsGrade,
+  batchKcsText, batchReportText, kcsDefaults, kcsExtraDefect, kcsGradeCheck, kcsNeedsSplit, kcsSetPassed, toQty,
+  type KcsGrade,
 } from './ckDgModel'
+
+/** Lượt 5 (Nhân chốt 30/11/2026): 3 ô tách phần làm lại của mảnh có đan. */
+const SPLIT_FIELDS = [
+  ['frame', 'Lỗi khung'],
+  ['weave', 'Lỗi đan'],
+  ['both', 'Lỗi cả hai'],
+] as const
 
 const dayTime = (iso: string) =>
   new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -113,6 +121,8 @@ function GradeForm({ b, reasons, onReasons, onDone, onCancel }: {
   const extra = kcsExtraDefect(b, g.passed)
   const check = kcsGradeCheck(b, g, reasonId || null, busy || uploading)
   const total = b.passedQty + b.defectQty
+  const needsSplit = kcsNeedsSplit(b, g)
+  const splitText = needsSplit ? ` (khung ${g.frame}, đan ${g.weave}, cả hai ${g.both})` : ''
 
   const addPhoto = async (f: File) => {
     setUploading(true); setErr(null)
@@ -123,9 +133,10 @@ function GradeForm({ b, reasons, onReasons, onDone, onCancel }: {
     try {
       await gradeCkBatch(b.id, {
         passedQty: g.passed, reworkQty: g.rework, scrapQty: g.scrap,
+        ...(needsSplit ? { reworkFrameQty: g.frame, reworkWeaveQty: g.weave, reworkBothQty: g.both } : {}),
         ...(reasonId ? { defectReasonId: reasonId } : {}), ...(photo ? { photoUrl: photo } : {}),
       })
-      onDone(`Đã chấm ${b.lenhCode} · ${b.pieceName}: đạt ${g.passed}${g.rework ? `, làm lại ${g.rework}` : ''} · ${hhmm()}`)
+      onDone(`Đã chấm ${b.lenhCode} · ${b.pieceName}: đạt ${g.passed}${g.rework ? `, làm lại ${g.rework}${splitText}` : ''} · ${hhmm()}`)
     } catch (e) {
       setErr(describeError(e).text); setBusy(false); setConfirming(false)
     }
@@ -142,7 +153,20 @@ function GradeForm({ b, reasons, onReasons, onDone, onCancel }: {
           <div style={column(6)}><span style={label}>Làm lại</span>
             <div aria-label="Số làm lại" style={{ ...numInput, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface2)' }}>{fmtQty(g.rework)}</div></div>
         </div>
-        <div style={hint}>Tổng phải bằng số công nhân báo ({fmtQty(total)}). Đạt không quá số báo đạt ({fmtQty(b.passedQty)}). Làm lại = về lại hàng chờ kiểm; hàng hỏng thì người phụ trách đan mang trả điểm đan / tổ sửa, sửa xong công nhân báo lại.</div>
+        <div style={hint}>Tổng phải bằng số công nhân báo ({fmtQty(total)}). Đạt không quá số báo đạt ({fmtQty(b.passedQty)}). Làm lại = về lại hàng chờ kiểm; xưởng sửa xong thì công nhân báo lại.</div>
+        {needsSplit && (
+          <div style={column(6)}>
+            <span style={label}>Trong {fmtQty(g.rework)} làm lại, ghi rõ loại lỗi</span>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+              {SPLIT_FIELDS.map(([k, t]) => (
+                <label key={k} style={column(4)}><span style={hint}>{t}</span>
+                  <input aria-label={t} inputMode="numeric" value={String(g[k])} style={{ ...numInput, width: '100%' }}
+                    onChange={(e) => setG({ ...g, [k]: toQty(e.target.value) })} /></label>
+              ))}
+            </div>
+            <div style={hint}>Lỗi cả hai = hỏng cả khung lẫn đan. Tổng 3 ô phải bằng {fmtQty(g.rework)}.</div>
+          </div>
+        )}
         {extra > 0 && (
           <>
             <label style={column(6)}><span style={label}>Nguyên nhân {fmtQty(extra)} lỗi KCS phát hiện thêm</span>
@@ -172,6 +196,13 @@ function GradeForm({ b, reasons, onReasons, onDone, onCancel }: {
           rows={[
             { label: 'Đạt (tính đã qua chuyền kiểm)', value: fmtQty(g.passed) },
             { label: 'Làm lại', value: fmtQty(g.rework) },
+            ...(needsSplit
+              ? [
+                { label: 'Lỗi khung', value: fmtQty(g.frame) },
+                { label: 'Lỗi đan', value: fmtQty(g.weave) },
+                { label: 'Lỗi cả hai', value: fmtQty(g.both) },
+              ]
+              : []),
           ]}
           confirmLabel="Đúng, lưu" busy={busy} onConfirm={() => void save()} onCancel={() => setConfirming(false)} />
       )}

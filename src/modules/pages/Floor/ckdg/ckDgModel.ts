@@ -62,24 +62,36 @@ export function packingCheck(o: { itemChosen: boolean; qty: number; available: n
 }
 
 /** Số KCS chấm cho 1 đợt. Câu 9a (chốt 25/11/2026): không còn chấm "bỏ" - scrap luôn 0, giữ trường để gửi BE / đọc đợt cũ. */
-export interface KcsGrade { passed: number; rework: number; scrap: number }
+export interface KcsGrade {
+  passed: number
+  rework: number
+  scrap: number
+  /** Lượt 5 (Nhân chốt 30/11/2026): trong phần làm lại, bao nhiêu lỗi khung / lỗi đan / lỗi cả hai (chỉ mảnh có đan phải nhập). */
+  frame: number
+  weave: number
+  both: number
+}
 
-/** Mặc định khi KCS mở 1 đợt: tin số công nhân báo (đạt = báo đạt, lỗi báo = làm lại). */
+/** Mặc định khi KCS mở 1 đợt: tin số công nhân báo (đạt = báo đạt, lỗi báo = làm lại). Loại lỗi để 0 - KCS phải tự ghi rõ. */
 export const kcsDefaults = (b: Pick<CkBatch, 'passedQty' | 'defectQty'>): KcsGrade =>
-  ({ passed: b.passedQty, rework: b.defectQty, scrap: 0 })
+  ({ passed: b.passedQty, rework: b.defectQty, scrap: 0, frame: 0, weave: 0, both: 0 })
+
+/** Mảnh có đan mà có làm lại thì KCS phải tách loại lỗi. */
+export const kcsNeedsSplit = (b: Pick<CkBatch, 'pieceIsWoven'>, g: Pick<KcsGrade, 'rework'>): boolean =>
+  Boolean(b.pieceIsWoven) && g.rework > 0
 
 /** Số báo đạt mà KCS chấm lỗi thêm (cần nguyên nhân). */
 export const kcsExtraDefect = (b: Pick<CkBatch, 'passedQty'>, passed: number): number => Math.max(0, b.passedQty - passed)
 
 /** Đổi số đạt: toàn bộ phần lỗi còn lại là "làm lại" (hỏng thì trả điểm đan / tổ sửa rồi báo lại). */
-export function kcsSetPassed(b: Pick<CkBatch, 'passedQty' | 'defectQty'>, _g: KcsGrade, passed: number): KcsGrade {
+export function kcsSetPassed(b: Pick<CkBatch, 'passedQty' | 'defectQty'>, g: KcsGrade, passed: number): KcsGrade {
   const p = Math.min(Math.max(0, passed), b.passedQty)
-  return { passed: p, rework: b.passedQty + b.defectQty - p, scrap: 0 }
+  return { ...g, passed: p, rework: b.passedQty + b.defectQty - p, scrap: 0 }
 }
 
-/** C2: cùng quy tắc BE validateKcsGrade + nguyên nhân khi chấm lỗi thêm. */
+/** C2: cùng quy tắc BE validateKcsGrade + resolveReworkSplit (lượt 5) + nguyên nhân khi chấm lỗi thêm. */
 export function kcsGradeCheck(
-  b: Pick<CkBatch, 'passedQty' | 'defectQty'>,
+  b: Pick<CkBatch, 'passedQty' | 'defectQty' | 'pieceIsWoven'>,
   g: KcsGrade,
   reasonId: string | null,
   busy = false,
@@ -91,6 +103,12 @@ export function kcsGradeCheck(
   if (g.passed + g.rework !== b.passedQty + b.defectQty) {
     return no(`Đạt + làm lại phải bằng ${b.passedQty + b.defectQty}`)
   }
+  if (kcsNeedsSplit(b, g)) {
+    if ([g.frame, g.weave, g.both].some((n) => !Number.isInteger(n) || n < 0)) return no('Số lỗi không hợp lệ')
+    if (g.frame + g.weave + g.both !== g.rework) {
+      return no(`Lỗi khung + lỗi đan + lỗi cả hai phải bằng số làm lại (${g.rework})`)
+    }
+  }
   if (kcsExtraDefect(b, g.passed) > 0 && !reasonId) return no('Chấm lỗi thêm thì chọn nguyên nhân')
   return ok
 }
@@ -101,11 +119,22 @@ export function batchReportText(b: Pick<CkBatch, 'passedQty' | 'defectQty' | 'de
   return `Báo đạt ${b.passedQty}${defect}`
 }
 
-/** "KCS: đạt 7 · làm lại 2 · bỏ 1" / "Chờ KCS chuyền kiểm". */
+/** " (khung 1, đan 1)" - chỉ loại có số; đợt chấm trước lượt 5 (null) thì rỗng. */
+export function reworkSplitText(
+  k: Pick<NonNullable<CkBatch['kcs']>, 'reworkFrameQty' | 'reworkWeaveQty' | 'reworkBothQty'>,
+): string {
+  const parts: string[] = []
+  if (k.reworkFrameQty) parts.push(`khung ${k.reworkFrameQty}`)
+  if (k.reworkWeaveQty) parts.push(`đan ${k.reworkWeaveQty}`)
+  if (k.reworkBothQty) parts.push(`cả hai ${k.reworkBothQty}`)
+  return parts.length ? ` (${parts.join(', ')})` : ''
+}
+
+/** "KCS: đạt 7 · làm lại 2 (khung 1, đan 1) · bỏ 1" / "Chờ KCS chuyền kiểm". */
 export function batchKcsText(b: Pick<CkBatch, 'kcs'>): string {
   if (!b.kcs) return 'Chờ KCS chuyền kiểm'
   const parts = [`đạt ${b.kcs.passedQty}`]
-  if (b.kcs.reworkQty) parts.push(`làm lại ${b.kcs.reworkQty}`)
+  if (b.kcs.reworkQty) parts.push(`làm lại ${b.kcs.reworkQty}${reworkSplitText(b.kcs)}`)
   if (b.kcs.scrapQty) parts.push(`bỏ ${b.kcs.scrapQty}`)
   return `KCS: ${parts.join(' · ')}`
 }

@@ -60,6 +60,10 @@ export interface CkKcsResult {
   passedQty: number
   reworkQty: number
   scrapQty: number
+  /** Lượt 5 (30/11/2026): phần làm lại tách theo loại lỗi. null = đợt chấm trước lượt 5. */
+  reworkFrameQty?: number | null
+  reworkWeaveQty?: number | null
+  reworkBothQty?: number | null
   defectReason: string | null
   photoUrl: string | null
   note: string | null
@@ -82,6 +86,8 @@ export interface CkBatch {
   productName: string
   pieceId: string
   pieceName: string
+  /** Mảnh có đan (theo định mức lệnh) - có đan thì KCS chấm làm lại phải tách lỗi khung / đan / cả hai. */
+  pieceIsWoven?: boolean
   workstationCode: string
   warehouseCode: string | null
   warehouseName: string | null
@@ -157,6 +163,10 @@ export interface GradeCkInput {
   reworkQty: number
   /** Câu 9a (chốt 25/11/2026): KCS chuyền kiểm không còn chấm "bỏ" - luôn 0 (BE trả 400 nếu > 0). */
   scrapQty: number
+  /** Lượt 5: mảnh có đan mà làm lại > 0 thì gửi đủ 3 số (tổng = reworkQty); mảnh không đan bỏ trống (BE tính hết là lỗi khung). */
+  reworkFrameQty?: number
+  reworkWeaveQty?: number
+  reworkBothQty?: number
   defectReasonId?: string
   photoUrl?: string
   note?: string
