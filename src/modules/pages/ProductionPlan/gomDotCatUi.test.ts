@@ -3,7 +3,7 @@ import type { CuttingBatchFixMaterial, CuttingDefaults } from '../../../services
 import {
   bestFixKey, buildBarStatus, buildBarSummary, buildMachineParams, buildRuleReason, collectMaterialsInTable, cutModesHelp, fmtBarMm,
   isBadStockLength, materialLabel, needDatesText, overThresholdText, pctColor, roundUp5cm, selectedFirst, splitFixMaterials,
-  stdLabelFor, summarizeCodes, workshopText,
+  resultsTabBadge, solveHeaderState, stdLabelFor, summarizeCodes, workshopText,
 } from './gomDotCatUi'
 
 describe('fmtBarMm', () => {
@@ -208,5 +208,39 @@ describe('buildMachineParams / cutModesHelp', () => {
     const t = cutModesHelp(' | ')
     expect(t.startsWith('Bình thường: ')).toBe(true)
     expect(t).toContain(' | Chấp nhận hao hụt cao hơn: ')
+  })
+})
+
+describe('solveHeaderState (30/11/2026)', () => {
+  it('CALCULATING có queuePosition số -> QUEUED (chờ, chưa chạy)', () => {
+    expect(solveHeaderState({ displayStatus: 'CALCULATING', queuePosition: 2 })).toEqual({ kind: 'QUEUED', position: 2 })
+  })
+  it('CALCULATING queuePosition null/thiếu -> RUNNING', () => {
+    expect(solveHeaderState({ displayStatus: 'CALCULATING', queuePosition: null })).toEqual({ kind: 'RUNNING' })
+    expect(solveHeaderState({ displayStatus: 'CALCULATING' })).toEqual({ kind: 'RUNNING' })
+  })
+  it('CANCELLED -> CANCELLED (không phải NEEDS_ACTION)', () => {
+    expect(solveHeaderState({ displayStatus: 'CANCELLED', queuePosition: null })).toEqual({ kind: 'CANCELLED' })
+    expect(solveHeaderState({ displayStatus: 'NEEDS_ACTION' })).toEqual({ kind: 'NEEDS_ACTION' })
+    expect(solveHeaderState({ displayStatus: 'OK' })).toEqual({ kind: 'DONE' })
+  })
+})
+
+describe('resultsTabBadge (30/11/2026)', () => {
+  const ready = { displayStatus: 'OK' as const, invoiceReadiness: { ready: true, reason: null } }
+  const calc = { displayStatus: 'CALCULATING' as const, invoiceReadiness: null }
+  const failed = { displayStatus: 'NEEDS_ACTION' as const, invoiceReadiness: null }
+  const cancelled = { displayStatus: 'CANCELLED' as const, invoiceReadiness: null }
+  it('1 xong + 3 đang tính -> không còn "4 · xong"', () => {
+    expect(resultsTabBadge([ready, calc, calc, calc])).toEqual({ text: '1 xong · 3 đang tính', hasReady: true })
+  })
+  it('còn thẻ khác (lỗi/huỷ) thì ghi tổng ở đầu', () => {
+    expect(resultsTabBadge([ready, failed, cancelled])).toEqual({ text: '3 · 1 xong', hasReady: true })
+    expect(resultsTabBadge([ready, calc, cancelled])).toEqual({ text: '3 · 1 xong · 1 đang tính', hasReady: true })
+  })
+  it('chỉ đang tính / chỉ xong / không có gì đặc biệt', () => {
+    expect(resultsTabBadge([calc, calc])).toEqual({ text: '2 đang tính', hasReady: false })
+    expect(resultsTabBadge([ready, ready])).toEqual({ text: '2 xong', hasReady: true })
+    expect(resultsTabBadge([failed, cancelled])).toEqual({ text: '2', hasReady: false })
   })
 })

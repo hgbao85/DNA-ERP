@@ -3,7 +3,7 @@
  */
 
 import { format } from 'date-fns'
-import type { CuttingBatchFixMaterial, CuttingBatchFixOptions, CuttingDefaults } from '../../../services/cutting-batch-api'
+import type { CuttingBatchFixMaterial, CuttingBatchFixOptions, CuttingBatchSolve, CuttingDefaults } from '../../../services/cutting-batch-api'
 import type { SolverMachine } from '../../../types/admin'
 import { fmtMm, fmtNum } from '../../../utils/numberFormat'
 import { DEFAULT_MERGE_MAX_SKUS, maxGapDays, type SteelNeedSpan } from '../../../utils/steelNeedWindow'
@@ -313,4 +313,47 @@ export const CUT_MODES: CutModeOption[] = [
 /** Câu giải thích "Chế độ cắt" cho tooltip / khối Giải thích: nhãn bỏ phần "(…)", ghép bằng `sep`. */
 export function cutModesHelp(sep: string): string {
   return CUT_MODES.map((m) => `${m.label.replace(/ \(.*\)$/, '')}: ${m.desc}`).join(sep)
+}
+
+// ── Thẻ "Kết quả đã tính" (30/11/2026, test UI huỷ lượt tính) ─────────────────
+
+/** Trạng thái hiện ở đầu thẻ 1 lượt tính. QUEUED = còn chờ trong hàng đợi (BE gửi queuePosition là số). */
+export type SolveHeaderState =
+  | { kind: 'QUEUED'; position: number }
+  | { kind: 'RUNNING' }
+  | { kind: 'CANCELLED' }
+  | { kind: 'NEEDS_ACTION' }
+  | { kind: 'DONE' }
+
+/**
+ * (30/11/2026) Trước đây lượt còn chờ cũng hiện "Đang tính… (đã chạy N giây)" dù chưa chạy, và lượt KHSX tự huỷ
+ * hiện đỏ "Cần xử lý". Lượt đang chạy (queuePosition null/thiếu) giữ "Đang tính".
+ */
+export function solveHeaderState(
+  s: Pick<CuttingBatchSolve, 'displayStatus' | 'queuePosition'>,
+): SolveHeaderState {
+  if (s.displayStatus === 'CALCULATING') {
+    return typeof s.queuePosition === 'number' ? { kind: 'QUEUED', position: s.queuePosition } : { kind: 'RUNNING' }
+  }
+  if (s.displayStatus === 'CANCELLED') return { kind: 'CANCELLED' }
+  if (s.displayStatus === 'NEEDS_ACTION') return { kind: 'NEEDS_ACTION' }
+  return { kind: 'DONE' }
+}
+
+/**
+ * (30/11/2026) Nhãn đếm cạnh tab "Kết quả đã tính". Trước đây ghép tổng số thẻ với chữ "xong" ("4 · xong") khi chỉ
+ * 1 lượt dùng được, 3 lượt còn đang tính. Giờ đếm riêng: "1 xong · 3 đang tính"; còn thẻ khác (lỗi/huỷ/chưa dùng được)
+ * thì thêm tổng ở đầu ("4 · 1 xong"). `hasReady` để tô xanh.
+ */
+export function resultsTabBadge(
+  solves: readonly Pick<CuttingBatchSolve, 'displayStatus' | 'invoiceReadiness'>[],
+): { text: string; hasReady: boolean } {
+  const total = solves.length
+  const ready = solves.filter((s) => s.invoiceReadiness?.ready === true).length
+  const calc = solves.filter((s) => s.displayStatus === 'CALCULATING').length
+  const parts: string[] = []
+  if (total > ready + calc) parts.push(String(total))
+  if (ready > 0) parts.push(`${ready} xong`)
+  if (calc > 0) parts.push(`${calc} đang tính`)
+  return { text: parts.join(' · '), hasReady: ready > 0 }
 }

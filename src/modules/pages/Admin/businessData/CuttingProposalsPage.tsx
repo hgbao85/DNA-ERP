@@ -38,6 +38,8 @@ const DISPLAY_LABELS: Record<Exclude<CuttingProposalDisplayStatus, 'SUPERSEDED'>
   CALCULATING: { label: 'Đang tính', bg: 'var(--bg-eceff1)', color: 'var(--fg-546e7a)' },
   OK: { label: 'Đạt', bg: 'var(--bg-e8f5e9)', color: 'var(--fg-2e7d32)' },
   NEEDS_ACTION: { label: 'Cần xử lý', bg: 'var(--bg-ffebee)', color: 'var(--fg-c62828)' },
+  // (30/11/2026) BE có thêm CANCELLED (KHSX huỷ lượt tính) - thiếu khoá này thì renderStatus đọc undefined.
+  CANCELLED: { label: 'Đã huỷ', bg: 'var(--surface2)', color: 'var(--text2)' },
 }
 
 const ALL_KEY = '__all__'

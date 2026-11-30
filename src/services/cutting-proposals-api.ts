@@ -16,7 +16,8 @@ export type CuttingProposalStatus = 'CALCULATING' | 'DRAFT' | 'FAILED' | 'APPROV
  *  dùng `status` trực tiếp (5 giá trị DB không map 1-1 ra 3 chip). Xem BE
  *  CuttingProposalDisplayStatus cho định nghĩa từng nhánh (bao gồm chống nháy trạng thái khi vừa
  *  tính xong đang chờ tự-duyệt, và chống treo CALCULATING quá lâu). */
-export type CuttingProposalDisplayStatus = 'CALCULATING' | 'OK' | 'NEEDS_ACTION' | 'SUPERSEDED';
+// (30/11/2026) CANCELLED: lượt tính KHSX đã huỷ (DB FAILED + "Đã huỷ") - không tính là "Cần xử lý".
+export type CuttingProposalDisplayStatus = 'CALCULATING' | 'OK' | 'NEEDS_ACTION' | 'SUPERSEDED' | 'CANCELLED';
 
 export interface CuttingProposalSegment {
   segmentSpecId: string;

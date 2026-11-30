@@ -32,6 +32,7 @@ import {
   getCuttingBatchCandidates,
   getCuttingBatchSolves,
   discardCuttingBatchSolve,
+  cancelCuttingBatchSolve,
   getCuttingDefaults,
   getCuttingBatchFixOptions,
   mergeCuttingBatch,
@@ -56,7 +57,7 @@ import { fmtNum, fmtPercent } from '../../../utils/numberFormat'
 import {
   buildBarStatus, buildBarSummary, buildMachineParams, buildRuleReason, bundleSpecEntriesOf, collectMaterialsInTable,
   DEFAULT_STOCK_LENGTH_MM, fmtBarMm, fmtDate, MAX_STOCK_LENGTH_MM, materialLabel, MIN_STOCK_LENGTH_MM,
-  selectedFirst, splitFixMaterials, summarizeCodes, type CutModeKey,
+  resultsTabBadge, selectedFirst, splitFixMaterials, summarizeCodes, type CutModeKey,
 } from './gomDotCatUi'
 import { chipStatus, mergeVerified, type ChipStatus } from '../../../utils/mergeHints'
 import { DEFAULT_MERGE_MAX_SKUS, DEFAULT_MERGE_WINDOW_DAYS, steelNeedSpan } from '../../../utils/steelNeedWindow'
@@ -449,8 +450,26 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
       },
     )
   }
+  /** 30/11/2026: "Huỷ lượt tính" cho lượt đang tính (đang chờ hoặc đang chạy). Lỗi của BE (vd vừa tính xong) hiện trong hộp xác nhận. */
+  const handleCancel = (solve: CuttingBatchSolve) => {
+    ask(
+      {
+        title: 'Huỷ lượt tính này?',
+        message: `Dừng lượt đang tính của ${solveSkuCodes(solve)}${solveOrderCodes(solve) ? ` (đơn ${solveOrderCodes(solve)})` : ''}? Kết quả của lượt này sẽ không có; muốn có thì phải bấm tính lại.`,
+        confirmLabel: 'Huỷ lượt tính',
+        // (30/11/2026) Nút đóng mặc định "Hủy" nằm sát "Huỷ lượt tính" dễ bấm nhầm.
+        cancelLabel: 'Không',
+        danger: true,
+      },
+      async () => {
+        await cancelCuttingBatchSolve(solve.id)
+        loadSolves()
+      },
+    )
+  }
   // Còn lượt đang tính thì hỏi lại BE mỗi 4 giây; xong hết thì dừng (không poll vô ích).
-  const hasCalculating = solves.some((sv) => sv.displayStatus === 'CALCULATING')
+  // 30/11/2026: xét cả status gốc - lượt CALCULATING mà hiện "Cần xử lý" (nghi treo) vẫn hỏi lại để thấy khi nó xong/bị huỷ.
+  const hasCalculating = solves.some((sv) => sv.displayStatus === 'CALCULATING' || sv.status === 'CALCULATING')
   useEffect(() => {
     if (!hasCalculating) return
     const t = setInterval(loadSolves, 4000)
@@ -898,7 +917,8 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
         ] as const).map((t) => {
           const active = tab === t.key
           const count = t.key === 'results' ? solves.length : 0
-          const readyCount = solves.filter((sv) => sv.invoiceReadiness?.ready === true).length
+          // (30/11/2026) Trước đây "4 · xong" khi chỉ 1 lượt xong, 3 lượt còn đang tính - xem resultsTabBadge.
+          const tabBadge = resultsTabBadge(solves)
           return (
             <button
               key={t.key}
@@ -913,8 +933,8 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
             >
               {t.label}
               {t.key === 'results' && count > 0 && (
-                <span style={{ fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 10, background: readyCount > 0 ? 'var(--bg-e8f5e9)' : 'var(--surface2)', color: readyCount > 0 ? 'var(--fg-166534)' : 'var(--text2)' }}>
-                  {count}{readyCount > 0 ? ' · xong' : ''}
+                <span style={{ fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 10, background: tabBadge.hasReady ? 'var(--bg-e8f5e9)' : 'var(--surface2)', color: tabBadge.hasReady ? 'var(--fg-166534)' : 'var(--text2)' }}>
+                  {tabBadge.text}
                 </span>
               )}
             </button>
@@ -1182,6 +1202,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
           onCreateInvoice={handleCreateInvoice}
           onRecalc={handleRecalcFrom}
           onDiscard={handleDiscard}
+          onCancel={handleCancel}
           onGoChoose={() => setTab('choose')}
           isMobile={isMobile}
           workshops={workshops}

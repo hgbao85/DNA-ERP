@@ -292,7 +292,8 @@ export async function claimSoloCuttingBatch(
 // ── Solve trước → tạo lệnh sản xuất (2026-09-30) ─────────────────────────────
 
 /** Trạng thái RÚT GỌN của 1 lượt tính (BE dẫn xuất, xem CuttingProposalDisplayStatus). */
-export type CuttingSolveDisplayStatus = 'CALCULATING' | 'OK' | 'NEEDS_ACTION' | 'SUPERSEDED'
+// (30/11/2026) CANCELLED: KHSX bấm "Huỷ lượt tính" (DB vẫn FAILED + "Đã huỷ") - hiện xám, không phải "Cần xử lý".
+export type CuttingSolveDisplayStatus = 'CALCULATING' | 'OK' | 'NEEDS_ACTION' | 'SUPERSEDED' | 'CANCELLED'
 
 /** 1 SKU trong ảnh chụp đầu vào của lượt tính (BOM + số lượng TẠI THỜI ĐIỂM bấm Tính). */
 export interface CuttingSolveItem {
@@ -373,6 +374,8 @@ export interface CuttingBatchSolve {
   wastePercentage: number | null;
   totalSolveSeconds: number | null;
   errorMessage: string | null;
+  /** (30/11/2026) Vị trí chờ trong hàng đợi giải (1 = chạy kế tiếp); null/thiếu = đang chạy hoặc không chờ. */
+  queuePosition?: number | null;
   requestedAt: string;
   completedAt: string | null;
   items?: CuttingSolveItem[];
@@ -407,6 +410,14 @@ export async function getCuttingBatchSolves(): Promise<CuttingBatchSolve[]> {
 /** Xoá 1 lượt tính chưa dùng khỏi "Kết quả đã tính" (BE từ chối nếu đang tính / đã gắn lệnh sản xuất). */
 export async function discardCuttingBatchSolve(id: string): Promise<void> {
   await http.del(`/cutting-batch-solves/${id}`)
+}
+
+/**
+ * (30/11/2026) "Huỷ lượt tính" cho lượt đang tính (chờ hoặc đang chạy): BE ghi lỗi "Đã huỷ" và ngắt bộ giải. BE từ chối (409)
+ * nếu lượt vừa tính xong / đã gắn lệnh sản xuất.
+ */
+export async function cancelCuttingBatchSolve(id: string): Promise<void> {
+  await http.post(`/cutting-batch-solves/${id}/cancel`)
 }
 
 // ── Ngưỡng hao hụt mặc định (2026-09-30) ─────────────────────────────────────
