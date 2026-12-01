@@ -33,22 +33,8 @@ import LoadErrorState from '../../../components/LoadErrorState'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import StageOutputBlock from '../Floor/StageOutputBlock'
-
-interface ManhRow {
-  pieceId: string
-  tenVatLieu: string
-  soLuong: number
-}
-
-interface SkuGroup {
-  /** Khoá gộp PHẢI là id thật (2026-09-11, QA audit C4, đồng bộ KhungHanPage.tsx) - trước đây gộp
-   *  theo productName (chuỗi hiển thị), nên khi thiếu plan cho 1 productionOrderId hoặc 2 SKU
-   *  trùng tên hiển thị, số liệu các đơn khác nhau bị cộng nhầm chung 1 dòng "Tổng". */
-  productionOrderId: string
-  productName: string
-  tong: number
-  manhs: ManhRow[]
-}
+import { useLenhCodeLookup } from '../../../components/LenhCode'
+import { chiLoQcDone, groupQcDoneBatches, khoFrameSubtitle, lenhPoText } from '../Han/khoKhungModel'
 
 const th: React.CSSProperties = { padding: '10px 14px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', textAlign: 'left', whiteSpace: 'nowrap' }
 const thR: React.CSSProperties = { ...th, textAlign: 'right' }
@@ -60,7 +46,7 @@ const card: React.CSSProperties = { background: 'var(--surface)', border: '1px s
 export default function ManhChoDanPage() {
   const { data: batches, isLoading: batchesLoading, error: batchesError, refetch: refetchBatches } = useFetch<BeProductionBatch[]>(() => api.getProductionBatchesByStage('SON'), [])
   useRealtimeRefetch(['production-batches'], refetchBatches)
-  const qcDone = useMemo(() => (batches ?? []).filter(b => b.status === 'QC_DONE'), [batches])
+  const qcDone = useMemo(() => chiLoQcDone(batches), [batches])
   const orderIds = useMemo(() => Array.from(new Set(qcDone.map(b => b.productionOrderId))).sort(), [qcDone])
   const { data: plans, isLoading: plansLoading, error: plansError, refetch: refetchPlans } = useFetch(
     () => api.getProductionBatchPlanBatch(orderIds, 'SON'),
@@ -68,19 +54,9 @@ export default function ManhChoDanPage() {
   )
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null)
 
-  const groups: SkuGroup[] = useMemo(() => {
-    const byOrder = new Map<string, SkuGroup>()
-    for (const b of qcDone) {
-      const productName = plans?.[b.productionOrderId]?.productName ?? 'Không xác định được sản phẩm'
-      let g = byOrder.get(b.productionOrderId)
-      if (!g) { g = { productionOrderId: b.productionOrderId, productName, tong: 0, manhs: [] }; byOrder.set(b.productionOrderId, g) }
-      g.tong += b.reportedQty
-      const manh = g.manhs.find(m => m.pieceId === b.pieceId)
-      if (manh) manh.soLuong += b.reportedQty
-      else g.manhs.push({ pieceId: b.pieceId, tenVatLieu: `${b.pieceName} — ${b.pieceCode}`, soLuong: b.reportedQty })
-    }
-    return Array.from(byOrder.values()).sort((a, b) => a.productName.localeCompare(b.productName))
-  }, [qcDone, plans])
+  const groups = useMemo(() => groupQcDoneBatches(qcDone, plans), [qcDone, plans])
+  // 01/12/2026: mã PI -> số lệnh (hook đặt trước các return sớm).
+  const lenhOf = useLenhCodeLookup(groups.map(g => g.piCode))
 
   const tongTatCa = useMemo(() => groups.reduce((s, g) => s + g.tong, 0), [groups])
   const selected = groups.find(g => g.productionOrderId === selectedOrderId) ?? null
@@ -96,7 +72,10 @@ export default function ManhChoDanPage() {
           <button onClick={() => setSelectedOrderId(null)} style={backBtn}>
             <ChevronLeft size={15} /> Quay lại
           </button>
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{selected.productName}</h2>
+          <div style={{ minWidth: 0 }}>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{selected.productName}</h2>
+            <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 2 }}>{lenhPoText(selected, lenhOf)}</div>
+          </div>
         </div>
 
         <div style={card}>
@@ -141,7 +120,7 @@ export default function ManhChoDanPage() {
       <StageOutputBlock stage="SON" />
       <h3 style={{ margin: '0 0 4px', fontSize: 15, fontWeight: 700 }}>Kho mảnh chờ đan</h3>
       <div style={{ ...pageSubtitle, marginBottom: 'var(--space-5)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-        <Check size={14} style={{ color: 'var(--fg-16a34a)' }} /> Kho chứa các mảnh Tổ Sơn đã sơn & KCS duyệt đạt — chờ chuyển sang Đan. Bấm vào 1 sản phẩm để xem các mảnh còn tồn.
+        <Check size={14} style={{ color: 'var(--fg-16a34a)' }} /> Kho chứa các mảnh Tổ Sơn đã sơn & KCS duyệt đạt — chờ chuyển sang Đan. Bấm vào 1 sản phẩm để xem các mảnh còn tồn. Cùng một sản phẩm có thể hiện nhiều dòng, mỗi dòng là một lệnh (hoặc một đơn PO) khác nhau.
       </div>
 
       <div style={card}>
@@ -162,7 +141,7 @@ export default function ManhChoDanPage() {
                 onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
                 <td style={td}>
                   <span style={{ fontWeight: 700 }}>{g.productName}</span>
-                  <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 2 }}>{g.manhs.length} loại mảnh</div>
+                  <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 2 }}>{khoFrameSubtitle(g, lenhOf)}</div>
                 </td>
                 <td style={{ ...tdR, fontWeight: 700, color: 'var(--fg-e65100)' }}>{g.tong.toLocaleString('vi-VN')}</td>
                 <td style={{ ...td, textAlign: 'center', color: 'var(--text3)' }}><ChevronRight size={16} /></td>

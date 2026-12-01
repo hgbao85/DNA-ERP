@@ -32,6 +32,18 @@ export interface SalesOrderItem {
   /** Huỷ lệnh câu 2 (nghiệp vụ 24/11/2026): Sales đã huỷ dòng này (khách huỷ hẳn) - null/thiếu = còn hiệu lực. */
   cancelledAt?: string | null;
   cancelReason?: string | null;
+  /** 01/12/2026: các lần Sếp đã duyệt huỷ lệnh của dòng này (mới nhất đứng đầu). BE cũ không có = []. */
+  cancelHistory?: SalesItemCancelRecord[];
+}
+
+/** Một lần Sếp duyệt huỷ lệnh của dòng đơn (BE: SalesOrderItemCancelHistoryDto). */
+export interface SalesItemCancelRecord {
+  requestId: string;
+  lenhCode: string;
+  cancelledAt: string;
+  reason: string;
+  decisionNote?: string | null;
+  quantity: number;
 }
 
 export interface SalesOrder {

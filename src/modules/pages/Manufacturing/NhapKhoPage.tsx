@@ -8,7 +8,7 @@ import { pageTitle } from '../../../styles/typography'
 import NhapKhoNhanHang from './NhapKhoNhanHang'
 
 // ── Main page ────────────────────────────────────────────────
-export default function NhapKhoPage({ lockedGroup }: { lockedGroup?: string | null } = {}) {
+export default function NhapKhoPage({ lockedGroup, readOnly = false }: { lockedGroup?: string | null; readOnly?: boolean } = {}) {
   // `sub` trong query string - cho `WAREHOUSE_TRANSFER_CREATED` mở đúng sub-tab "Nhập nội bộ" thay
   // vì rơi vào "Nhập kho" (mua hàng) mặc định - 2 sub-tab hoàn toàn khác chức năng, không có route
   // riêng trước đây (xem changelog notification 2026-09-25 mục 23.2). Cùng cơ chế `p` ở cấp app
@@ -29,7 +29,8 @@ export default function NhapKhoPage({ lockedGroup }: { lockedGroup?: string | nu
 
   return (
     <div>
-      <h2 style={{ ...pageTitle, marginBottom: 'var(--space-5)' }}>Nhập kho</h2>
+      <h2 style={{ ...pageTitle, marginBottom: readOnly ? 4 : 'var(--space-5)' }}>Nhập kho</h2>
+      {readOnly && <p style={{ margin: '0 0 var(--space-5)', fontSize: 13, color: 'var(--text3)' }}>Giám đốc chỉ xem</p>}
 
       {/* Tab switcher */}
       <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid var(--border)', marginBottom: 20 }}>
@@ -47,7 +48,7 @@ export default function NhapKhoPage({ lockedGroup }: { lockedGroup?: string | nu
         ))}
       </div>
 
-      {nhapTab === 'nhap'    && <NhapKhoNhanHang lockedGroup={lockedGroup} />}
+      {nhapTab === 'nhap'    && <NhapKhoNhanHang lockedGroup={lockedGroup} readOnly={readOnly} />}
       {nhapTab === 'noi-bo'  && showNoiBo && <NhapNoiBoSection warehouseCode={lockedGroup ?? ''} />}
     </div>
   )

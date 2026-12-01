@@ -17,6 +17,7 @@ import ProductionPlanApp from '../modules/pages/ProductionPlan/ProductionPlanApp
 import BossApp from '../modules/pages/Boss/BossApp';
 import AdminApp from '../modules/pages/Admin/AdminApp';
 import { resolveDefaultModule, isDirector as checkIsDirector } from '../utils/resolveDefaultModule';
+import { canOpenModule } from '../components/moduleSelectorAccess';
 import { moduleToAdoptFromUrl } from '../utils/urlModuleSync';
 import { useAuth } from '../context/AuthContext';
 
@@ -85,7 +86,8 @@ function MainERP() {
   // CHIỀU với nó qua setActiveModule/useEffect bên dưới.
   const [urlModule, setUrlModule] = useUrlState('m');
   const [activeModule, setActiveModuleState] = useState<string | null>(
-    () => urlModule ?? resolveDefaultModule(user),
+    // 01/12/2026 (L-03): URL chỉ được nhận khi tài khoản mở được phân hệ đó (Sếp thuần gõ ?m=admin -> về trang chọn).
+    () => (urlModule && canOpenModule(urlModule, user) ? urlModule : resolveDefaultModule(user)),
   );
   // Trang "Thông báo của tôi" (mục 6.1/20.6 changelog notification) là overlay TOÀN MÀN HÌNH, không
   // thuộc module nào - `notif=all` chồng lên TRÊN `content` thay vì thay thế nó trong switch dưới,
@@ -116,8 +118,7 @@ function MainERP() {
       prevUrlModule: lastUrlModule.current,
       urlModule,
       activeModule,
-      isDirector,
-      defaultModule: resolveDefaultModule(user),
+      canOpen: !!urlModule && canOpenModule(urlModule, user),
     });
     lastUrlModule.current = urlModule;
     if (next !== undefined) setActiveModuleState(next);
@@ -125,7 +126,10 @@ function MainERP() {
 
   let content: React.ReactNode;
 
-  if (!activeModule) {
+  // 01/12/2026 (L-03): phân hệ đang mở mà tài khoản không được mở (vd Sếp thuần ?m=admin) -> về trang chọn phân hệ.
+  const allowedModule = activeModule && canOpenModule(activeModule, user) ? activeModule : null;
+
+  if (!allowedModule) {
     content = (
       <ModuleSelector
         user={user}

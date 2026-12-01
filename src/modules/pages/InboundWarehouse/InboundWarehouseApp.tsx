@@ -37,6 +37,7 @@ import VatTuCanVePage from '../MaterialsDue/VatTuCanVePage'
 import ThemeToggle from '../../../components/ThemeToggle'
 import { switchWarehouse } from '../../../services/auth-api'
 import { errMsg } from '../../../utils/errors'
+import { canWriteWarehouse, isViewOnlyDirector } from '../../../utils/writeAccess'
 
 interface InboundWarehouseAppProps {
   onBack?: () => void // chỉ truyền nếu user có nhiều phân hệ; thủ kho thuần → khóa trong card này
@@ -52,6 +53,9 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
 
   // Tài khoản kho bị giới hạn vào 1 nhóm kho (warehouseScope). null = tổng kho / Giám đốc → thấy hết.
   const scope = user?.warehouseScope ?? null
+  // 01/12/2026: Giám đốc thuần (không kho) chỉ xem - ẩn nút / form ghi ở Chuyển kho, Nhập kho, Chuyền kiểm, Đóng gói; bỏ tab Xuất theo đơn hàng.
+  const viewOnly = !canWriteWarehouse(user)
+  const viewOnlyDirector = isViewOnlyDirector(user)
   // Kho vật lý ứng với scope - cần `id` để đọc sổ kho (GET /stock-ledger?warehouseId=...), scope
   // chỉ là `code`. Kho phụ (thanh-pham-2...) là bản ghi Warehouse riêng nên khớp thẳng theo code.
   const { data: allWarehouses, isLoading: warehousesLoading } = useFetch(() => getWarehouses(), [])
@@ -133,7 +137,8 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
     if (scope) return ALL_TABS.filter(t => t.id !== 'materials')
     // 19/11/2026: tổng kho / Giám đốc (scope null) không có kho cụ thể -> bỏ 2 tab chỉ vẽ được với kho thành phẩm / vật tư TP
     // (trước đây hiện mục nhưng bấm vào trang trắng). Link ?p=nhap-dan|diem-dan không thuộc TABS -> isValidTab false -> về tab mặc định.
-    return ALL_TABS.filter(t => t.id !== 'nhap-dan' && t.id !== 'diem-dan')
+    // 01/12/2026: Giám đốc thuần không có kho -> không có phiếu xuất nào để xem: bỏ tab "Xuất theo đơn hàng".
+    return ALL_TABS.filter(t => t.id !== 'nhap-dan' && t.id !== 'diem-dan' && !(viewOnlyDirector && t.id === 'xuat-kho'))
   })()
 
   const defaultTab: TabId = isFamilyScope(scope, 'vat-tu-tp') || isFamilyScope(scope, 'phoi-son-han') || isThanhPhamScope(scope) ? 'materials' : scope ? 'warehouses' : 'materials'
@@ -284,7 +289,7 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
           <MfgAllMaterialsPage warehouseCode={scope ?? undefined} />
         )}
         {tab === 'warehouses' && <MfgWarehousesPage groupKey={scope} />}
-        {tab === 'nhap-kho'   && <NhapKhoPage lockedGroup={scope} />}
+        {tab === 'nhap-kho'   && <NhapKhoPage lockedGroup={scope} readOnly={viewOnly} />}
         {/* Thủ kho luôn có scope (2026-08-28): form tạo tài khoản Admin bắt buộc chọn "Kho phụ trách"
             cho mọi nhân viên loại Kho (UsersPage.tsx validate 'Chọn kho phụ trách'). Riêng Giám đốc
             (scope null) vào được phân hệ này qua thẻ "Kho đầu vào" ở trang chọn phân hệ (BossApp có
@@ -313,12 +318,12 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
               Không tìm thấy kho phụ trách — liên hệ Admin kiểm tra lại tài khoản.
             </div>
         )}
-        {tab === 'chuyen-tu-do' && <ChuyenKhoTuDoPage scope={scope} />}
+        {tab === 'chuyen-tu-do' && <ChuyenKhoTuDoPage scope={scope} readOnly={viewOnly} />}
         {tab === 'xuat-sat'   && isFamilyScope(scope, 'phoi-son-han') && <PhanPhoiNoiBoPage />}
         {tab === 'ton-doan'   && scope && tonDoan && <KhoPhoiPage canStocktake lockedWarehouseCode={scope} />}
         {tab === 'ton-manh'   && scope && scopeKind === 'SON' && <KiemKeManhPage lockedWarehouseCode={scope} />}
-        {tab === 'chuyen-kiem' && canSeePacking && <KhoChuyenKiemPage warehouseScope={scope} />}
-        {tab === 'dong-goi'    && canSeePacking && <KhoDongGoiPage warehouseScope={scope} />}
+        {tab === 'chuyen-kiem' && canSeePacking && <KhoChuyenKiemPage warehouseScope={scope} readOnly={viewOnly} />}
+        {tab === 'dong-goi'    && canSeePacking && <KhoDongGoiPage warehouseScope={scope} readOnly={viewOnly} />}
         {tab === 'vi-tri-kho'  && viTriKho && <ViTriKhoPage />}
         {/* Nghiệp vụ 09/11/2026: kho Phụ kiện không xuất mảnh nữa (mảnh xuất đan từ kho Sơn - Phân phối nội bộ > Xuất đan) - chỉ
             lập phiếu dây, gỗ, đinh, nút kèm. Tổng kho xem tiến độ xuất đan (chỉ đọc). */}

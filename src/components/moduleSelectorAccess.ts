@@ -1,3 +1,6 @@
+import type { User } from '../context/AuthContext'
+import { resolveDefaultModule } from '../utils/resolveDefaultModule'
+
 // Luật truy cập thẻ phân hệ ở trang chọn phân hệ (ModuleSelector) - tách ra hàm thuần để test (19/11/2026).
 // Quyền các thẻ cũ giữ NGUYÊN như khi viết inline; chỉ thêm thẻ 'boss' (Giám đốc, không mfgRole).
 
@@ -8,6 +11,8 @@ export interface ModuleAccessUser {
   isSale?: boolean | null
   isPurchaser?: boolean | null
   isProductPlanner?: boolean | null
+  isMaterialsManager?: boolean | null
+  isWeavingCoordinator?: boolean | null
 }
 
 /** Các phân hệ đã làm xong (thẻ khác hiện "SẮP RA MẮT"). */
@@ -33,4 +38,16 @@ export function isModuleAccessible(moduleId: string, user: ModuleAccessUser | nu
     case 'production_plan': return (isBoss && !user?.mfgRole) || !!user?.isProductPlanner
     default:                return false
   }
+}
+
+/**
+ * 01/12/2026 (L-03): có được MỞ phân hệ này (qua URL ?m=... hoặc state) không: đúng phân hệ mặc định của
+ * tài khoản, hoặc (chỉ Giám đốc thuần) thẻ được phép ở trang chọn. Sếp thuần gõ ?m=admin / materials_manager -> false.
+ */
+export function canOpenModule(moduleId: string | null | undefined, user: ModuleAccessUser | null | undefined): boolean {
+  if (!moduleId || !user) return false
+  if (moduleId === resolveDefaultModule(user as User)) return true
+  // Chỉ Giám đốc thuần (BOSS không mfgRole) được chọn phân hệ khác; mọi tài khoản khác chỉ nhận đúng phân hệ mặc định như luật cũ.
+  const isPureBoss = user.role === 'BOSS' && !user.mfgRole
+  return isPureBoss && isModuleAccessible(moduleId, user)
 }

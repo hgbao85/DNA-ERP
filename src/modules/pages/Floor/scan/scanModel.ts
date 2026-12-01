@@ -119,6 +119,7 @@ export function materialsForSku(materials: BeScanMaterial[], orderId: string): S
               ...s,
               required: o.required, done: o.done, baseRequired: o.baseRequired, extraNeed: o.extraNeed,
               failed: o.failed, shortQty: o.shortQty, reportedQty: o.reportedQty, maxNow: o.maxNow, physicalLeft: o.physicalLeft,
+              planSurplus: o.planSurplus,
             }
             : null
         })
@@ -163,6 +164,16 @@ export function segmentLeftText(s: Pick<BeScanSegment, 'required' | 'done' | 'ma
   const left = segmentLeft(s)
   if (left.kind === 'done') return left.over > 0 ? `đã đủ (vượt ${left.over})` : 'đã đủ'
   return `còn báo được ${left.n}`
+}
+
+/**
+ * 01/12/2026: "theo phương án N" (= cần + đoạn dư theo phương án đã duyệt), hiện giữa "Đã cắt 0/20" và "còn báo được 21".
+ * Chỉ khi BE trả planSurplus > 0 và cỡ chưa đủ; BE cũ không trả thì null. Không đổi cách tính còn báo được.
+ */
+export function segmentPlanText(s: Pick<BeScanSegment, 'required' | 'done' | 'maxNow' | 'planSurplus'>): string | null {
+  if ((s.planSurplus ?? 0) <= 0) return null
+  if (segmentLeft(s).kind === 'done') return null
+  return `theo phương án ${s.required + (s.planSurplus ?? 0)}`
 }
 
 /** Số nhập `n` vượt số còn báo được của cỡ (BE sẽ chặn): khoá nút Lưu. */

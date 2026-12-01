@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { ChevronLeft, Truck, Upload, Trash2 } from 'lucide-react'
 import { useInspection, PROPOSAL_STATUS_LABELS, type PurchaseProposal } from '../../../context/InspectionContext'
 import { useAuth } from '../../../context/AuthContext'
+import { canWritePurchasing } from '../../../utils/writeAccess'
 import { useConfirm } from '../../../hooks/useConfirm'
 import { useFetch } from '../../../hooks/useFetch'
 import { getMaterials, uploadDocument } from '../../../services/api'
@@ -105,6 +106,9 @@ export function ApprovalFileCell({ proposalId, itemId, approvalFileUrl, inOrder 
   inOrder?: boolean
 }) {
   const { updateApprovalFile } = useInspection()
+  // 01/12/2026: Giám đốc thuần chỉ xem file, không tải / đổi / xoá (BE cần quyền sửa đề xuất mua).
+  const { user: authUser } = useAuth()
+  const canEdit = canWritePurchasing(authUser)
   const { ask, confirmModal } = useConfirm()
   const [busy, setBusy] = useState(false)
 
@@ -144,12 +148,12 @@ export function ApprovalFileCell({ proposalId, itemId, approvalFileUrl, inOrder 
       ) : (
         <span style={{ color: 'var(--text3)' }}>—</span>
       )}
-      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 600, color: 'var(--text2)', border: '1px solid var(--border)', borderRadius: 6, padding: '2px 7px', cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.6 : 1 }}>
+      {canEdit && <label style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 600, color: 'var(--text2)', border: '1px solid var(--border)', borderRadius: 6, padding: '2px 7px', cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.6 : 1 }}>
         <Upload size={11} /> {busy ? '…' : (approvalFileUrl ? (inOrder ? 'Đổi file (cả đơn)' : 'Đổi file') : 'Tải file')}
         <input type="file" accept="image/*,.pdf,.xls,.xlsx" hidden disabled={busy}
           onChange={e => { const f = e.target.files?.[0]; if (f) replace(f); e.target.value = '' }} />
-      </label>
-      {approvalFileUrl && !inOrder && (
+      </label>}
+      {canEdit && approvalFileUrl && !inOrder && (
         <button onClick={remove} disabled={busy} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 600, color: 'var(--fg-c62828)', border: '1px solid rgba(198,40,40,.35)', borderRadius: 6, padding: '2px 7px', background: 'none', cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.6 : 1 }}>
           <Trash2 size={11} /> Xóa
         </button>

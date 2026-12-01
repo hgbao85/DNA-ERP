@@ -24,6 +24,7 @@ import RefreshButton from '../../../components/RefreshButton'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import { compactTh as th, compactTd as td, tableWrap } from '../../../styles/table'
 import { errMsg } from '../../../utils/errors'
+import { canWritePlanning } from '../../../utils/writeAccess'
 import { fmtDateTimeVN } from '../Boss/duyetDoiMoc'
 
 const btn: React.CSSProperties = { padding: '4px 10px', borderRadius: 6, fontSize: 12, cursor: 'pointer', border: '1px solid var(--border)', background: 'var(--surface)' }
@@ -33,8 +34,9 @@ type Target = { row: CancelledGoodsRow; kind: CancelledGoodsKind; available: num
 export default function HangSkuHuyPage() {
   // 26/11/2026: Sếp được XEM màn này (BE cho BOSS đọc GET goods) nhưng KHÔNG chuyển hàng - nút "Chuyển" chỉ hiện với KHSX / Admin.
   // Tài khoản vừa Sếp vừa KHSX vẫn chuyển được (BE cho vai KHSX).
-  const { isBoss, user } = useAuth()
-  const viewOnly = isBoss && !user?.isProductPlanner
+  // 01/12/2026: dùng chung luật canWritePlanning (Sếp thuần chỉ xem; Sếp kiêm KHSX và Admin vẫn chuyển được).
+  const { user } = useAuth()
+  const viewOnly = !canWritePlanning(user)
   const { data, isLoading, error, refetch } = useFetch(() => getCancelledGoods(), [])
   useRealtimeRefetch(['production-orders'], refetch)
   const [target, setTarget] = useState<Target | null>(null)

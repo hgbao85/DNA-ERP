@@ -16,7 +16,7 @@
 import { http } from './core/http';
 import { getAllPages } from './core/getAllPages';
 import { resolveMfgProduct } from './products-api';
-import type { SalesOrder, SalesOrderItem, SalesOrderStatus } from '../types/sales';
+import type { SalesItemCancelRecord, SalesOrder, SalesOrderItem, SalesOrderStatus } from '../types/sales';
 import type { MaterialChoice } from '../types/sku';
 import type { ContainerLoad } from '../types/containerLoad';
 
@@ -35,6 +35,8 @@ interface BeSalesOrderItem {
   containerLoad?: ContainerLoad | null;
   cancelledAt?: string | null;
   cancelReason?: string | null;
+  /** 01/12/2026: lịch sử huỷ lệnh (mới nhất đứng đầu); BE cũ không có. */
+  cancelHistory?: SalesItemCancelRecord[];
 }
 
 interface BeSalesOrder {
@@ -103,6 +105,7 @@ function toSalesOrderItem(it: BeSalesOrderItem): SalesOrderItem {
     containerLoad: it.containerLoad ?? null,
     cancelledAt: it.cancelledAt ?? null,
     cancelReason: it.cancelReason ?? null,
+    cancelHistory: it.cancelHistory ?? [],
   };
 }
 

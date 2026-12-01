@@ -51,7 +51,8 @@ function lineDeadline(l: Line): string | null {
   return l.item.deadline ?? l.proposal.deadline ?? null
 }
 
-export default function NhapKhoNhanHang({ lockedGroup }: { lockedGroup?: string | null }) {
+// 01/12/2026: readOnly (Giám đốc thuần chỉ xem) - xem danh sách + chi tiết (lịch sử nhận), ẩn ô nhập, chứng từ và nút nhận / từ chối.
+export default function NhapKhoNhanHang({ lockedGroup, readOnly = false }: { lockedGroup?: string | null; readOnly?: boolean }) {
   const isMobile = useIsMobile()
   const { proposals } = useInspection()
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
@@ -92,7 +93,7 @@ export default function NhapKhoNhanHang({ lockedGroup }: { lockedGroup?: string 
   }, [proposals, lockedGroup])
 
   const selected = groups.find(g => g.key === selectedKey) ?? null
-  if (selected) return <ReceiveDetail group={selected} onBack={() => setSelectedKey(null)} />
+  if (selected) return <ReceiveDetail group={selected} readOnly={readOnly} onBack={() => setSelectedKey(null)} />
 
   const orderLabel = (it: PurchaseProposalItem) =>
     it.supplierOrderCode ? `${it.supplierName ?? 'NCC'} – Số ${it.supplierOrderCode}` : '—'
@@ -225,7 +226,7 @@ function DocSlot({ label, required, files, onChange, existing }: {
 }
 
 // ── Chi tiết 1 lần nhận ─────────────────────────────────────────────────────
-function ReceiveDetail({ group, onBack }: { group: Group; onBack: () => void }) {
+function ReceiveDetail({ group, onBack, readOnly = false }: { group: Group; onBack: () => void; readOnly?: boolean }) {
   const { receivePurchase, rejectPurchase } = useInspection()
   const it = group.first
   const itemIds = group.lines.map(l => l.item.itemId!)
@@ -418,6 +419,9 @@ function ReceiveDetail({ group, onBack }: { group: Group; onBack: () => void }) 
         <div style={{ marginBottom: 14, padding: '8px 12px', borderRadius: 8, background: 'var(--bg-f0fdf4, #f0fdf4)', color: 'var(--fg-16a34a)', fontSize: 13 }}>✓ {done}</div>
       )}
 
+      {readOnly ? (
+        <div style={{ marginBottom: 16, fontSize: 13, color: 'var(--text3)' }}>Giám đốc chỉ xem — không nhận hàng ở đây.</div>
+      ) : (<>
       {/* Số lượng */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end', marginBottom: 14 }}>
         <div>
@@ -550,6 +554,8 @@ function ReceiveDetail({ group, onBack }: { group: Group; onBack: () => void }) 
           </div>
         </div>
       )}
+
+      </>)}
 
       <ReceiptHistory lines={group.allLines} unit={it.unit} />
     </div>

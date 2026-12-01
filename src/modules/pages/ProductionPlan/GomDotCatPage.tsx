@@ -189,9 +189,11 @@ interface Props {
   onRecheckChanged?: () => void
   /** Lệnh đổi xưởng chờ kiểm lại phương án cắt - do ProductionPlanApp nạp (đã dùng cho số đỏ ở menu). */
   recheck?: CuttingRecheckItem[] | null
+  /** 01/12/2026: Giám đốc chỉ xem - ẩn chọn SKU, cài đặt, nút tính; kết quả đã tính chỉ xem. */
+  readOnly?: boolean
 }
 
-export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: recheckProp }: Props) {
+export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: recheckProp, readOnly = false }: Props) {
   const [data, setData] = useState<CuttingBatchCandidateList | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -328,7 +330,11 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
             .catch(() => { /* kiểm bù lỗi thì chip giữ "chưa kiểm" - không phải lỗi của trang */ })
             .finally(() => { if (seq === loadSeq.current) setDeepVerifying(false) })
         }
-        if (!pickedOnce.current) {
+        if (readOnly) {
+          // Sếp chỉ xem: không tick sẵn đơn nào.
+          setSelected(new Set())
+          setPinned(new Set())
+        } else if (!pickedOnce.current) {
           // Tick sẵn đơn gấp nhất có cảnh báo; khi cách xử lý của đợt đó về (fix-options) thì tự thêm đơn gợi ý gộp - xem effect dưới.
           systemKey.current = keyOf(res.recommendedItemIds)
           setSelected(new Set(res.recommendedItemIds))
@@ -345,7 +351,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
       })
       .catch((e) => { if (seq === loadSeq.current) setError(errMsg(e, 'Không tải được danh sách SKU')) })
       .finally(() => { if (seq === loadSeq.current) setLoading(false) })
-  }, [stockLengths, usedMachine])
+  }, [stockLengths, usedMachine, readOnly])
 
   // Gõ chiều dài tới đâu tải lại tới đó, nhưng CHỜ 400ms: không debounce thì gõ "5850" bắn 4
   // request, và request của "5" (số vô lý) có thể về sau cùng rồi ghi đè kết quả đúng.
@@ -361,18 +367,18 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   const selectedKey = useMemo(() => [...selected].sort().join(','), [selected])
   useEffect(() => {
     const ids = selectedKey ? selectedKey.split(',') : []
-    if (ids.length < 2) { setPreview(null); return }
+    if (readOnly || ids.length < 2) { setPreview(null); return }
     let cancelled = false
     previewCuttingBatch(ids, stockLengths, usedMachine)
       .then((res) => { if (!cancelled) setPreview(res) })
       .catch((e) => { if (!cancelled) setError(errMsg(e, 'Không tính được tổ hợp đã chọn')) })
     return () => { cancelled = true }
-  }, [selectedKey, stockLengths, usedMachine])
+  }, [selectedKey, stockLengths, usedMachine, readOnly])
 
   // Khối "Đợt đang chọn": hỏi BE cách xử lý cho ĐÚNG tổ hợp đang tick (chờ 500 ms cho KHSX tick xong; lần trả về cũ bị bỏ).
   useEffect(() => {
     const ids = selectedKey ? selectedKey.split(',') : []
-    if (ids.length === 0) { setFixOpts(null); setFixKey(null); setFixError(null); return }
+    if (readOnly || ids.length === 0) { setFixOpts(null); setFixKey(null); setFixError(null); return }
     let cancelled = false
     const bySystem = systemKey.current === selectedKey
     const t = setTimeout(() => {
@@ -401,7 +407,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
         .finally(() => { if (!cancelled) setFixLoading(false) })
     }, bySystem ? 0 : 500)
     return () => { cancelled = true; clearTimeout(t) }
-  }, [selectedKey, stockLengths, usedMachine])
+  }, [selectedKey, stockLengths, usedMachine, readOnly])
 
   useEffect(() => {
     getCuttingDefaults()
@@ -476,12 +482,14 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
     return () => clearInterval(t)
   }, [hasCalculating, loadSolves])
 
-  const toggle = (id: string) =>
+  const toggle = (id: string) => {
+    if (readOnly) return
     setSelected((prev) => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id); else next.add(id)
       return next
     })
+  }
 
   // useMemo chu khong phai `data?.items ?? []` tran: mang moi tao lai moi render se lam
   // materialsInTable ben duoi tinh lai lien tuc (eslint react-hooks canh bao dung cho nay).
@@ -792,7 +800,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   }
   // Tên SKU đang chọn ngay ở tiêu đề: tối đa 3 mã, quá thì "+N", title hiện đủ. Theo thứ tự đang hiện trên bảng.
   const selectedCodes = summarizeCodes(displayItems.filter((i) => selected.has(i.productionInvoiceItemId)).map((i) => i.mfgProductCode), 3)
-  const batchPanel = selected.size >= 1 && (
+  const batchPanel = !readOnly && selected.size >= 1 && (
     <FixOptionsPanel
       panelRef={batchPanelRef} isMobile={isMobile} items={items} selectedCount={selected.size} selectedCodes={selectedCodes}
       selDates={selectedItems.map((i) => i.deadline).filter((d): d is string => !!d).sort()}
@@ -898,8 +906,12 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
             <Layers size={20} color="var(--fg-e65100)" /> Tối ưu cắt sắt
           </h2>
           <div style={{ ...pageSubtitle, marginTop: 4 }}>
-            Chọn các SKU muốn cắt chung một đợt để bớt số cây sắt phải mua. Chỉ gồm SKU{' '}
-            <b title="Sếp duyệt rồi thì đã chốt phương án cắt riêng, không gộp được nữa.">Sếp chưa duyệt</b>.
+            {readOnly
+              ? 'Giám đốc chỉ xem. Xem kết quả đã tính ở tab "Kết quả đã tính"; không tính lại được.'
+              : <>
+                Chọn các SKU muốn cắt chung một đợt để bớt số cây sắt phải mua. Chỉ gồm SKU{' '}
+                <b title="Sếp duyệt rồi thì đã chốt phương án cắt riêng, không gộp được nữa.">Sếp chưa duyệt</b>.
+              </>}
           </div>
         </div>
         <button onClick={load} style={{ padding: '6px 10px', background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, flexShrink: 0 }}>
@@ -907,7 +919,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
         </button>
       </div>
 
-      <RecheckBanner items={recheck} isMobile={isMobile} ask={ask} onChanged={onRecheckChanged} />
+      {!readOnly && <RecheckBanner items={recheck} isMobile={isMobile} ask={ask} onChanged={onRecheckChanged} />}
 
       {/* 2 tab. Số trên tab kết quả = lượt đang có; chấm xanh = có lượt đã tính xong dùng được để tạo lệnh. */}
       <div style={{ display: 'flex', gap: 8, margin: '14px 0' }}>
@@ -972,7 +984,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
             {overCount > 0
               ? <><b style={{ color: 'var(--fg-b91c1c)' }}>{overCount}</b> SKU có loại sắt vượt ngưỡng hao hụt. </>
               : <>Không SKU nào vượt ngưỡng. </>}
-            {recommended.size > 0 && (
+            {!readOnly && recommended.size > 0 && (
               <>
                 Hệ thống đề xuất gộp <b>{recommended.size}</b> SKU
                 {sameSet(selected, recommended) ? ' — đang chọn đúng đề xuất.' : ' — '}
@@ -993,7 +1005,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
           </div>
 
           {/* Cài đặt đợt tính: một khung, một hàng (xưởng đứng trước máy cắt vì xưởng quyết định máy). */}
-          {settingsPanel}
+          {!readOnly && settingsPanel}
 
           {/* Đổi máy / chiều dài cây thì BE tính lại cả bảng (có thể vài giây): làm mờ bảng + nói rõ đang tính lại, không để số ước tính
               của cấu hình cũ nằm đó như thể còn đúng. */}
@@ -1029,14 +1041,14 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
                     className="card"
                     style={{ padding: '11px 12px', cursor: 'pointer', display: 'flex', gap: 10, alignItems: 'flex-start', background: isSel ? 'var(--bg-f0fdf4)' : undefined, borderColor: isSel ? 'var(--fg-86efac)' : undefined }}
                   >
-                    <input
+                    {!readOnly && <input
                       type="checkbox"
                       checked={isSel}
                       onChange={() => toggle(it.productionInvoiceItemId)}
                       onClick={(e) => e.stopPropagation()}
                       aria-label={`Chọn ${it.mfgProductCode}`}
                       style={{ width: 18, height: 18, marginTop: 1, flexShrink: 0, cursor: 'pointer' }}
-                    />
+                    />}
                     <div style={{ flex: 1, minWidth: 0, fontSize: 13 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                         <b style={{ wordBreak: 'break-word' }}>{it.mfgProductCode}</b>
@@ -1092,14 +1104,14 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
                       style={{ cursor: 'pointer', background: isSel ? 'var(--bg-f0fdf4)' : undefined }}
                     >
                       <td style={{ ...TD, textAlign: 'center' }}>
-                        <input
+                        {!readOnly && <input
                           type="checkbox"
                           checked={isSel}
                           onChange={() => toggle(it.productionInvoiceItemId)}
                           onClick={(e) => e.stopPropagation()}
                           aria-label={`Chọn ${it.mfgProductCode}`}
                           style={{ cursor: 'pointer' }}
-                        />
+                        />}
                       </td>
                       <td style={TD}>
                         {/* Mã đơn dài vẫn 1 dòng, quá thì cắt "…" (title hiện đủ) - trước đây xuống 3 dòng. */}
@@ -1160,7 +1172,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
       {/* Thanh hành động CỐ ĐỊNH ở đáy: luôn thấy nút Tính dù bảng SKU dài. Chỉ gồm tóm tắt + nút - mọi cài đặt ở đầu trang.
           13/11/2026: máy tính = MỘT hàng, chữ bên trái (flex 1, tối đa 2 dòng), nút luôn bên phải, không rớt xuống dưới.
           Điện thoại: 1 dòng tóm tắt + 1 dòng trạng thái (đều cắt "…") + nút rộng hết, thanh cao ~130 px. */}
-      {tab === 'choose' && selected.size >= 1 && (
+      {tab === 'choose' && !readOnly && selected.size >= 1 && (
         <div style={{ position: 'sticky', bottom: 0, zIndex: 5, marginTop: 16, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: isMobile ? '8px 12px' : '10px 14px', boxShadow: '0 -4px 14px rgba(0,0,0,0.14)' }}>
           <div style={isMobile ? { display: 'flex', flexDirection: 'column', gap: 6 } : { display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'nowrap' }}>
             <div
@@ -1206,6 +1218,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
           onGoChoose={() => setTab('choose')}
           isMobile={isMobile}
           workshops={workshops}
+          readOnly={readOnly}
         />
       )}
       {confirmModal}

@@ -261,7 +261,7 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
     <div>
       <h2 style={{ ...pageTitle, margin: 0 }}>{monitorMode ? 'Theo lệnh' : 'Đóng gói'}</h2>
       <p style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
-        {monitorMode ? 'Nhấn vào dòng để xem số đã đóng của lệnh (chỉ xem)' : 'Nhấn vào dòng để cập nhật số lượng đóng gói'}
+        {monitorMode ? 'Nhấn vào dòng để xem số đã đóng của lệnh (chỉ xem)' : readOnly ? 'Nhấn vào dòng để xem số đã đóng của lệnh (chỉ xem)' : 'Nhấn vào dòng để cập nhật số lượng đóng gói'}
       </p>
 
       {isLoading ? <LoadingState /> : skusError ? <LoadErrorState error={skusError} onRetry={refetchSkus} /> : isMobile ? (

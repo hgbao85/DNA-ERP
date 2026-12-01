@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ClipboardList, FileCheck2, Printer, RotateCcw, X } from 'lucide-react'
 import { useInspection, type PurchaseProposalItem } from '../../../context/InspectionContext'
 import { useAuth } from '../../../context/AuthContext'
+import { canWritePurchasing } from '../../../utils/writeAccess'
 import { useFetch } from '../../../hooks/useFetch'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
@@ -50,6 +51,8 @@ const STATUS_LABEL: Record<SupplierOrder['status'], string> = {
  */
 export default function DonDatHangPage() {
   const { user } = useAuth()
+  // 01/12/2026: Giám đốc thuần chỉ xem - ẩn ô tick, tạo / huỷ / duyệt / thay phiếu / đóng phần thiếu / gỡ dòng.
+  const canWrite = canWritePurchasing(user)
   const isMobile = useIsMobile()
   const { proposals, createSupplierOrder, approveSupplierOrder, cancelSupplierOrder, removeSupplierOrderItem, reviseSupplierOrder, closeSupplierOrderShortage } = useInspection()
   const { data: materials, isLoading: materialsLoading } = useFetch(getMaterials)
@@ -147,7 +150,7 @@ export default function DonDatHangPage() {
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr>
-                  <th style={{ ...th, width: 32 }} />
+                  {canWrite && <th style={{ ...th, width: 32 }} />}
                   <th style={th}>Vật tư</th>
                   <th style={th}>Quy cách</th>
                   <th style={th}>Lệnh</th>
@@ -162,9 +165,9 @@ export default function DonDatHangPage() {
                   const sameAsPrev = idx > 0 && shown[idx - 1].item.name === r.item.name
                   return (
                     <tr key={r.item.itemId} style={{ borderTop: sameAsPrev ? '1px dashed var(--border)' : '1px solid var(--border)' }}>
-                      <td style={td}>
+                      {canWrite && <td style={td}>
                         <input type="checkbox" aria-label={`Chọn ${r.item.name} của ${r.piCode}`} checked={checked.has(r.item.itemId!)} onChange={() => toggle(r.item.itemId!)} />
-                      </td>
+                      </td>}
                       <td style={{ ...td, fontWeight: 600, color: sameAsPrev ? 'var(--text3)' : 'var(--text)' }}>
                         {r.item.name}
                         {r.item.stockLengthMm != null && <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--fg-e65100)' }}>· cây {r.item.stockLengthMm}mm</span>}
@@ -182,7 +185,7 @@ export default function DonDatHangPage() {
             </table>
           </div>
         )}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10, padding: '10px 14px', borderTop: '1px solid var(--border)' }}>
+        {canWrite && <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10, padding: '10px 14px', borderTop: '1px solid var(--border)' }}>
           {checkedRows.length > 0 && <span style={{ fontSize: 12, color: 'var(--text3)' }}>Đã chọn {checkedRows.length} dòng của {new Set(checkedRows.map(r => r.proposalId)).size} lệnh</span>}
           <button
             onClick={() => setCreating(true)}
@@ -191,7 +194,7 @@ export default function DonDatHangPage() {
           >
             <ClipboardList size={14} /> Tạo đơn đặt hàng
           </button>
-        </div>
+        </div>}
       </div>
 
       {/* ── Đơn của tôi ── */}
@@ -211,10 +214,10 @@ export default function DonDatHangPage() {
               <span style={{ fontSize: 12, color: 'var(--text3)' }}>{STATUS_LABEL[o.status]}</span>
               <div style={{ flex: 1 }} />
               <button onClick={() => void print(o)} style={btn}><Printer size={13} /> In phiếu</button>
-              {draft && <button onClick={() => setCancelling(o)} style={btn}>Huỷ đơn</button>}
-              {draft && <button onClick={() => setApproving(o)} style={primary}><FileCheck2 size={13} /> Sếp đã duyệt</button>}
-              {!draft && <button onClick={() => setRevising(o)} style={btn}><RotateCcw size={13} /> Thay phiếu</button>}
-              {!draft && o.items.some(isShort) && <button onClick={() => setClosingShort(o)} style={btn}>Đóng phần thiếu</button>}
+              {canWrite && draft && <button onClick={() => setCancelling(o)} style={btn}>Huỷ đơn</button>}
+              {canWrite && draft && <button onClick={() => setApproving(o)} style={primary}><FileCheck2 size={13} /> Sếp đã duyệt</button>}
+              {canWrite && !draft && <button onClick={() => setRevising(o)} style={btn}><RotateCcw size={13} /> Thay phiếu</button>}
+              {canWrite && !draft && o.items.some(isShort) && <button onClick={() => setClosingShort(o)} style={btn}>Đóng phần thiếu</button>}
             </div>
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -226,7 +229,7 @@ export default function DonDatHangPage() {
                     <th style={{ ...th, textAlign: 'right' }}>Số mua</th>
                     <th style={{ ...th, textAlign: 'right' }}>Đã nhận</th>
                     <th style={th}>ĐVT</th>
-                    {draft && <th style={{ ...th, width: 40 }} />}
+                    {canWrite && draft && <th style={{ ...th, width: 40 }} />}
                   </tr>
                 </thead>
                 <tbody>
@@ -248,7 +251,7 @@ export default function DonDatHangPage() {
                         )}
                       </td>
                       <td style={{ ...td, color: 'var(--text3)' }}>{it.unit}</td>
-                      {draft && (
+                      {canWrite && draft && (
                         <td style={td}>
                           {it.receivedQty === 0 && (
                             <button

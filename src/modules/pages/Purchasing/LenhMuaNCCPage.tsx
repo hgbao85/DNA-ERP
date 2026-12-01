@@ -4,6 +4,7 @@ import { Check, ChevronLeft, ClipboardList, FileCheck2, Pencil, Printer, Users, 
 import Modal from '../../../components/Modal'
 import { useInspection, PROPOSAL_STATUS_LABELS, itemStatusLabel, wasActuallyPurchased, type PurchaseProposal, type PurchaseProposalItem } from '../../../context/InspectionContext'
 import { useAuth, type User } from '../../../context/AuthContext'
+import { canWritePurchasing } from '../../../utils/writeAccess'
 import { useFetch } from '../../../hooks/useFetch'
 import { getMaterials, uploadDocument } from '../../../services/api'
 import { useWarehouseName } from '../../../hooks/useWarehouseName'
@@ -184,8 +185,10 @@ function OthersSummary({ items }: { items: PurchaseProposalItem[] }) {
  * "Mua dư" để Giám đốc thấy rõ khi ký phiếu; sau "Sếp đã duyệt" dòng rời khỏi bảng này nên không
  * còn sửa được ở đây.
  */
-function OrderQtyCell({ item, onSave }: {
+function OrderQtyCell({ item, onSave, canEdit = true }: {
   item: PurchaseProposalItem
+  /** 01/12/2026: Giám đốc chỉ xem -> không có nút sửa. */
+  canEdit?: boolean
   onSave: (orderQty: number | null) => Promise<void>
 }) {
   const [editing, setEditing] = useState(false)
@@ -227,14 +230,14 @@ function OrderQtyCell({ item, onSave }: {
             Mua dư +{Math.round(extra * 10000) / 10000}
           </span>
         )}
-        <button
+        {canEdit && <button
           onClick={start}
           title="Sửa số mua (tăng cho tròn số tối thiểu nhà cung cấp bán)"
           aria-label="Sửa số mua"
           style={{ display: 'inline-flex', padding: 3, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', cursor: 'pointer', color: 'var(--text2)' }}
         >
           <Pencil size={12} />
-        </button>
+        </button>}
       </span>
     )
   }
@@ -318,6 +321,8 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
   const isCompact = useIsCompact()
   const isMobile = useIsMobile()
   const canViewAudit = user?.role === 'BOSS' || user?.role === 'ADMIN'
+  // 01/12/2026: BE cần quyền sửa đề xuất mua; Giám đốc thuần chỉ xem -> ẩn ô tick, nút gỡ, sửa số mua, tạo / huỷ / duyệt đơn.
+  const canWrite = canWritePurchasing(user)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // Đơn đặt hàng NCC (2026-11-04): dòng được tick để gom đơn, popup tạo/duyệt/huỷ đơn.
   const [checked, setChecked] = useState<Set<string>>(new Set())
@@ -380,7 +385,7 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
     // Bảng dòng chờ duyệt - dùng chung cho khối "Chưa vào đơn" (có ô tick) và từng đơn chưa duyệt
     // (có nút gỡ dòng khỏi đơn). Số mua vẫn sửa được tới lúc "Sếp đã duyệt" (YC7 mục 7.2).
     const renderItems = (items: PurchaseProposalItem[], opts: { selectable?: boolean; orderId?: string }) => {
-      const removeBtn = (item: PurchaseProposalItem) => opts.orderId && item.itemId ? (
+      const removeBtn = (item: PurchaseProposalItem) => canWrite && opts.orderId && item.itemId ? (
         <button
           onClick={() => void onRemoveOrderItem(opts.orderId!, item.itemId!, [p.id])}
           title="Gỡ khỏi đơn"
@@ -390,7 +395,7 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
           <X size={12} />
         </button>
       ) : null
-      const checkbox = (item: PurchaseProposalItem) => opts.selectable && item.itemId ? (
+      const checkbox = (item: PurchaseProposalItem) => canWrite && opts.selectable && item.itemId ? (
         <input type="checkbox" aria-label={`Chọn ${item.name}`} checked={checked.has(item.itemId)} onChange={() => toggle(item.itemId!)} />
       ) : null
       if (isMobile) {
@@ -405,11 +410,11 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
                 fields={[
                   { label: 'Tồn thực', value: <span style={{ color: 'var(--fg-dc2626)' }}>{item.actualStock}</span> },
                   { label: 'Cần mua', value: <><b style={{ color: 'var(--fg-d97706)' }}>{item.buyQty}</b> <span style={{ color: 'var(--text3)', fontSize: 11 }}>{item.unit}</span></> },
-                  { label: 'Số mua', value: item.itemId ? <OrderQtyCell item={item} onSave={q => onUpdateOrderQty(p.id, item.itemId!, q)} /> : item.purchaseQty },
+                  { label: 'Số mua', value: item.itemId ? <OrderQtyCell item={item} onSave={q => onUpdateOrderQty(p.id, item.itemId!, q)} canEdit={canWrite} /> : item.purchaseQty },
                   { label: 'Hao hụt', value: item.purchaseWastePercentage ? `+${item.purchaseWastePercentage}%` : '—' },
                   { label: 'Hàng về kho', value: warehouseName(item.warehouseCode, item.khoLabel) },
                 ]}
-                footer={opts.selectable ? <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}>{checkbox(item)} Chọn vào đơn</label> : removeBtn(item)}
+                footer={!canWrite ? undefined : opts.selectable ? <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}>{checkbox(item)} Chọn vào đơn</label> : removeBtn(item)}
               />
             ))}
           </div>
@@ -420,7 +425,7 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ background: 'var(--surface2)', textAlign: 'left' }}>
-                {(opts.selectable || opts.orderId) && <th style={{ ...th, width: 32 }} />}
+                {canWrite && (opts.selectable || opts.orderId) && <th style={{ ...th, width: 32 }} />}
                 <th style={th}>Hàng về kho</th>
                 <th style={th}>Vật tư</th>
                 <th style={th}>Quy cách</th>
@@ -435,7 +440,7 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
             <tbody>
               {items.map((item, idx) => (
                 <tr key={idx} style={{ borderTop: '1px solid var(--border)' }}>
-                  {(opts.selectable || opts.orderId) && <td style={td}>{opts.selectable ? checkbox(item) : removeBtn(item)}</td>}
+                  {canWrite && (opts.selectable || opts.orderId) && <td style={td}>{opts.selectable ? checkbox(item) : removeBtn(item)}</td>}
                   <td style={{ ...td, fontSize: 12, color: 'var(--text3)' }}>{warehouseName(item.warehouseCode, item.khoLabel)}</td>
                   <td style={{ ...td, fontWeight: 600 }}>{item.name}</td>
                   <td style={{ ...td, fontSize: 12, color: 'var(--text3)' }}>{item.spec || '—'}</td>
@@ -446,7 +451,7 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
                   <td style={{ ...td, textAlign: 'right', fontWeight: 700, color: 'var(--fg-d97706)' }}>{item.buyQty}</td>
                   <td style={{ ...td, textAlign: 'right', fontSize: 12, color: 'var(--text3)' }}>{item.purchaseWastePercentage ? `+${item.purchaseWastePercentage}%` : '—'}</td>
                   <td style={{ ...td, textAlign: 'right' }}>
-                    {item.itemId ? <OrderQtyCell item={item} onSave={q => onUpdateOrderQty(p.id, item.itemId!, q)} /> : item.purchaseQty}
+                    {item.itemId ? <OrderQtyCell item={item} onSave={q => onUpdateOrderQty(p.id, item.itemId!, q)} canEdit={canWrite} /> : item.purchaseQty}
                   </td>
                   <td style={{ ...td, color: 'var(--text3)' }}>{item.unit}</td>
                 </tr>
@@ -488,10 +493,10 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
             {looseItems.length > 0 && (<div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', padding: '10px 14px', background: 'var(--surface2)' }}>
                 <span style={{ fontSize: 13, fontWeight: 700 }}>Chưa vào đơn đặt hàng</span>
-                <span style={{ fontSize: 12, color: 'var(--text3)' }}>Tick các vật tư mua cùng 1 nhà cung cấp rồi bấm &quot;Tạo đơn đặt hàng&quot;.</span>
+                {canWrite && <span style={{ fontSize: 12, color: 'var(--text3)' }}>Tick các vật tư mua cùng 1 nhà cung cấp rồi bấm &quot;Tạo đơn đặt hàng&quot;.</span>}
               </div>
               {renderItems(looseItems, { selectable: true })}
-              <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10, padding: '10px 14px', borderTop: '1px solid var(--border)' }}>
+              {canWrite && <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10, padding: '10px 14px', borderTop: '1px solid var(--border)' }}>
                 {checkedLoose.length > 0 && <span style={{ fontSize: 12, color: 'var(--text3)' }}>Đã chọn {checkedLoose.length}</span>}
                 <button
                   onClick={() => setCreatingOrder(true)}
@@ -500,7 +505,7 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
                 >
                   <ClipboardList size={14} /> Tạo đơn đặt hàng
                 </button>
-              </div>
+              </div>}
             </div>)}
 
             {draftOrders.map(order => (
@@ -517,18 +522,18 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
                   >
                     <Printer size={14} /> In phiếu
                   </button>
-                  <button
+                  {canWrite && <button
                     onClick={() => setCancellingOrder(order)}
                     style={{ padding: '7px 14px', fontSize: 13, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer' }}
                   >
                     Huỷ đơn
-                  </button>
-                  <button
+                  </button>}
+                  {canWrite && <button
                     onClick={() => setApprovingOrder(order)}
                     style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '7px 18px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, background: 'var(--bg-2563eb)', color: '#fff', cursor: 'pointer' }}
                   >
                     <FileCheck2 size={14} /> Sếp đã duyệt
-                  </button>
+                  </button>}
                 </div>
               </div>
             ))}

@@ -14,6 +14,7 @@ import MaterialChoiceTags from '../../../components/MaterialChoiceTags'
 import ContainerLoadHint from '../../../components/ContainerLoadHint'
 import ZoomableImage from '../../../components/ZoomableImage'
 import { StatusBadge } from './StatusBadge'
+import { cancelChipText, cancelHistoryLine } from './cancelHistoryModel'
 import SearchableSelect from '../../../components/SearchableSelect'
 import DatePicker from '../../../components/DatePicker'
 import Modal from '../../../components/Modal'
@@ -593,6 +594,8 @@ function PODetailView({ po, onBack, onDeleted, onUpdated, canWrite }: { po: Sale
   const [choiceItem, setChoiceItem] = useState<SalesOrderItem | null>(null)
   // Huỷ lệnh câu 2 (24/11/2026): khách huỷ hẳn thì Sales huỷ dòng đơn.
   const [cancelItem, setCancelItem] = useState<SalesOrderItem | null>(null)
+  // 01/12/2026: dòng đơn nào đang mở khối lịch sử huỷ lệnh.
+  const [histOpen, setHistOpen] = useState<Record<string, boolean>>({})
   const { ask, confirmModal } = useConfirm()
   const isMobile = useIsMobile()
 
@@ -697,6 +700,18 @@ function PODetailView({ po, onBack, onDeleted, onUpdated, canWrite }: { po: Sale
                   ) : (
                     <StatusBadge status={item.status} />
                   )}
+                  {/* 01/12/2026: chip "Từng huỷ lệnh" giữ mãi; bấm mở khối lịch sử bên dưới. */}
+                  {cancelChipText(item.cancelHistory) && (
+                    <button
+                      type="button"
+                      onClick={() => setHistOpen(s => ({ ...s, [item.id]: !s[item.id] }))}
+                      aria-expanded={!!histOpen[item.id]}
+                      title="Bấm để xem lịch sử huỷ lệnh"
+                      style={{ padding: '2px 8px', borderRadius: 10, fontSize: 11, fontWeight: 600, border: 'none', cursor: 'pointer', textAlign: 'left', maxWidth: '100%', background: 'var(--bg-fef3c7, #fef3c7)', color: 'var(--fg-92400e, #92400e)' }}
+                    >
+                      {cancelChipText(item.cancelHistory)}
+                    </button>
+                  )}
                   {canWrite && !item.cancelledAt && item.status === 'LEN_KE_HOACH' && item.mfgProductId && (
                     <button onClick={() => setChoiceItem(item)} style={{ ...btnSecondary, padding: '3px 10px', fontSize: 11 }}>
                       Đổi màu dây / vải nệm
@@ -712,6 +727,16 @@ function PODetailView({ po, onBack, onDeleted, onUpdated, canWrite }: { po: Sale
                   <div style={{ fontSize: 12, color: 'var(--text3)' }}>Lý do: {item.cancelReason || '—'}</div>
                 ) : (
                   <ProductionStepper status={item.status} vertical={isMobile} />
+                )}
+                {histOpen[item.id] && item.cancelHistory && item.cancelHistory.length > 0 && (
+                  <div style={{ marginTop: 10, padding: '8px 10px', borderRadius: 8, background: 'var(--bg-fef3c7, #fef3c7)', fontSize: 12 }}>
+                    <div style={{ fontWeight: 600, marginBottom: 4 }}>Lịch sử huỷ lệnh</div>
+                    <div style={{ display: 'grid', gap: 4 }}>
+                      {item.cancelHistory.map(h => (
+                        <div key={h.requestId} style={{ overflowWrap: 'anywhere' }}>{cancelHistoryLine(h)}</div>
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
             ))}

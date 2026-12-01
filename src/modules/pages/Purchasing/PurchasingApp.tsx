@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { useCloseNavOnNotification } from '../../../hooks/useCloseNavOnNotification'
 import { LogOut, Grid, ClipboardList, FileStack, Truck, History, PackageCheck, PackagePlus, Menu, X, Building2 } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
+import { canWritePurchasing } from '../../../utils/writeAccess'
 import { useIsCompact, useIsMobile } from '../../../hooks/useMediaQuery'
 import { useUrlState } from '../../../hooks/useUrlState'
 import { useWorkQueue } from '../../../context/WorkQueueContext'
@@ -28,6 +29,8 @@ const isTabId = (v: string | null): v is TabId => !!v && (TAB_VALUES as string[]
 
 export default function PurchasingApp({ onBack }: Props) {
   const { user, logout } = useAuth()
+  // 01/12/2026: Giám đốc thuần chỉ xem - ẩn nút ghi ở Lệnh mua, Đơn đặt hàng, Theo dõi, Nhà cung cấp.
+  const canWrite = canWritePurchasing(user)
   // `p` trong query string - cho NotificationCenter mở đúng tab (vd PURCHASE_PROPOSAL_CREATED trỏ
   // tới module 'purchasing' + page 'lenh-mua-ncc', xem notification-types.ts bên BE) - cùng cơ chế
   // ProductionPlanApp/MfgApp/BossApp đã làm (mục 6.2/12/12.5.B/16 changelog notification).
@@ -130,7 +133,7 @@ export default function PurchasingApp({ onBack }: Props) {
       {tab === 'vat-tu-can-ve'     && <VatTuCanVePage />}
       {tab === 'nhan-vuot'         && <NhanVuotPage />}
       {tab === 'lich-su-mua-hang'  && <LichSuMuaHangPage />}
-      {tab === 'nha-cung-cap'      && <SuppliersPage purchasingView />}
+      {tab === 'nha-cung-cap'      && <SuppliersPage purchasingView readOnly={!canWrite} />}
     </>
   )
 

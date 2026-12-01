@@ -66,6 +66,8 @@ export interface BeScanSegment {
   maxNow?: number
   /** Số đoạn thực có chưa dùng ở công đoạn trước (P1); null / thiếu với Cắt. */
   physicalLeft?: number | null
+  /** 01/12/2026: đoạn dư theo phương án đã duyệt - đã gồm trong maxNow, KHÔNG gồm trong required. Optional: BE cũ chưa trả. */
+  planSurplus?: number
   byOrder: {
     productionOrderId: string | null
     required: number
@@ -77,6 +79,7 @@ export interface BeScanSegment {
     shortQty?: number
     maxNow?: number
     physicalLeft?: number | null
+    planSurplus?: number
   }[]
 }
 
