@@ -42,5 +42,11 @@ FE tương thích BE cũ (trường mới không có thì hiện như cũ).
 - Mỗi dòng sản phẩm có dòng phụ "Lệnh … · PO … · N loại mảnh" (mã PI đổi sang số lệnh qua bảng mã lệnh có sẵn); trang chi tiết có "Lệnh …
   · PO …" dưới tên. Chú thích đầu bảng: cùng sản phẩm nhiều dòng là khác lệnh / PO. Model thuần `Han/khoKhungModel.ts` + test.
 
+## 7. Hướng dẫn trong app khớp code (rà tài liệu chiều 01/12)
+- Quản trị > Cấu hình hệ thống: khung gộp ngày (mặc định 5) chỉ để xếp gợi ý gộp, không còn chặn từ 24/11; tối đa SKU mỗi lệnh gộp vẫn chặn (trước ghi "luật cứng").
+- Kế hoạch SX: cây mua cuối chỉ chạy khi IT bật quản đoạn theo lệnh (hiện chưa bật) - khớp `last_bar_fill: isSegmentStockEnabled()` phía BE.
+- Giám đốc (duyệt huỷ) và Sản xuất (báo cắt, Tổng kết cắt, Sắt SKU đã huỷ, KCS): "đoạn vào phần dư kho Phôi" và "(+N có sẵn trong kho)" ghi rõ chỉ khi bật quản đoạn theo lệnh; đoạn dư theo phương án không còn gắn với "khúc thừa cây mua cuối".
+- Chỉ đổi chữ (`Guide/content/admin.ts`, `productionPlan.ts`, `boss.ts`, `manufacturing.ts`), không đổi luồng.
+
 ## Kiểm tra
 - vitest toàn bộ: 97 bộ / 1.140 test đạt; tsc sạch; eslint 0 lỗi.
