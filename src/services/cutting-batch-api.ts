@@ -6,7 +6,7 @@
  */
 import type { MaterialChoice } from '../types/sku';
 import { http } from './core/http';
-import type { SolverMachine } from '../types/admin';
+import type { MachineMode, SolverMachine } from '../types/admin';
 import type { CuttingBundleSummary, CuttingPatternMachineGroup, PatternBundles } from './cutting-proposals-api';
 
 /**
@@ -105,7 +105,7 @@ export interface CuttingBatchSuggestion {
   levels: CuttingBatchLevel[];
 }
 
-export async function getCuttingBatchSuggestions(solverMachine?: SolverMachine | null): Promise<CuttingBatchSuggestion[]> {
+export async function getCuttingBatchSuggestions(solverMachine?: MachineMode | null): Promise<CuttingBatchSuggestion[]> {
   const res = await http.get<CuttingBatchSuggestion[] | { data: CuttingBatchSuggestion[] }>(
     solverMachine ? `/cutting-batch-suggestions?solverMachine=${solverMachine}` : '/cutting-batch-suggestions',
   );
@@ -217,7 +217,7 @@ export interface CuttingBatchPreview {
  */
 export async function getCuttingBatchCandidates(
   stockLengths?: StockLengthsByMaterial,
-  solverMachine?: SolverMachine | null,
+  solverMachine?: MachineMode | null,
   /** deepVerify = lượt KIỂM BÙ chạy nền (2026-10-24): BE xác minh bằng bộ giải cả các chip lượt nhanh chưa kịp - lâu hơn (tới ~90 s). */
   opts?: { deepVerify?: boolean },
 ): Promise<CuttingBatchCandidateList> {
@@ -242,7 +242,7 @@ const DEEP_VERIFY_TIMEOUT_MS = 150_000;
 export async function previewCuttingBatch(
   productionInvoiceItemIds: string[],
   stockLengths?: StockLengthsByMaterial,
-  solverMachine?: SolverMachine | null,
+  solverMachine?: MachineMode | null,
 ): Promise<CuttingBatchPreview> {
   // POST nên gửi thẳng object: body là JSON, không đi qua bộ parse query nên không dính bẫy
   // mảng đã mô tả ở toStockLengthsQuery().
@@ -451,7 +451,7 @@ export interface CuttingDefaults {
   /** Số cỡ đoạn tối đa trên 1 cây theo xưởng (13/11/2026): khoá = code xưởng, giá trị 1-10; xưởng không có khoá = không có luật riêng. */
   solverMaxSizesPerBarByWorkshop?: Record<string, number>;
   /** Máy cắt bắt buộc theo xưởng (13/11/2026): khoá = code xưởng. Xưởng có khoá thì ô máy cắt khoá theo máy này. */
-  solverMachineByWorkshop?: Record<string, SolverMachine>;
+  solverMachineByWorkshop?: Record<string, MachineMode>;
   /** MC Tự động: số cây/bó theo quy cách (khoá = mã V20, H13-26, FI19...). Rỗng = dùng solverBundleFactors chung. */
   solverBundleFactorsBySpec?: Record<string, number[]>;
 }
@@ -535,7 +535,7 @@ const FIX_OPTIONS_TIMEOUT_MS = 90_000;
 export async function getCuttingBatchFixOptions(
   productionInvoiceItemIds: string[],
   stockLengths?: StockLengthsByMaterial,
-  solverMachine?: SolverMachine | null,
+  solverMachine?: MachineMode | null,
 ): Promise<CuttingBatchFixOptions> {
   return http.post<CuttingBatchFixOptions>(
     '/cutting-batch-fix-options',

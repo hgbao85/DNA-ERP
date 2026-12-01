@@ -7,9 +7,9 @@
 
 import type { ReactNode, RefObject } from 'react'
 import { HelpCircle, Settings } from 'lucide-react'
-import type { SolverMachine } from '../../../../types/admin'
+import type { MachineMode, SolverMachine } from '../../../../types/admin'
 import type { Workshop } from '../../../../types/workshop'
-import { MACHINE_LABEL } from '../../../../utils/cutMachine'
+import { LASER_TU_DONG_NOTE, MACHINE_LABEL, MACHINE_MODE_LABEL } from '../../../../utils/cutMachine'
 import { cutModesHelp } from '../gomDotCatUi'
 import { mutedBox, panelBox, statusLine, textBtn } from './gomDotCatStyles'
 import { HELP_LENGTH, HELP_MACHINE, HELP_WASTE, helpWorkshop, TU_DONG_NOTE } from './settingsHelp'
@@ -30,9 +30,9 @@ export interface SettingsPanelProps {
   workshopMaxSizes: number | undefined
   selectedCount: number
   /** Máy hiệu lực (xưởng bắt buộc thì theo xưởng, không thì máy KHSX chọn); null = theo mặc định. */
-  usedMachine: SolverMachine | null
-  /** Máy bắt buộc theo xưởng (ô máy khoá). */
-  forcedMachine: SolverMachine | null
+  usedMachine: MachineMode | null
+  /** Máy bắt buộc theo xưởng (ô máy khoá); 'laser_tu_dong' = xưởng đủ 2 máy. */
+  forcedMachine: MachineMode | null
   defaultMachine: SolverMachine | undefined
   onMachine: (m: SolverMachine | null) => void
   maxWastePct: number | undefined
@@ -77,7 +77,9 @@ function StatusLines({ p }: { p: Props }) {
       {!p.workshopId && <div style={statusLine(amber)}>Chọn xưởng trước khi tính — lệnh tạo ra sẽ làm ở xưởng này.</div>}
       {p.forcedMachine && ws ? (
         <div style={statusLine(amber)}>
-          {ws.name} chỉ cắt bằng <b>{MACHINE_LABEL[p.forcedMachine]}</b> (cấu hình hệ thống).
+          {p.forcedMachine === 'laser_tu_dong'
+            ? <>{ws.name} có đủ 2 máy, tính theo <b>{MACHINE_MODE_LABEL.laser_tu_dong}</b> (cấu hình hệ thống). {LASER_TU_DONG_NOTE}</>
+            : <>{ws.name} chỉ cắt bằng <b>{MACHINE_LABEL[p.forcedMachine]}</b> (cấu hình hệ thống).</>}
           {p.forcedMachine === 'tu_dong' ? ` ${TU_DONG_NOTE}` : ''}
         </div>
       ) : tuDongEff ? (

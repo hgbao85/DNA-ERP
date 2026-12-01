@@ -16,7 +16,7 @@ import { cardTitle } from '../../../../styles/typography'
 import { buildCuttingGuideTable, exportCuttingGuideExcel, printCuttingGuide } from '../../../../utils/cuttingGuide'
 import PrintExportButton from '../../../../components/PrintExportButton'
 import { PatternMachineCell } from '../../ProductionPlan/CuttingSolvePanel'
-import { fmtBundles, fmtBundleSummary, linesMachine, machineLabel } from '../../../../utils/cutMachine'
+import { fmtBundles, fmtBundleSummary, isSplitLaserRow, isSplitLine, linesMachine, machineLabel } from '../../../../utils/cutMachine'
 import { fmtBars, fmtMm, fmtNum, fmtPct } from '../../../../utils/numberFormat'
 import { stockLengthBreakdown } from '../../../../utils/stockLengthBreakdown'
 import {
@@ -489,7 +489,7 @@ export default function CuttingProposalsPage() {
                                     {/* Lớp máy của kiểu cắt (13/11/2026): huy hiệu + số cây mỗi nhóm khi kiểu có nhiều nhóm. */}
                                     {r.machineGroups && (
                                       <div style={{ marginBottom: 6 }}>
-                                        <PatternMachineCell groups={r.machineGroups} laserAllowed={detail.machineContext?.laserAllowed !== false} />
+                                        <PatternMachineCell groups={r.machineGroups} laserAllowed={detail.machineContext?.laserAllowed !== false} splitLaser={isSplitLaserRow(r.bundles, isSplitLine(l, guide.rows.some((x) => x.bundles != null)))} />
                                       </div>
                                     )}
                                     {fmtBundles(r.bundles) && (

@@ -36,6 +36,9 @@ export interface CuttingBundleSummary {
   manualBars: number;
   totalCuts: number;
   maxSizesPerPattern: number;
+  /** Chế độ 2 máy (01/12/2026): số cây / số kiểu cắt chuyển sang MC Laser. Thiếu = dòng chỉ MC Tự động. */
+  laserBars?: number;
+  laserPatterns?: number;
 }
 
 /** Lớp máy của MỘT nhóm cây trong kiểu cắt (13/11/2026): TU_DONG = không có đoạn dập (máy tự động, cây khoan hoặc không lỗ);

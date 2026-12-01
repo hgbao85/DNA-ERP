@@ -41,6 +41,9 @@ export interface AuditLogEntry {
 /** Máy cắt của bộ giải "Đề xuất thanh sắt": 'laser' = MC Laser (cắt từng cây), 'tu_dong' = MC Tự động
  *  (cắt theo bó nhiều cây một lần, phần lẻ cắt tay). Nhãn hiển thị: xem utils/cutMachine.ts. */
 export type SolverMachine = 'laser' | 'tu_dong';
+/** Máy khoá theo xưởng (01/12/2026): thêm 'laser_tu_dong' = xưởng có đủ 2 máy - tính như MC Laser rồi chia kiểu cắt sang bó
+ *  MC Tự động / cắt tay / MC Laser. Chỉ là chế độ tính, không lưu vào lệnh (lệnh chỉ ghi laser | tu_dong). */
+export type MachineMode = SolverMachine | 'laser_tu_dong';
 
 /** Cấu hình chung của công ty — hiện chỉ để Admin xem/sửa, chưa có nghiệp vụ nào đọc động. */
 export interface SystemConfig {
@@ -102,7 +105,7 @@ export interface SystemConfig {
    *  xưởng không có khoá = không có luật riêng (theo máy). Bộ giải thử mức này trước, không đạt ngưỡng hao hụt thì tự nới thêm cỡ. */
   solverMaxSizesPerBarByWorkshop: Record<string, number>;
   /** Máy cắt BẮT BUỘC theo xưởng (13/11/2026): khoá = code xưởng, giá trị 'laser' | 'tu_dong'. Xưởng có khoá thì mọi lượt tính dùng máy này, KHSX không đổi được. */
-  solverMachineByWorkshop: Record<string, 'laser' | 'tu_dong'>;
+  solverMachineByWorkshop: Record<string, MachineMode>;
   /** MC Tự động: số cây/bó cho phép THEO QUY CÁCH (khoá = mã V20, H13-26, FI19...). Bảng rỗng = dùng solverBundleFactors chung. */
   solverBundleFactorsBySpec: Record<string, number[]>;
   /** Thể tích container 40HC (m³, 2 số lẻ) dùng tính load cont của SKU (Phần A YC9). Mặc định 68. */

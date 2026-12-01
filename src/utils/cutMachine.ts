@@ -2,7 +2,7 @@
  * Máy cắt của bộ giải "Đề xuất thanh sắt" (MC Laser / MC Tự động) - nhãn + cách đọc kết quả cắt theo bó.
  * Dùng chung cho Tối ưu cắt sắt (KHSX), Lệnh sản xuất (Sếp/QLSX), Hướng dẫn cắt (Phôi), Admin.
  */
-import type { SolverMachine } from '../types/admin';
+import type { MachineMode, SolverMachine } from '../types/admin';
 import type {
   CuttingBundleSummary, CuttingPatternMachineGroup, CuttingProposalPattern, PatternBundles, PatternMachineClass,
 } from '../services/cutting-proposals-api';
@@ -15,6 +15,37 @@ export const MACHINE_LABEL: Record<SolverMachine, string> = {
   laser: 'MC Laser',
   tu_dong: 'MC Tự động',
 };
+
+/** Nhãn chế độ máy của lượt tính / khoá xưởng (01/12/2026): thêm "MC Laser + MC Tự động" cho xưởng có đủ 2 máy. */
+export const MACHINE_MODE_LABEL: Record<MachineMode, string> = {
+  ...MACHINE_LABEL,
+  laser_tu_dong: 'MC Laser + MC Tự động',
+};
+
+/** Câu giải thích ngắn của chế độ 2 máy (Admin, Tối ưu cắt sắt). */
+export const LASER_TU_DONG_NOTE =
+  'Tính như MC Laser, rồi kiểu cắt nào chia được thành bó (phần lẻ trong giới hạn cắt tay, tối đa 5 cỡ đoạn) thì MC Tự động cắt, còn lại MC Laser.';
+
+/** Nhãn chế độ máy, null khi chưa biết. */
+export function machineModeLabel(m: MachineMode | null | undefined): string | null {
+  return m ? (MACHINE_MODE_LABEL[m] ?? null) : null
+}
+
+/** Dòng loại sắt đã qua bước chia 2 máy: có kiểu mang bó (dòng MC Tự động), hoặc tóm tắt có laserBars (dòng đi Laser hết). */
+export function isSplitLine(line: { bundleSummary?: CuttingBundleSummary | null }, lineHasBundles: boolean): boolean {
+  return lineHasBundles || line.bundleSummary?.laserBars != null
+}
+
+/** Kiểu cắt chế độ 2 máy đã chuyển NGUYÊN kiểu sang MC Laser: kiểu không mang bó trên dòng đã qua bước chia 2 máy (isSplitLine).
+ *  Dòng MC Tự động thường thì kiểu nào cũng có bó; dòng Laser thường không có tóm tắt. */
+export function isSplitLaserRow(bundles: unknown, splitLine: boolean): boolean {
+  return splitLine && bundles == null
+}
+
+/** Máy gửi BE để LƯU vào lệnh: chế độ 2 máy không lưu (BE tự áp khoá xưởng lúc tính) -> null. */
+export function persistableMachine(m: MachineMode | null | undefined): SolverMachine | null {
+  return m === 'laser' || m === 'tu_dong' ? m : null;
+}
 
 /** "MC Tự động" - không nhận ra / null thì trả null để nơi gọi tự quyết định có hiện hay không. */
 export function machineLabel(m: SolverMachine | null | undefined): string | null {
@@ -48,7 +79,10 @@ export function fmtBundleSummary(s: CuttingBundleSummary | null | undefined, bun
   const parts: string[] = [];
   if (s.totalBundles > 0) parts.push(`${s.totalBundles} ${bundleWord}`);
   if (s.manualBars > 0) parts.push(`${s.manualBars} cây cắt tay`);
-  return parts.length > 0 ? `${parts.join(' + ')} = ${s.totalCuts} lần cắt` : `${s.totalCuts} lần cắt`;
+  const auto = parts.length > 0 ? `${parts.join(' + ')} = ${s.totalCuts} lần cắt` : `${s.totalCuts} lần cắt`;
+  // Chế độ 2 máy (01/12/2026): phần kiểu cắt chuyển sang MC Laser.
+  if (s.laserBars && s.laserBars > 0) return `${auto} · ${s.laserBars} cây MC Laser (${s.laserPatterns ?? 0} kiểu)`;
+  return auto;
 }
 
 /**
@@ -97,8 +131,14 @@ export function punchedSegmentsText(group: Pick<CuttingPatternMachineGroup, 'pun
     .join('; ');
 }
 
-/** Câu phụ ngắn giải thích vì sao nhóm nằm ở máy đó; null khi không cần (cây không có đoạn dập). */
-export function groupHint(group: Pick<CuttingPatternMachineGroup, 'machineClass' | 'punchedSegments'>, laserAllowed: boolean): string | null {
+/** Câu phụ ngắn giải thích vì sao nhóm nằm ở máy đó; null khi không cần (cây không có đoạn dập).
+ *  `splitLaser`: kiểu cắt chế độ 2 máy chuyển sang MC Laser (không mang bó trên dòng MC Tự động). */
+export function groupHint(
+  group: Pick<CuttingPatternMachineGroup, 'machineClass' | 'punchedSegments'>, laserAllowed: boolean, splitLaser = false,
+): string | null {
+  if (laserAllowed && group.machineClass === 'LASER' && splitLaser && (group.punchedSegments ?? []).length === 0) {
+    return 'Cắt MC Laser cả kiểu: kiểu có đoạn phải dập, quá 5 cỡ đoạn, hoặc phần lẻ vượt giới hạn cắt tay của MC Tự động'
+  }
   if (laserAllowed) return group.machineClass === 'LASER' ? 'Có đoạn dập lỗ ô van: không cắt máy tự động' : null;
   return (group.punchedSegments ?? []).length > 0 ? 'Xưởng không có laze: lỗ công nhân làm tay' : null;
 }

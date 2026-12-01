@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  fmtBundles, fmtBundleSummary, fmtPercent, groupHint, lineMachine, linesMachine, machineClassSummaryText, machineClassTotals, machineLabel,
+  fmtBundles, fmtBundleSummary, fmtPercent, groupHint, isSplitLaserRow, isSplitLine, lineMachine, MACHINE_MODE_LABEL, persistableMachine, linesMachine, machineClassSummaryText, machineClassTotals, machineLabel,
   patternGroupColors, patternGroupLabel, patternMachineText, punchedSegmentsText,
 } from './cutMachine';
 import type { CuttingPatternMachineGroup } from '../services/cutting-proposals-api';
@@ -123,5 +123,34 @@ describe('Lớp máy của nhóm cây (13/11/2026)', () => {
     expect(machineClassSummaryText([{ machineGroups: [grp('LASER', 7)] }])).toBe('7 cây MC Laser');
     expect(machineClassSummaryText([{ machineGroups: null }])).toBeNull();
     expect(machineClassSummaryText(undefined)).toBeNull();
+  });
+});
+
+describe('chế độ 2 máy MC Laser + MC Tự động (01/12/2026)', () => {
+  it('tóm tắt dòng thêm phần cây chuyển sang MC Laser', () => {
+    expect(fmtBundleSummary({ factors: [20], totalBundles: 3, manualBars: 2, totalCuts: 5, maxSizesPerPattern: 5, laserBars: 40, laserPatterns: 2 }))
+      .toBe('3 bó + 2 cây cắt tay = 5 lần cắt · 40 cây MC Laser (2 kiểu)');
+    expect(fmtBundleSummary({ factors: [20], totalBundles: 3, manualBars: 0, totalCuts: 3, maxSizesPerPattern: 5, laserBars: 0, laserPatterns: 0 }))
+      .toBe('3 bó = 3 lần cắt');
+  });
+  it('kiểu không bó trên dòng có bó = kiểu chuyển Laser; câu giải thích riêng, không ghi đoạn dập', () => {
+    expect(isSplitLaserRow(null, true)).toBe(true);
+    expect(isSplitLaserRow({ '20': 1 }, true)).toBe(false);
+    expect(isSplitLaserRow(null, false)).toBe(false);
+    // Dòng đi Laser hết vẫn là dòng chia 2 máy nhờ tóm tắt có laserBars; dòng Laser thường không có tóm tắt.
+    expect(isSplitLine({ bundleSummary: { factors: [], totalBundles: 0, manualBars: 0, totalCuts: 0, maxSizesPerPattern: 5, laserBars: 12, laserPatterns: 2 } }, false)).toBe(true);
+    expect(isSplitLine({ bundleSummary: null }, false)).toBe(false);
+    expect(isSplitLine({}, true)).toBe(true);
+    const g = { bars: 10, machineClass: 'LASER' as const, punchedSegments: [] };
+    expect(groupHint(g, true, true)).toContain('Cắt MC Laser cả kiểu');
+    expect(groupHint(g, true)).toBe('Có đoạn dập lỗ ô van: không cắt máy tự động');
+    const punched = { ...g, punchedSegments: [{ cutLengthMm: 425, countPerBar: 1 }] };
+    expect(groupHint(punched, true, true)).toBe('Có đoạn dập lỗ ô van: không cắt máy tự động');
+  });
+  it('nhãn + máy lưu vào lệnh: chế độ 2 máy không lưu', () => {
+    expect(MACHINE_MODE_LABEL.laser_tu_dong).toBe('MC Laser + MC Tự động');
+    expect(persistableMachine('laser_tu_dong')).toBeNull();
+    expect(persistableMachine('tu_dong')).toBe('tu_dong');
+    expect(persistableMachine(null)).toBeNull();
   });
 });
