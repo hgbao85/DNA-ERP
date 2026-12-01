@@ -20,8 +20,9 @@ import { AlertTriangle, Check, ChevronDown, ChevronRight, ChevronUp, Loader2, X 
 import type { CuttingBatchSolve, CuttingSolveLine } from '../../../services/cutting-batch-api'
 import { solveHeaderState } from './gomDotCatUi'
 import type { CuttingMachineContext, CuttingPatternMachineGroup } from '../../../services/cutting-proposals-api'
+import type { MachineMode } from '../../../types/admin'
 import {
-  fmtBundles, fmtBundleSummary, groupHint, lineMachine, linesMachine, machineLabel, patternGroupColors, patternGroupLabel, punchedSegmentsText,
+  fmtBundles, fmtBundleSummary, groupHint, isSplitLaserRow, isSplitLine, lineMachine, machineModeLabel, linesMachine, machineLabel, patternGroupColors, patternGroupLabel, punchedSegmentsText,
 } from '../../../utils/cutMachine'
 import { fmtBars, fmtMm, fmtNum, fmtPercent } from '../../../utils/numberFormat'
 import { stockLengthBreakdown } from '../../../utils/stockLengthBreakdown'
@@ -165,7 +166,11 @@ export type SolveLineLike = Pick<
  * thì đầu dòng ghi số cây của nhóm ("50 cây · Bắt buộc laze · đoạn dập 425 mm × 2 (1 lỗ ô van)"). Dùng chung cho Lệnh SX, Phôi, Admin.
  * Rê chuột vào huy hiệu để xem câu giải thích ngắn (groupHint). Không có nhóm -> gạch ngang.
  */
-export function PatternMachineCell({ groups, laserAllowed }: { groups: CuttingPatternMachineGroup[] | null | undefined; laserAllowed: boolean }) {
+export function PatternMachineCell({ groups, laserAllowed, splitLaser = false }: {
+  groups: CuttingPatternMachineGroup[] | null | undefined; laserAllowed: boolean
+  /** Chế độ 2 máy (01/12/2026): kiểu cắt bị chuyển sang MC Laser vì không chia được bó - xem isSplitLaserRow. */
+  splitLaser?: boolean
+}) {
   if (!groups || groups.length === 0) return <span style={{ color: 'var(--text3)' }}>—</span>
   const multi = groups.length > 1
   return (
@@ -176,7 +181,7 @@ export function PatternMachineCell({ groups, laserAllowed }: { groups: CuttingPa
         return (
           <div key={i} style={{ fontSize: 12, lineHeight: 1.45, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
             {multi && <b>{g.bars} cây · </b>}
-            <span title={groupHint(g, laserAllowed) ?? undefined} style={{ display: 'inline-block', fontSize: 11.5, fontWeight: 700, padding: '1px 8px', borderRadius: 20, background: c.bg, color: c.color }}>
+            <span title={groupHint(g, laserAllowed, splitLaser) ?? undefined} style={{ display: 'inline-block', fontSize: 11.5, fontWeight: 700, padding: '1px 8px', borderRadius: 20, background: c.bg, color: c.color }}>
               {patternGroupLabel(g, laserAllowed)}
             </span>
             {seg && <span style={{ color: 'var(--text2)' }}> · {seg}</span>}
@@ -261,7 +266,7 @@ function LineDetail({ line, laserAllowed }: { line: SolveLineLike; laserAllowed:
                   <tr key={pt.id}>
                     <td style={{ ...TD, color: 'var(--text2)' }}>{i + 1}</td>
                     <td style={NUM}><b>{pt.barCount}</b></td>
-                    {hasMachine && <td style={TD}><PatternMachineCell groups={pt.machineGroups} laserAllowed={laserAllowed} /></td>}
+                    {hasMachine && <td style={TD}><PatternMachineCell groups={pt.machineGroups} laserAllowed={laserAllowed} splitLaser={isSplitLaserRow(pt.bundles, isSplitLine(line, hasBundles))} /></td>}
                     {hasLen && (
                       <td style={{ ...TD, whiteSpace: 'nowrap' }}>
                         {fmtMm(pt.stockLengthMm ?? line.bestStockLengthMm)}
@@ -536,7 +541,9 @@ interface Props {
 }
 
 /** Máy cắt đã dùng cho lượt tính: ưu tiên máy BE ghi trên từng loại sắt (đã quy đổi theo mặc định), rồi tới máy KHSX chọn. */
-export function solveMachine(s: CuttingBatchSolve) {
+export function solveMachine(s: CuttingBatchSolve): MachineMode | null {
+  // Chế độ 2 máy (01/12/2026): chỉ lượt này mới ghi laserBars trong tóm tắt bó (kể cả 0).
+  if ((s.lines ?? []).some((l) => l.bundleSummary?.laserBars !== undefined)) return 'laser_tu_dong'
   // Dòng khả thi chưa ghi máy = phương án cũ = MC Laser (quy tắc chung ở utils/cutMachine.ts).
   // Phương án MC Tự động có thể kèm dòng cắt từng cây bằng MC Laser (quy cách ngoài bảng bó): vẫn là phương án MC Tự động.
   if ((s.lines ?? []).some((l) => lineMachine(l) === 'tu_dong')) return 'tu_dong'
@@ -547,7 +554,7 @@ export function solveMachine(s: CuttingBatchSolve) {
 function settingsSummary(s: CuttingBatchSolve, workshops: { id: string; name: string }[]): string {
   const thresholds = (s.lines ?? []).map((l) => l.maxWastePctThreshold).filter((n): n is number => n != null)
   const parts: string[] = []
-  const machine = machineLabel(solveMachine(s))
+  const machine = machineModeLabel(solveMachine(s))
   if (machine) parts.push(`máy cắt: ${machine}`)
   // Xưởng đã chọn lúc Tính (13/11/2026). Lượt cũ chưa có xưởng thì không in gì; có id mà chưa tra được tên thì nói "xưởng đã chọn".
   const wsId = s.solverOptions?.workshopId
@@ -576,18 +583,18 @@ function solveWorkshopName(s: CuttingBatchSolve, workshops: { id: string; name: 
 function summaryText(s: CuttingBatchSolve, workshops: { id: string; name: string }[] = []): string {
   if (s.displayStatus === 'CALCULATING') {
     // Đang tính chưa có dòng nào: chỉ biết máy KHSX đã chọn (nếu có chọn riêng).
-    const m = machineLabel(solveMachine(s))
+    const m = machineModeLabel(solveMachine(s))
     return m ? `${m} · đang tính` : ''
   }
   // (30/11/2026) Lượt KHSX tự huỷ không phải lỗi solver.
   if (s.displayStatus === 'CANCELLED') {
-    const m = machineLabel(solveMachine(s))
+    const m = machineModeLabel(solveMachine(s))
     return m ? `${m} · đã huỷ` : ''
   }
   if (s.status === 'FAILED') return 'Solver lỗi'
   if (s.totalBarsAll == null) return ''
   const pct = s.wastePercentage != null ? ` · hao hụt ${fmtPercent(s.wastePercentage)}%` : ''
-  const machine = machineLabel(solveMachine(s))
+  const machine = machineModeLabel(solveMachine(s))
   // Thêm xưởng + giờ có kết quả (13/11/2026): 3 lượt cùng SKU/máy/số cây không còn trông y hệt nhau.
   const ws = solveWorkshopName(s, workshops)
   const when = fmtShortTime(s.completedAt ?? s.requestedAt)

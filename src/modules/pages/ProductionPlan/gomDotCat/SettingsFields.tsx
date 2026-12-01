@@ -7,9 +7,9 @@
 
 import type { ReactNode } from 'react'
 import { ChevronDown, ChevronUp, HelpCircle } from 'lucide-react'
-import type { SolverMachine } from '../../../../types/admin'
+import type { MachineMode, SolverMachine } from '../../../../types/admin'
 import type { Workshop } from '../../../../types/workshop'
-import { MACHINE_LABEL } from '../../../../utils/cutMachine'
+import { MACHINE_LABEL, MACHINE_MODE_LABEL } from '../../../../utils/cutMachine'
 import { fmtNum } from '../../../../utils/numberFormat'
 import { cutModesHelp, DEFAULT_STOCK_LENGTH_MM, fmtBarMm } from '../gomDotCatUi'
 import {
@@ -61,7 +61,7 @@ export function WorkshopField({ p, isMobile }: { p: WorkshopFieldProps; isMobile
 
 export interface MachineFieldProps {
   /** Máy hiệu lực (máy bắt buộc theo xưởng, không thì máy KHSX chọn). */
-  value: SolverMachine | null
+  value: MachineMode | null
   /** Xưởng có máy bắt buộc: ô khoá. */
   locked: boolean
   defaultLabel: string | null
@@ -81,6 +81,8 @@ export function MachineField({ p, isMobile }: { p: MachineFieldProps; isMobile: 
         <option value="">{p.defaultLabel ? `Theo mặc định (${p.defaultLabel})` : 'Theo mặc định'}</option>
         <option value="laser">{MACHINE_LABEL.laser}</option>
         <option value="tu_dong">{MACHINE_LABEL.tu_dong}</option>
+        {/* Chế độ 2 máy chỉ có khi xưởng khoá (ô đã khoá) - KHSX không tự chọn được. */}
+        {p.value === 'laser_tu_dong' && <option value="laser_tu_dong">{MACHINE_MODE_LABEL.laser_tu_dong}</option>}
       </select>
     </Field>
   )

@@ -51,8 +51,8 @@ import CuttingSolvePanel, { sameItemSet, solveMachine, solveSkuCodes, solveOrder
 import { errMsg } from '../../../utils/errors'
 import { getWorkshops } from '../../../services/workshops-api'
 import type { Workshop } from '../../../types/workshop'
-import type { SolverMachine } from '../../../types/admin'
-import { MACHINE_LABEL } from '../../../utils/cutMachine'
+import type { MachineMode, SolverMachine } from '../../../types/admin'
+import { MACHINE_LABEL, MACHINE_MODE_LABEL, persistableMachine } from '../../../utils/cutMachine'
 import { fmtNum, fmtPercent } from '../../../utils/numberFormat'
 import {
   buildBarStatus, buildBarSummary, buildMachineParams, buildRuleReason, bundleSpecEntriesOf, collectMaterialsInTable,
@@ -229,8 +229,9 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   // Máy cắt BẮT BUỘC theo xưởng (13/11/2026, Admin > Cấu hình hệ thống > Máy cắt): xưởng có khoá thì ô máy cắt khoá theo máy đó và mọi
   // chỗ dùng máy cho lượt tính (ước tính, chip, gửi BE, so khớp kết quả) dùng MÁY HIỆU LỰC này. Đổi sang xưởng không bắt buộc thì
   // `machine` (lựa chọn trước đó của KHSX) tự có hiệu lực lại vì ta không ghi đè nó.
-  const forcedMachine: SolverMachine | null = (selectedWorkshop && defaults?.solverMachineByWorkshop?.[selectedWorkshop.code]) || null
-  const usedMachine = forcedMachine ?? machine
+  // 'laser_tu_dong' (01/12/2026) = xưởng có đủ 2 máy: chỉ là chế độ tính (ước tính gửi kèm), không lưu vào lệnh - xem persistableMachine.
+  const forcedMachine: MachineMode | null = (selectedWorkshop && defaults?.solverMachineByWorkshop?.[selectedWorkshop.code]) || null
+  const usedMachine: MachineMode | null = forcedMachine ?? machine
   // Khối "Thông số máy cắt" (chỉ xem) đóng sẵn - KHSX ít khi cần, trưng sẵn chỉ làm dài khối máy cắt.
   const [machineParamsOpen, setMachineParamsOpen] = useState(false)
   // Dòng SKU đang mở "n loại đạt" - đóng sẵn: dòng chỉ hiện loại có cảnh báo / chưa kiểm.
@@ -532,7 +533,8 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   const currentSolveMatches = solves.some((sv) => {
     if (!sameItemSet(sv, [...selected])) return false
     const m = solveMachine(sv)
-    if (effectiveMachine && m && m !== effectiveMachine) return false
+    // Chế độ 2 máy: dòng kết quả mang laser hoặc tu_dong tuỳ kiểu cắt - không so máy từng dòng.
+    if (effectiveMachine && effectiveMachine !== 'laser_tu_dong' && m && m !== effectiveMachine) return false
     // Khác xưởng đang chọn = kết quả cũ không phải thứ sẽ ra khi bấm Tính (lượt cũ chưa có xưởng coi như khác khi đã chọn xưởng).
     if (String(sv.solverOptions?.workshopId ?? '') !== workshopId) return false
     return (sv.solverOptions?.solverMaxWastePctOverride != null) === (cutMode === 'ACCEPT_OVER')
@@ -705,7 +707,9 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
     const timeLimit =
       autoTimeLimitSeconds != null ? { solverTimeLimitSecondsOverride: autoTimeLimitSeconds } : undefined
     // Máy cắt đi kèm ở CẢ HAI chế độ; để theo mặc định thì không gửi gì (BE tự lấy SystemConfig.solverMachine).
-    const machineOpt = usedMachine ? { solverMachine: usedMachine } : undefined
+    // Chế độ 2 máy không lưu vào lệnh (BE tự áp khoá xưởng lúc tính) -> không gửi.
+    const persisted = persistableMachine(usedMachine)
+    const machineOpt = persisted ? { solverMachine: persisted } : undefined
     // Xưởng BẮT BUỘC (nút Tính khoá khi chưa chọn) - đi kèm ở CẢ HAI chế độ.
     const workshopOpt = workshopId ? { workshopId } : undefined
     if (cutMode === 'ACCEPT_OVER') {
@@ -806,7 +810,9 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   const defaultMachineLabel = defaults?.solverMachine ? MACHINE_LABEL[defaults.solverMachine] : null
 
   // Thông số máy cắt hiện tại, KHSX CHỈ XEM (đóng sẵn): thông số của ĐÚNG máy sẽ dùng cho đợt (máy chọn riêng, không thì máy mặc định).
-  const paramsMachine: SolverMachine = usedMachine ?? defaults?.solverMachine ?? 'laser'
+  // Chế độ 2 máy tính theo lưỡi / tề đầu MC Tự động (Nhân 01/12 câu 7a) -> hiện thông số MC Tự động.
+  const paramsMachine: SolverMachine =
+    usedMachine === 'laser_tu_dong' ? 'tu_dong' : (usedMachine ?? defaults?.solverMachine ?? 'laser')
   const machineParams = buildMachineParams(defaults, paramsMachine, (code) => workshops.find((w) => w.code === code)?.name)
   const machineParamsButton = machineParams && (
     <MachineParamsButton open={machineParamsOpen} isMobile={isMobile} onToggle={() => setMachineParamsOpen((v) => !v)} />
@@ -877,7 +883,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   const barSummary = buildBarSummary({
     count: selected.size,
     workshopName: selectedWorkshop?.name ?? null,
-    machineLabel: usedMachine ? MACHINE_LABEL[usedMachine] : (defaultMachineLabel ?? 'Máy mặc định'),
+    machineLabel: usedMachine ? MACHINE_MODE_LABEL[usedMachine] : (defaultMachineLabel ?? 'Máy mặc định'),
     cutMode,
   })
   const barStatus = buildBarStatus({
@@ -999,7 +1005,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
               của cấu hình cũ nằm đó như thể còn đúng. */}
           {loading && data && (
             <div role="status" style={{ fontSize: 12.5, color: 'var(--fg-92400e)', margin: '0 0 6px', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Loader2 size={13} className="spin" /> Đang tính lại số ước tính theo {usedMachine ? MACHINE_LABEL[usedMachine] : (defaultMachineLabel ?? 'cài đặt mới')}…
+              <Loader2 size={13} className="spin" /> Đang tính lại số ước tính theo {usedMachine ? MACHINE_MODE_LABEL[usedMachine] : (defaultMachineLabel ?? 'cài đặt mới')}…
             </div>
           )}
           {deepVerifying && !loading && (

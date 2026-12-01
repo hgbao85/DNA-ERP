@@ -7,9 +7,9 @@
 
 import type { ReactNode } from 'react'
 import { Scissors } from 'lucide-react'
-import type { SolverMachine } from '../../../../types/admin'
+import type { MachineMode, SolverMachine } from '../../../../types/admin'
 import type { Workshop } from '../../../../types/workshop'
-import { MACHINE_LABEL } from '../../../../utils/cutMachine'
+import { LASER_TU_DONG_NOTE, MACHINE_LABEL, MACHINE_MODE_LABEL } from '../../../../utils/cutMachine'
 import { HelpText, McInput, NumField, type ConfigForm } from './fieldParts'
 import {
   MERGE_FIELDS, SHARED_LENGTH_FIELDS, SHARED_WASTE_FIELDS, STOCK_LENGTHS_HELP, STOCK_LENGTHS_MORE, WS_SIZES_PREFIX, type McKey,
@@ -53,7 +53,7 @@ const WS_SIZES_MORE = 'Bộ giải giữ cây chuẩn (và chiều dài đang c�
 
 /** Nhóm "Theo xưởng": số cỡ đoạn tối đa trên 1 cây và máy cắt bắt buộc của từng xưởng. */
 function WorkshopGroup({ form, workshops, error }: { form: ConfigForm; workshops: Workshop[]; error: string | null }) {
-  const setMachineByWorkshop = (code: string, m: SolverMachine | '') => {
+  const setMachineByWorkshop = (code: string, m: MachineMode | '') => {
     const map = { ...(form.values.solverMachineByWorkshop ?? {}) }
     if (m === '') delete map[code]; else map[code] = m
     form.patch({ solverMachineByWorkshop: map })
@@ -84,6 +84,7 @@ function WorkshopGroup({ form, workshops, error }: { form: ConfigForm; workshops
       <SubHead title="Máy cắt bắt buộc" />
       <div style={{ ...helpStyle, marginTop: 0, marginBottom: 8 }}>
         Xưởng có máy bắt buộc thì mọi lượt tính của xưởng đó dùng máy này, KHSX không đổi được.
+        {' '}{MACHINE_MODE_LABEL.laser_tu_dong}: {LASER_TU_DONG_NOTE.charAt(0).toLowerCase() + LASER_TU_DONG_NOTE.slice(1)}
       </div>
       {!error && (
         <div style={FIELD_GRID}>
@@ -94,12 +95,13 @@ function WorkshopGroup({ form, workshops, error }: { form: ConfigForm; workshops
                 id={`mc-machine-${w.code}`}
                 aria-label={`Máy cắt bắt buộc — ${w.name}`}
                 value={form.values.solverMachineByWorkshop?.[w.code] ?? ''}
-                onChange={(e) => setMachineByWorkshop(w.code, e.target.value as SolverMachine | '')}
+                onChange={(e) => setMachineByWorkshop(w.code, e.target.value as MachineMode | '')}
                 style={inputStyle}
               >
                 <option value="">Không bắt buộc</option>
                 <option value="laser">{MACHINE_LABEL.laser}</option>
                 <option value="tu_dong">{MACHINE_LABEL.tu_dong}</option>
+                <option value="laser_tu_dong">{MACHINE_MODE_LABEL.laser_tu_dong} (xưởng có đủ 2 máy)</option>
               </select>
             </div>
           ))}

@@ -30,7 +30,7 @@ import {
   type CuttingProposal, type CuttingProposalLine,
 } from '../../../services/cutting-proposals-api'
 import { barsLineText, buildCuttingGuideTable, buildPieceSummary, cutMachineLineText, exportCuttingGuideExcel, exportCuttingGuideExcelAll, hasLeftoverBars, hasMachineColumn, printCuttingGuide } from '../../../utils/cuttingGuide'
-import { fmtBundles } from '../../../utils/cutMachine'
+import { fmtBundles, isSplitLaserRow, isSplitLine } from '../../../utils/cutMachine'
 import { fmtBars, fmtMm, fmtNum, fmtPct } from '../../../utils/numberFormat'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { PatternMachineCell } from '../ProductionPlan/CuttingSolvePanel'
@@ -357,7 +357,7 @@ function MaterialGuide({ poNumber, line, laserAllowed, outputs, stepLines }: {
                   <span style={{ fontSize: 13, fontWeight: 600 }}>Kiểu {i + 1}{hasLen && r.stockLengthMm != null && <> · cây {fmtMm(r.stockLengthMm)}</>}</span>
                   <span style={{ fontSize: 18, fontWeight: 800 }}>{fmtBars(r.barCount)}</span>
                 </div>
-                {hasMachine && <PatternMachineCell groups={r.machineGroups} laserAllowed={laserAllowed} />}
+                {hasMachine && <PatternMachineCell groups={r.machineGroups} laserAllowed={laserAllowed} splitLaser={isSplitLaserRow(r.bundles, isSplitLine(line, hasBundles))} />}
                 {bundleFirst && fmtBundles(r.bundles, 'bó cây') && (
                   <div style={{ fontSize: 12, color: 'var(--text2)', overflowWrap: 'anywhere' }}>{fmtBundles(r.bundles, 'bó cây')}</div>
                 )}
@@ -387,7 +387,7 @@ function MaterialGuide({ poNumber, line, laserAllowed, outputs, stepLines }: {
             {rows.map((r, i) => (
               <tr key={r.patternIndex} style={{ borderTop: '1px solid var(--border)' }}>
                 <td style={{ ...td, fontWeight: 600 }}>{i + 1}</td>
-                {hasMachine && <td style={td}><PatternMachineCell groups={r.machineGroups} laserAllowed={laserAllowed} /></td>}
+                {hasMachine && <td style={td}><PatternMachineCell groups={r.machineGroups} laserAllowed={laserAllowed} splitLaser={isSplitLaserRow(r.bundles, isSplitLine(line, hasBundles))} /></td>}
                 {hasLen && <td style={{ ...tdR, fontWeight: 700 }}>{fmtNum(r.stockLengthMm)}</td>}
                 {bundleFirst && <td style={{ ...td, minWidth: 150 }}>{fmtBundles(r.bundles, 'bó cây') ?? <span style={{ color: 'var(--text3)' }}>—</span>}</td>}
                 {r.counts.map((c, ci) => (
