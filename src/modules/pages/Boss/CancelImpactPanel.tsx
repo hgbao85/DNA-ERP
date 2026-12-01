@@ -106,12 +106,25 @@ function ImpactBody({ d }: { d: CancelImpactDto }) {
             <div key={st.stage}>
               <div style={{ fontWeight: 600 }}>{st.label}</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 14px' }}>
-                {st.rows.map(r => (
-                  <span key={r.name}>{r.name}: <strong>{fmtNum(r.qty)}</strong></span>
-                ))}
+                {st.rows.map(r => {
+                  // 01/12/2026 (L-04): dòng lỗi / KCS ghi thiếu xuống dòng riêng, tô đỏ nhạt; dòng chờ KCS màu xám.
+                  // BE cũ không có kind thì hiện như cũ.
+                  const style: React.CSSProperties | undefined =
+                    r.kind === 'FAILED'
+                      ? { flexBasis: '100%', color: 'var(--danger, #b42318)', background: 'rgba(220, 38, 38, 0.08)', borderRadius: 4, padding: '1px 6px' }
+                      : r.kind === 'PENDING'
+                        ? { color: 'var(--text3)' }
+                        : undefined
+                  return (
+                    <span key={`${r.name}|${r.kind ?? ''}`} style={style}>{r.name}: <strong>{fmtNum(r.qty)}</strong></span>
+                  )
+                })}
               </div>
             </div>
           ))}
+          {d.stages.some(st => st.rows.some(r => r.kind === 'FAILED')) && (
+            <div style={muted}>KCS đạt = số KCS đã chấm đạt; đoạn / mảnh lỗi ghi riêng, chưa tính vào số đạt.</div>
+          )}
         </div>
       )}
     </div>

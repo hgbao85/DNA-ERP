@@ -3,7 +3,7 @@ import type { BeMyOutputRow, BeScanContext, BeScanMaterial } from '../../../../s
 import {
   anySegmentOverMax, groupByDay, hasPickablePi, kcsBatchLabel, kcsLabel, kcsLabelRowIds, materialsForSku, missingPiecesText,
   needPiAction, noPiText, pickablePis, soleStagePi, opCaption, pieceAction, pieceConfirmRow, pieceMaxNow, reportTitle, rowBadges, segmentAction, segmentConfirmRows,
-  segmentLeft, segmentLeftText, segmentLines, segmentMaxNow, segmentOverMax, segmentSummary, showMoreToggle, splitByReceived,
+  segmentLeft, segmentLeftText, segmentLines, segmentMaxNow, segmentOverMax, segmentPlanText, segmentSummary, showMoreToggle, splitByReceived,
   STATE_LABEL, totalsText, workerPendingText,
 } from './scanModel'
 
@@ -135,6 +135,28 @@ describe('số đoạn theo cỡ', () => {
     expect(segmentLeftText(s)).toBe('còn báo được 2') // không lấy maxNow của cả PI (9)
     const s2 = materialsForSku(m, 'o2')[0].segments[0]
     expect(segmentLeftText(s2)).toBe('đã đủ (vượt 2)')
+  })
+
+  it('segmentPlanText (01/12/2026): "theo phương án N" chỉ khi có đoạn dư và cỡ chưa đủ', () => {
+    expect(segmentPlanText({ required: 20, done: 0, maxNow: 21, planSurplus: 1 })).toBe('theo phương án 21')
+    expect(segmentPlanText({ required: 20, done: 0, maxNow: 20, planSurplus: 0 })).toBeNull()
+    expect(segmentPlanText({ required: 20, done: 0, maxNow: 20 })).toBeNull() // BE cũ
+    expect(segmentPlanText({ required: 20, done: 20, maxNow: 0, planSurplus: 1 })).toBeNull() // đã đủ
+  })
+
+  it('materialsForSku chép planSurplus theo SKU, không lấy số cấp cỡ', () => {
+    const m = [{
+      materialId: 'm1', materialCode: 'S1', materialName: 'Sắt 1', hasReceivedSteel: true,
+      segments: [{
+        segmentSpecId: 's1', cutLengthMm: 500, required: 30, done: 0, maxNow: 33, planSurplus: 3,
+        byOrder: [
+          { productionOrderId: 'o1', required: 20, done: 0, maxNow: 21, planSurplus: 1 },
+          { productionOrderId: 'o2', required: 10, done: 0, maxNow: 12 },
+        ],
+      }],
+    }] as BeScanMaterial[]
+    expect(segmentPlanText(materialsForSku(m, 'o1')[0].segments[0])).toBe('theo phương án 21')
+    expect(segmentPlanText(materialsForSku(m, 'o2')[0].segments[0])).toBeNull()
   })
 
   it('nhập nhiều hơn còn báo được thì chặn', () => {

@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react'
 import type { BeScanMaterial } from '../../../../services/floor-api'
 import {
   anySegmentOverMax, digits, fmtMm, materialsForSku, segmentAction, segmentConfirmRows, segmentLeft, segmentLeftText, segmentLines,
-  segmentMaxNow, segmentSummary, splitByReceived, type ScanMaterial,
+  segmentMaxNow, segmentPlanText, segmentSummary, splitByReceived, type ScanMaterial,
 } from './scanModel'
 import { ActionBar, Banner, ConfirmSheet } from './ScanParts'
 import { btn, cardFlush, chip, chipRow, divider, hint, label, numInput } from './scanUi'
@@ -15,9 +15,11 @@ import { useOpenScanner } from './scannerContext'
 function LeftText({ s, kind }: { s: ScanMaterial['segments'][number]; kind: string }) {
   const left = segmentLeft(s)
   const strong = { fontSize: 16 } as const
+  const plan = segmentPlanText(s) // 01/12/2026: "theo phương án 21" (chữ thường) khi có đoạn dư theo phương án
   return (
     <div style={hint}>
       Đã {kind.toLowerCase()} {s.done}/{s.required}
+      {plan && <> · {plan}</>}
       {left.kind === 'left' && <> · <b style={{ ...strong, color: 'var(--text)' }}>{segmentLeftText(s)}</b></>}
       {left.kind === 'none' && <> · <b style={{ ...strong, color: 'var(--amber)' }}>{segmentLeftText(s)}</b></>}
       {left.kind === 'done' && <> · <b style={{ ...strong, color: 'var(--green)' }}><span aria-hidden>✓ </span>{segmentLeftText(s)}</b></>}

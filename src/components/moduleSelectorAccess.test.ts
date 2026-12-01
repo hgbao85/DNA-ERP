@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isModuleAccessible } from './moduleSelectorAccess'
+import { canOpenModule, isModuleAccessible } from './moduleSelectorAccess'
 
 const boss = { role: 'BOSS' }
 const bossMfg = { role: 'BOSS', mfgRole: 'PRODUCTION_MANAGER' }
@@ -54,5 +54,26 @@ describe('isModuleAccessible', () => {
     }
     expect(isModuleAccessible('boss', null)).toBe(false)
     expect(isModuleAccessible('sales', undefined)).toBe(false)
+  })
+})
+
+describe('canOpenModule (01/12/2026)', () => {
+  it('Sếp thuần không mở được admin / materials_manager / weaving_coordination', () => {
+    for (const id of ['admin', 'materials_manager', 'weaving_coordination']) expect(canOpenModule(id, boss)).toBe(false)
+    expect(canOpenModule('sales', boss)).toBe(true)
+    expect(canOpenModule(null, boss)).toBe(false)
+  })
+
+  it('Sếp kiêm Sales mở được sales; Admin mở admin; thợ thường chỉ mở phân hệ mặc định', () => {
+    expect(canOpenModule('sales', { role: 'BOSS', isSale: true })).toBe(true)
+    expect(canOpenModule('admin', { role: 'ADMIN' })).toBe(true)
+    expect(canOpenModule('materials_manager', { role: 'EMPLOYEE', isMaterialsManager: true })).toBe(true)
+    expect(canOpenModule('admin', { role: 'EMPLOYEE', isSale: true })).toBe(false)
+  })
+
+  it('Quản lý vật tư / Điều phối đan gõ ?m=inbound_warehouse không mở', () => {
+    expect(canOpenModule('inbound_warehouse', { role: 'EMPLOYEE', isMaterialsManager: true })).toBe(false)
+    expect(canOpenModule('inbound_warehouse', { role: 'EMPLOYEE', isWeavingCoordinator: true })).toBe(false)
+    expect(canOpenModule('inbound_warehouse', { role: 'WAREHOUSE_STAFF' })).toBe(true)
   })
 })

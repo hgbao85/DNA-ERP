@@ -446,7 +446,7 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
     <div>
       <h2 style={{ ...pageTitle, margin: 0 }}>{monitorMode ? 'Theo lệnh' : 'Chuyền kiểm'}</h2>
       <p style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
-        {monitorMode ? 'Nhấn vào dòng để xem từng mảnh: Hiện có, đã qua chuyền kiểm, lỗi (chỉ xem) - mảnh còn Hiện có lớn hơn Đã kiểm là chưa kiểm hết' : 'Nhấn vào dòng để xem chi tiết mảnh và nhập kết quả kiểm'}
+        {monitorMode ? 'Nhấn vào dòng để xem từng mảnh: Hiện có, đã qua chuyền kiểm, lỗi (chỉ xem) - mảnh còn Hiện có lớn hơn Đã kiểm là chưa kiểm hết' : readOnly ? 'Nhấn vào dòng để xem chi tiết mảnh (chỉ xem)' : 'Nhấn vào dòng để xem chi tiết mảnh và nhập kết quả kiểm'}
       </p>
 
       {isLoading ? <LoadingState /> : skusError ? <LoadErrorState error={skusError} onRetry={refetchSkus} /> : isMobile ? (

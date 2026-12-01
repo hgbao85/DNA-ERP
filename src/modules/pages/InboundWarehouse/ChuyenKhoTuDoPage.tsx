@@ -36,8 +36,9 @@ interface MaterialOption {
  *
  * `scope` khoá kho nguồn = đúng kho của thủ kho (khớp assertWarehouseScope phía BE, tránh gửi lên
  * để BE trả 403 vô nghĩa). `scope === null` (Admin/Giám đốc) cho chọn kho nguồn bất kỳ.
+ * 01/12/2026: `readOnly` (Giám đốc thuần chỉ xem) - ẩn cả form lập phiếu, chỉ giữ ô chọn kho nguồn để xem phiếu đang chờ / đã nhận.
  */
-export default function ChuyenKhoTuDoPage({ scope }: { scope: string | null }) {
+export default function ChuyenKhoTuDoPage({ scope, readOnly = false }: { scope: string | null; readOnly?: boolean }) {
   const { data: warehouses } = useFetch<BeWarehouse[]>(() => api.getWarehouses(), [])
   // Kho ảo (OPENING_BALANCE, SCRAP, PRODUCTION, SUPPLIER...) không phải điểm đến/nguồn hợp lệ cho
   // chuyển kho tự do (thủ kho thao tác tay) - chỉ hiện kho thật.
@@ -158,14 +159,33 @@ export default function ChuyenKhoTuDoPage({ scope }: { scope: string | null }) {
       <h2 style={{ ...pageTitle, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 8 }}>
         <ArrowLeftRight size={20} color={ACCENT} /> Chuyển kho ngoài đơn hàng
       </h2>
-      <p style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
+      {readOnly && (
+        <p style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
+          Giám đốc chỉ xem. Xem các phiếu chuyển kho theo kho nguồn, không lập phiếu ở đây.
+        </p>
+      )}
+      {!readOnly && <p style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
         Dùng khi chuyển vật tư KHÔNG gắn với đơn hàng (PO/lệnh) cụ thể nào — chọn vật tư đang có tồn,
         nhập số lượng, chọn kho đích, không cần theo đúng thứ tự chuỗi kho. Nếu xuất cho 1 đơn hàng cụ
         thể (đóng gói, giao khách...), dùng tab &quot;Xuất theo đơn hàng&quot; để tiến độ đơn được cập
         nhật đúng. Tồn kho chỉ thay đổi sau khi kho đích xác nhận đã nhận hàng.
-      </p>
+      </p>}
 
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 18, marginBottom: 24, maxWidth: 640 }}>
+      {readOnly && !scope && (
+        <div style={{ maxWidth: 320, marginBottom: 20 }}>
+          <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text2)', marginBottom: 6 }}>Kho nguồn</label>
+          <SearchableSelect
+            displayValue={fromWarehouse ? fromWarehouse.name : ''}
+            options={whList}
+            getKey={w => w.id}
+            getSearchText={w => `${w.code} ${w.name}`}
+            renderOption={w => <span>{w.name}</span>}
+            onSelect={w => setFromId(w.id)}
+            placeholder="Chọn kho nguồn…"
+          />
+        </div>
+      )}
+      {!readOnly && <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 18, marginBottom: 24, maxWidth: 640 }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
           <div>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text2)', marginBottom: 6 }}>Kho nguồn</label>
@@ -261,7 +281,7 @@ export default function ChuyenKhoTuDoPage({ scope }: { scope: string | null }) {
         >
           <Send size={14} /> {busy ? 'Đang gửi…' : 'Tạo phiếu chuyển kho'}
         </button>
-      </div>
+      </div>}
 
       <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>Phiếu đang chờ kho đích xác nhận</h3>
       {myPending.length === 0 ? (

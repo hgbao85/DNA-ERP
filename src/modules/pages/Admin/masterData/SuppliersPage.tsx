@@ -19,8 +19,9 @@ interface Supplier {
  * Danh sách NCC = "sheet quản lý NCC" (12/11/2026, nghiệp vụ): người mua chọn tên NCC từ đây khi tạo đơn đặt hàng.
  * Dùng chung cho Admin › Danh mục hệ thống › Nhà cung cấp và Mua hàng › Nhà cung cấp (`purchasingView`): người mua tự
  * thêm/sửa NCC, CHỈ Admin xoá (BE chặn DELETE theo vai trò) và chỉ Admin nạp khung số đơn.
+ * 01/12/2026: `readOnly` (Giám đốc chỉ xem) ẩn nút Thêm / Sửa.
  */
-export default function SuppliersPage({ purchasingView = false }: { purchasingView?: boolean } = {}) {
+export default function SuppliersPage({ purchasingView = false, readOnly = false }: { purchasingView?: boolean; readOnly?: boolean } = {}) {
   // Thêm/sửa/xoá NCC thì tải lại khung số đơn đặt hàng (2026-11-04) - NCC mới hiện ngay, không cần F5.
   const [countersKey, setCountersKey] = useState(0)
 
@@ -80,7 +81,7 @@ export default function SuppliersPage({ purchasingView = false }: { purchasingVi
 
   return (
     <>
-      <AdminEntityPage config={config} />
+      <AdminEntityPage config={config} readOnly={readOnly} />
       {/* Số đơn đặt hàng theo NCC + năm (2026-11-04, bản v8 mục 4.13) - Admin nạp số cuối năm trước khi dùng. */}
       {!purchasingView && <SupplierOrderCountersPanel key={countersKey} />}
     </>

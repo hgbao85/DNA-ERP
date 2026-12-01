@@ -533,6 +533,8 @@ interface Props {
   isMobile: boolean
   /** Danh sách xưởng để hiện tên xưởng đã tính ở "Cài đặt đã dùng" (13/11/2026). Thiếu = hiện "xưởng: đã chọn". */
   workshops?: { id: string; name: string }[]
+  /** 01/12/2026: Giám đốc chỉ xem kết quả - ẩn nút tính lại / xoá / huỷ / tạo lệnh sản xuất. */
+  readOnly?: boolean
 }
 
 /** Máy cắt đã dùng cho lượt tính: ưu tiên máy BE ghi trên từng loại sắt (đã quy đổi theo mặc định), rồi tới máy KHSX chọn. */
@@ -601,16 +603,18 @@ function summaryText(s: CuttingBatchSolve, workshops: { id: string; name: string
  * quay lại tab chọn để chỉnh và tính lại.
  */
 export default function CuttingSolvePanel({
-  solves, expandedId, onToggle, creating, onCreateInvoice, onRecalc, onDiscard, onCancel, onGoChoose, isMobile, workshops,
+  solves, expandedId, onToggle, creating, onCreateInvoice, onRecalc, onDiscard, onCancel, onGoChoose, isMobile, workshops, readOnly = false,
 }: Props) {
   if (solves.length === 0) {
     return (
       <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '24px 16px', textAlign: 'center', fontSize: 13, color: 'var(--text2)' }}>
-        Chưa có lượt tính nào. Sang tab{' '}
-        <button onClick={onGoChoose} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--fg-e65100)', fontWeight: 600, fontSize: 13 }}>
-          Chọn và tính
-        </button>{' '}
-        để chọn SKU rồi bấm “Tính phương án cắt”.
+        {readOnly ? 'Chưa có lượt tính nào.' : (<>
+          Chưa có lượt tính nào. Sang tab{' '}
+          <button onClick={onGoChoose} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--fg-e65100)', fontWeight: 600, fontSize: 13 }}>
+            Chọn và tính
+          </button>{' '}
+          để chọn SKU rồi bấm “Tính phương án cắt”.
+        </>)}
       </div>
     )
   }
@@ -651,18 +655,18 @@ export default function CuttingSolvePanel({
                     <span style={{ fontSize: 12, color: 'var(--text2)', flex: '1 1 260px', minWidth: 0 }}>
                       Cài đặt đã dùng: <b>{settingsSummary(s, workshops ?? [])}</b>
                     </span>
-                    <button
+                    {!readOnly && <button
                       onClick={() => onRecalc(s)}
                       style={{ fontSize: 12, fontWeight: 600, padding: '4px 12px', minHeight: isMobile ? 40 : undefined, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', cursor: 'pointer', color: 'var(--text)' }}
                     >
                       Tính lại với chế độ khác
-                    </button>
-                    <button
+                    </button>}
+                    {!readOnly && <button
                       onClick={() => onDiscard(s)}
                       style={{ fontSize: 12, fontWeight: 600, padding: '4px 12px', minHeight: isMobile ? 40 : undefined, background: 'var(--surface)', border: '1px solid var(--fg-fca5a5)', borderRadius: 'var(--radius)', cursor: 'pointer', color: 'var(--fg-991b1b)' }}
                     >
                       Xóa lượt tính này
-                    </button>
+                    </button>}
                   </div>
                 )}
                 {s.displayStatus === 'CALCULATING' && (
@@ -676,7 +680,7 @@ export default function CuttingSolvePanel({
                     {s.queuePosition != null && (
                       <> Hiện đang <b>chờ tới lượt (thứ {s.queuePosition})</b>.</>
                     )}
-                    <div style={{ marginTop: 8 }}>
+                    {!readOnly && <div style={{ marginTop: 8 }}>
                       {/* 30/11/2026: trước đây không có cách dừng lượt tính, lượt treo/không cần nữa phải chờ hết giờ. */}
                       <button
                         onClick={() => onCancel(s)}
@@ -684,7 +688,7 @@ export default function CuttingSolvePanel({
                       >
                         Huỷ lượt tính
                       </button>
-                    </div>
+                    </div>}
                   </div>
                 )}
 
@@ -716,9 +720,9 @@ export default function CuttingSolvePanel({
                     <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
                     <span>
                       <b>Chưa tạo được lệnh sản xuất:</b> {reason}{' '}
-                      <button onClick={onGoChoose} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--fg-e65100)', fontWeight: 600, fontSize: 12.5 }}>
+                      {!readOnly && <button onClick={onGoChoose} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--fg-e65100)', fontWeight: 600, fontSize: 12.5 }}>
                         Quay lại chỉnh
-                      </button>
+                      </button>}
                     </span>
                   </div>
                 )}
@@ -731,7 +735,7 @@ export default function CuttingSolvePanel({
                 )}
 
                 {/* Nút CHỈ hiện khi tạo được - không bày nút mờ gây thắc mắc "vì sao bấm không được". */}
-                {ready && (
+                {ready && !readOnly && (
                   <div style={{ padding: '11px 14px', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                     <span style={{ fontSize: 12, color: 'var(--text3)', flex: 1, minWidth: isMobile ? 0 : 240 }}>
                       QLSX và Sếp sẽ duyệt đúng phương án này — bộ giải không chạy lại sau khi duyệt.

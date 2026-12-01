@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { moduleToAdoptFromUrl } from './urlModuleSync'
 
-const base = { isDirector: true, defaultModule: 'boss' as string | null }
+const base = { canOpen: true }
 
 describe('moduleToAdoptFromUrl', () => {
   it('bấm nút về: state đã null, URL còn m cũ chưa đổi -> giữ nguyên (không kéo lại phân hệ cũ)', () => {
@@ -25,8 +25,16 @@ describe('moduleToAdoptFromUrl', () => {
   })
 
   it('tài khoản thường chỉ nhận đúng phân hệ mặc định của mình', () => {
-    const user = { isDirector: false, defaultModule: 'sales' }
-    expect(moduleToAdoptFromUrl({ ...user, prevUrlModule: null, urlModule: 'sales', activeModule: null })).toBe('sales')
-    expect(moduleToAdoptFromUrl({ ...user, prevUrlModule: 'sales', urlModule: 'boss', activeModule: 'sales' })).toBeUndefined()
+    expect(moduleToAdoptFromUrl({ canOpen: true, prevUrlModule: null, urlModule: 'sales', activeModule: null })).toBe('sales')
+    expect(moduleToAdoptFromUrl({ canOpen: false, prevUrlModule: 'sales', urlModule: 'boss', activeModule: 'sales' })).toBeUndefined()
+  })
+
+  it('01/12/2026: Sếp thuần gõ m=admin (canOpen=false) -> giữ nguyên, không mở Quản trị', () => {
+    expect(moduleToAdoptFromUrl({ canOpen: false, prevUrlModule: null, urlModule: 'admin', activeModule: null })).toBeUndefined()
+    expect(moduleToAdoptFromUrl({ canOpen: false, prevUrlModule: 'boss', urlModule: 'materials_manager', activeModule: 'boss' })).toBeUndefined()
+  })
+
+  it('Admin vào admin -> admin', () => {
+    expect(moduleToAdoptFromUrl({ canOpen: true, prevUrlModule: null, urlModule: 'admin', activeModule: null })).toBe('admin')
   })
 })

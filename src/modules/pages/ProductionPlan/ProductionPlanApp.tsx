@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { useCloseNavOnNotification } from '../../../hooks/useCloseNavOnNotification'
 import { LayoutDashboard, Package, LogOut, Grid, CalendarClock, ClipboardList, Warehouse, FilePlus, Layers, PackageCheck, Menu, X, AlertTriangle, PackageOpen } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
+import { canWritePlanning } from '../../../utils/writeAccess'
 import { useFetch } from '../../../hooks/useFetch'
 import { useIsCompact, useIsMobile } from '../../../hooks/useMediaQuery'
 import { useUrlState } from '../../../hooks/useUrlState'
@@ -30,6 +31,8 @@ interface Props { onBack?: () => void }
 
 export default function ProductionPlanApp({ onBack }: Props) {
   const { user, logout, isBoss } = useAuth()
+  // 01/12/2026: Giám đốc thuần chỉ xem Danh sách SKU và Tối ưu cắt sắt; Giám đốc kiêm KHSX giữ quyền KHSX.
+  const canPlan = canWritePlanning(user)
   // `p` trong query string - cho phép NotificationCenter mở đúng tab (vd thông báo cắt sắt trỏ
   // tới 'lenh-sx') qua router.push('/?m=production_plan&p=lenh-sx'), xem changelog notification
   // 2026-09-25 mục 6.2 + NotificationCenter.tsx. Đọc 1 lần lúc khởi tạo state cho giá trị đầu, rồi
@@ -50,12 +53,13 @@ export default function ProductionPlanApp({ onBack }: Props) {
   // Badge dùng endpoint gợi ý (nhẹ, đúng mục đích đếm); màn GomDotCatPage tự nạp bảng ứng viên
   // riêng vì cần shape khác hẳn. Chấp nhận 2 request: gộp chung sẽ phải kéo cả bảng vào app shell
   // chỉ để lấy 1 con số.
-  const { data: batchSuggestions } = useFetch(getCuttingBatchSuggestions)
+  // Chỉ KHSX (canPlan) mới có badge này: Giám đốc thuần chỉ xem nên không tải để đếm.
+  const { data: batchSuggestions } = useFetch(() => (canPlan ? getCuttingBatchSuggestions() : Promise.resolve([])), [canPlan])
   // Chỉ đếm nhóm GỘP ĐƯỢC: nhóm "gộp không cứu được" là việc của thiết kế/ngưỡng, KHSX không thao
   // tác gì được - đưa vào badge chỉ tạo con số đỏ không bao giờ về 0.
   const { data: recheckPending, refetch: refetchRecheck } = useFetch(getCuttingRecheckPending)
   // Lệnh vừa đổi xưởng chờ kiểm lại phương án cắt cũng là việc của KHSX ở "Tối ưu cắt sắt" -> cộng vào badge.
-  const batchCount = (batchSuggestions ?? []).filter((s) => s.outcome === 'FIXED_BY_MERGE').length + (recheckPending?.length ?? 0)
+  const batchCount = !canPlan ? 0 : (batchSuggestions ?? []).filter((s) => s.outcome === 'FIXED_BY_MERGE').length + (recheckPending?.length ?? 0)
   // Màn "Tối ưu cắt sắt" dùng chung danh sách này (khỏi gọi trùng) -> mỗi lần CHUYỂN sang màn đó thì tải lại để không hiện
   // danh sách cũ từ lúc mở phân hệ. Lần đầu (mở thẳng vào màn) thì useFetch vừa tải rồi, không gọi thêm.
   const prevPageRef = useRef(activePage)
@@ -158,11 +162,11 @@ export default function ProductionPlanApp({ onBack }: Props) {
   const content = (
     <>
       {activePage === 'thongke'    && <ThongKePagePlan />}
-      {activePage === 'planforms'  && <SKUListPage />}
+      {activePage === 'planforms'  && <SKUListPage readOnly={!canPlan} />}
       {activePage === 'duyet-sku'  && <SKUReviewPage />}
       {activePage === 'vattu'      && <VatTuDashboardPage />}
       {activePage === 'lenh-sx'    && <LenhSXPage />}
-      {activePage === 'gom-cat'    && <GomDotCatPage onDone={() => setActivePage('lenh-sx')} onRecheckChanged={refetchRecheck} recheck={Array.isArray(recheckPending) ? recheckPending : null} />}
+      {activePage === 'gom-cat'    && <GomDotCatPage readOnly={!canPlan} onDone={() => setActivePage('lenh-sx')} onRecheckChanged={refetchRecheck} recheck={Array.isArray(recheckPending) ? recheckPending : null} />}
       {activePage === 'warehouses' && <MfgWarehousesPage />}
       {activePage === 'vat-tu-can-ve' && <VatTuCanVePage />}
       {activePage === 'so-bao-vuot-doan' && <SoBaoVuotDoanPage canResolve={false} />}

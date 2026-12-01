@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { useCloseNavOnNotification } from '../../../hooks/useCloseNavOnNotification'
 import { ClipboardList, Users, History, LogOut, Grid, Menu, X, CalendarDays } from 'lucide-react' // Phần A – Đợt 10a: + CalendarDays
 import { useAuth } from '../../../context/AuthContext'
+import { canWriteSales } from '../../../utils/writeAccess'
 import { useIsCompact, useIsMobile } from '../../../hooks/useMediaQuery'
 import { useUrlState } from '../../../hooks/useUrlState'
 import { useWorkQueue } from '../../../context/WorkQueueContext'
@@ -111,8 +112,8 @@ export default function SalesApp({ onBack }: Props) {
   const content = (
     <>
       {tab === 'orders'    && <OrderManagementPage />}
-      {tab === 'bookings'  && <BookingSchedulePage />}{/* Phần A – Đợt 10a */}
-      {tab === 'customers' && <CustomerManagementPage />}
+      {tab === 'bookings'  && <BookingSchedulePage readOnly={!canWriteSales(user)} />}{/* Phần A – Đợt 10a */}
+      {tab === 'customers' && <CustomerManagementPage readOnly={!canWriteSales(user)} />}
       {tab === 'history'   && <PurchaseHistoryPage />}
     </>
   )

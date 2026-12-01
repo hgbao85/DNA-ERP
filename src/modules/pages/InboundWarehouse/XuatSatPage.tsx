@@ -19,12 +19,13 @@
  */
 
 import { focusAttr } from '../../../utils/notificationLink'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowUpFromLine, ChevronLeft, Check } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import { useIssueSlipCart } from './IssueSlipCart'
 import * as api from '../../../services/api'
 import type { BeSteelIssuePlanItem, BeSteelIssue } from '../../../services/steel-issues-api'
+import { hasPlanLengths, planLengthsText, lengthGuard, stockPendingHint, effectiveBarLen, isOddLength, otherStockText, OTHER_STOCK_NOTE } from './steelIssueModel'
 import { listProductionOrdersLite } from '../../../services/production-invoice-item'
 import { tableWrap, tbl, row, emptyBox, listTh as thStyle, listTd as tdStyle, tableScrollBox, stickyHeaderRow } from '../../../styles/table'
 import LoadingState from '../../../components/LoadingState'
@@ -113,14 +114,16 @@ export default function XuatSatPage({ embedded = false }: { embedded?: boolean }
     },
   })
   // Chiều dài cây mặc định — ưu tiên đúng chiều dài phương án cắt sắt đã chốt cho vật tư này
-  // (item.bestStockLengthMm, nay lấy thẳng từ CuttingProposalLine, xem steel-issues-api.ts), vẫn sửa
-  // được vì kho vật lý có thể đang có cây dài khác. Fallback 6000mm (chuẩn duy nhất đang dùng) khi
+  // (item.bestStockLengthMm, nay lấy thẳng từ CuttingProposalLine, xem steel-issues-api.ts). Từ 01/12/2026 ô chiều dài
+  // khoá theo phương án (chỉ nhập tay với phương án cũ chưa ghi chiều dài). Fallback 6000mm (chuẩn duy nhất đang dùng) khi
   // vật tư không còn phương án hiệu lực (bestStockLengthMm=null, chỉ còn lịch sử đã xuất).
   const DEFAULT_BAR_LENGTH_MM = 6000
 
   const [barLen, setBarLen] = useState<Record<string, string>>({})
   const [barCount, setBarCount] = useState<Record<string, string>>({})
   const [msgs, setMsgs] = useState<Record<string, string>>({})
+  // Đổi lệnh: bỏ chiều dài / số cây / thông báo đã nhập ở lệnh trước (khoá theo vật tư nên sẽ dính sang lệnh khác).
+  useEffect(() => { setBarLen({}); setBarCount({}); setMsgs({}) }, [selPiId])
   const cart = useIssueSlipCart()
 
   // CS2 (nghiệp vụ 20/11/2026): phương án có thể dùng cây lẻ đang có ở kho Phôi (dùng trước) cùng cây chiều dài mua — mỗi
@@ -159,7 +162,7 @@ export default function XuatSatPage({ embedded = false }: { embedded?: boolean }
 
   const handleXuat = (item: BeSteelIssuePlanItem) => {
     const key = item.materialId
-    const lenRaw = barLen[key] ?? suggestedBarLen(item).toString()
+    const lenRaw = effectiveBarLen(item, barLen[key], suggestedBarLen(item))
     const len = Number(lenRaw)
     const n = Number(barCount[key])
     if (!len || len <= 0) { setMsgs(p => ({ ...p, [key]: 'Nhập chiều dài cây hợp lệ' })); return }
@@ -169,12 +172,14 @@ export default function XuatSatPage({ embedded = false }: { embedded?: boolean }
     // Chặn sớm vượt "Còn được xuất" (test tay 09/11 điểm 30) - trước đây tới bước "Xác nhận xuất" máy chủ mới chặn, cả phiếu kẹt.
     // Giỏ gộp theo (vật tư, lệnh, chiều dài): thêm lại cùng chiều dài thì THAY số cũ, nên chỉ cộng các dòng chiều dài khác.
     const inCart = cartQtyOther(item.materialId, len)
+    // 01/12/2026: chặn chiều dài ngoài phương án cho MỌI phương án có chiều dài (trước đây phương án 1 chiều dài bị bỏ qua,
+    // tới bước lập phiếu XK máy chủ mới báo 400).
+    const guard = lengthGuard(item, len)
+    if (guard) {
+      setMsgs(p => ({ ...p, [key]: guard }))
+      return
+    }
     if (multiLen(item)) {
-      const lens = (item.lengths ?? []).map(e => `${e.lengthMm}mm`).join(' / ')
-      if (!item.lengths?.some(e => e.lengthMm === len)) {
-        setMsgs(p => ({ ...p, [key]: `Phương án cắt chỉ dùng cây ${lens}` }))
-        return
-      }
       const left = leftAtLen(item, len)
       if (n > left) {
         setMsgs(p => ({ ...p, [key]: `Cây ${len}mm chỉ còn xuất được ${Math.max(0, left)} cây theo phương án cắt` }))
@@ -271,29 +276,58 @@ export default function XuatSatPage({ embedded = false }: { embedded?: boolean }
                           </div>
                         )}
                       </td>
-                      <td style={{ ...tdStyle, textAlign: 'right' }}>
+                      <td style={{ ...tdStyle, textAlign: 'right', minWidth: otherStockText(item) ? 170 : undefined }}>
                         {multiLen(item) ? (
                           (item.lengths ?? []).map(e => (
                             <div key={e.lengthMm} style={{ whiteSpace: 'nowrap' }}>
                               {e.physicalStockQty ?? '—'}
                               <span style={{ fontSize: 11, color: 'var(--text3)' }}> · {e.lengthMm}mm</span>
+                              {stockPendingHint(e, isOddLength(item, e.lengthMm)) && <div style={{ fontSize: 11, color: 'var(--fg-d97706)' }}>{stockPendingHint(e, isOddLength(item, e.lengthMm))}</div>}
                             </div>
                           ))
-                        ) : (item.physicalStockQty ?? '—')}
+                        ) : (
+                          <>
+                            {item.physicalStockQty ?? '—'}
+                            {item.lengths?.[0] && stockPendingHint(item.lengths[0], isOddLength(item, item.lengths[0].lengthMm)) && (
+                              <div style={{ fontSize: 11, color: 'var(--fg-d97706)' }}>{stockPendingHint(item.lengths[0], isOddLength(item, item.lengths[0].lengthMm))}</div>
+                            )}
+                          </>
+                        )}
+                        {otherStockText(item) && (
+                          <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 2, maxWidth: 220, marginLeft: 'auto' }}>
+                            {otherStockText(item)}. {OTHER_STOCK_NOTE}
+                          </div>
+                        )}
                       </td>
                       <td style={{ ...tdStyle, textAlign: 'center' }}>
                         <div style={{ display: 'inline-flex', gap: 6, alignItems: 'flex-end' }}>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <span style={{ fontSize: 10, color: 'var(--text3)', textAlign: 'center' }}>Dài cây (mm)</span>
-                            <input
-                              type="number" min={1}
-                              title={multiLen(item)
-                                ? `Phương án dùng cây ${(item.lengths ?? []).map(e => `${e.lengthMm}mm`).join(' / ')} — gợi ý chiều dài còn phải xuất (cây lẻ trước)`
-                                : `Mặc định cây chuẩn ${suggested}mm theo phương án cắt đã duyệt — sửa lại nếu kho đang có cây dài khác`}
-                              value={barLen[key] ?? String(suggested)}
-                              onChange={e => setBarLen(p => ({ ...p, [key]: e.target.value }))}
-                              style={{ width: 80, padding: '5px 8px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)' }}
-                            />
+                            {hasPlanLengths(item) ? (
+                              // 01/12/2026: chiều dài cây khoá theo phương án cắt đã duyệt, chỉ chọn trong các chiều dài của phương án.
+                              <select
+                                title={`Phương án cắt đã duyệt dùng cây ${planLengthsText(item)}. Không đổi chiều dài; muốn dùng cây khác, báo người lập kế hoạch tính lại phương án.`}
+                                value={effectiveBarLen(item, barLen[key], suggested)}
+                                disabled={(item.lengths?.length ?? 0) <= 1}
+                                onChange={e => setBarLen(p => ({ ...p, [key]: e.target.value }))}
+                                style={{ width: 96, padding: '5px 8px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)' }}
+                              >
+                                {(item.lengths ?? []).map(e => (
+                                  <option key={e.lengthMm} value={String(e.lengthMm)}>
+                                    {e.lengthMm}{e.lengthMm !== item.bestStockLengthMm ? ' (cây lẻ)' : ''}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              // Phương án cũ chưa lưu chiều dài: giữ ô nhập tay như trước.
+                              <input
+                                type="number" min={1}
+                                title={`Mặc định cây chuẩn ${suggested}mm - phương án cũ chưa ghi chiều dài cây`}
+                                value={effectiveBarLen(item, barLen[key], suggested)}
+                                onChange={e => setBarLen(p => ({ ...p, [key]: e.target.value }))}
+                                style={{ width: 80, padding: '5px 8px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)' }}
+                              />
+                            )}
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <span style={{ fontSize: 10, color: 'var(--text3)', textAlign: 'center' }}>Số cây</span>

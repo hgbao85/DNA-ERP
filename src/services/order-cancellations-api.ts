@@ -224,7 +224,7 @@ export interface CancelImpactDto {
   /** Phần tiền của dòng đã mua xong (nằm trong signedAmountTotal). */
   purchasedAmountTotal?: number;
   missingPriceCount: number;
-  stages: { stage: string; label: string; rows: { name: string; qty: number }[] }[];
+  stages: { stage: string; label: string; rows: { name: string; qty: number; /** 01/12/2026: FAILED = dòng lỗi / KCS ghi thiếu; PENDING = chờ KCS / đang báo. BE cũ không có. */ kind?: 'OK' | 'PENDING' | 'FAILED' }[] }[];
 }
 
 /** Sắt đã xuất, dòng mua đã ký (kèm tiền), hàng từng công đoạn - cho hộp duyệt huỷ của Sếp. */

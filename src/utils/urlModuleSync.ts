@@ -12,14 +12,13 @@ export function moduleToAdoptFromUrl(args: {
   prevUrlModule: string | null
   urlModule: string | null
   activeModule: string | null
-  isDirector: boolean
-  /** Phân hệ mặc định của tài khoản (resolveDefaultModule). */
-  defaultModule: string | null
+  /** 01/12/2026: tài khoản có được mở phân hệ `urlModule` không (canOpenModule) - thay cờ isDirector cũ. */
+  canOpen: boolean
 }): string | undefined {
-  const { prevUrlModule, urlModule, activeModule, isDirector, defaultModule } = args
+  const { prevUrlModule, urlModule, activeModule, canOpen } = args
   if (urlModule === prevUrlModule) return undefined
   if (!urlModule || urlModule === activeModule) return undefined
-  // Chỉ tin URL khi Giám đốc (chọn phân hệ tự do) hoặc đúng phân hệ duy nhất của tài khoản thường.
-  if (isDirector || urlModule === defaultModule) return urlModule
+  // Chỉ tin URL khi tài khoản được mở phân hệ đó (Sếp thuần gõ ?m=admin -> giữ nguyên, không mở Quản trị).
+  if (canOpen) return urlModule
   return undefined
 }

@@ -12,6 +12,7 @@ import { btnSecondary } from '../../../styles/buttons'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
+import { errMsg } from '../../../utils/errors'
 
 const EMPTY_FORM = { name: '', phone: '', email: '', address: '', note: '' }
 
@@ -20,24 +21,28 @@ const EMPTY_FORM = { name: '', phone: '', email: '', address: '', note: '' }
 const completedPoCount = (pos: SalesOrder[]) =>
   pos.filter((po) => po.items.length > 0 && po.items.every((it) => it.status === 'HOAN_THANH')).length
 
-export default function CustomerManagementPage() {
+// 01/12/2026: readOnly (Giám đốc chỉ xem) ẩn nút thêm / sửa / xoá.
+export default function CustomerManagementPage({ readOnly = false }: { readOnly?: boolean } = {}) {
   const { data: customers, isLoading, error, refetch } = useFetch<SalesCustomer[]>(() => api.getSalesCustomers())
   const { data: pos, refetch: refetchPos } = useFetch<SalesOrder[]>(() => api.getSalesOrders())
   useRealtimeRefetch(['sales-orders'], refetchPos)
   const [modal, setModal] = useState<'new' | SalesCustomer | null>(null)
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const isMobile = useIsMobile()
   const { ask, confirmModal } = useConfirm()
 
-  const openNew = () => { setForm(EMPTY_FORM); setModal('new') }
+  const openNew = () => { setForm(EMPTY_FORM); setSaveError(''); setModal('new') }
   const openEdit = (c: SalesCustomer) => {
     setForm({ name: c.name, phone: c.phone ?? '', email: c.email ?? '', address: c.address ?? '', note: c.note ?? '' })
+    setSaveError('')
     setModal(c)
   }
 
   const handleSave = async () => {
     setSaving(true)
+    setSaveError('')
     try {
       const payload = {
         name: form.name.trim(),
@@ -50,6 +55,9 @@ export default function CustomerManagementPage() {
       else await api.updateSalesCustomer((modal as SalesCustomer).id, payload)
       await refetch()
       setModal(null)
+    } catch (e) {
+      // 01/12/2026: trước đây không bắt lỗi -> BE từ chối (403, trùng mã, sai dữ liệu) mà màn không báo gì.
+      setSaveError(errMsg(e, 'Không lưu được khách hàng'))
     } finally {
       setSaving(false)
     }
@@ -75,9 +83,11 @@ export default function CustomerManagementPage() {
           <div style={pageTitle}>Quản lí khách hàng</div>
           <div style={pageSubtitle}>{customers?.length ?? 0} khách hàng</div>
         </div>
-        <button className="primary" onClick={openNew} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Plus size={14} /> Thêm khách hàng
-        </button>
+        {!readOnly && (
+          <button className="primary" onClick={openNew} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Plus size={14} /> Thêm khách hàng
+          </button>
+        )}
       </div>
 
       {isMobile ? (
@@ -89,14 +99,14 @@ export default function CustomerManagementPage() {
                   <div style={{ fontWeight: 700, wordBreak: 'break-word' }}>{c.name}</div>
                   <div style={{ fontSize: 13, marginTop: 2 }}>{c.phone}</div>
                 </div>
-                <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                {!readOnly && <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
                   <button onClick={() => openEdit(c)} aria-label="Sửa khách hàng" style={{ padding: 8, border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
                     <Pencil size={14} />
                   </button>
                   <button onClick={() => handleDelete(c)} aria-label="Xoá khách hàng" style={{ padding: 8, border: '1px solid var(--fg-fca5a5)', borderRadius: 'var(--radius)', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', color: 'var(--fg-e24b4a)' }}>
                     <Trash2 size={14} />
                   </button>
-                </div>
+                </div>}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 8, fontSize: 12, color: 'var(--text2)', wordBreak: 'break-word' }}>
                 {c.email && <span>{c.email}</span>}
@@ -114,7 +124,7 @@ export default function CustomerManagementPage() {
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--border)', background: 'var(--surface2)' }}>
-              {['Mã khách hàng', 'SĐT', 'Email', 'Địa chỉ', 'Tổng PO đã mua', 'Hành động'].map(h => (
+              {['Mã khách hàng', 'SĐT', 'Email', 'Địa chỉ', 'Tổng PO đã mua', ...(readOnly ? [] : ['Hành động'])].map(h => (
                 <th key={h} style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text3)', fontWeight: 600 }}>{h}</th>
               ))}
             </tr>
@@ -129,7 +139,7 @@ export default function CustomerManagementPage() {
                 <td style={{ padding: '10px 12px', fontSize: 13, fontWeight: 600 }}>
                   {completedPoCount((pos ?? []).filter((p) => p.customerId === String(c.id))).toLocaleString()}
                 </td>
-                <td style={{ padding: '10px 12px' }}>
+                {!readOnly && <td style={{ padding: '10px 12px' }}>
                   <div style={{ display: 'flex', gap: 6 }}>
                     <button onClick={() => openEdit(c)} style={{ padding: '4px 8px', border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
                       <Pencil size={12} />
@@ -138,11 +148,11 @@ export default function CustomerManagementPage() {
                       <Trash2 size={12} />
                     </button>
                   </div>
-                </td>
+                </td>}
               </tr>
             ))}
             {(customers ?? []).length === 0 && (
-              <tr><td colSpan={6} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">Chưa có khách hàng nào</div></td></tr>
+              <tr><td colSpan={readOnly ? 5 : 6} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">Chưa có khách hàng nào</div></td></tr>
             )}
           </tbody>
         </table>
@@ -173,6 +183,7 @@ export default function CustomerManagementPage() {
               </Field>
             </div>
 
+            {saveError && <div style={{ marginTop: 'var(--space-4)', fontSize: 13, color: 'var(--fg-dc2626)', whiteSpace: 'pre-line' }}>{saveError}</div>}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 'var(--space-6)' }}>
               <button onClick={() => setModal(null)} style={btnSecondary}>Hủy</button>
               <button className="primary" onClick={handleSave} disabled={saving || !form.name.trim() || !form.phone.trim()}>

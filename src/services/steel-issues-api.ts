@@ -157,6 +157,9 @@ export interface BeSteelIssuePlanItem {
     issuedBars: number;
     physicalStockQty: number | null;
   }>;
+  /** 01/12/2026: tồn kho Phôi ở các chiều dài KHÁC phương án (qty > 0, tăng dần). Chỉ để thủ kho biết; không dùng cho lệnh này.
+   *  BE cũ không có = bỏ qua. */
+  otherStock?: Array<{ lengthMm: number; qty: number }>;
 }
 
 function unwrap<T>(res: T[] | { data: T[] }): T[] {
