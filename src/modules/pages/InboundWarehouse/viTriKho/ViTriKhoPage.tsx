@@ -26,10 +26,11 @@ import { printLocationTems } from '../../Floor/qrPrint'
 import {
   bulkLocationCodes, matchesStock, moveCheck, normalizeZone, stockTotal, toQty, tripleText,
 } from './viTriKhoModel'
+import OpeningTab from './OpeningTab'
 import { box, btn, inputStyle, note, numStyle, panel, ScanInput, sub, tabBtn, td, tdR, th, thR } from './vtkUi'
 
-type Sub = 'ton' | 'o' | 'chuyen' | 'khai' | 'lich-su'
-const SUBS: [Sub, string][] = [['ton', 'Tồn kho thùng'], ['o', 'Theo ô'], ['chuyen', 'Chuyển ô'], ['khai', 'Khai ô & in tem'], ['lich-su', 'Lịch sử']]
+type Sub = 'ton' | 'o' | 'chuyen' | 'dau-ky' | 'khai' | 'lich-su'
+const SUBS: [Sub, string][] = [['ton', 'Tồn kho thùng'], ['o', 'Theo ô'], ['chuyen', 'Chuyển ô'], ['dau-ky', 'Đếm đầu kỳ'], ['khai', 'Khai ô & in tem'], ['lich-su', 'Lịch sử']]
 type Flash = { tone: 'ok' | 'err' | 'warn'; text: string } | null
 const when = (iso: string) => format(new Date(iso), 'dd/MM HH:mm')
 
@@ -47,6 +48,7 @@ export default function ViTriKhoPage() {
       {tab === 'ton' && <StockTab />}
       {tab === 'o' && <LocationsTab />}
       {tab === 'chuyen' && <MoveTab />}
+      {tab === 'dau-ky' && <OpeningTab />}
       {tab === 'khai' && <SetupTab />}
       {tab === 'lich-su' && <HistoryTab />}
     </div>

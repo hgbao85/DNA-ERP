@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useCloseNavOnNotification } from '../../../hooks/useCloseNavOnNotification'
-import { ClipboardList, Users, History, LogOut, Grid, Menu, X, CalendarDays } from 'lucide-react' // Phần A – Đợt 10a: + CalendarDays
+import { ClipboardList, Users, History, LogOut, Grid, Menu, X, CalendarDays, PackageSearch } from 'lucide-react' // Phần A – Đợt 10a: + CalendarDays
 import { useAuth } from '../../../context/AuthContext'
 import { canWriteSales } from '../../../utils/writeAccess'
 import { useIsCompact, useIsMobile } from '../../../hooks/useMediaQuery'
@@ -11,12 +11,16 @@ import OrderManagementPage from './OrderManagementPage'
 import BookingSchedulePage from './BookingSchedulePage' // Phần A – Đợt 10a
 import CustomerManagementPage from './CustomerManagementPage'
 import PurchaseHistoryPage from './PurchaseHistoryPage'
+import HangChuaRoPoPage from './HangChuaRoPoPage'
+import { useFetch } from '../../../hooks/useFetch'
+import { getViTriKhoConfig } from '../../../services/vi-tri-kho-api'
 import ThemeToggle from '../../../components/ThemeToggle'
 
 interface Props { onBack?: () => void }
 
-type TabId = 'orders' | 'bookings' | 'customers' | 'history' // Phần A – Đợt 10a: + bookings
-const TAB_VALUES: TabId[] = ['orders', 'bookings', 'customers', 'history']
+// Lượt 6c (02/12/2026): + hang-chua-ro-po (chỉ hiện khi vị trí kho bật; thông báo FG_UNASSIGNED_STOCK mở thẳng tab này).
+type TabId = 'orders' | 'bookings' | 'customers' | 'history' | 'hang-chua-ro-po' // Phần A – Đợt 10a: + bookings
+const TAB_VALUES: TabId[] = ['orders', 'bookings', 'customers', 'history', 'hang-chua-ro-po']
 const isTabId = (v: string | null): v is TabId => !!v && (TAB_VALUES as string[]).includes(v)
 
 export default function SalesApp({ onBack }: Props) {
@@ -38,11 +42,15 @@ export default function SalesApp({ onBack }: Props) {
 
   // Badge "việc chờ tôi" (changelog notification 2026-09-25 mục 6.3/27).
   const { counts: workQueue } = useWorkQueue()
+  const { data: vtk } = useFetch(() => getViTriKhoConfig(), [])
   const TABS: { id: TabId; label: string; icon: React.ReactNode; badge?: number }[] = [
     { id: 'orders',    label: 'Quản lí đơn hàng',  icon: <ClipboardList size={16} />, badge: workQueue.salesReadyToShip },
     { id: 'bookings',  label: 'Lịch xuất hàng',     icon: <CalendarDays size={16} /> }, // Phần A – Đợt 10a
     { id: 'customers', label: 'Quản lí khách hàng', icon: <Users size={16} /> },
     { id: 'history',   label: 'Lịch sử mua hàng',   icon: <History size={16} /> },
+    ...(vtk?.enabled || tab === 'hang-chua-ro-po'
+      ? [{ id: 'hang-chua-ro-po' as const, label: 'Hàng chưa rõ PO', icon: <PackageSearch size={16} /> }]
+      : []),
   ]
 
   const selectTab = (id: TabId) => { setTab(id); setDrawerOpen(false) }
@@ -115,6 +123,7 @@ export default function SalesApp({ onBack }: Props) {
       {tab === 'bookings'  && <BookingSchedulePage readOnly={!canWriteSales(user)} />}{/* Phần A – Đợt 10a */}
       {tab === 'customers' && <CustomerManagementPage readOnly={!canWriteSales(user)} />}
       {tab === 'history'   && <PurchaseHistoryPage />}
+      {tab === 'hang-chua-ro-po' && <HangChuaRoPoPage readOnly={!canWriteSales(user)} />}
     </>
   )
 
