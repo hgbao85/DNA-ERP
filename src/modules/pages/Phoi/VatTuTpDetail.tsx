@@ -18,9 +18,12 @@
  *   transaction duyệt bước cuối) - không còn re-nhập số lần 2 hay duyệt KCS lần 2 nữa. `passedQty`/
  *   `awaitingQcQty` của item vẫn đọc đúng từ ProductionBatch như trước, chỉ khác là BE tự sinh thay
  *   vì người dùng bấm "Chốt".
+ *
+ * Số trên màn (16/11/2026, sửa lỗi "hiện số chậm một nhịp sau Lưu đợt"): màn tự tải số của ĐÚNG lệnh
+ * đang mở (`reloadNumbers`), đè lên số màn cha truyền xuống - xem chú thích trong VatTuTpDetail.
  */
 
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, Check, Clock, Plus, Send } from 'lucide-react'
 import * as api from '../../../services/api'
 import { useFetch } from '../../../hooks/useFetch'
@@ -28,7 +31,7 @@ import { useRetrySafeKey } from '../../../hooks/useRetrySafeKey'
 import type { ProcessStep } from '../../../types/sku'
 import type {
   BePieceStepProgress, BePieceStepBundle, BePieceStepBundleQcReview,
-  BeProductionBatch, BeProductionBatchQcReview,
+  BeProductionBatch, BeProductionBatchQcReview, BeProductionBatchPlan,
 } from '../../../services/production-batches-api'
 import { PROCESS_STEP_LABELS } from '../../../constants/processSteps'
 import { errMsg } from '../../../utils/errors'
@@ -55,12 +58,109 @@ export interface VatTuTpItem {
   processSteps: ProcessStep[]
   stepProgress: BePieceStepProgress[]
   qtyPerPiece: number | null
+  /** Đã "Lưu đợt" nhưng chưa gửi KCS (lô OPEN, mảnh không khai công đoạn). Chỉ có khi màn này tự tải số
+   *  (pickPieceNumbers) - màn cha không truyền, khi đó ChotPanel đọc từ danh sách lô. */
+  openQty?: number
 }
 
-export default function VatTuTpDetail({ item, readOnly, onBack, onRefetch }: {
+/** Số của 1 mảnh mà màn này tự tải cho riêng lệnh đang mở - đè lên số màn cha truyền xuống. */
+export type PieceNumbers = Pick<VatTuTpItem, 'plannedQty' | 'awaitingQcQty' | 'passedQty' | 'openQty' | 'rawMaterialOnHand' | 'stepProgress'>
+
+/** Số của đúng mảnh `pieceId` trong kết quả production-batch-plan của 1 lệnh. null = lệnh / mảnh không còn
+ *  trong kế hoạch: màn dùng lại số màn cha. */
+export function pickPieceNumbers(plan: BeProductionBatchPlan | undefined, pieceId: string): PieceNumbers | null {
+  const p = plan?.items.find(i => i.pieceId === pieceId)
+  if (!p) return null
+  return {
+    plannedQty: p.plannedQty, awaitingQcQty: p.awaitingQcQty, passedQty: p.passedQty, openQty: p.openQty,
+    rawMaterialOnHand: p.rawMaterialOnHand, stepProgress: p.stepProgress,
+  }
+}
+
+/** Chỉ nhận kết quả của lượt tải bắt đầu sau cùng: lượt bắt đầu trước (vd trước khi "Lưu đợt" xong) mà về
+ *  muộn thì bỏ, không đè số mới hơn. */
+export function createLatestGate() {
+  let started = 0
+  let accepted = 0
+  return {
+    /** Gọi lúc bắt đầu tải, trả số thứ tự của lượt. */
+    begin: () => ++started,
+    /** Gọi khi lượt `ticket` tải xong: true = được ghi số; false = lượt bắt đầu sau đã ghi rồi. */
+    accept: (ticket: number) => {
+      if (ticket < accepted) return false
+      accepted = ticket
+      return true
+    },
+  }
+}
+
+/** Số ở bảng + dòng tóm tắt của 1 công đoạn (StepPanel). */
+export function stepNumbers(progress: BePieceStepProgress | null, plannedQty: number) {
+  const required = progress?.requiredQty ?? plannedQty
+  const done = progress?.doneQty ?? 0
+  const submitted = progress?.submittedQty ?? 0
+  const passed = progress?.passedQty ?? 0
+  const failed = progress?.failedQty ?? 0
+  return {
+    required, done, passed, failed,
+    remaining: Math.max(required - done + failed, 0),
+    // Chưa gửi KCS = đã báo (doneQty) nhưng chưa gom vào bundle nào (submittedQty).
+    readyToSend: Math.max(done - submitted, 0),
+    awaitingQc: Math.max(submitted - passed, 0),
+  }
+}
+
+/** Số của mảnh không khai công đoạn (ChotPanel). Có `item.openQty` (màn đã tự tải) thì mọi số lấy từ CÙNG 1
+ *  lần tải; `batchOpenQty` (lô OPEN trong danh sách lô) chỉ dùng khi chưa có. Trước đây trộn 2 nguồn về lệch
+ *  nhau: Gửi KCS xong, danh sách lô về trước thì "Đã báo" tụt rồi mới tăng lại. */
+export function chotNumbers(
+  item: Pick<VatTuTpItem, 'plannedQty' | 'openQty' | 'awaitingQcQty' | 'passedQty'>,
+  batchOpenQty: number, failed: number,
+) {
+  const openQty = item.openQty ?? batchOpenQty
+  const required = item.plannedQty
+  const done = openQty + item.awaitingQcQty + item.passedQty
+  return { required, openQty, done, remaining: Math.max(required - done + failed, 0) }
+}
+
+const SAVED_NOT_RELOADED = 'Đã lưu. Chưa tải được số mới - đừng lưu lại, quay ra rồi mở lại mảnh này để xem.'
+const SENT_NOT_RELOADED = 'Đã gửi KCS. Chưa tải được số mới - quay ra rồi mở lại mảnh này để xem.'
+
+export default function VatTuTpDetail({ item: parentItem, readOnly, onBack, onRefetch }: {
   item: VatTuTpItem; readOnly: boolean; onBack: () => void; onRefetch: () => void
 }) {
-  const [subFilter, setSubFilter] = useState<string>(item.processSteps.length > 0 ? item.processSteps[0] : 'chot')
+  const [subFilter, setSubFilter] = useState<string>(parentItem.processSteps.length > 0 ? parentItem.processSteps[0] : 'chot')
+
+  // Màn tự tải số của đúng lệnh này (16/11/2026). Trước đây số chỉ đến từ màn cha, mà màn cha tải lại CẢ danh
+  // sách (kế hoạch mọi lệnh đang chạy + nhu cầu chân nhôm từng PI, hơn chục lượt gọi API cùng lúc) và không ai
+  // chờ: sau "Lưu đợt" ô nhập đã xoá, nút đã mở lại nhưng số còn cũ tới khi lượt tải đó về → trông như chưa
+  // lưu; bấm lại trong lúc đó thì số của lần trước mới hiện (lệch 1 nhịp) và thành báo trùng. Giờ tải lúc mở
+  // màn, sau mỗi Lưu đợt / Gửi KCS (nút chờ tới khi số mới về) và khi có realtime của lệnh này. Màn cha vẫn
+  // tải lại sau, cho danh sách bên ngoài.
+  const { orderId, pieceId } = parentItem
+  const [fresh, setFresh] = useState<PieceNumbers | null>(null)
+  const [gate] = useState(createLatestGate)
+  /** true = đã có số mới (kể cả khi lượt khác mới hơn ghi trước); false = tải lỗi, số đang hiện có thể cũ.
+   *  Không bao giờ ném lỗi - nơi gọi sau "Lưu đợt" không được báo nhầm "Không lưu được" khi đã lưu. */
+  const reloadNumbers = useCallback((): Promise<boolean> => {
+    const ticket = gate.begin()
+    return api.getProductionBatchPlanBatch([orderId], 'PHOI')
+      .then(plans => {
+        if (gate.accept(ticket)) setFresh(pickPieceNumbers(plans?.[orderId], pieceId))
+        return true
+      })
+      .catch(e => {
+        console.error('Không tải lại được số Vật tư TP:', e)
+        return false
+      })
+  }, [gate, orderId, pieceId])
+  useEffect(() => { void reloadNumbers() }, [reloadNumbers])
+  // KCS chấm / lô của lệnh này đổi ở nơi khác (BE gắn parentId = productionOrderId). Ghi đợt công đoạn không
+  // phát realtime - màn tự tải sau khi ghi.
+  useRealtimeRefetch(['production-batches', 'qc-reviews'], () => { void reloadNumbers() }, {
+    filter: payload => payload.parentId === orderId,
+  })
+  const item: VatTuTpItem = fresh ? { ...parentItem, ...fresh } : parentItem
 
   const miengSuffix = item.qtyPerPiece != null && item.qtyPerPiece > 1 ? ` (= ${item.plannedQty * item.qtyPerPiece} miếng)` : ''
 
@@ -107,7 +207,7 @@ export default function VatTuTpDetail({ item, readOnly, onBack, onRefetch }: {
       )}
 
       {item.processSteps.length === 0 ? (
-        <ChotPanel item={item} readOnly={readOnly} onRefetch={onRefetch} />
+        <ChotPanel item={item} readOnly={readOnly} reloadNumbers={reloadNumbers} onRefetch={onRefetch} />
       ) : (
         // key theo công đoạn: không có key thì React dùng lại 1 StepPanel cho mọi công đoạn -> số đang
         // gõ ở ô "Nhập đợt này" (vd Dập) còn nguyên khi chuyển sang công đoạn khác (Đục lỗ) và có thể
@@ -116,7 +216,7 @@ export default function VatTuTpDetail({ item, readOnly, onBack, onRefetch }: {
           key={subFilter}
           item={item} step={subFilter as ProcessStep}
           progress={stepItems.find(s => s.key === subFilter)?.progress ?? null}
-          readOnly={readOnly} onRefetch={onRefetch}
+          readOnly={readOnly} reloadNumbers={reloadNumbers} onRefetch={onRefetch}
         />
       )}
     </div>
@@ -162,9 +262,9 @@ function MobileQtyRow({ doneLabel, required, done, failed, remaining, readOnly, 
 // chế report-done/recheck riêng (StepBuDuPanel cũ đã xoá) - "Lỗi" (failedQty) giờ CỘNG DỒN LỊCH SỬ,
 // nút "Bù đủ" chỉ pre-fill ô "Nhập đợt này" (client-side, không gọi API) - Phôi làm thêm rồi Lưu
 // đợt/Gửi KCS như bình thường. ──────────────────────────────────────────────────────────────────
-function StepPanel({ item, step, progress, readOnly, onRefetch }: {
+function StepPanel({ item, step, progress, readOnly, reloadNumbers, onRefetch }: {
   item: VatTuTpItem; step: ProcessStep; progress: BePieceStepProgress | null
-  readOnly: boolean; onRefetch: () => void
+  readOnly: boolean; reloadNumbers: () => Promise<boolean>; onRefetch: () => void
 }) {
   const isMobile = useIsMobile()
   const { data: bundles, refetch: refetchBundles } = useFetch(
@@ -184,37 +284,45 @@ function StepPanel({ item, step, progress, readOnly, onRefetch }: {
   const [err, setErr] = useState('')
   const [sendBusy, setSendBusy] = useState(false)
   const [sendErr, setSendErr] = useState('')
+  const [note, setNote] = useState('')
+  // Khoá ngay lúc bấm (ref, không chờ vẽ lại): đang Lưu đợt / Gửi KCS thì lần bấm sau bỏ qua.
+  const running = useRef(false)
+  const locked = busy || sendBusy
   const stepLabel = PROCESS_STEP_LABELS[step]
-  const required = progress?.requiredQty ?? item.plannedQty
-  const done = progress?.doneQty ?? 0
-  const submitted = progress?.submittedQty ?? 0
-  const passed = progress?.passedQty ?? 0
-  const failed = progress?.failedQty ?? 0
-  const remaining = Math.max(required - done + failed, 0)
-  // Chưa gửi KCS = đã báo (doneQty) nhưng chưa gom vào bundle nào (submittedQty).
-  const readyToSend = Math.max(done - submitted, 0)
-  const awaitingQc = Math.max(submitted - passed, 0)
+  const { required, done, passed, failed, remaining, readyToSend, awaitingQc } = stepNumbers(progress, item.plannedQty)
 
-  const refetchAll = () => { refetchBundles(); onRefetch() }
+  // Ghi xong thì CHỜ số mới của mảnh về rồi mới xoá ô nhập / mở lại nút (xem VatTuTpDetail). Lịch sử đợt
+  // và màn cha tải lại sau, không giữ nút. Không ném lỗi.
+  const afterWrite = async () => {
+    const reloaded = await reloadNumbers()
+    refetchBundles(); onRefetch()
+    return reloaded
+  }
 
   const submit = async () => {
+    if (running.current) return
     const q = Math.floor(Number(qty) || 0)
     if (q <= 0) { setErr(`Nhập số mảnh đã ${stepLabel.toLowerCase()}`); return }
-    setBusy(true); setErr('')
+    running.current = true
+    setBusy(true); setErr(''); setNote('')
     try {
       await api.recordPieceStepBatch(item.orderId, { stage: 'PHOI', pieceId: item.pieceId, step, qty: q })
-      setQty(''); refetchAll()
+      const reloaded = await afterWrite()
+      setQty('')
+      if (!reloaded) setNote(SAVED_NOT_RELOADED)
     } catch (e) { setErr(errMsg(e, 'Không lưu được đợt - kiểm lại số liệu')) }
-    finally { setBusy(false) }
+    finally { running.current = false; setBusy(false) }
   }
 
   const sendToKcs = async () => {
-    setSendBusy(true); setSendErr('')
+    if (running.current) return
+    running.current = true
+    setSendBusy(true); setSendErr(''); setNote('')
     try {
       await api.submitPieceStep(item.orderId, { pieceId: item.pieceId, step })
-      refetchAll()
+      if (!(await afterWrite())) setNote(SENT_NOT_RELOADED)
     } catch (e) { setSendErr(errMsg(e, 'Không gửi được')) }
-    finally { setSendBusy(false) }
+    finally { running.current = false; setSendBusy(false) }
   }
 
   const pieceBundles = (bundles ?? []).filter(b => b.pieceId === item.pieceId && b.step === step)
@@ -269,13 +377,13 @@ function StepPanel({ item, step, progress, readOnly, onRefetch }: {
       )}
       {!readOnly && (
         <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
-          <button onClick={submit} disabled={busy}
-            style={{ ...smallBtn, background: ACCENT, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: busy ? 'not-allowed' : 'pointer' }}>
+          <button onClick={submit} disabled={locked}
+            style={{ ...smallBtn, background: ACCENT, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: locked ? 'not-allowed' : 'pointer', opacity: locked ? 0.7 : 1 }}>
             <Plus size={13} /> {busy ? '...' : 'Lưu đợt'}
           </button>
           {readyToSend > 0 && (
-            <button onClick={sendToKcs} disabled={sendBusy}
-              style={{ ...smallBtn, background: GREEN, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: sendBusy ? 'not-allowed' : 'pointer' }}>
+            <button onClick={sendToKcs} disabled={locked}
+              style={{ ...smallBtn, background: GREEN, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: locked ? 'not-allowed' : 'pointer', opacity: locked ? 0.7 : 1 }}>
               <Send size={13} /> {sendBusy ? '...' : 'Gửi KCS'}
             </button>
           )}
@@ -283,6 +391,7 @@ function StepPanel({ item, step, progress, readOnly, onRefetch }: {
       )}
       {err && <div style={{ marginTop: 8, fontSize: 12, color: RED }}>{err}</div>}
       {sendErr && <div style={{ marginTop: 8, fontSize: 12, color: RED }}>{sendErr}</div>}
+      {note && <div style={{ marginTop: 8, fontSize: 12, color: AMBER }}>{note}</div>}
 
       <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px dashed var(--border)' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 13 }}>
@@ -353,8 +462,8 @@ function PieceStepBundleHistoryCard({ bundle, orderIndex, review }: {
 // KHÔNG còn cơ chế report-done/recheck riêng (BuDuPanel cũ đã xoá) - "Lỗi" (Σ QcReview.failedQty
 // của mọi ProductionBatch thuộc đúng mảnh này) giờ CỘNG DỒN LỊCH SỬ, nút "Bù đủ" chỉ pre-fill ô
 // nhập số lượng (client-side, không gọi API) - Phôi làm thêm rồi "Lưu đợt"/"Gửi KCS" bình thường.
-function ChotPanel({ item, readOnly, onRefetch }: {
-  item: VatTuTpItem; readOnly: boolean; onRefetch: () => void
+function ChotPanel({ item, readOnly, reloadNumbers, onRefetch }: {
+  item: VatTuTpItem; readOnly: boolean; reloadNumbers: () => Promise<boolean>; onRefetch: () => void
 }) {
   const isMobile = useIsMobile()
   const { data: batches, refetch: refetchBatches } = useFetch(
@@ -374,10 +483,13 @@ function ChotPanel({ item, readOnly, onRefetch }: {
   const [err, setErr] = useState('')
   const [sendBusy, setSendBusy] = useState(false)
   const [sendErr, setSendErr] = useState('')
+  const [note, setNote] = useState('')
+  // Khoá ngay lúc bấm (ref, không chờ vẽ lại): đang Lưu đợt / Gửi KCS thì lần bấm sau bỏ qua.
+  const running = useRef(false)
+  const locked = busy || sendBusy
 
   const pieceBatches = (batches ?? []).filter(b => b.pieceId === item.pieceId)
   const openBatch = pieceBatches.find(b => b.status === 'OPEN')
-  const openQty = openBatch?.reportedQty ?? 0
   const pieceBatchIds = new Set(pieceBatches.map(b => b.id))
   const failed = (reviews ?? [])
     .filter(r => r.productionBatchId && pieceBatchIds.has(r.productionBatchId))
@@ -389,35 +501,44 @@ function ChotPanel({ item, readOnly, onRefetch }: {
   )
   const reviewByBatchId = new Map((reviews ?? []).map(r => [r.productionBatchId, r]))
 
-  const required = item.plannedQty
-  const done = openQty + item.awaitingQcQty + item.passedQty
-  const remaining = Math.max(required - done + failed, 0)
+  const { required, openQty, done, remaining } = chotNumbers(item, openBatch?.reportedQty ?? 0, failed)
 
-  const refetchAll = () => { refetchBatches(); onRefetch() }
+  // Ghi xong thì CHỜ số mới của mảnh về rồi mới xoá ô nhập / mở lại nút (xem VatTuTpDetail). Danh sách lô
+  // và màn cha tải lại sau, không giữ nút. Không ném lỗi.
+  const afterWrite = async () => {
+    const reloaded = await reloadNumbers()
+    refetchBatches(); onRefetch()
+    return reloaded
+  }
 
   const retryKey = useRetrySafeKey()
   const submit = async () => {
+    if (running.current) return
     const q = Math.floor(Number(qty) || 0)
     if (q <= 0) { setErr('Nhập số mảnh đã hoàn thiện'); return }
-    setBusy(true); setErr('')
+    running.current = true
+    setBusy(true); setErr(''); setNote('')
     const payload = { stage: 'PHOI' as const, pieceId: item.pieceId, qty: q }
     try {
       const res = await api.recordProductionBatch(item.orderId, payload, retryKey.take([item.orderId, payload]))
       retryKey.settle()
-      setQty(''); refetchAll()
+      const reloaded = await afterWrite()
+      setQty('')
+      if (!reloaded) setNote(SAVED_NOT_RELOADED)
       if (res?.overPlanWarning) alert(res.overPlanWarning)
     } catch (e) { retryKey.settle(e); setErr(errMsg(e, 'Không lưu được đợt - kiểm lại số liệu')) }
-    finally { setBusy(false) }
+    finally { running.current = false; setBusy(false) }
   }
 
   const sendToKcs = async () => {
-    if (!openBatch) return
-    setSendBusy(true); setSendErr('')
+    if (!openBatch || running.current) return
+    running.current = true
+    setSendBusy(true); setSendErr(''); setNote('')
     try {
       await api.finishProductionBatch(openBatch.id)
-      refetchAll()
+      if (!(await afterWrite())) setNote(SENT_NOT_RELOADED)
     } catch (e) { setSendErr(errMsg(e, 'Không gửi được')) }
-    finally { setSendBusy(false) }
+    finally { running.current = false; setSendBusy(false) }
   }
 
   return (
@@ -465,13 +586,14 @@ function ChotPanel({ item, readOnly, onRefetch }: {
       )}
       {!readOnly && (
         <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
-          <button onClick={submit} disabled={busy}
-            style={{ ...smallBtn, background: ACCENT, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: busy ? 'not-allowed' : 'pointer' }}>
+          <button onClick={submit} disabled={locked}
+            style={{ ...smallBtn, background: ACCENT, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: locked ? 'not-allowed' : 'pointer', opacity: locked ? 0.7 : 1 }}>
             <Plus size={13} /> {busy ? '...' : 'Lưu đợt'}
           </button>
-          {openQty > 0 && (
-            <button onClick={sendToKcs} disabled={sendBusy}
-              style={{ ...smallBtn, background: GREEN, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: sendBusy ? 'not-allowed' : 'pointer' }}>
+          {/* Cần cả lô OPEN trong danh sách lô (id để gửi) - số đã về trước thì nút hiện khi danh sách về. */}
+          {openQty > 0 && !!openBatch && (
+            <button onClick={sendToKcs} disabled={locked}
+              style={{ ...smallBtn, background: GREEN, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: locked ? 'not-allowed' : 'pointer', opacity: locked ? 0.7 : 1 }}>
               <Send size={13} /> {sendBusy ? '...' : 'Gửi KCS'}
             </button>
           )}
@@ -479,6 +601,7 @@ function ChotPanel({ item, readOnly, onRefetch }: {
       )}
       {err && <div style={{ marginTop: 8, fontSize: 12, color: RED }}>{err}</div>}
       {sendErr && <div style={{ marginTop: 8, fontSize: 12, color: RED }}>{sendErr}</div>}
+      {note && <div style={{ marginTop: 8, fontSize: 12, color: AMBER }}>{note}</div>}
 
       <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px dashed var(--border)' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 13 }}>
