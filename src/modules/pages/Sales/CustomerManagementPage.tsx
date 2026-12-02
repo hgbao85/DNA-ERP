@@ -13,8 +13,10 @@ import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { errMsg } from '../../../utils/errors'
+import { getSalesStaff } from '../../../services/customers-api'
 
-const EMPTY_FORM = { name: '', phone: '', email: '', address: '', note: '' }
+// salesOwnerId '' = chưa khai Sales phụ trách (lượt 6c).
+const EMPTY_FORM = { name: '', phone: '', email: '', address: '', note: '', salesOwnerId: '' }
 
 // Số PO đã hoàn thành trọn vẹn: MỌI SKU trong PO đều HOAN_THANH mới tính 1 (quyết định 24/09).
 // Trước đây cộng totalQty của các SKU đã xong - ra số sản phẩm, lệch với tên cột "Tổng PO đã mua".
@@ -26,6 +28,7 @@ export default function CustomerManagementPage({ readOnly = false }: { readOnly?
   const { data: customers, isLoading, error, refetch } = useFetch<SalesCustomer[]>(() => api.getSalesCustomers())
   const { data: pos, refetch: refetchPos } = useFetch<SalesOrder[]>(() => api.getSalesOrders())
   useRealtimeRefetch(['sales-orders'], refetchPos)
+  const { data: salesStaff } = useFetch(() => getSalesStaff())
   const [modal, setModal] = useState<'new' | SalesCustomer | null>(null)
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
@@ -35,7 +38,10 @@ export default function CustomerManagementPage({ readOnly = false }: { readOnly?
 
   const openNew = () => { setForm(EMPTY_FORM); setSaveError(''); setModal('new') }
   const openEdit = (c: SalesCustomer) => {
-    setForm({ name: c.name, phone: c.phone ?? '', email: c.email ?? '', address: c.address ?? '', note: c.note ?? '' })
+    setForm({
+      name: c.name, phone: c.phone ?? '', email: c.email ?? '', address: c.address ?? '', note: c.note ?? '',
+      salesOwnerId: c.salesOwnerId ?? '',
+    })
     setSaveError('')
     setModal(c)
   }
@@ -50,6 +56,7 @@ export default function CustomerManagementPage({ readOnly = false }: { readOnly?
         email: form.email.trim() || undefined,
         address: form.address.trim() || undefined,
         note: form.note.trim() || undefined,
+        salesOwnerId: form.salesOwnerId || null,
       }
       if (modal === 'new') await api.createSalesCustomer(payload)
       else await api.updateSalesCustomer((modal as SalesCustomer).id, payload)
@@ -124,7 +131,7 @@ export default function CustomerManagementPage({ readOnly = false }: { readOnly?
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--border)', background: 'var(--surface2)' }}>
-              {['Mã khách hàng', 'SĐT', 'Email', 'Địa chỉ', 'Tổng PO đã mua', ...(readOnly ? [] : ['Hành động'])].map(h => (
+              {['Mã khách hàng', 'SĐT', 'Email', 'Địa chỉ', 'Sales phụ trách', 'Tổng PO đã mua', ...(readOnly ? [] : ['Hành động'])].map(h => (
                 <th key={h} style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text3)', fontWeight: 600 }}>{h}</th>
               ))}
             </tr>
@@ -136,6 +143,7 @@ export default function CustomerManagementPage({ readOnly = false }: { readOnly?
                 <td style={{ padding: '10px 12px', fontSize: 13 }}>{c.phone}</td>
                 <td style={{ padding: '10px 12px', fontSize: 13 }}>{c.email || '—'}</td>
                 <td style={{ padding: '10px 12px', fontSize: 13 }}>{c.address || '—'}</td>
+                <td style={{ padding: '10px 12px', fontSize: 13 }}>{c.salesOwnerName || '—'}</td>
                 <td style={{ padding: '10px 12px', fontSize: 13, fontWeight: 600 }}>
                   {completedPoCount((pos ?? []).filter((p) => p.customerId === String(c.id))).toLocaleString()}
                 </td>
@@ -152,7 +160,7 @@ export default function CustomerManagementPage({ readOnly = false }: { readOnly?
               </tr>
             ))}
             {(customers ?? []).length === 0 && (
-              <tr><td colSpan={readOnly ? 5 : 6} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">Chưa có khách hàng nào</div></td></tr>
+              <tr><td colSpan={readOnly ? 6 : 7} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">Chưa có khách hàng nào</div></td></tr>
             )}
           </tbody>
         </table>
@@ -180,6 +188,12 @@ export default function CustomerManagementPage({ readOnly = false }: { readOnly?
               </Field>
               <Field label="Ghi chú">
                 <input value={form.note} onChange={e => setForm(f => ({ ...f, note: e.target.value }))} placeholder="Ghi chú" />
+              </Field>
+              <Field label="Sales phụ trách">
+                <select value={form.salesOwnerId} onChange={e => setForm(f => ({ ...f, salesOwnerId: e.target.value }))} aria-label="Sales phụ trách">
+                  <option value="">Chưa khai (Sales nào cũng gán hàng “chưa rõ PO” được)</option>
+                  {(salesStaff ?? []).map((u) => <option key={u.id} value={u.id}>{u.name} ({u.username})</option>)}
+                </select>
               </Field>
             </div>
 

@@ -19,7 +19,15 @@ export interface BeCustomer {
   market: string | null;
   contactName: string | null;
   note: string | null;
+  /** Lượt 6c (02/12/2026): Sales phụ trách khách - chỉ Sales này gán hàng "chưa rõ PO" cho PO của khách (null = mọi Sales). */
+  salesOwnerId?: string | null;
+  salesOwnerName?: string | null;
   createdAt: string;
+}
+
+/** Tài khoản Sales để chọn "Sales phụ trách". */
+export async function getSalesStaff(): Promise<{ id: string; name: string; username: string }[]> {
+  return http.get('/customers/sales-staff');
 }
 
 export async function getCustomers(): Promise<BeCustomer[]> {
@@ -36,6 +44,7 @@ export async function createCustomer(data: Record<string, unknown>): Promise<BeC
     market: data.market,
     contactName: data.contactName,
     note: data.note,
+    salesOwnerId: data.salesOwnerId,
   });
 }
 
@@ -49,6 +58,8 @@ export async function updateCustomer(id: number | string, data: Record<string, u
     market: data.market,
     contactName: data.contactName,
     note: data.note,
+    // undefined = màn không có ô này (không gửi, BE giữ nguyên); null = bỏ Sales phụ trách.
+    salesOwnerId: data.salesOwnerId,
   });
 }
 

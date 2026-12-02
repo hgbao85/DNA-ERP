@@ -53,7 +53,7 @@ export interface VtkStockRow extends VtkTriple {
 
 export interface VtkStockTotal { inStockQty: number; loadingQty: number; unplacedQty: number; toPackQty: number }
 
-export type VtkMovementKind = 'PUTAWAY' | 'PUTAWAY_CANCEL' | 'MOVE' | 'PICK' | 'UNPICK'
+export type VtkMovementKind = 'PUTAWAY' | 'PUTAWAY_CANCEL' | 'MOVE' | 'PICK' | 'UNPICK' | 'OPENING' | 'ASSIGN' | 'UNASSIGN'
 
 export interface VtkMovement extends VtkTriple {
   id: string
@@ -189,3 +189,119 @@ export const returnFromContainer = (id: string, data: { bookingLineId: string; l
 export const closeContainer = (id: string) => http.post<VtkContainer>(`/vi-tri-kho/containers/${enc(id)}/close`, {})
 
 export const reopenContainer = (id: string) => http.post<VtkContainer>(`/vi-tri-kho/containers/${enc(id)}/reopen`, {})
+
+// ─── Lượt 6c (02/12/2026): đếm đầu kỳ + hàng "chưa rõ PO" ──────────────────────────────────
+
+export interface FgOpeningLine {
+  id: string
+  locationCode: string
+  sku: string
+  productName: string
+  qty: number
+  /** null = "chưa rõ PO". */
+  lenhCode: string | null
+  poCode: string | null
+  unassigned: boolean
+  /** Phần ghi "đóng gói đầu kỳ" (hàng đóng trước khi dùng phần mềm). */
+  openingPackedQty: number
+  countedByName: string | null
+  createdAt: string
+}
+
+export interface FgUnassignedRow {
+  id: string
+  warehouseCode: string
+  warehouseName: string
+  locationId: string
+  locationCode: string
+  mfgProductId: string
+  sku: string
+  productName: string
+  qty: number
+  updatedAt: string
+}
+
+export interface FgOpeningOverview {
+  enabled: true
+  warehouse: VtkWarehouse
+  closedAt: string | null
+  closedByName: string | null
+  lines: FgOpeningLine[]
+  unassigned: FgUnassignedRow[]
+}
+
+export interface FgSkuOption { id: string; sku: string; productName: string }
+
+export interface FgItemOption {
+  itemId: string
+  lenhCode: string
+  sku: string
+  productName: string
+  poCode: string | null
+  salesOrderItemId: string | null
+  orderQty: number
+  warehouseCode: string | null
+  sameWarehouse: boolean
+  /** Số bộ lệnh còn nhận thêm vào ô. */
+  roomQty: number
+}
+
+export const getOpening = () => http.get<Off | FgOpeningOverview>('/vi-tri-kho/opening')
+
+export const searchOpeningSku = (q: string) =>
+  http.get<{ skus: FgSkuOption[] }>(`/vi-tri-kho/opening/lookup?q=${enc(q)}`)
+
+export const getOpeningItems = (mfgProductId: string) =>
+  http.get<{ items: FgItemOption[] }>(`/vi-tri-kho/opening/lookup?mfgProductId=${enc(mfgProductId)}`)
+
+export const countOpening = (
+  data: { locationToken: string; mfgProductId: string; qty: number; itemId?: string },
+  k: string,
+) => http.post<{ replay: boolean; lineId: string }>('/vi-tri-kho/opening', data, key(k))
+
+export const closeOpening = () => http.post<Off | FgOpeningOverview>('/vi-tri-kho/opening/close', {})
+
+export const reopenOpening = (warehouseCode: string) =>
+  http.post<Off | FgOpeningOverview>('/vi-tri-kho/opening/reopen', { warehouseCode })
+
+export interface FgCandidatePo {
+  salesOrderItemId: string
+  poCode: string
+  customerName: string
+  salesOwnerName: string | null
+  lenhCode: string
+  deliveryDate: string | null
+  roomQty: number
+  /** Câu 3b: chỉ Sales phụ trách khách (khách chưa khai = mọi Sales). */
+  canAssign: boolean
+}
+
+export interface FgAssignmentRow {
+  id: string
+  warehouseName: string
+  locationCode: string
+  sku: string
+  poCode: string
+  customerName: string
+  qty: number
+  assignedAt: string
+  assignedByName: string | null
+  revertedAt: string | null
+  revertedByName: string | null
+  /** Câu 5b: hàng còn nguyên ở ô (chưa load cont) và là Sales phụ trách. */
+  canRevert: boolean
+}
+
+export type FgUnassignedList =
+  | Off
+  | { enabled: true; rows: (FgUnassignedRow & { candidates: FgCandidatePo[] })[]; recent: FgAssignmentRow[] }
+
+export const getUnassigned = () => http.get<FgUnassignedList>('/vi-tri-kho/unassigned')
+
+export const assignUnassigned = (
+  data: { unassignedId: string; parts: { salesOrderItemId: string; qty: number }[] },
+  k: string,
+) => http.post<{ replay: boolean }>('/vi-tri-kho/unassigned/assign', data, key(k))
+
+export const revertAssignment = (id: string) =>
+  http.post<{ ok: true }>(`/vi-tri-kho/unassigned/assignments/${enc(id)}/revert`, {})

@@ -1,0 +1,175 @@
+'use client'
+
+/**
+ * Màn "Hàng chưa rõ PO" của Sales (lượt 6c, 02/12/2026 - Nhân 02/12 câu 1-5): thủ kho đếm đầu kỳ ra hàng không rõ thuộc PO nào.
+ *  - Gán hàng của 1 ô cho 1 hoặc nhiều PO cùng SKU (câu 2b); chỉ Sales phụ trách khách gán được (câu 3b - khách chưa khai Sales
+ *    phụ trách thì Sales nào cũng gán được). Chưa gán thì không load cont được (câu 1a).
+ *  - Gán nhầm thì "Sửa gán": hàng còn nguyên ở ô (chưa load cont) thì trả về "chưa rõ PO" để gán lại (câu 5b).
+ */
+import { useState } from 'react'
+import { format } from 'date-fns'
+import { useFetch } from '../../../hooks/useFetch'
+import { useRetrySafeKey } from '../../../hooks/useRetrySafeKey'
+import {
+  assignUnassigned, getUnassigned, revertAssignment, type FgCandidatePo, type FgUnassignedRow,
+} from '../../../services/vi-tri-kho-api'
+import LoadingState from '../../../components/LoadingState'
+import LoadErrorState from '../../../components/LoadErrorState'
+import { pageSubtitle, pageTitle } from '../../../styles/typography'
+import { errMsg } from '../../../utils/errors'
+import { box, btn, note, numStyle, sub, td, tdR, th, thR } from '../InboundWarehouse/viTriKho/vtkUi'
+import { assignTotal, assignProblem } from './hangChuaRoPoModel'
+
+const when = (iso: string) => format(new Date(iso), 'dd/MM HH:mm')
+const day = (iso: string | null) => (iso ? format(new Date(iso), 'dd/MM/yyyy') : '—')
+
+export default function HangChuaRoPoPage({ readOnly = false }: { readOnly?: boolean }) {
+  const { data, isLoading, error, refetch } = useFetch(() => getUnassigned(), [])
+  const [open, setOpen] = useState<string | null>(null)
+  const [flash, setFlash] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null)
+
+  if (isLoading && !data) return <LoadingState />
+  if (error || !data) return <LoadErrorState error={error ?? 'Không rõ nguyên nhân'} onRetry={refetch} />
+  if (!data.enabled) return <div style={note('warn')}>Vị trí kho chưa bật - chưa có hàng “chưa rõ PO”.</div>
+
+  const revert = async (id: string, label: string) => {
+    if (!confirm(`Sửa gán: trả ${label} về "chưa rõ PO" để gán lại?`)) return
+    setFlash(null)
+    try { await revertAssignment(id); setFlash({ tone: 'ok', text: `Đã trả ${label} về "chưa rõ PO"` }); refetch() } catch (e) { setFlash({ tone: 'err', text: errMsg(e) }) }
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div>
+        <h2 style={{ ...pageTitle, margin: 0 }}>Hàng chưa rõ PO</h2>
+        <p style={{ ...pageSubtitle, margin: '4px 0 0' }}>
+          Thủ kho đếm đầu kỳ ra hàng chưa rõ thuộc PO nào. Gán PO thì hàng mới load cont được. Gán nhầm thì sửa được khi hàng chưa load cont.
+        </p>
+      </div>
+      {flash && <div style={note(flash.tone)}>{flash.text}</div>}
+
+      <div style={box}>
+        <table style={{ width: '100%', minWidth: 720, borderCollapse: 'collapse' }}>
+          <thead>
+            <tr><th style={th}>Kho</th><th style={th}>Ô</th><th style={th}>SKU</th><th style={thR}>Số bộ</th><th style={th}>PO cùng SKU</th><th style={th} /></tr>
+          </thead>
+          <tbody>
+            {data.rows.length === 0 && <tr><td colSpan={6} style={{ ...td, color: 'var(--text3)' }}>Không có hàng “chưa rõ PO”</td></tr>}
+            {data.rows.map((r) => (
+              <RowWithAssign key={r.id} row={r} open={open === r.id} readOnly={readOnly}
+                onToggle={() => setOpen(open === r.id ? null : r.id)}
+                onDone={(text) => { setOpen(null); setFlash({ tone: 'ok', text }); refetch() }} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <b>Đã gán gần đây</b>
+        <div style={{ ...box, marginTop: 6 }}>
+          <table style={{ width: '100%', minWidth: 820, borderCollapse: 'collapse' }}>
+            <thead>
+              <tr>
+                <th style={th}>Lúc</th><th style={th}>Ô</th><th style={th}>SKU</th><th style={th}>PO · khách</th>
+                <th style={thR}>Số bộ</th><th style={th}>Người gán</th><th style={th} />
+              </tr>
+            </thead>
+            <tbody>
+              {data.recent.length === 0 && <tr><td colSpan={7} style={{ ...td, color: 'var(--text3)' }}>Chưa gán lần nào</td></tr>}
+              {data.recent.map((a) => (
+                <tr key={a.id} style={{ borderTop: '1px solid var(--border)', opacity: a.revertedAt ? 0.55 : 1 }}>
+                  <td style={td}>{when(a.assignedAt)}</td>
+                  <td style={td}>{a.locationCode} <span style={sub}>{a.warehouseName}</span></td>
+                  <td style={td}>{a.sku}</td>
+                  <td style={td}>{a.poCode} <span style={sub}>{a.customerName}</span></td>
+                  <td style={tdR}>{a.qty}</td>
+                  <td style={td}>{a.assignedByName ?? '—'}</td>
+                  <td style={td}>
+                    {a.revertedAt
+                      ? <span style={sub}>Đã sửa gán {when(a.revertedAt)}{a.revertedByName ? ` · ${a.revertedByName}` : ''}</span>
+                      : a.canRevert && !readOnly
+                        ? <button type="button" onClick={() => void revert(a.id, `${a.qty} bộ ${a.sku} của PO ${a.poCode}`)} style={btn(false)}>Sửa gán</button>
+                        : <span style={sub}>—</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function RowWithAssign({ row, open, readOnly, onToggle, onDone }: {
+  row: FgUnassignedRow & { candidates: FgCandidatePo[] }
+  open: boolean
+  readOnly: boolean
+  onToggle: () => void
+  onDone: (text: string) => void
+}) {
+  const [qty, setQty] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const retryKey = useRetrySafeKey()
+  const assignable = row.candidates.filter((c) => c.canAssign)
+  const total = assignTotal(qty)
+  const problem = assignProblem(qty, row.qty, row.candidates)
+
+  const save = async () => {
+    setBusy(true); setErr(null)
+    const parts = Object.entries(qty)
+      .map(([salesOrderItemId, v]) => ({ salesOrderItemId, qty: Number(v) }))
+      .filter((p) => Number.isInteger(p.qty) && p.qty > 0)
+    const body = { unassignedId: row.id, parts }
+    try {
+      await assignUnassigned(body, retryKey.take(body))
+      retryKey.settle()
+      onDone(`Đã gán ${total} bộ ${row.sku} ở ô ${row.locationCode}`)
+    } catch (e) { retryKey.settle(e); setErr(errMsg(e)) } finally { setBusy(false) }
+  }
+
+  return (
+    <>
+      <tr style={{ borderTop: '1px solid var(--border)' }}>
+        <td style={td}>{row.warehouseName}</td>
+        <td style={td}><b>{row.locationCode}</b></td>
+        <td style={td}>{row.sku} <span style={sub}>{row.productName}</span></td>
+        <td style={tdR}><b>{row.qty}</b></td>
+        <td style={td}>{row.candidates.length} PO{assignable.length < row.candidates.length ? ` (bạn gán được ${assignable.length})` : ''}</td>
+        <td style={td}>
+          {!readOnly && <button type="button" onClick={onToggle} style={btn(!open)}>{open ? 'Đóng' : 'Gán PO'}</button>}
+        </td>
+      </tr>
+      {open && (
+        <tr>
+          <td colSpan={6} style={{ ...td, background: 'var(--surface2)' }}>
+            {row.candidates.length === 0
+              ? <span style={sub}>Không có PO nào của SKU này còn nhận hàng.</span>
+              : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {row.candidates.map((c) => (
+                    <div key={c.salesOrderItemId} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', opacity: c.canAssign ? 1 : 0.55 }}>
+                      <input value={qty[c.salesOrderItemId] ?? ''} disabled={!c.canAssign} inputMode="numeric" placeholder="0"
+                        aria-label={`Số bộ gán PO ${c.poCode}`}
+                        onChange={(e) => setQty({ ...qty, [c.salesOrderItemId]: e.target.value })} style={numStyle} />
+                      <span>PO <b>{c.poCode}</b> · {c.customerName} · lệnh {c.lenhCode} · giao {day(c.deliveryDate)} · còn nhận {c.roomQty} bộ</span>
+                      {!c.canAssign && <span style={sub}>Sales phụ trách: {c.salesOwnerName ?? '—'}</span>}
+                    </div>
+                  ))}
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <span>Tổng gán <b>{total}</b> / {row.qty} bộ</span>
+                    <button type="button" disabled={!!problem || busy} onClick={() => void save()} style={btn(true, !!problem || busy)}>
+                      {busy ? 'Đang gán…' : 'Gán'}
+                    </button>
+                    {problem && total > 0 && <span style={{ fontSize: 12, color: 'var(--fg-c62828)' }}>{problem}</span>}
+                  </div>
+                  {err && <div style={note('err')}>{err}</div>}
+                </div>
+              )}
+          </td>
+        </tr>
+      )}
+    </>
+  )
+}

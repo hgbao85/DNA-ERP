@@ -8,6 +8,9 @@ export interface SalesCustomer {
   email?: string | null;
   address?: string | null;
   note?: string | null;
+  /** Lượt 6c: Sales phụ trách khách (null = chưa khai, mọi Sales gán hàng "chưa rõ PO" được). */
+  salesOwnerId?: string | null;
+  salesOwnerName?: string | null;
   createdAt: string;
 }
 
