@@ -23,7 +23,7 @@ export default function SystemStatusPage() {
     ask(
       {
         title: 'Reset dữ liệu demo',
-        message: 'Toàn bộ dữ liệu hiện tại (đơn hàng, người dùng đã tạo thêm, danh mục đã sửa...) sẽ bị xóa và khôi phục về dữ liệu demo ban đầu. Hành động này không thể hoàn tác.',
+        message: 'Chỉ xoá dữ liệu mẫu còn lưu trong trình duyệt này (chủ yếu nhật ký cũ). Dữ liệu thật trên máy chủ (người dùng, đơn hàng, vật tư, kho...) không bị đụng tới.',
         danger: true,
         confirmLabel: 'Reset dữ liệu',
       },

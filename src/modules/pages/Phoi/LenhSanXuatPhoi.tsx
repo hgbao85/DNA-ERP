@@ -857,7 +857,7 @@ function MaterialGroupDetail({
       </div>
 
       <LegacyReportNotice>
-        Báo cắt và công đoạn phụ làm bằng quét mã QR tại máy. KCS tự chấm; QLSX hủy lần báo sai ở &quot;Sản lượng xưởng&quot;.
+        Báo cắt và công đoạn phụ làm bằng quét mã QR tại máy. KCS tự chấm; báo sai số thì KCS sửa bằng &quot;Thực có&quot; lúc chấm.
       </LegacyReportNotice>
 
       {/* Chọn SKU áp dụng cho MỌI công đoạn của Phôi (Cắt lẫn Uốn/Dập/...) - mỗi đợt ghi là của đúng 1 SKU. */}

@@ -17,7 +17,7 @@ export default function LenhSanXuatSon(_props: { readOnly?: boolean }) {
   return (
     <div>
       <LegacyReportNotice>
-        Báo sản lượng Hàn / Sơn làm bằng quét mã QR tại máy. KCS tự chấm; QLSX hủy lần báo sai ở &quot;Sản lượng xưởng&quot;.
+        Báo sản lượng Hàn / Sơn làm bằng quét mã QR tại máy. KCS tự chấm; báo sai số thì KCS sửa bằng &quot;Thực có&quot; lúc chấm.
       </LegacyReportNotice>
       <TwoTierScreen cfg={SON_CFG} readOnly stage="SON" />
     </div>

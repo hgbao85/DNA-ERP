@@ -93,7 +93,7 @@ export default function KhoNhapDanPage({ readOnly = false, filterExportOrderId, 
     ask(
       { message: selectedPf && isCancelled(selectedPf)
         ? `Xác nhận đã nhận ${q} "${piece.pieceName}" từ ${weavingPointLabel}? SKU này đã huỷ - khung vào tồn khung đan kho thành phẩm, lệnh sau cùng mảnh + màu dây tự lấy.`
-        : `Xác nhận đã nhận ${q} "${piece.pieceName}" từ ${weavingPointLabel}? Tồn kho thành phẩm sẽ được cộng ngay.` },
+        : `Xác nhận đã nhận ${q} "${piece.pieceName}" từ ${weavingPointLabel}? Số này dùng để đối chiếu với điểm đan, tồn kho thành phẩm chưa thay đổi.` },
       async () => {
         if (!selectedPf) return
         setBusy(key)
