@@ -158,8 +158,8 @@ export const MC_FACTORS_LOCKED = 'Đang dùng bảng theo quy cách bên dưới
 export const SPEC_CODE_RE = /^(V\d+|H\d+-\d+|FI\d+)$/
 export type SpecRow = { key: number; code: string; factors: string }
 export const MC_SPEC_HELP = 'Loại sắt có quy cách trong bảng dùng đúng các số cây/bó này. Xoá hết bảng = dùng “Hệ số bó” chung.'
-export const MC_SPEC_MORE = 'Quy cách ngoài bảng thì không tính được với MC Tự động: hệ thống báo KHSX hỏi Sếp số cây/bó, '
-  + 'thêm vào bảng rồi tính lại.'
+export const MC_SPEC_MORE = 'Quy cách ngoài bảng: xưởng chỉ có MC Tự động thì không tính được, hệ thống báo KHSX hỏi Sếp số cây/bó, '
+  + 'thêm vào bảng rồi tính lại. Xưởng chạy chế độ "MC Laser + MC Tự động" thì không chặn: loại sắt đó cắt hết bằng MC Laser.'
 
 export const fmtMcNum = (n: number | undefined) => (n == null ? '' : String(n).replace('.', ','))
 

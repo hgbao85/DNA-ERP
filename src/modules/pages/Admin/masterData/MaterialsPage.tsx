@@ -274,7 +274,7 @@ export default function MaterialsPage() {
         showIf: (v) => v.id == null && !!v.warehouseId && !isSoftwareSteel(v) && !canWriteOpeningAt(v.warehouseId),
         Render: () => (
           <div style={{ fontSize: 13, color: 'var(--text3)' }}>
-            Chỉ thủ kho của kho này (hoặc Admin) nhập được tồn ban đầu. Tạo vật tư xong, nhờ thủ kho nhập ở Quản lý kho &gt; Sửa tồn.
+            Bạn không nhập được tồn ban đầu cho kho này. Tạo vật tư xong, nhờ Admin nhập ở Quản trị &gt; Quản lý kho (bấm vào số tồn để sửa).
           </div>
         ),
       },
@@ -283,7 +283,7 @@ export default function MaterialsPage() {
         showIf: (v) => v.id == null && !!v.warehouseId && isSoftwareSteel(v),
         Render: () => (
           <div style={{ fontSize: 13, color: 'var(--text3)' }}>
-            Nhập tồn sắt ở Quản lý kho &gt; Sửa tồn, chọn chiều dài cây.
+            Tồn sắt do Admin nhập ở Quản trị &gt; Quản lý kho (bấm vào số tồn để sửa, chọn chiều dài cây).
           </div>
         ),
       },
