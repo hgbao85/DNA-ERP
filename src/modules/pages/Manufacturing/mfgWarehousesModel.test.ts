@@ -1,7 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { cachGhiChieuDai, docChieuDaiCay, laSatCay, lyDoKhoaSuaTon, quyenTrenKho, tachDongTheoO, type QuantRow } from './mfgWarehousesModel'
+import { cachGhiChieuDai, docChieuDaiCay, laSatCay, lyDoKhoaSuaTon, quyenTrenKho, tachDongTheoO, thongKeTheKho, type QuantRow } from './mfgWarehousesModel'
 
 const q = (stockLengthMm: number, qty: number, spec = ''): QuantRow => ({ materialId: '1', warehouseId: '9', stockLengthMm, qty, availableQty: qty, spec })
+
+describe('thongKeTheKho (02/12: thẻ kho không cộng lẫn đơn vị)', () => {
+  it('đếm mặt hàng, mặt hàng còn tồn, mặt hàng âm - không cộng số lượng', () => {
+    const r = thongKeTheKho([
+      { materialId: 1, qty: 1200 }, // kg
+      { materialId: 2, qty: 0 },
+      { materialId: 3, qty: 250 }, // cái
+      { materialId: 4, qty: -5 },
+    ])
+    expect(r).toEqual({ soMatHang: 4, dangCoTon: 2, tonAm: 1 })
+  })
+  it('1 vật tư nhiều dòng (chiều dài / quy cách): đếm 1 mặt hàng; dòng âm KHÔNG bị dòng dương bù trừ (QA 03/12)', () => {
+    expect(thongKeTheKho([{ materialId: 7, qty: 3 }, { materialId: 7, qty: -3 }, { materialId: 8, qty: 2 }, { materialId: 8, qty: 1 }]))
+      .toEqual({ soMatHang: 2, dangCoTon: 2, tonAm: 1 })
+  })
+  it('dòng lệch số lẻ cực nhỏ (sai số tính) coi như 0', () => {
+    expect(thongKeTheKho([{ materialId: 1, qty: 0.0001 }, { materialId: 2, qty: -0.0002 }])).toEqual({ soMatHang: 2, dangCoTon: 0, tonAm: 0 })
+  })
+  it('kho trống', () => expect(thongKeTheKho([])).toEqual({ soMatHang: 0, dangCoTon: 0, tonAm: 0 }))
+})
 
 describe('quyenTrenKho', () => {
   it('kho ảo không sửa không xoá', () => expect(quyenTrenKho(true, { code: 'SCRAP', isVirtual: true })).toEqual({ canWrite: false, isDeletable: false }))

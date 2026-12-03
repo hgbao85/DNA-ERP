@@ -18,7 +18,7 @@ export const bossGroup: GuideGroup = {
       title: 'Tổng quan: Giám đốc chạm vào đâu trong hệ thống',
       roles: ['boss'],
       purpose:
-        'Sau đăng nhập, tài khoản Giám đốc (role Giám đốc, không kiêm công đoạn sản xuất) vào thẳng màn hình riêng gồm 5 tab: Tổng hợp chờ duyệt, Tổng hợp lệnh SX, Danh sách SKU, Tổng hợp vật tư, Tổng hợp kho.',
+        'Sau đăng nhập, tài khoản Giám đốc (role Giám đốc, không kiêm công đoạn sản xuất) vào thẳng màn hình riêng gồm 6 tab: Tổng hợp chờ duyệt, Tổng hợp lệnh SX, Tiến độ theo ngày (số Phôi / Hàn / Sơn báo mỗi ngày, tách sáng / chiều; xem bài "Tiến độ theo ngày"), Danh sách SKU, Tổng hợp vật tư, Tổng hợp kho.',
       steps: [
         'Duyệt cuối cùng công thức sản phẩm (SKU/định mức) ở tab "Tổng hợp chờ duyệt".',
         'Duyệt cuối cùng lệnh sản xuất (bấm là xưởng chạy ngay) ở cùng tab "Tổng hợp chờ duyệt".',

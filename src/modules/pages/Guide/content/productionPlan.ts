@@ -87,16 +87,18 @@ export const productionPlanGroup: GuideGroup = {
     {
       id: 'mfg-dong-bo-phoi-han',
       title: 'Đồng bộ Phôi – Hàn: Phôi đã đủ bao nhiêu mảnh, Hàn còn hàn được bao nhiêu',
-      roles: ['khsx', 'qlsx', 'boss'],
+      roles: ['khsx', 'qlsx', 'boss', 'phoi', 'han'],
       purpose:
         'Xem theo từng lệnh và từng mảnh: Phôi đã làm xong đủ đoạn (qua hết công đoạn và đạt KCS) cho bao nhiêu mảnh, Hàn đã hàn bao nhiêu, còn bao nhiêu mảnh phôi đang chờ hàn — giống bảng Excel theo dõi đồng bộ của xưởng.',
       mock: { title: 'Tổng hợp lệnh SX', buttons: ['Theo lệnh', 'Bảng mốc', 'Đồng bộ Phôi – Hàn', 'Tải lại'] },
       steps: [
-        'Mở "Tổng hợp lệnh SX" → bấm "Đồng bộ Phôi – Hàn" cạnh tiêu đề.',
+        'Mở "Tổng hợp lệnh SX" → bấm "Đồng bộ Phôi – Hàn" cạnh tiêu đề. Tổ Phôi và tổ Hàn: mở menu "Đồng bộ Phôi – Hàn" (cùng bảng, chỉ xem). Mỗi sáng 7 giờ tổ Phôi nhận một tin nhắc, bấm vào là mở thẳng bảng đã lọc "Chưa có phôi".',
         'Bảng nhóm theo lệnh và SKU. Dòng đầu nhóm cho biết Phôi đủ bộ cho bao nhiêu bộ, mảnh nào đang nghẽn, và Hàn đã đủ bao nhiêu bộ.',
         'Mỗi dòng 1 mảnh: SL mảnh cần, Phôi đã đồng bộ, Chưa qua KCS (số mảnh sẽ có thêm khi KCS chấm đạt phần Phôi đã báo), % đồng bộ, đã hàn luỹ kế, hàn hôm nay, còn chưa hàn (phôi đã đồng bộ), Phôi chưa đồng bộ.',
         'Bấm vào 1 mảnh để xem từng loại sắt của mảnh: các công đoạn của sắt đó, có bao nhiêu đoạn đã qua hết công đoạn và đạt KCS, làm được bao nhiêu mảnh; dòng tô đỏ là loại sắt đang thiếu nhất, kèm công đoạn đang nghẽn (ít đoạn nhất).',
-        'Dùng bộ lọc "Phôi chưa đủ", "Hàn vượt Phôi", "Còn phôi chờ hàn" để chỉ xem dòng cần xử lý.',
+        'Nhãn "Chưa có phôi" (như chữ tổ Hàn ghi trong bảng Excel): Hàn không còn phôi đồng bộ để hàn mà mảnh đó vẫn thiếu, kể cả lệnh Hàn chưa bắt đầu. Tổ Phôi nên làm các mảnh này trước; dòng đầu mỗi lệnh ghi có bao nhiêu mảnh như vậy. Dòng "Hàn vượt Phôi" không gắn nhãn vì số 2 tổ đang lệch.',
+        'Nhãn "Chờ KCS: N": cũng là mảnh Hàn đang chờ, nhưng Phôi đã báo thêm N mảnh và KCS chưa chấm. Lúc này cần giục KCS chấm, không cần giục Phôi.',
+        'Dùng bộ lọc "Chưa có phôi", "Chờ KCS", "Phôi chưa đủ", "Hàn vượt Phôi", "Còn phôi chờ hàn" để chỉ xem dòng cần xử lý.',
       ],
       result:
         'Biết ngay mảnh nào Phôi còn thiếu đoạn cắt, và Hàn còn phôi để hàn hay đang phải chờ.',

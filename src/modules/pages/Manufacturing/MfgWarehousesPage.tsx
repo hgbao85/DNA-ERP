@@ -10,7 +10,7 @@ import {
 } from '../../../services/api'
 import { Plus, Trash2, X, ArrowLeft, Warehouse, Search, Copy } from 'lucide-react'
 import {
-  quyenTrenKho, tachDongTheoO, laSatCay, lyDoKhoaSuaTon, type TrangThaiNhomVatTu, cachGhiChieuDai, docChieuDaiCay, CAU_CHIEU_DAI_SAI,
+  quyenTrenKho, tachDongTheoO, thongKeTheKho, laSatCay, lyDoKhoaSuaTon, type TrangThaiNhomVatTu, cachGhiChieuDai, docChieuDaiCay, CAU_CHIEU_DAI_SAI,
   type CachGhiChieuDai, type QuantRow, type StockItem,
 } from './mfgWarehousesModel'
 import AdjustReasonModal from '../../../components/AdjustReasonModal'
@@ -212,15 +212,14 @@ export default function MfgWarehousesPage({ groupKey }: { groupKey?: string | nu
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(240px,100%),1fr))', gap: 14 }}>
         {visibleWhs.map(wh => {
-          const items = itemsOf(wh)
+          // Đếm theo vật tư (1 vật tư có thể ra nhiều dòng theo chiều dài / quy cách). Trước 02/12 thẻ ghi "Tồn N"
+          // = cộng số lượng mọi dòng, lẫn kg / cái / cây / cuộn nên con số không có nghĩa.
+          const stats = thongKeTheKho(itemsOf(wh))
           return (
             <WhCard
               key={wh.code}
               wh={wh}
-              // items.length đếm theo DÒNG (1 vật tư có thể ra nhiều dòng nếu nhiều bucket chiều
-              // dài) - đếm distinct materialId mới đúng "số mặt hàng" thật.
-              itemCount={new Set(items.map(it => it.materialId)).size}
-              totalQty={items.reduce((s, it) => s + it.qty, 0)}
+              stats={stats}
               onOpen={() => setOpenId(wh.code)}
             />
           )
@@ -386,7 +385,7 @@ function CreateWarehouseModal({ suggestedFamily, warehouses, onClose, onDone }: 
 
 // ── Thẻ kho ───────────────────────────────────────────────────────────────────
 
-function WhCard({ wh, itemCount, totalQty, onOpen }: { wh: WhRow; itemCount: number; totalQty: number; onOpen: () => void }) {
+function WhCard({ wh, stats, onOpen }: { wh: WhRow; stats: ReturnType<typeof thongKeTheKho>; onOpen: () => void }) {
   return (
     <button
       onClick={onOpen}
@@ -407,11 +406,16 @@ function WhCard({ wh, itemCount, totalQty, onOpen }: { wh: WhRow; itemCount: num
       <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-end' }}>
         <div style={{ textAlign: 'right' }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--fg-e65100)', lineHeight: 1 }}>
-            {itemCount} mặt hàng
+            {stats.soMatHang} mặt hàng
           </div>
           <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 2 }}>
-            Tồn {totalQty.toLocaleString('vi-VN')}
+            {stats.dangCoTon} đang có tồn
           </div>
+          {stats.tonAm > 0 && (
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-c62828)', marginTop: 2 }}>
+              {stats.tonAm} tồn âm
+            </div>
+          )}
         </div>
       </div>
     </button>

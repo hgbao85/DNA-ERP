@@ -76,8 +76,14 @@ function startOf(row: MilestoneRow, key: MilestoneKey): string | null {
 
 // Ô mốc cùng 1 cỡ (2026-11-12): cột rộng đều (bảng tableLayout fixed) và ô cao cố định đủ 3 dòng (chữ · ngày/% · Bắt đầu) -
 // trước đây cột co giãn theo chữ và ô có dòng "Bắt đầu" cao hơn nên bảng nhìn lởm chởm.
-const CELL_COL_W = 104
+// 02/12/2026: 104 -> 100 và cột đầu 170 -> 150 để đủ 10 mốc trong màn 1440 px (trước tràn 38 px, cột Hạn giao bị đẩy ra
+// ngoài khung); màn hẹp hơn vẫn cuộn ngang nhưng cột Hạn giao ghim bên phải (STICKY_KEY).
+const CELL_COL_W = 100
+const FIRST_COL_W = 150
 const CELL_H = 58
+/** Mốc luôn nhìn thấy khi bảng phải cuộn ngang - Giám đốc cần nhất (BE milestone-board.rules.ts MILESTONES). */
+const STICKY_KEY = 'HAN_GIAO'
+const stickyRight = (bg: string): CSSProperties => ({ position: 'sticky', right: 0, zIndex: 1, background: bg, boxShadow: '-6px 0 6px -6px rgba(0,0,0,.25)' })
 
 /** Ô mốc là NÚT (2026-11-12): bấm mở khung chi tiết (CellDetail) thay cho chú thích khi rê chuột - con trỏ dấu "?" khó hiểu,
  *  và màn cảm ứng không rê chuột được nên trước đây không xem được lý do. */
@@ -300,12 +306,13 @@ export default function MilestoneBoardView({ viewSwitch }: { viewSwitch: ReactNo
         </div>
       ) : (
         <div style={{ ...tableWrap, ...tableScrollBox }}>
-          <table style={{ width: '100%', minWidth: 170 + columns.length * CELL_COL_W, tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: 13 }}>
+          <table style={{ width: '100%', minWidth: FIRST_COL_W + columns.length * CELL_COL_W, tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
-              <tr style={stickyHeaderRow}>
-                <th style={{ padding: '9px 12px', textAlign: 'left', fontSize: 12, fontWeight: 600, color: 'var(--text2)', width: 170 }}>Mã lệnh · SKU</th>
+              {/* zIndex 3 > ô Hạn giao ghim phải (zIndex 1): cùng mức thì thân bảng đứng sau trong DOM sẽ vẽ đè lên tiêu đề khi cuộn dọc (QA 03/12). */}
+              <tr style={{ ...stickyHeaderRow, zIndex: 3 }}>
+                <th style={{ padding: '9px 12px', textAlign: 'left', fontSize: 12, fontWeight: 600, color: 'var(--text2)', width: FIRST_COL_W }}>Mã lệnh · SKU</th>
                 {columns.map(c => (
-                  <th key={c.key} style={{ padding: '9px 4px', textAlign: 'center', fontSize: 11.5, fontWeight: 600, color: 'var(--text2)' }}>{c.label}</th>
+                  <th key={c.key} style={{ padding: '9px 4px', textAlign: 'center', fontSize: 11.5, fontWeight: 600, color: 'var(--text2)', ...(c.key === STICKY_KEY ? stickyRight('var(--surface2)') : null) }}>{c.label}</th>
                 ))}
               </tr>
             </thead>
@@ -322,7 +329,7 @@ export default function MilestoneBoardView({ viewSwitch }: { viewSwitch: ReactNo
                     {r.pendingDeadlineChange && <PendingChangeTag />}
                   </td>
                   {r.milestones.map(c => (
-                    <td key={c.key} style={{ padding: '6px 4px', verticalAlign: 'middle' }}>
+                    <td key={c.key} style={{ padding: '6px 4px', verticalAlign: 'middle', ...(c.key === STICKY_KEY ? stickyRight('var(--surface)') : null) }}>
                       <StatusCell
                         cell={c}
                         start={startOf(r, c.key)}

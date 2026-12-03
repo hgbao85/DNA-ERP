@@ -61,6 +61,12 @@ export interface PieceSyncRow {
   /** Mảnh có Sắt tự tính (vd PAT): số mảnh Phôi tự báo ở Vật tư TP; null nếu mảnh không có. */
   selfCalcPieceQty: number | null;
   lines: PieceSyncLine[];
+  /** 03/12 (nghiệp vụ 1b+2b): nhãn mảnh đang chờ phôi, BE tính; null = không gắn. BE cũ chưa trả → undefined, coi như null. */
+  waitingTag?: 'CHUA_CO_PHOI' | 'CHO_KCS' | null;
+  /** Xưởng của SKU; null = chưa gắn xưởng. BE cũ chưa trả → undefined. */
+  workshopId?: string | null;
+  /** Số LSX của SKU; null = lệnh cũ. BE cũ chưa trả → undefined. */
+  lsxCode?: string | null;
 }
 
 export interface PieceSyncBoard {

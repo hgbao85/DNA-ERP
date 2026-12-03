@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PieceSyncLine, PieceSyncRow } from '../../../services/piece-sync-board-api'
-import { bottleneckLine, buildGroups, foldText, limitingText, matchesFilter, pendingQcValue, stepsText, summarizeRows, syncExplainText } from './pieceSyncModel'
+import { bottleneckLine, buildGroups, filterFromLoc, foldText, limitingText, matchesFilter, pendingQcValue, stepsText, summarizeRows, syncExplainText } from './pieceSyncModel'
 
 const row = (o: Partial<PieceSyncRow>): PieceSyncRow => ({
   productionInvoiceId: 'pi1', piCode: 'PI-001', productionOrderId: 'po1', skuCode: 'GHE-01', skuName: 'Ghế sắt', orderQuantity: 10,
@@ -30,6 +30,43 @@ describe('matchesFilter', () => {
     expect(matchesFilter(row({ notWeldedQty: 0 }), 'CON_CHO_HAN')).toBe(false)
     expect(matchesFilter(row({ notWeldedQty: null }), 'CON_CHO_HAN')).toBe(false)
     expect(matchesFilter(row({ notWeldedQty: 3 }), 'CON_CHO_HAN')).toBe(true)
+  })
+})
+
+describe('Nhãn chờ phôi theo waitingTag của BE (03/12)', () => {
+  const chua = (o: Partial<PieceSyncRow> = {}) => row({ phoiSyncedQty: 0, syncPercent: 0, notWeldedQty: 0, phoiNotSyncedQty: 10, waitingTag: 'CHUA_CO_PHOI', ...o })
+  const choKcs = (o: Partial<PieceSyncRow> = {}) => row({ phoiSyncedQty: 0, syncPercent: 0, notWeldedQty: 0, phoiNotSyncedQty: 10, phoiPendingQcQty: 3, waitingTag: 'CHO_KCS', ...o })
+  it('lọc đúng từng nhãn; BE cũ chưa trả waitingTag thì không dòng nào khớp', () => {
+    expect(matchesFilter(chua(), 'CHUA_CO_PHOI')).toBe(true)
+    expect(matchesFilter(chua(), 'CHO_KCS')).toBe(false)
+    expect(matchesFilter(choKcs(), 'CHO_KCS')).toBe(true)
+    expect(matchesFilter(choKcs(), 'CHUA_CO_PHOI')).toBe(false)
+    expect(matchesFilter(row({ waitingTag: null }), 'CHUA_CO_PHOI')).toBe(false)
+    expect(matchesFilter(row({}), 'CHO_KCS')).toBe(false)
+    expect(matchesFilter(choKcs(), 'ALL')).toBe(true)
+  })
+  it('lọc + đếm theo nhóm, mỗi nhãn một bộ đếm; lệnh Hàn chưa bắt đầu vẫn có nhãn (BE gửi)', () => {
+    const all = [
+      row({ productionOrderId: 'po1', pieceId: 'a', hanDoneQty: 10, notWeldedQty: 0, waitingTag: null }),
+      chua({ productionOrderId: 'po1', pieceId: 'b' }),
+      choKcs({ productionOrderId: 'po1', pieceId: 'd' }),
+      // Lệnh po2: Hàn chưa báo mảnh nào (hanDoneQty 0) nhưng BE vẫn gắn nhãn.
+      chua({ productionInvoiceId: 'pi2', piCode: 'PI-002', productionOrderId: 'po2', pieceId: 'c' }),
+    ]
+    expect(buildGroups(all, '', 'CHUA_CO_PHOI').map(g => [g.piCode, g.rows.map(r => r.pieceId), g.waitingCount, g.kcsWaitingCount]))
+      .toEqual([['PI-001', ['b'], 1, 1], ['PI-002', ['c'], 1, 0]])
+    expect(buildGroups(all, '', 'CHO_KCS').map(g => [g.piCode, g.rows.map(r => r.pieceId)])).toEqual([['PI-001', ['d']]])
+    expect(buildGroups(all, '', 'ALL').map(g => [g.waitingCount, g.kcsWaitingCount])).toEqual([[1, 1], [1, 0]])
+  })
+})
+
+describe('filterFromLoc', () => {
+  it('đọc ?loc= của link tin sáng', () => {
+    expect(filterFromLoc('chua-co-phoi')).toBe('CHUA_CO_PHOI')
+    expect(filterFromLoc('cho-kcs')).toBe('CHO_KCS')
+    expect(filterFromLoc('gi-do-la')).toBe('ALL')
+    expect(filterFromLoc('')).toBe('ALL')
+    expect(filterFromLoc(null)).toBe('ALL')
   })
 })
 
@@ -83,6 +120,12 @@ describe('buildGroups', () => {
     expect(buildGroups(all, 'MAT', 'ALL').map(x => x.piCode)).toEqual(['PI-002'])
     expect(buildGroups(all, 'ban-01', 'ALL')).toHaveLength(1)
     expect(buildGroups(all, 'không có', 'ALL')).toHaveLength(0)
+  })
+  it('nhóm mang số LSX (khớp tin sáng tổ Phôi), tìm được theo số LSX; BE cũ không có thì null (03/12)', () => {
+    const withLsx = [row({ lsxCode: 'LSX-01' }), row({ productionInvoiceId: 'pi2', piCode: 'PI-002', productionOrderId: 'po2', pieceId: 'c' })]
+    const g = buildGroups(withLsx, '', 'ALL')
+    expect(g.map(x => x.lsxCode)).toEqual(['LSX-01', null])
+    expect(buildGroups(withLsx, 'lsx-01', 'ALL').map(x => x.piCode)).toEqual(['PI-001'])
   })
 })
 

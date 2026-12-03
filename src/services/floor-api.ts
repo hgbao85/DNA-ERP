@@ -371,6 +371,29 @@ export interface BeStageDetail {
   plans: Record<string, BeProductionBatchPlan>
 }
 
+/** Số theo ngày của 1 tổ trong 1 lệnh (02/12/2026): GET /floor/stage-progress/:stage/:piId/daily. Số = SỐ TỔ BÁO (gồm phần KCS chưa chấm, đã trừ lần báo QLSX huỷ). */
+export interface BeStageDailyBoard {
+  productionInvoiceId: string
+  stage: 'PHOI' | 'HAN' | 'SON'
+  /** Các ngày có số (giờ VN), tăng dần, 'YYYY-MM-DD'. */
+  days: string[]
+  rows: BeStageDailyRow[]
+}
+/** Sáng = trước 12h, chiều = từ 12h (giờ VN). */
+export interface BeStageDailyCell { day: string; morning: number; afternoon: number }
+export interface BeStageDailyRow {
+  /** Đoạn: `s:<materialId>:<step>:<cutLengthMm>` (cutLengthMm = String(Number), vd "445", "590.5"); mảnh: `p<pieceId>`. */
+  key: string
+  /** 'CAT' | công đoạn phụ (UON/DAP/DUC_LO/TAN/TOP_DAU/XE/NHAN) | 'PIECE' */
+  step: string
+  materialId: string | null; materialCode: string | null; materialName: string | null
+  cutLengthMm: number | null
+  pieceId: string | null; pieceCode: string | null; pieceName: string | null
+  /** Chỉ ngày có số khác 0. */
+  cells: BeStageDailyCell[]
+  total: number
+}
+
 /** Một dòng GET /floor/stage-progress (23/11/2026): lệnh của tổ + tiến độ tóm tắt. */
 export interface BeStageProgressRow {
   productionInvoiceId: string
@@ -737,6 +760,9 @@ export const floorAdmin = {
   },
   stageDetail: (stage: FloorStage, productionInvoiceId: string) =>
     http.get<BeStageDetail>(`/floor/stage-progress/${stage}/${productionInvoiceId}`),
+  /** Số theo ngày, tách Sáng / Chiều (02/12/2026). 403 nếu tài khoản tổ xem tổ khác. */
+  stageDaily: (stage: FloorStage, productionInvoiceId: string) =>
+    http.get<BeStageDailyBoard>(`/floor/stage-progress/${stage}/${productionInvoiceId}/daily`),
 
   workstations: () => http.get<BeWorkstation[]>('/floor/workstations'),
   createWorkstation: (d: CreateWorkstationInput) => http.post<BeWorkstation>('/floor/workstations', d),
