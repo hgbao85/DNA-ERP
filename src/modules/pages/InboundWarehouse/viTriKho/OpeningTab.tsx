@@ -13,6 +13,8 @@ import { format } from 'date-fns'
 import { useFetch } from '../../../../hooks/useFetch'
 import { useRetrySafeKey } from '../../../../hooks/useRetrySafeKey'
 import { useAuth } from '../../../../context/AuthContext'
+import { useConfirm } from '../../../../hooks/useConfirm'
+import { getWarehouses, type BeWarehouse } from '../../../../services/warehouses-api'
 import {
   closeOpening, countOpening, getOpening, getOpeningItems, lookupLocation, reopenOpening, searchOpeningSku,
   type FgItemOption, type FgSkuOption,
@@ -31,7 +33,23 @@ type Pick = '' | 'none' | string
 export default function OpeningTab() {
   const { user } = useAuth()
   const isAdmin = user?.role === 'ADMIN'
-  const { data, isLoading, error, refetch } = useFetch(() => getOpening(), [])
+  // Admin / Giám đốc không gắn kho: chọn kho Thành phẩm để xem (Admin "Mở lại" sau khi chốt). Đếm + chốt là việc thủ kho.
+  const noScope = !user?.warehouseScope
+  const [fgWhs, setFgWhs] = useState<BeWarehouse[]>([])
+  const [whCode, setWhCode] = useState('')
+  useEffect(() => {
+    if (!noScope) return
+    getWarehouses().then((ws) => {
+      const fg = ws.filter((w) => w.kind === 'THANH_PHAM' && w.isActive)
+        .sort((x, y) => x.name.localeCompare(y.name, 'vi', { numeric: true }))
+      setFgWhs(fg)
+      setWhCode((c) => c || fg[0]?.code || '')
+    }).catch(() => setFgWhs([]))
+  }, [noScope])
+  const { data, isLoading, error, refetch } = useFetch(
+    () => (noScope && !whCode ? new Promise<never>(() => {}) : getOpening(noScope ? whCode : undefined)),
+    [noScope, whCode],
+  )
   const [loc, setLoc] = useState<{ token: string; code: string } | null>(null)
   const [q, setQ] = useState('')
   const [skus, setSkus] = useState<FgSkuOption[]>([])
@@ -42,6 +60,8 @@ export default function OpeningTab() {
   const [busy, setBusy] = useState(false)
   const [flash, setFlash] = useState<Flash>(null)
   const retryKey = useRetrySafeKey()
+  // Hộp xác nhận của app, không dùng confirm() của trình duyệt - trình duyệt có thể chặn (Nhân báo 03/12 ở "Sửa gán").
+  const { ask, confirmModal } = useConfirm()
 
   // Tìm SKU khi gõ >= 2 ký tự (trễ 300 ms).
   useEffect(() => {
@@ -60,8 +80,17 @@ export default function OpeningTab() {
     getOpeningItems(sku.id).then((r) => setItems(r.items)).catch((e) => setFlash({ tone: 'err', text: errMsg(e) }))
   }, [sku])
 
-  if (isLoading && !data) return <LoadingState />
-  if (error || !data) return <LoadErrorState error={error ?? 'Không rõ nguyên nhân'} onRetry={refetch} />
+  const picker = noScope && (
+    <label style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+      <span>Kho thành phẩm</span>
+      <select value={whCode} onChange={(e) => setWhCode(e.target.value)} style={inputStyle}>
+        {fgWhs.length === 0 && <option value="">Không có kho thành phẩm</option>}
+        {fgWhs.map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}
+      </select>
+    </label>
+  )
+  if (isLoading && !data) return <>{picker}<LoadingState /></>
+  if (error || !data) return <>{picker}<LoadErrorState error={error ?? 'Không rõ nguyên nhân'} onRetry={refetch} /></>
   if (!data.enabled) return <div style={note('warn')}>Vị trí kho chưa bật.</div>
   const closed = data.closedAt != null
 
@@ -101,9 +130,15 @@ export default function OpeningTab() {
     } catch (e) { retryKey.settle(e); setFlash({ tone: 'err', text: errMsg(e) }) } finally { setBusy(false) }
   }
 
-  const close = async () => {
-    if (!confirm(`Chốt đầu kỳ ${data.warehouse.name}? Sau khi chốt không nhập đếm đầu kỳ được nữa (Admin mới mở lại được).`)) return
-    try { await closeOpening(); refetch() } catch (e) { setFlash({ tone: 'err', text: errMsg(e) }) }
+  const close = () => {
+    ask({
+      title: 'Chốt đầu kỳ',
+      message: `Chốt đầu kỳ ${data.warehouse.name}? Sau khi chốt không nhập đếm đầu kỳ được nữa (Admin mới mở lại được).`,
+      confirmLabel: 'Chốt đầu kỳ',
+    }, async () => {
+      try { await closeOpening() } catch (e) { throw new Error(errMsg(e)) }
+      refetch()
+    })
   }
   const reopen = async () => {
     try { await reopenOpening(data.warehouse.code); refetch() } catch (e) { setFlash({ tone: 'err', text: errMsg(e) }) }
@@ -111,15 +146,19 @@ export default function OpeningTab() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {confirmModal}
+      {picker}
       <div style={note(closed ? 'ok' : 'warn')}>
         {closed
           ? <>Đã chốt đầu kỳ {data.warehouse.name} lúc {when(data.closedAt!)}{data.closedByName ? ` (${data.closedByName})` : ''}.
             {' '}Hàng mới vào ô qua đóng gói / cất hàng như thường.{isAdmin && <> <button type="button" onClick={() => void reopen()} style={{ ...btn(false), marginLeft: 8 }}>Mở lại</button></>}</>
-          : <>Đếm thực tế từng ô của {data.warehouse.name}. Hàng không rõ thuộc lệnh / PO nào thì chọn <b>Chưa rõ PO</b> - Sales sẽ gán sau
+          : noScope
+            ? <>{data.warehouse.name} chưa chốt đầu kỳ. Thủ kho kho này đếm và bấm <b>Chốt đầu kỳ</b>; bạn chỉ xem.</>
+            : <>Đếm thực tế từng ô của {data.warehouse.name}. Hàng không rõ thuộc lệnh / PO nào thì chọn <b>Chưa rõ PO</b> - Sales sẽ gán sau
             (chưa gán thì không load cont được). Đếm xong hết thì bấm <b>Chốt đầu kỳ</b>.</>}
       </div>
 
-      {!closed && (
+      {!closed && !noScope && (
         <div style={{ ...panel, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <ScanInput label="Quét ô" onToken={(t) => void scan(t)} />
@@ -215,7 +254,7 @@ export default function OpeningTab() {
         </div>
       </div>
 
-      {!closed && (
+      {!closed && !noScope && (
         <div>
           <button type="button" onClick={() => void close()} style={btn(true, false, 'var(--fg-16a34a)')}>Chốt đầu kỳ</button>
         </div>

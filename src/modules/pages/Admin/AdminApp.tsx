@@ -16,6 +16,7 @@ import NotificationsPage from './NotificationsPage'
 import SystemConfigPage from './SystemConfigPage'
 import SystemStatusPage from './SystemStatusPage'
 import MfgWarehousesPage from '../Manufacturing/MfgWarehousesPage'
+import AdminOpeningSection from '../InboundWarehouse/viTriKho/AdminOpeningSection'
 import KhoPhoiPage from '../Phoi/KhoPhoiPage'
 import OfficeSuppliesAdminPage from './OfficeSuppliesAdminPage'
 import PhoiSkuAdminPage from './PhoiSkuAdminPage'
@@ -146,7 +147,7 @@ export default function AdminApp() {
     <>
       {page === 'dashboard'      && <DashboardPage onViewAuditLog={() => setPage('audit-log')} />}
       {page === 'users'          && <UsersPage />}
-      {page === 'warehouses'     && <MfgWarehousesPage />}
+      {page === 'warehouses'     && <><MfgWarehousesPage /><AdminOpeningSection /></>}
       {page === 'ton-doan-phoi'  && <KhoPhoiPage canStocktake allPhoiWarehouses />}
       {page === 'may-tem-qr'     && <QlsxSetup section="machines" />}
       {page === 'office-supplies' && <OfficeSuppliesAdminPage />}

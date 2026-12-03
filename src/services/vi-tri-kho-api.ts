@@ -246,7 +246,9 @@ export interface FgItemOption {
   roomQty: number
 }
 
-export const getOpening = () => http.get<Off | FgOpeningOverview>('/vi-tri-kho/opening')
+/** warehouseCode: chỉ tài khoản không gắn kho (Admin / Giám đốc) mới gửi - thủ kho BE lấy theo kho đang làm. */
+export const getOpening = (warehouseCode?: string) =>
+  http.get<Off | FgOpeningOverview>(`/vi-tri-kho/opening${warehouseCode ? `?warehouseCode=${enc(warehouseCode)}` : ''}`)
 
 export const searchOpeningSku = (q: string) =>
   http.get<{ skus: FgSkuOption[] }>(`/vi-tri-kho/opening/lookup?q=${enc(q)}`)
@@ -282,6 +284,8 @@ export interface FgAssignmentRow {
   locationCode: string
   sku: string
   poCode: string
+  /** Số lệnh của phần đã gán - 2 lệnh cùng 1 PO thì phân biệt bằng số này. */
+  lenhCode: string | null
   customerName: string
   qty: number
   assignedAt: string
