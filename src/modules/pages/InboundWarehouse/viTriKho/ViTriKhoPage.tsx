@@ -15,7 +15,7 @@ import { Printer } from 'lucide-react'
 import { useFetch } from '../../../../hooks/useFetch'
 import { useRetrySafeKey } from '../../../../hooks/useRetrySafeKey'
 import {
-  bulkCreateLocations, createLocation, getFgStock, getLocations, getMovements, lookupLocation, moveStock, moveUnassignedStock, putawayStock,
+  bulkCreateLocations, createLocation, getFgStock, getLocations, getMovements, lookupLocation, moveStock, putawayStock,
   setLocationActive, type VtkLocation, type VtkScannedLocation, type VtkStockRow,
 } from '../../../../services/vi-tri-kho-api'
 import LoadingState from '../../../../components/LoadingState'
@@ -203,18 +203,15 @@ function LocationsTab() {
 function MoveTab() {
   const [from, setFrom] = useState<{ token: string; loc: VtkScannedLocation } | null>(null)
   const [to, setTo] = useState<{ token: string; loc: VtkScannedLocation } | null>(null)
-  // Chọn hàng: id dòng lệnh, hoặc "u:<mfgProductId>" = hàng "chưa rõ PO" của SKU đó (03/12/2026).
   const [itemId, setItemId] = useState<string | null>(null)
   const [qty, setQty] = useState('')
   const [busy, setBusy] = useState(false)
   const [flash, setFlash] = useState<Flash>(null)
   const retryKey = useRetrySafeKey()
   const { data: hist, refetch } = useFetch(() => getMovements(), [])
-  const unassigned = from?.loc.unassigned ?? []
-  const unPick = itemId?.startsWith('u:') ? unassigned.find((u) => `u:${u.mfgProductId}` === itemId) ?? null : null
   const line = from?.loc.lines.find((l) => l.itemId === itemId) ?? null
   const n = toQty(qty)
-  const check = moveCheck({ fromCode: from?.loc.code ?? null, toCode: to?.loc.code ?? null, itemId, qty: n, available: unPick?.qty ?? line?.qty ?? 0, busy })
+  const check = moveCheck({ fromCode: from?.loc.code ?? null, toCode: to?.loc.code ?? null, itemId, qty: n, available: line?.qty ?? 0, busy })
   const look = async (token: string, set: (v: { token: string; loc: VtkScannedLocation }) => void) => {
     setFlash(null)
     try {
@@ -225,20 +222,13 @@ function MoveTab() {
   const save = async () => {
     if (!check.ok || !from || !to || !itemId) return
     setBusy(true); setFlash(null)
+    const body = { fromToken: from.token, toToken: to.token, itemId, qty: n }
     try {
-      if (unPick) {
-        const body = { fromToken: from.token, toToken: to.token, mfgProductId: unPick.mfgProductId, qty: n }
-        await moveUnassignedStock(body, retryKey.take(body))
-        retryKey.settle()
-        setFlash({ tone: 'ok', text: `Đã chuyển ${n} bộ ${unPick.sku} "chưa rõ PO" ${from.loc.code} → ${to.loc.code}` })
-      } else {
-        const body = { fromToken: from.token, toToken: to.token, itemId, qty: n }
-        const r = await moveStock(body, retryKey.take(body))
-        retryKey.settle()
-        setFlash(r.mixWarning
-          ? { tone: 'warn', text: `Đã chuyển ${n} bộ ${from.loc.code} → ${to.loc.code}. ${r.mixWarning}` }
-          : { tone: 'ok', text: `Đã chuyển ${n} bộ ${from.loc.code} → ${to.loc.code}` })
-      }
+      const r = await moveStock(body, retryKey.take(body))
+      retryKey.settle()
+      setFlash(r.mixWarning
+        ? { tone: 'warn', text: `Đã chuyển ${n} bộ ${from.loc.code} → ${to.loc.code}. ${r.mixWarning}` }
+        : { tone: 'ok', text: `Đã chuyển ${n} bộ ${from.loc.code} → ${to.loc.code}` })
       setFrom(null); setTo(null); setItemId(null); setQty('')
       void refetch()
     } catch (e) { retryKey.settle(e); setFlash({ tone: 'err', text: errMsg(e) }) } finally { setBusy(false) }
@@ -249,25 +239,15 @@ function MoveTab() {
       <div style={{ ...panel, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <b style={{ width: 70 }}>1. Ô đi</b>
-          <ScanInput label="Quét ô đi" onToken={(t) => void look(t, (v) => {
-            setFrom(v)
-            const un = v.loc.unassigned ?? []
-            setItemId(v.loc.lines.length === 1 && un.length === 0 ? v.loc.lines[0].itemId
-              : v.loc.lines.length === 0 && un.length === 1 ? `u:${un[0].mfgProductId}` : null)
-          })} />
+          <ScanInput label="Quét ô đi" onToken={(t) => void look(t, (v) => { setFrom(v); setItemId(v.loc.lines.length === 1 ? v.loc.lines[0].itemId : null) })} />
           {from && <span>Ô <b>{from.loc.code}</b> · {from.loc.totalQty} bộ</span>}
         </div>
         {from && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingLeft: 78 }}>
-            {from.loc.lines.length === 0 && unassigned.length === 0 && <span style={sub}>Ô trống</span>}
+            {from.loc.lines.length === 0 && <span style={sub}>Ô trống</span>}
             {from.loc.lines.map((l) => (
               <button key={l.itemId} type="button" onClick={() => setItemId(l.itemId)} style={tabBtn(itemId === l.itemId)}>
                 {tripleText(l)}: {l.qty} bộ
-              </button>
-            ))}
-            {unassigned.map((u) => (
-              <button key={`u:${u.mfgProductId}`} type="button" onClick={() => setItemId(`u:${u.mfgProductId}`)} style={tabBtn(itemId === `u:${u.mfgProductId}`)}>
-                {u.sku} · chưa rõ PO: {u.qty} bộ
               </button>
             ))}
           </div>
