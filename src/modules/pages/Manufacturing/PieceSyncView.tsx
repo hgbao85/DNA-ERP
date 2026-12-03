@@ -8,10 +8,12 @@ import LoadErrorState from '../../../components/LoadErrorState'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import { tableWrap, tableScrollBox, stickyHeaderRow, emptyBox } from '../../../styles/table'
 import { getPieceSyncBoard, type PieceSyncBoard, type PieceSyncRow } from '../../../services/piece-sync-board-api'
-import { bottleneckLine, buildGroups, limitingText, pendingQcValue, stepsText, syncExplainText, type SyncFilter, type SyncGroup } from './pieceSyncModel'
+import { useUrlState } from '../../../hooks/useUrlState'
+import { bottleneckLine, buildGroups, filterFromLoc, limitingText, pendingQcValue, stepsText, syncExplainText, type SyncFilter, type SyncGroup } from './pieceSyncModel'
 
 // "Đồng bộ Phôi – Hàn" (2026-11-04, changelog BE 2026-10-08 mục 59): mỗi dòng = lệnh × mảnh, so số mảnh Phôi đã đồng bộ (ước tính)
-// với số Hàn đã báo. Ở trang "Tổng hợp lệnh SX" (?view=dong-bo). Chỉ để theo dõi - không chặn Hàn.
+// với số Hàn đã báo. Ở trang "Tổng hợp lệnh SX" (?view=dong-bo) và menu "Đồng bộ Phôi – Hàn" của tổ Phôi (02/12/2026, để Phôi
+// cắt đúng mảnh Hàn đang chờ - nhãn "Chưa có phôi" / "Chờ KCS", do BE tính) và tổ Hàn (03/12/2026, chỉ xem). Chỉ để theo dõi - không chặn Hàn.
 
 const fmt = (n: number) => n.toLocaleString('vi-VN')
 const NO_DATA = 'Mảnh chưa có định mức Phôi hoặc chưa tải được tiến độ Phôi'
@@ -22,6 +24,8 @@ const pendingQc = (n: number | null) => (n === 0 ? <span style={{ color: 'var(--
 
 const FILTERS: { key: SyncFilter; label: string }[] = [
   { key: 'ALL', label: 'Tất cả' },
+  { key: 'CHUA_CO_PHOI', label: 'Chưa có phôi' },
+  { key: 'CHO_KCS', label: 'Chờ KCS' },
   { key: 'PHOI_THIEU', label: 'Phôi chưa đủ' },
   { key: 'HAN_VUOT', label: 'Hàn vượt Phôi' },
   { key: 'CON_CHO_HAN', label: 'Còn phôi chờ hàn' },
@@ -38,12 +42,41 @@ function Percent({ value }: { value: number | null }) {
   return <span style={{ fontWeight: 700, color: value >= 100 ? 'var(--green)' : 'var(--amber)' }}>{fmt(value)}%</span>
 }
 
+const tagStyle: CSSProperties = { fontSize: 11, fontWeight: 700, padding: '1px 8px', borderRadius: 20, whiteSpace: 'nowrap' }
+
 function AheadTag() {
   return (
-    <span title="Hàn đã báo nhiều hơn số Phôi đồng bộ ước tính" style={{ fontSize: 11, fontWeight: 700, padding: '1px 8px', borderRadius: 20, background: 'var(--red-bg)', color: 'var(--red)', whiteSpace: 'nowrap' }}>
+    <span title="Hàn đã báo nhiều hơn số Phôi đồng bộ ước tính" style={{ ...tagStyle, background: 'var(--red-bg)', color: 'var(--red)' }}>
       Hàn vượt Phôi
     </span>
   )
+}
+
+// Để ở hằng chuỗi: viết thẳng trong đoạn chữ JSX có &quot; thì bản dịch nuốt dấu cách đầu " Đoạn dùng chung" (02/12).
+const WAITING_EXPLAIN = '"Chưa có phôi" = Hàn không còn phôi đồng bộ để hàn mà mảnh vẫn thiếu - Phôi nên làm trước. "Chờ KCS" = như vậy nhưng Phôi đã báo thêm, đang chờ KCS chấm - giục KCS, không cần giục Phôi.'
+const WAITING_TIP = 'Hàn không còn phôi đồng bộ để hàn mà mảnh vẫn thiếu - Phôi nên làm mảnh này trước'
+const KCS_WAITING_TIP = 'Hàn không còn phôi đồng bộ để hàn, Phôi đã báo thêm nhưng KCS chưa chấm - giục KCS chấm phần đã báo'
+
+/** "Chưa có phôi" (02/12/2026, nhãn do BE tính từ 03/12): như chữ tổ Hàn ghi trong bảng Excel gửi nhóm - tổ Phôi nhìn để cắt đúng mảnh Hàn đang chờ. */
+function WaitingTag() {
+  return <span title={WAITING_TIP} style={{ ...tagStyle, background: 'var(--amber-bg)', color: 'var(--amber)' }}>Chưa có phôi</span>
+}
+
+/** "Chờ KCS: N" (03/12/2026, nghiệp vụ 2b): mảnh đang chờ mà phần Phôi đã báo còn nằm ở KCS - giục KCS chấm, không giục Phôi. */
+function KcsWaitingTag({ qty }: { qty: number | null }) {
+  return (
+    // Cặp màu ngữ nghĩa có giá trị dark (globals.css .badge.blue) - không dùng --bg-* làm màu chữ (dark mode vẫn xanh đậm, khó đọc).
+    <span title={KCS_WAITING_TIP} style={{ ...tagStyle, background: 'var(--blue-bg)', color: 'var(--blue-text)' }}>
+      Chờ KCS{qty !== null && qty > 0 ? `: ${fmt(qty)}` : ''}
+    </span>
+  )
+}
+
+/** Nhãn chờ phôi của 1 dòng theo waitingTag BE trả (null / BE cũ chưa trả = không gắn). */
+function WaitingBadge({ row }: { row: PieceSyncRow }) {
+  if (row.waitingTag === 'CHUA_CO_PHOI') return <WaitingTag />
+  if (row.waitingTag === 'CHO_KCS') return <KcsWaitingTag qty={pendingQcValue(row)} />
+  return null
 }
 
 /** Chi tiết sắt của 1 mảnh: bảng nhỏ (cuộn ngang trong khung riêng) + dòng sắt tự tính nếu có. */
@@ -99,20 +132,23 @@ function GroupHead({ g }: { g: SyncGroup }) {
   const s = g.summary
   return (
     <div style={{ lineHeight: 1.45 }}>
-      <span style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--fg-1d4ed8)' }}>{g.piCode}</span>
+      {/* 03/12: số LSX làm mã chính (tin sáng tổ Phôi + Tổng hợp lệnh SX gọi lệnh bằng LSX), mã PI để nhỏ bên cạnh. */}
+      <span style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--fg-1d4ed8)' }}>{g.lsxCode ?? g.piCode}</span>
       <span style={{ fontWeight: 600 }}> · {g.skuCode}{g.skuName ? ` ${g.skuName}` : ''}</span>
-      <span style={{ color: 'var(--text3)' }}> · {fmt(g.orderQuantity)} bộ</span>
+      <span style={{ color: 'var(--text3)' }}> · {fmt(g.orderQuantity)} bộ{g.lsxCode ? ` · ${g.piCode}` : ''}</span>
       <div style={{ fontSize: 12.5, color: 'var(--text2)' }}>
         Phôi đủ bộ: <b>{s.phoiSets === null ? '—' : `${fmt(s.phoiSets)} bộ`}</b>
         {/* Đã đủ bộ thì không có gì "nghẽn" - chỉ ghi khi còn thiếu. */}
         {s.phoiBottleneckPieceName && s.phoiSets !== null && s.phoiSets < g.orderQuantity && <> (nghẽn: {s.phoiBottleneckPieceName})</>}
         {' · '}Hàn đủ bộ: <b>{s.hanSets === null ? '—' : `${fmt(s.hanSets)} bộ`}</b>
+        {g.waitingCount > 0 && <>{' · '}<b style={{ color: 'var(--amber)' }} title={WAITING_TIP}>Chưa có phôi: {fmt(g.waitingCount)} mảnh</b></>}
+        {g.kcsWaitingCount > 0 && <>{' · '}<b style={{ color: 'var(--blue-text)' }} title={KCS_WAITING_TIP}>Chờ KCS: {fmt(g.kcsWaitingCount)} mảnh</b></>}
       </div>
     </div>
   )
 }
 
-export default function PieceSyncView({ viewSwitch }: { viewSwitch: ReactNode }) {
+export default function PieceSyncView({ viewSwitch = null }: { viewSwitch?: ReactNode }) {
   const isMobile = useIsMobile()
   // Giống Bảng mốc: cờ "Tải lại" tắt khi chính lần gọi đó xong (thành công hay lỗi).
   const [reloading, setReloading] = useState(false)
@@ -126,7 +162,16 @@ export default function PieceSyncView({ viewSwitch }: { viewSwitch: ReactNode })
     () => { void refetch() },
     { debounceMs: 5000 },
   )
-  const [filter, setFilter] = useState<SyncFilter>('ALL')
+  // Link tin sáng 7h mở thẳng bảng đã lọc: ?loc=chua-co-phoi (hoặc cho-kcs).
+  // QA 03/12: ?loc= có thì nó quyết định bộ lọc (bấm tin lúc đang mở bảng cũng đổi theo); người dùng tự bấm nút lọc thì bỏ ?loc=
+  // khỏi URL để F5 / quay lại tab không lọc lại theo link cũ.
+  const [loc, setLoc] = useUrlState('loc')
+  const [pickedFilter, setPickedFilter] = useState<SyncFilter>('ALL')
+  const filter: SyncFilter = loc ? filterFromLoc(loc) : pickedFilter
+  const setFilter = (f: SyncFilter) => {
+    setPickedFilter(f)
+    if (loc) setLoc(null)
+  }
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState<Set<string>>(new Set())
   // Bề rộng NHÌN THẤY của khung bảng (bảng rộng hơn, cuộn ngang) - phần xổ chi tiết lấy đúng bề rộng này để các cột "Làm
@@ -163,7 +208,7 @@ export default function PieceSyncView({ viewSwitch }: { viewSwitch: ReactNode })
         {viewSwitch}
       </div>
       <p style={{ ...pageSubtitle, margin: '2px 0 0' }}>
-        Số &quot;Phôi đã đồng bộ&quot; là ước tính. {syncExplainText()} Đoạn dùng chung nhiều mảnh thì hệ thống tự chia (đủ bộ trước). Chỉ để theo dõi, không chặn Hàn.
+        Số &quot;Phôi đã đồng bộ&quot; là ước tính. {syncExplainText()} Đoạn dùng chung nhiều mảnh thì hệ thống tự chia (đủ bộ trước). {WAITING_EXPLAIN} Chỉ để theo dõi, không chặn Hàn.
         {data && <> Cập nhật lúc {new Date(data.generatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}.</>}
       </p>
     </div>
@@ -210,7 +255,7 @@ export default function PieceSyncView({ viewSwitch }: { viewSwitch: ReactNode })
         </div>
         <div style={{ position: 'relative', width: isMobile ? '100%' : 280 }}>
           <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text3)', pointerEvents: 'none' }} />
-          <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Tìm mã PI, SKU, mảnh..."
+          <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Tìm số LSX, mã PI, SKU, mảnh..."
             style={{ width: '100%', paddingLeft: 32, paddingRight: 10, paddingTop: 6, paddingBottom: 6, fontSize: 13, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text)', boxSizing: 'border-box', outline: 'none' }} />
         </div>
       </div>
@@ -280,6 +325,7 @@ function GroupRows({ g, open, toggle, rowKey, detailWidth }: {
                   <span style={{ color: 'var(--text3)', fontSize: 11.5 }}>{r.pieceCode}</span>
                 </span>
                 {r.hanAheadOfPhoi && <div style={{ marginTop: 2 }}><AheadTag /></div>}
+                {r.waitingTag && <div style={{ marginTop: 2 }}><WaitingBadge row={r} /></div>}
               </td>
               <td style={td}>{fmt(r.requiredQty)}</td>
               <td style={td}>{num(r.phoiSyncedQty)}</td>
@@ -336,6 +382,7 @@ function MobilePiece({ row: r, expanded, onToggle }: { row: PieceSyncRow; expand
           <Percent value={r.syncPercent} />
         </div>
         {r.hanAheadOfPhoi && <div style={{ marginTop: 4 }}><AheadTag /></div>}
+        {r.waitingTag && <div style={{ marginTop: 4 }}><WaitingBadge row={r} /></div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginTop: 8, fontSize: 13 }}>
           {cell('SL mảnh cần', fmt(r.requiredQty))}
           {cell('Phôi đã đồng bộ', num(r.phoiSyncedQty))}

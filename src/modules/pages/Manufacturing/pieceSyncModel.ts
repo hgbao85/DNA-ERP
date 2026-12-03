@@ -3,7 +3,7 @@ import { PROCESS_STEP_LABELS } from '../../../constants/processSteps'
 
 // Hàm thuần cho màn "Đồng bộ Phôi – Hàn" (2026-11-04): lọc, nhóm PI → SKU, tóm tắt nhóm, chọn dòng sắt nghẽn.
 
-export type SyncFilter = 'ALL' | 'PHOI_THIEU' | 'HAN_VUOT' | 'CON_CHO_HAN'
+export type SyncFilter = 'ALL' | 'CHUA_CO_PHOI' | 'CHO_KCS' | 'PHOI_THIEU' | 'HAN_VUOT' | 'CON_CHO_HAN'
 
 export interface SyncGroupSummary {
   /** Số bộ Phôi đủ = min ⌊phoiSyncedQty / qtyPerUnit⌋ qua các mảnh có số; null khi không mảnh nào có. */
@@ -18,6 +18,8 @@ export interface SyncGroup {
   key: string
   productionInvoiceId: string
   piCode: string
+  /** Số LSX của SKU (03/12) - mã chính trên dòng đầu nhóm, khớp tin sáng tổ Phôi; null = lệnh cũ / BE cũ → hiện mã PI. */
+  lsxCode: string | null
   skuCode: string
   skuName: string | null
   orderQuantity: number
@@ -25,6 +27,10 @@ export interface SyncGroup {
   rows: PieceSyncRow[]
   /** Tóm tắt tính trên TẤT CẢ mảnh của nhóm (không bị bộ lọc làm lệch). */
   summary: SyncGroupSummary
+  /** Số mảnh "Chưa có phôi" của nhóm (BE gắn waitingTag), đếm trên TẤT CẢ mảnh (không theo bộ lọc). */
+  waitingCount: number
+  /** Số mảnh "Chờ KCS" của nhóm, đếm trên TẤT CẢ mảnh (không theo bộ lọc). */
+  kcsWaitingCount: number
 }
 
 /** Bỏ dấu + thường để tìm "han" ra "Hàn", "đế" ra "de". */
@@ -32,8 +38,18 @@ export function foldText(s: string): string {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase()
 }
 
+/** Đọc `?loc=` của link tin sáng: 'chua-co-phoi' → Chưa có phôi, 'cho-kcs' → Chờ KCS, khác/trống → Tất cả. */
+export function filterFromLoc(loc: string | null | undefined): SyncFilter {
+  if (loc === 'chua-co-phoi') return 'CHUA_CO_PHOI'
+  if (loc === 'cho-kcs') return 'CHO_KCS'
+  return 'ALL'
+}
+
+/** Nhãn chờ phôi (03/12/2026, nghiệp vụ 1b+2b) do BE tính trong `waitingTag` - FE chỉ đọc; BE cũ chưa trả → null. */
 export function matchesFilter(r: PieceSyncRow, filter: SyncFilter): boolean {
   switch (filter) {
+    case 'CHUA_CO_PHOI': return r.waitingTag === 'CHUA_CO_PHOI'
+    case 'CHO_KCS': return r.waitingTag === 'CHO_KCS'
     case 'PHOI_THIEU': return r.syncPercent !== null && r.syncPercent < 100
     case 'HAN_VUOT': return r.hanAheadOfPhoi
     case 'CON_CHO_HAN': return r.notWeldedQty !== null && r.notWeldedQty > 0
@@ -44,7 +60,7 @@ export function matchesFilter(r: PieceSyncRow, filter: SyncFilter): boolean {
 export function matchesSearch(r: PieceSyncRow, query: string): boolean {
   const q = foldText(query.trim())
   if (!q) return true
-  return foldText(`${r.piCode} ${r.skuCode} ${r.skuName ?? ''} ${r.pieceCode} ${r.pieceName}`).includes(q)
+  return foldText(`${r.lsxCode ?? ''} ${r.piCode} ${r.skuCode} ${r.skuName ?? ''} ${r.pieceCode} ${r.pieceName}`).includes(q)
 }
 
 export function summarizeRows(rows: PieceSyncRow[]): SyncGroupSummary {
@@ -74,18 +90,21 @@ export function buildGroups(all: PieceSyncRow[], search: string, filter: SyncFil
   }
   const groups: SyncGroup[] = []
   for (const [key, rows] of byKey) {
+    const first = rows[0]
     const shown = rows.filter(r => matchesFilter(r, filter) && matchesSearch(r, search))
     if (shown.length === 0) continue
-    const first = rows[0]
     groups.push({
       key,
       productionInvoiceId: first.productionInvoiceId,
       piCode: first.piCode,
+      lsxCode: first.lsxCode ?? null,
       skuCode: first.skuCode,
       skuName: first.skuName,
       orderQuantity: first.orderQuantity,
       rows: shown,
       summary: summarizeRows(rows),
+      waitingCount: rows.filter(r => r.waitingTag === 'CHUA_CO_PHOI').length,
+      kcsWaitingCount: rows.filter(r => r.waitingTag === 'CHO_KCS').length,
     })
   }
   return groups

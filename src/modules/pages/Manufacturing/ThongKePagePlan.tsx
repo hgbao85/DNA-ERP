@@ -47,6 +47,7 @@ import LsxCodeInput from '../../../components/LsxCodeInput'
 import ChangeWorkshopDialog from '../../../components/ChangeWorkshopDialog'
 import { canChangeWorkshop, WORKSHOP_LOCKED_TEXT } from '../../../components/changeWorkshopRules'
 import { isAwaitingFinish, pickCurrentStage, type ParallelStageInput } from './currentStagePick'
+import { earliestOpenDeadline, isDeliveryOverdue } from './orderDeadline'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -132,6 +133,11 @@ interface MfgOrder {
   /** Loại dây/nệm Sales đã chọn cho dòng đơn (2026-10-22) - phân biệt các dòng cùng SKU khác dây/nệm. */
   wireMaterial: MaterialChoice | null
   cushionMaterial: MaterialChoice | null
+  /** Đóng gói đủ số (02/12): đã giao xong theo nghĩa "Quá hạn" - khớp Bảng mốc coi Hạn giao "Xong" khi đóng đủ,
+   *  dù QLSX chưa bấm Kết thúc (status vẫn PRODUCING). */
+  packedFull: boolean
+  /** SKU đã huỷ theo SKU (03/12, nghiệp vụ 1b): hiện xám "Đã huỷ" ở chi tiết lệnh, không cộng vào lệnh. null = đang chạy. */
+  cancelledAt: string | null
 }
 
 // ─── Stage config ─────────────────────────────────────────────────────────────
@@ -480,6 +486,8 @@ function buildOrderRow(row: ApprovedRow, proposals: PurchaseProposal[], batch: B
     bomOutOfDate: row.bomOutOfDate,
     wireMaterial: row.wireMaterial,
     cushionMaterial: row.cushionMaterial,
+    packedFull: !isStageNA('PACKAGING', details) && getStagePercent('PACKAGING', details) >= 100,
+    cancelledAt: row.cancelledAt,
   }
   return { order, details }
 }
@@ -595,10 +603,14 @@ function FloorStageCell({
   )
 }
 
-// Đơn lệnh quá hạn khi có deadline, đã qua hạn, và chưa hoàn thành — dùng chung cho bảng danh sách + trang chi tiết
-// để tránh 2 cài đặt độc lập của cùng 1 quy tắc nghiệp vụ lệch nhau.
-function isOrderOverdue(deadline: string | undefined, isDone: boolean): boolean {
-  return !!deadline && new Date(deadline) < new Date() && !isDone
+// Đơn lệnh quá hạn - dùng chung cho bảng danh sách + trang chi tiết để tránh 2 cài đặt độc lập của cùng 1 quy tắc lệch nhau.
+// 02/12/2026: so theo NGÀY giờ VN (đúng ngày hạn chưa quá) và coi "đã giao" = Hoàn thành HOẶC đóng gói đủ, khớp Bảng mốc
+// (xem orderDeadline.ts). Trước đó so cả giờ theo giờ máy, và SKU đóng đủ mà QLSX chưa bấm Kết thúc vẫn đỏ.
+function isDelivered(o: Pick<MfgOrder, 'status' | 'packedFull'>): boolean {
+  return o.status === 'DONE' || o.packedFull
+}
+function isOrderOverdue(o: Pick<MfgOrder, 'deadline' | 'status' | 'packedFull'>): boolean {
+  return isDeliveryOverdue(o.deadline, isDelivered(o))
 }
 
 const th: React.CSSProperties = { padding: '10px 14px', fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.05em', background: 'var(--surface2)', textAlign: 'left', whiteSpace: 'nowrap' }
@@ -1144,7 +1156,7 @@ function ThongKeDetailPage({ order, details, onBack, pointLabel }: { order: MfgO
   // Kết thúc) - không tự suy lại từ isAllDone() ở đây, nếu không chi tiết PI sẽ hiện "Hoàn thành" ngay
   // khi đóng gói đủ dù lệnh chưa Kết thúc.
   const isDone    = order.status === 'DONE'
-  const isOverdue = isOrderOverdue(order.deadline, isDone)
+  const isOverdue = isOrderOverdue(order)
   const meta      = STATUS_META[isDone ? 'DONE' : 'PRODUCING']
 
   // Stage cards to show
@@ -1286,6 +1298,8 @@ interface PIApprovalItem {
   deliveryDeadline?: string
   decidedAt?: string
   requestedAt?: string
+  /** Huỷ lệnh theo SKU (23/11): thời điểm Sếp duyệt huỷ dòng này, null = đang chạy (getProductionInvoices đã trả). */
+  cancelledAt?: string | null
 }
 interface PIStatusRow { id: string; code: string; status: string; items?: PIApprovalItem[]; displayCode?: string; lsxCodes?: string[]; hasMaterialIssue?: boolean; canManage?: boolean }
 
@@ -1314,6 +1328,8 @@ interface ApprovedRow {
   bomOutOfDate: boolean | null
   wireMaterial: MaterialChoice | null
   cushionMaterial: MaterialChoice | null
+  /** Huỷ theo SKU (23/11): thời điểm Sếp duyệt huỷ, null = đang chạy. 03/12 (nghiệp vụ 1b): dòng huỷ vẫn hiện, xám "Đã huỷ". */
+  cancelledAt: string | null
 }
 
 // SKU nào cũng được duyệt qua đúng 1 ProductionInvoiceItem, nhưng không phải SKU nào cũng có bản
@@ -1359,7 +1375,10 @@ interface PiRow {
   hasMaterialIssue: boolean
   workshop: WorkshopRef | null
   canManage: boolean
+  /** SKU còn chạy - mọi số của lệnh (tiến độ, số SKU, hạn, trạng thái xưởng) chỉ tính từ đây. */
   rows: { order: MfgOrder; details: StageDetails }[]
+  /** SKU đã huỷ (03/12, nghiệp vụ 1b): chỉ để hiện xám "Đã huỷ" ở chi tiết lệnh, không cộng vào lệnh. */
+  cancelledRows: { order: MfgOrder; details: StageDetails }[]
   order: { status: OrderStatus; mfgStage?: MfgStage }
   details: StageDetails
   deadline?: string        // sớm nhất trong các SKU
@@ -1419,8 +1438,12 @@ function buildPiRows(approvedRows: ApprovedRow[], orderRows: { order: MfgOrder; 
     arr.push({ row, item: orderRows[i] })
     byPi.set(row.piId, arr)
   })
-  return Array.from(byPi.entries()).map(([piId, list]): PiRow => {
-    const rows = list.map(l => l.item)
+  return Array.from(byPi.entries()).flatMap(([piId, list]): PiRow[] => {
+    // 03/12 (nghiệp vụ 1b): SKU đã huỷ tách riêng - hiện xám ở chi tiết lệnh, không cộng vào bất kỳ số nào của lệnh.
+    const rows = list.filter(l => !l.row.cancelledAt).map(l => l.item)
+    const cancelledRows = list.filter(l => l.row.cancelledAt).map(l => l.item)
+    // Lệnh chỉ còn SKU đã huỷ: BE đã chuyển PI sang CANCELLED (đã bỏ ở approvedRows) - phòng dữ liệu lệch thì cũng bỏ.
+    if (rows.length === 0) return []
     const details = aggregateDetails(
       rows.map(r => r.details),
       batch?.phoiProgressByPi[piId] ?? null,
@@ -1429,11 +1452,10 @@ function buildPiRows(approvedRows: ApprovedRow[], orderRows: { order: MfgOrder; 
     const done = rows.every(r => r.order.status === 'DONE')
     const purchPct = getPurchasingPercent(details.purchasing.materials)
     const anyExecProgress = Array.from(PARALLEL_STAGE_KEYS).some(k => !isStageNA(k, details) && getStagePercent(k, details) > 0)
-    const deadlines = rows.map(r => r.order.deadline).filter((d): d is string => !!d).sort()
     const floorCounts: Record<FloorStage, number> = { PENDING: 0, ACTIVE: 0, PAUSED: 0, FINISHED: 0 }
     for (const r of rows) if (r.order.floorStage) floorCounts[r.order.floorStage]++
     const uniq = (vals: string[]) => Array.from(new Set(vals.filter(v => v && v !== '—')))
-    return {
+    return [{
       piId,
       piCode: list[0].row.piCode,
       displayCode: list[0].row.piDisplayCode,
@@ -1442,15 +1464,22 @@ function buildPiRows(approvedRows: ApprovedRow[], orderRows: { order: MfgOrder; 
       workshop: rows.find(r => r.order.workshop)?.order.workshop ?? null,
       canManage: list[0].row.canManage,
       rows,
+      cancelledRows,
       order: { status: done ? 'DONE' : 'PRODUCING', mfgStage: done ? undefined : (purchPct < 100 && !anyExecProgress ? 'PURCHASING' : 'FRAME') },
       details,
-      deadline: deadlines[0],
-      overdue: rows.some(r => isOrderOverdue(r.order.deadline, r.order.status === 'DONE')),
+      // 02/12: hạn sớm nhất chỉ xét SKU còn phải giao (trước lấy cả SKU đã xong -> ô hiện ngày cũ mà tô đỏ vì SKU khác).
+      deadline: earliestOpenDeadline(rows.map(r => ({ deadline: r.order.deadline, delivered: isDelivered(r.order) }))),
+      overdue: rows.some(r => isOrderOverdue(r.order)),
       customers: uniq(rows.map(r => r.order.customer)).join(', ') || '—',
       poCodes: uniq(rows.map(r => r.order.code)).join(', ') || '—',
       floorCounts,
-    }
+    }]
   })
+}
+
+/** "2 SKU" hoặc "2 SKU · 1 đã huỷ" (03/12, nghiệp vụ 1b) - số SKU của lệnh chỉ đếm SKU còn chạy. */
+function skuCountText(p: Pick<PiRow, 'rows' | 'cancelledRows'>): string {
+  return `${p.rows.length} SKU${p.cancelledRows.length > 0 ? ` · ${p.cancelledRows.length} đã huỷ` : ''}`
 }
 
 // Tóm tắt trạng thái xưởng của cả PI (đếm số SKU theo từng trạng thái).
@@ -1505,6 +1534,16 @@ function MobileRowCard({ onClick, title, subtitle, stage, variance, meta, footer
     </div>
   )
 }
+
+// SKU đã huỷ (03/12, nghiệp vụ 1b): nhãn xám "Đã huỷ dd/MM/yyyy" ở chi tiết lệnh.
+function CancelledBadge({ at }: { at: string | null }) {
+  return (
+    <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: 20, fontSize: 11, fontWeight: 700, background: 'var(--border)', color: 'var(--text2)', whiteSpace: 'nowrap' }}>
+      Đã huỷ{at ? ` ${format(new Date(at), 'dd/MM/yyyy')}` : ''}
+    </span>
+  )
+}
+const CANCELLED_TITLE = 'SKU đã huỷ - không còn làm, không cộng vào tiến độ của lệnh'
 
 function DeadlineText({ deadline, overdue, overdueLabel }: { deadline?: string; overdue: boolean; overdueLabel: string }) {
   return (
@@ -1584,6 +1623,9 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
       if (pi.status === 'CANCELLED') continue
       for (const item of pi.items ?? []) {
         if (item.prodApproval?.status !== 'APPROVED') continue
+        // SKU huỷ theo SKU (23/11): BE để duyệt APPROVED + floorStage FINISHED nên trước 02/12 hiện "Hoàn thành 100%".
+        // 03/12 (nghiệp vụ 1b): vẫn giữ dòng (cancelledAt) để chi tiết lệnh hiện xám "Đã huỷ"; buildPiRows tách ra, KHÔNG cộng vào
+        // tiến độ / số SKU / hạn / trạng thái của lệnh (Bảng mốc, Năng lực vẫn bỏ hẳn ở BE).
         const pf = skuByPiAndProduct.get(`${pi.id}:${item.mfgProductId}`)
           ?? skuByProduct.get(item.mfgProductId)
           ?? buildSyntheticSku(pi, item, item.salesOrderId ? customerByOrderId.get(item.salesOrderId) : undefined)
@@ -1605,6 +1647,7 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
           bomOutOfDate: item.bomOutOfDate ?? null,
           wireMaterial: item.wireMaterial ?? null,
           cushionMaterial: item.cushionMaterial ?? null,
+          cancelledAt: item.cancelledAt ?? null,
         })
       }
     }
@@ -1646,6 +1689,8 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
   // Các dòng cùng PI - để mỗi dòng biết dây/nệm của dòng khác mà ẩn khỏi bảng Mua hàng (xem buildOrderRow).
   const rowsByPi = useMemo(() => {
     const m = new Map<string, ApprovedRow[]>()
+    // Giữ cả SKU đã huỷ (QA 03/12): dòng mua dây/nệm riêng của SKU huỷ có thể còn (đã ký NCC, BE chỉ hạ số) - phải biết nó là
+    // của SKU khác để KHÔNG hiện nhầm vào bảng Mua hàng của SKU còn chạy.
     for (const r of approvedRows) m.set(r.piCode, [...(m.get(r.piCode) ?? []), r])
     return m
   }, [approvedRows])
@@ -1776,7 +1821,8 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
     </div>
   )
 
-  const renderSkuTable = (rows: { order: MfgOrder; details: StageDetails }[], piId?: string) => isMobile ? (
+  // cancelled (03/12, nghiệp vụ 1b): SKU đã huỷ của lệnh - hiện sau các SKU còn chạy, xám, không bấm vào được.
+  const renderSkuTable = (rows: { order: MfgOrder; details: StageDetails }[], piId?: string, cancelled: { order: MfgOrder }[] = []) => isMobile ? (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {rows.map(({ order: o, details }) => (
         <MobileRowCard
@@ -1794,10 +1840,21 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
               ? [{ label: 'Dây / Vải nệm', value: <span style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}><MaterialChoiceTags wire={o.wireMaterial} cushion={o.cushionMaterial} /></span> }]
               : []),
             { label: 'Khách hàng', value: o.customer },
-            { label: 'Hạn giao', value: <DeadlineText deadline={o.deadline} overdue={isOrderOverdue(o.deadline, o.status === 'DONE')} overdueLabel="Quá hạn" /> },
+            { label: 'Hạn giao', value: <DeadlineText deadline={o.deadline} overdue={isOrderOverdue(o)} overdueLabel="Quá hạn" /> },
           ]}
           footer={renderFloorCell(o)}
         />
+      ))}
+      {cancelled.map(({ order: o }) => (
+        <div key={o.id} {...focusAttr('PRODUCTION_INVOICE_ITEM', o.id)} title={CANCELLED_TITLE} style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 12, background: 'var(--surface2)', opacity: 0.7 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+            <div style={{ fontWeight: 600, minWidth: 0, wordBreak: 'break-word' }}>{o.productName || o.sku}</div>
+            <CancelledBadge at={o.cancelledAt} />
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 4, wordBreak: 'break-word' }}>
+            {[o.sku, o.lsxCode ? `LSX ${o.lsxCode}` : null, `PO ${o.code}`].filter(Boolean).join(' · ')}
+          </div>
+        </div>
       ))}
     </div>
   ) : (
@@ -1815,8 +1872,7 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
         </thead>
         <tbody>
           {rows.map(({ order: o, details }) => {
-            const isDone    = o.status === 'DONE'
-            const isOverdue = isOrderOverdue(o.deadline, isDone)
+            const isOverdue = isOrderOverdue(o)
             const stageInfo = currentStageLabel(o, details)
             return (
               <tr
@@ -1859,6 +1915,21 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
               </tr>
             )
           })}
+          {cancelled.map(({ order: o }) => (
+            <tr key={o.id} {...focusAttr('PRODUCTION_INVOICE_ITEM', o.id)} title={CANCELLED_TITLE} style={{ background: 'var(--surface2)', color: 'var(--text3)' }}>
+              <td style={{ ...td, maxWidth: 0, opacity: 0.75 }}>
+                <div style={{ fontWeight: 600 }}>{o.productName}</div>
+                <div style={{ fontSize: 11, marginTop: 2 }}>{o.sku}</div>
+                {o.lsxCode && <div style={{ fontSize: 12, fontFamily: 'monospace', marginTop: 2 }}>LSX {o.lsxCode}</div>}
+                <div title={`PO ${o.code} · ${o.customer}`} style={{ fontSize: 12, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <span style={{ fontFamily: 'monospace' }}>{o.code}</span> · {o.customer}
+                </div>
+              </td>
+              <td style={td}><CancelledBadge at={o.cancelledAt} /></td>
+              <td style={{ ...td, whiteSpace: 'nowrap', opacity: 0.75 }}>{o.deadline ? format(new Date(o.deadline), 'dd/MM/yyyy') : '—'}</td>
+              <td style={{ ...td, fontSize: 12, opacity: 0.75 }}>Không tính vào tiến độ lệnh</td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
@@ -1957,7 +2028,7 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
             <div style={{ minWidth: 0 }}>
               <div style={{ fontFamily: 'monospace', fontWeight: 800, fontSize: isMobile ? 17 : 20, wordBreak: 'break-word', color: 'var(--fg-1d4ed8)', letterSpacing: '0.02em' }}><LenhCodeText code={selectedPi.displayCode} /></div>
-              <div style={{ fontSize: 13, color: 'var(--text3)', marginTop: 4, wordBreak: 'break-word' }}>{selectedPi.rows.length} SKU · PO: {selectedPi.poCodes}</div>
+              <div style={{ fontSize: 13, color: 'var(--text3)', marginTop: 4, wordBreak: 'break-word' }}>{skuCountText(selectedPi)} · PO: {selectedPi.poCodes}</div>
               {/* Phần A – Đợt 2: xưởng cơ khí của cả lệnh + nút Đổi xưởng (KHSX / Admin từ 16/11/2026, chỉ khi chưa xuất sắt; QLSX không đổi) */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 6, fontSize: 13, color: 'var(--text3)' }}>
                 <span>Xưởng: <span style={{ fontWeight: 600, color: 'var(--text)' }}>{selectedPi.workshop?.name ?? 'Chưa chọn'}</span></span>
@@ -1983,7 +2054,7 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
 
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: isMobile ? 14 : '16px 24px', marginBottom: 20 }}>
           <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4 }}>Tiến độ cả lệnh</div>
-          <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: selectedPi.details.frame.phoiUnassignedDone > 0 ? 6 : 14 }}>Cộng dồn số lượng thật của {selectedPi.rows.length} SKU — bấm 1 SKU bên dưới để xem tiến độ riêng từng SKU.</div>
+          <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: selectedPi.details.frame.phoiUnassignedDone > 0 ? 6 : 14 }}>Cộng dồn số lượng thật của {selectedPi.rows.length} SKU{selectedPi.cancelledRows.length > 0 ? ' còn chạy (không tính SKU đã huỷ)' : ''} — bấm 1 SKU bên dưới để xem tiến độ riêng từng SKU.</div>
           {selectedPi.details.frame.phoiUnassignedDone > 0 && (
             <div style={{ fontSize: 12, color: 'var(--amber)', marginBottom: 14 }}>
               Lưu ý: có {selectedPi.details.frame.phoiUnassignedDone.toLocaleString('vi-VN')} đoạn Phôi đã làm từ trước khi ghi theo SKU (chưa gán SKU). Số Phôi của cả lệnh có tính các đoạn này, còn từng SKU thì không — nên tổng các SKU có thể thấp hơn số cả lệnh cho tới khi Phôi gán SKU cho các đợt cũ.
@@ -1994,8 +2065,8 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
             : <MfgStageTracker currentStage={selectedPi.order.mfgStage} stagePercents={piStagePercents} />}
         </div>
 
-        <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>Tiến độ từng SKU ({selectedPi.rows.length})</div>
-        {renderSkuTable(selectedPi.rows, selectedPi.piId)}
+        <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>Tiến độ từng SKU ({skuCountText(selectedPi)})</div>
+        {renderSkuTable(selectedPi.rows, selectedPi.piId, selectedPi.cancelledRows)}
         {changeWorkshopPi === selectedPi.piId && (
           <ChangeWorkshopDialog
             pi={{ id: selectedPi.piId, code: selectedPi.piCode, displayCode: selectedPi.displayCode, items: selectedPi.rows.map(r => ({ workshop: r.order.workshop })) }}
@@ -2072,7 +2143,7 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
               focusKeys={[focusKey('PRODUCTION_INVOICE', p.piId), focusKey('PI_CODE', p.piCode)]}
               onClick={() => setSelectedPiId(p.piId)}
               title={<span style={{ fontFamily: 'monospace' }}><LenhCodeText code={p.displayCode} /></span>}
-              subtitle={p.rows.length + ' SKU · ' + p.customers}
+              subtitle={skuCountText(p) + ' · ' + p.customers}
               stage={currentStageLabel(p.order, p.details)}
               variance={p.rows.some(r => r.order.hasVariance)}
               meta={[
@@ -2119,7 +2190,7 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
                 >
                   <td style={td}>
                     <div style={{ fontFamily: 'monospace', fontWeight: 700 }}><LenhCodeText code={p.displayCode} /></div>
-                    <div style={{ fontSize: 12, color: 'var(--text3)' }}>{p.rows.length} SKU</div>
+                    <div style={{ fontSize: 12, color: 'var(--text3)' }}>{skuCountText(p)}</div>
                   </td>
                   <td style={{ ...td, maxWidth: 0 }}>
                     <div style={{ color: 'var(--text)', fontWeight: 600 }}>{p.customers}</div>

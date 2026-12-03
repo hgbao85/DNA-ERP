@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import FloorStoppedBanner from '../../../components/FloorStoppedBanner'
 import { useCloseNavOnNotification } from '../../../hooks/useCloseNavOnNotification'
-import { QrCode, ClipboardList, Settings, LogOut, Grid, Package, Boxes, Warehouse, ClipboardCheck, Box, CalendarClock, Wrench, Flame, SprayCan, Check, Frame, Layers, Play, Ruler, Menu, X, AlertTriangle, Eye, Scissors } from 'lucide-react'
+import { QrCode, ClipboardList, Settings, LogOut, Grid, Package, Boxes, Warehouse, ClipboardCheck, Box, CalendarClock, Wrench, Flame, SprayCan, Check, Frame, Layers, Play, Ruler, Menu, X, AlertTriangle, Eye, Scissors, CalendarDays, ArrowLeftRight } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
 import { useIsCompact, useIsMobile } from '../../../hooks/useMediaQuery'
 import { useUrlState } from '../../../hooks/useUrlState'
@@ -33,6 +33,8 @@ import KcsHanPage from '../Kcs/KcsHanPage'
 import KcsSonPage from '../Kcs/KcsSonPage'
 import ThemeToggle from '../../../components/ThemeToggle'
 import QlsxFloorPage from '../Floor/QlsxFloorPage'
+import StageDailyPage from '../Floor/StageDailyPage'
+import PieceSyncView from './PieceSyncView'
 import { floorTabForUrl, qlsxTabForUrl, teamViewForUrl } from '../Floor/qlsxUi'
 
 // ── Module-level constants (không tạo lại mỗi render) ───────────────────────
@@ -43,14 +45,15 @@ type TabId =
   | 'weaving-points' | 'sku-list'
   | 'materials' | 'warehouses' | 'setup'
   | 'kcs-phoi' | 'kcs-han' | 'kcs-son'
-  | 'san-luong-xuong' | 'so-bao-vuot-doan' | 'xem-cac-to' | 'sat-sku-huy'
+  | 'san-luong-xuong' | 'so-bao-vuot-doan' | 'xem-cac-to' | 'sat-sku-huy' | 'tien-do-theo-ngay' | 'dong-bo-phoi-han'
 
 const TAB_VALUES: TabId[] = [
   'lenh-sx', 'ke-hoach', 'phoi-xac-nhan-nhan-sat', 'phoi-lenh-sx', 'phoi-huong-dan-cat', 'phoi-dinh-muc-manh', 'phoi-kho-phoi',
   'han-khung-han', 'son-manh-cho-dan',
   'weaving-points', 'sku-list',
   'materials', 'warehouses', 'setup',
-  'kcs-phoi', 'kcs-han', 'kcs-son', 'san-luong-xuong', 'so-bao-vuot-doan', 'xem-cac-to', 'sat-sku-huy',
+  'kcs-phoi', 'kcs-han', 'kcs-son', 'san-luong-xuong', 'so-bao-vuot-doan', 'xem-cac-to', 'sat-sku-huy', 'tien-do-theo-ngay',
+  'dong-bo-phoi-han',
 ]
 const isTabId = (v: string | null): v is TabId => !!v && (TAB_VALUES as string[]).includes(v)
 
@@ -188,9 +191,15 @@ export default function MfgApp({ onBack }: MfgAppProps) {
     ...((isProdMgr || isDirector) ? [{ id: 'so-bao-vuot-doan' as TabId, label: 'Sổ báo vượt đoạn', icon: <AlertTriangle size={16} /> }] : []),
     // QLSX xem (chỉ đọc) các màn của tổ: Hướng dẫn cắt, Kho phôi, Khung hàn, Mảnh chờ đan.
     ...(isProdMgr ? [{ id: 'xem-cac-to' as TabId, label: 'Xem các tổ', icon: <Eye size={16} /> }] : []),
+    // Tiến độ theo ngày (02/12/2026): thay bảng Excel các tổ gửi Zalo; tổ chỉ xem tổ mình, QLSX / Giám đốc chọn tổ.
+    ...(isProdMgr ? [{ id: 'tien-do-theo-ngay' as TabId, label: 'Tiến độ theo ngày', icon: <CalendarDays size={16} /> }] : []),
     // Huỷ lệnh đợt 2 - Q3 (24/11/2026): sắt đã xuất chưa cắt của SKU đã huỷ - QLSX cho cắt tiếp hoặc ngưng + nhập trả.
     ...(isProdMgr ? [{ id: 'sat-sku-huy' as TabId, label: 'Sắt SKU đã huỷ', icon: <Scissors size={16} /> }] : []),
     ...((isPhoi || isHan || isSon || isDirector) ? [{ id: 'phoi-lenh-sx' as TabId, label: 'Lệnh sản xuất', icon: <ClipboardCheck size={16} /> }] : []),
+    ...((isPhoi || isHan || isSon || isDirector) ? [{ id: 'tien-do-theo-ngay' as TabId, label: 'Tiến độ theo ngày', icon: <CalendarDays size={16} /> }] : []),
+    // Tổ Phôi xem bảng Đồng bộ Phôi – Hàn (02/12/2026) để cắt đúng mảnh Hàn đang chờ; tổ Hàn xem cùng bảng, chỉ xem (03/12/2026);
+    // KHSX / QLSX / Giám đốc xem ở "Tổng hợp lệnh SX".
+    ...((isPhoi || isHan) ? [{ id: 'dong-bo-phoi-han' as TabId, label: 'Đồng bộ Phôi – Hàn', icon: <ArrowLeftRight size={16} /> }] : []),
     ...(isPhoi ? [{ id: 'phoi-huong-dan-cat' as TabId, label: 'Hướng dẫn cắt', icon: <Ruler size={16} /> }] : []),
     ...(isPhoi ? [{ id: 'phoi-xac-nhan-nhan-sat' as TabId, label: 'Xác nhận nhận sắt', icon: <Check size={16} /> }] : []),
     ...((isPhoi || isHan || isSon) ? [{ id: 'phoi-dinh-muc-manh' as TabId, label: 'Danh sách định mức mảnh', icon: <Box size={16} /> }] : []),
@@ -347,6 +356,8 @@ export default function MfgApp({ onBack }: MfgAppProps) {
         {tab === 'san-luong-xuong' && isProdMgr && <QlsxFloorPage key={`${floorSub ?? 'default'}-${floorNonce}`} initialTab={floorSub ?? undefined} />}
         {tab === 'so-bao-vuot-doan' && (isProdMgr || isDirector) && <SoBaoVuotDoanPage canResolve={isProdMgr} />}
         {tab === 'sat-sku-huy' && isProdMgr && <SatSkuHuyPage />}
+        {tab === 'tien-do-theo-ngay' && (isPhoi || isHan || isSon || isProdMgr || isDirector) && <StageDailyPage fixedStage={isPhoi ? 'PHOI' : isHan ? 'HAN' : isSon ? 'SON' : null} />}
+        {tab === 'dong-bo-phoi-han' && (isPhoi || isHan) && <PieceSyncView />}
         {tab === 'xem-cac-to' && isProdMgr && <QlsxTeamViewsPage key={teamSub ?? 'default'} initialSub={teamSub ?? undefined} />}
         {tab === 'ke-hoach' && (isProdMgr || isDirector) && <ThongKePagePlan />}
         {tab === 'phoi-xac-nhan-nhan-sat' && (isPhoi || isDirector) && <XacNhanNhanSatPage readOnly={isDirector} />}

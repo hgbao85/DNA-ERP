@@ -38,6 +38,22 @@ export interface StockItem {
   availableQty: number
 }
 
+/** Số trên thẻ kho (02/12): KHÔNG cộng số lượng (mỗi vật tư một đơn vị: kg, cái, cây, cuộn…) - chỉ đếm mặt hàng.
+ *  1 vật tư có thể ra nhiều dòng (chiều dài / quy cách): "đang có tồn" = có ít nhất 1 dòng dương; "tồn âm" = có ít nhất 1 dòng âm.
+ *  KHÔNG bù trừ giữa các dòng (QA 03/12: +3 cây 6000 và −3 cây 5800 trước đây ra 0, che mất dòng âm thật cần thủ kho kiểm). */
+export function thongKeTheKho(items: Pick<StockItem, 'materialId' | 'qty'>[]): { soMatHang: number; dangCoTon: number; tonAm: number } {
+  const coDuong = new Set<number>()
+  const coAm = new Set<number>()
+  const matHang = new Set<number>()
+  for (const it of items) {
+    matHang.add(it.materialId)
+    const r = Math.round(it.qty * 1000) / 1000
+    if (r > 0) coDuong.add(it.materialId)
+    else if (r < 0) coAm.add(it.materialId)
+  }
+  return { soMatHang: matHang.size, dangCoTon: coDuong.size, tonAm: coAm.size }
+}
+
 /** 7 kho cố định không xoá được (BE PROTECTED_WAREHOUSE_CODES). */
 export const BASE_CODES = new Set(['phoi-son-han', 'vat-tu-tp', 'thanh-pham', 'phoi-son-han-han-pa', 'phoi-son-han-son-pa', 'phoi-son-han-phoi-pha', 'phoi-son-han-han-pha'])
 

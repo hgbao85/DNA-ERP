@@ -18,6 +18,7 @@ import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
+import { ghiChuKhoKhac, nhomTonTheoVatTu, tonMoiKhoThat } from './vatTuStock'
 
 const UNGROUPED = '__ungrouped__'
 
@@ -52,6 +53,8 @@ interface DisplayRow {
   spec: string
   qty: number | null
   availableQty: number | null
+  /** Xem không theo kho: phần tồn nằm ở kho thật khác kho nhà (đã cộng vào qty) - để ghi chú "gồm … ở …". */
+  khoKhac?: { name: string; qty: number }[]
 }
 
 interface Props {
@@ -114,7 +117,22 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
   // Kho để tra tồn cho 1 dòng vật tư: đang xem 1 instance cụ thể thì luôn tra ĐÚNG instance đó
   // (khớp cách StockQuant được fetch ở trên); xem không-scope (Boss) thì tra đúng kho NHÀ của
   // chính vật tư đó (m.warehouseId, cột "Kho" đang hiện trên dòng).
-  const quantFor = (m: BeMaterial) => {
+  //
+  // 02/12/2026: xem không-scope (Boss/KHSX/QLSX) thì CỘNG MỌI KHO THẬT (bỏ kho ảo), không chỉ kho nhà - phần đã
+  // chuyển sang kho khác (sắt sang kho Phôi xưởng làm lệnh, hàng sang Kho thành phẩm…) trước đây bị bỏ sót, màn
+  // báo 0 trong khi hàng vẫn còn. Chưa tải xong danh sách kho thì tạm tra kho nhà như cũ.
+  const tonTheoVatTu = useMemo(() => {
+    if (currentWarehouse || !warehouses) return null
+    const khoThat = new Set(warehouses.filter(w => !w.isVirtual).map(w => String(w.id)))
+    return nhomTonTheoVatTu(quantByKey, khoThat)
+  }, [currentWarehouse, warehouses, quantByKey])
+  const tenKho = useMemo(() => new Map((warehouses ?? []).map(w => [String(w.id), w.name])), [warehouses])
+  const quantFor = (m: BeMaterial): { qty: number; availableQty: number; khoKhac?: { name: string; qty: number }[] } | undefined => {
+    if (tonTheoVatTu) {
+      const ton = tonMoiKhoThat(tonTheoVatTu.get(String(m.id)), m.warehouseId != null ? String(m.warehouseId) : null)
+      if (!ton) return undefined
+      return { ...ton, khoKhac: ton.khoKhac.map(k => ({ name: tenKho.get(k.warehouseId) ?? 'kho khác', qty: k.qty })) }
+    }
     const wId = currentWarehouse ? currentWarehouse.id : m.warehouseId
     return wId ? quantByKey.get(`${m.id}:${wId}`) : undefined
   }
@@ -224,7 +242,7 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
             .map(([spec, v]) => ({ key: `${m.id}-spec-${spec}`, material: m, stockLengthMm: null, spec, qty: v.qty, availableQty: v.availableQty }))
         }
         const quant = quantFor(m)
-        return [{ key: String(m.id), material: m, stockLengthMm: null, spec: '', qty: quant?.qty ?? null, availableQty: quant?.availableQty ?? null }]
+        return [{ key: String(m.id), material: m, stockLengthMm: null, spec: '', qty: quant?.qty ?? null, availableQty: quant?.availableQty ?? null, khoKhac: quant?.khoKhac }]
       })
     }
     const rows: DisplayRow[] = []
@@ -314,6 +332,10 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
                   <span style={{ marginLeft: 'auto' }}><span style={{ color: 'var(--text3)', fontSize: 11 }}>Tồn </span><b>{fmtQty(row.qty)}</b></span>
                   <span><span style={{ color: 'var(--text3)', fontSize: 11 }}>Khả dụng </span><b style={{ color: row.availableQty != null && row.availableQty <= 0 ? 'var(--fg-c62828)' : 'var(--fg-2563eb)' }}>{fmtQty(row.availableQty)}</b></span>
                 </div>
+                {(() => {
+                  const note = ghiChuKhoKhac(row.khoKhac)
+                  return note && <div title={note.title} style={{ fontSize: 12, color: 'var(--text3)', marginTop: 4, textAlign: 'right', wordBreak: 'break-word' }}>Tồn {note.text}</div>
+                })()}
               </div>
             )
           })}
@@ -373,7 +395,16 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
                         {m.materialGroupName ?? 'Chưa phân nhóm'}
                       </span>
                     </td>
-                    {!warehouseCode && <td title={m.warehouseName ?? undefined} style={{ ...tdStyle, color: 'var(--text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.warehouseName ?? '—'}</td>}
+                    {!warehouseCode && (() => {
+                      // 02/12: số tồn đã cộng mọi kho thật - ghi rõ phần nằm ngoài kho nhà ngay dưới tên kho.
+                      const note = ghiChuKhoKhac(row.khoKhac)
+                      return (
+                        <td title={note ? `${m.warehouseName ?? ''} · ${note.title}` : m.warehouseName ?? undefined} style={{ ...tdStyle, color: 'var(--text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {m.warehouseName ?? '—'}
+                          {note && <div style={{ fontSize: 11, color: 'var(--text3)', overflow: 'hidden', textOverflow: 'ellipsis' }}>{note.textKho}</div>}
+                        </td>
+                      )
+                    })()}
                     {showLengthColumn && (
                       <td style={{ ...tdStyle, color: 'var(--text3)' }}>
                         {row.stockLengthMm ? `${row.stockLengthMm.toLocaleString('vi-VN')} mm` : '—'}
@@ -427,7 +458,11 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
               {showLengthColumn && (
                 <InfoRow label="Chiều dài" value={selected.stockLengthMm ? `${selected.stockLengthMm.toLocaleString('vi-VN')} mm` : '—'} />
               )}
-              <InfoRow label="Tồn kho" value={selected.qty != null ? selected.qty.toLocaleString('vi-VN') : '—'} />
+              {/* fmtQty như cột bảng: trước 02/12 khung này ghi "—" còn bảng ghi "0" cho cùng vật tư chưa có dòng tồn. */}
+              <InfoRow label="Tồn kho" value={fmtQty(selected.qty)} />
+              {selected.khoKhac && selected.khoKhac.length > 0 && (
+                <InfoRow label="Trong đó ở kho khác" value={ghiChuKhoKhac(selected.khoKhac)?.title ?? ''} />
+              )}
               <InfoRow label="Khả dụng" value={fmtQty(selected.availableQty)} />
               <InfoRow label="Ngày tạo" value={format(new Date(selected.material.createdAt), 'dd/MM/yyyy')} />
             </div>

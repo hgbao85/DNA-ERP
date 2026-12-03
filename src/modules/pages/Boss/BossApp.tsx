@@ -1,7 +1,7 @@
 'use client'
 import { useCloseNavOnNotification } from '../../../hooks/useCloseNavOnNotification'
 import { useEffect, useState, useCallback } from 'react'
-import { Grid, LayoutDashboard, Package, LogOut, CalendarClock, Warehouse, ClipboardCheck, Menu, X } from 'lucide-react'
+import { Grid, LayoutDashboard, Package, LogOut, CalendarClock, CalendarDays, Warehouse, ClipboardCheck, Menu, X } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
 import { useIsCompact, useIsMobile } from '../../../hooks/useMediaQuery'
 import { useUrlState, useUrlParamValue } from '../../../hooks/useUrlState'
@@ -12,6 +12,7 @@ import SKUListPage from '../ProductionPlan/SKUListPage'
 import VatTuDashboardPage from '../ProductionPlan/VatTuDashboardPage'
 import ThongKePagePlan from '../Manufacturing/ThongKePagePlan'
 import MfgWarehousesPage from '../Manufacturing/MfgWarehousesPage'
+import StageDailyPage from '../Floor/StageDailyPage' // 02/12: Sếp xem Tiến độ theo ngày ngay trong menu Giám đốc
 import LenhSXPage from '../ProductionPlan/LenhSXPage'
 import DuyetDoiMocPage from './DuyetDoiMocPage' // Phần A – Đợt 9
 import DuyetHuyLenhPage from './DuyetHuyLenhPage' // Huỷ lệnh theo SKU 23/11
@@ -21,9 +22,9 @@ import ThemeToggle from '../../../components/ThemeToggle'
 const ACCENT    = 'var(--fg-2e7d32)'
 const ACCENT_BG = 'var(--bg-e8f5e9)'
 
-type Page           = 'cho-duyet' | 'thong-ke' | 'sku-list' | 'vat-tu' | 'kho'
+type Page           = 'cho-duyet' | 'thong-ke' | 'tien-do-theo-ngay' | 'sku-list' | 'vat-tu' | 'kho'
 type ChoDuyetFilter = 'sku-moi' | 'lenh-sx' | 'doi-moc' | 'huy-lenh' // Phần A – Đợt 9: thêm 'doi-moc'; 23/11: 'huy-lenh'
-const PAGE_VALUES: Page[] = ['cho-duyet', 'thong-ke', 'sku-list', 'vat-tu', 'kho']
+const PAGE_VALUES: Page[] = ['cho-duyet', 'thong-ke', 'tien-do-theo-ngay', 'sku-list', 'vat-tu', 'kho']
 const isChoDuyetFilter = (v: string | null): v is ChoDuyetFilter => v === 'sku-moi' || v === 'lenh-sx' || v === 'doi-moc' || v === 'huy-lenh'
 const isPage = (v: string | null): v is Page => !!v && (PAGE_VALUES as string[]).includes(v)
 
@@ -107,6 +108,8 @@ function ChoDuyetSection({ skuBadge, lenhSxBadge, doiMocBadge, huyLenhBadge }: {
 const NAV_ITEMS: { id: Page; label: string; icon: React.ReactNode }[] = [
   { id: 'cho-duyet', label: 'Tổng hợp chờ duyệt', icon: <ClipboardCheck  size={16} /> },
   { id: 'thong-ke',  label: 'Tổng hợp lệnh SX',   icon: <CalendarClock   size={16} /> },
+  // 02/12: trước đây Sếp phải chuyển sang phân hệ Sản xuất mới thấy màn này.
+  { id: 'tien-do-theo-ngay', label: 'Tiến độ theo ngày', icon: <CalendarDays size={16} /> },
   { id: 'sku-list',  label: 'Danh sách SKU',       icon: <LayoutDashboard size={16} /> },
   { id: 'vat-tu',    label: 'Tổng hợp vật tư',     icon: <Package         size={16} /> },
   { id: 'kho',       label: 'Tổng hợp kho',        icon: <Warehouse       size={16} /> },
@@ -220,6 +223,7 @@ export default function BossApp({ onBack }: { onBack?: () => void } = {}) {
     <>
       {page === 'cho-duyet' && <ChoDuyetSection skuBadge={workQueue.bossSkuApproval} lenhSxBadge={workQueue.bossProductionApproval} doiMocBadge={workQueue.bossDeadlineChange} huyLenhBadge={workQueue.bossOrderCancel} />}
       {page === 'thong-ke'  && <ThongKePagePlan />}
+      {page === 'tien-do-theo-ngay' && <StageDailyPage fixedStage={null} />}
       {page === 'sku-list'  && <SKUListPage readOnly />}
       {page === 'vat-tu'    && <VatTuDashboardPage />}
       {page === 'kho'       && <MfgWarehousesPage />}
