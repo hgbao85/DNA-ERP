@@ -6,10 +6,11 @@
  *    phụ trách thì Sales nào cũng gán được). Chưa gán thì không load cont được (câu 1a).
  *  - Gán nhầm thì "Sửa gán": hàng còn nguyên ở ô (chưa load cont) thì trả về "chưa rõ PO" để gán lại (câu 5b).
  */
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { format } from 'date-fns'
 import { useFetch } from '../../../hooks/useFetch'
 import { useRetrySafeKey } from '../../../hooks/useRetrySafeKey'
+import { useConfirm } from '../../../hooks/useConfirm'
 import {
   assignUnassigned, getUnassigned, revertAssignment, type FgCandidatePo, type FgUnassignedRow,
 } from '../../../services/vi-tri-kho-api'
@@ -21,25 +22,38 @@ import { box, btn, note, numStyle, sub, td, tdR, th, thR } from '../InboundWareh
 import { assignTotal, assignProblem } from './hangChuaRoPoModel'
 
 const when = (iso: string) => format(new Date(iso), 'dd/MM HH:mm')
+/** Cột thao tác dính mép phải bảng cuộn ngang - màn nhỏ vẫn thấy nút "Sửa gán" (góp ý Nhân 03/12). */
+const stickyTh: CSSProperties = { ...th, position: 'sticky', right: 0, background: 'var(--surface)' }
+const stickyTd: CSSProperties = { ...td, position: 'sticky', right: 0, background: 'var(--surface)', boxShadow: '-6px 0 6px -6px rgba(0,0,0,0.25)' }
 const day = (iso: string | null) => (iso ? format(new Date(iso), 'dd/MM/yyyy') : '—')
 
 export default function HangChuaRoPoPage({ readOnly = false }: { readOnly?: boolean }) {
   const { data, isLoading, error, refetch } = useFetch(() => getUnassigned(), [])
   const [open, setOpen] = useState<string | null>(null)
   const [flash, setFlash] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null)
+  // Hộp xác nhận của app: confirm() của trình duyệt bị chặn thì "Sửa gán" không làm gì (Nhân báo 03/12).
+  const { ask, confirmModal } = useConfirm()
 
   if (isLoading && !data) return <LoadingState />
   if (error || !data) return <LoadErrorState error={error ?? 'Không rõ nguyên nhân'} onRetry={refetch} />
   if (!data.enabled) return <div style={note('warn')}>Vị trí kho chưa bật - chưa có hàng “chưa rõ PO”.</div>
 
-  const revert = async (id: string, label: string) => {
-    if (!confirm(`Sửa gán: trả ${label} về "chưa rõ PO" để gán lại?`)) return
-    setFlash(null)
-    try { await revertAssignment(id); setFlash({ tone: 'ok', text: `Đã trả ${label} về "chưa rõ PO"` }); refetch() } catch (e) { setFlash({ tone: 'err', text: errMsg(e) }) }
+  const revert = (id: string, label: string) => {
+    ask({
+      title: 'Sửa gán',
+      message: `Trả ${label} về "chưa rõ PO" để gán lại?`,
+      confirmLabel: 'Sửa gán',
+    }, async () => {
+      setFlash(null)
+      try { await revertAssignment(id) } catch (e) { throw new Error(errMsg(e)) }
+      setFlash({ tone: 'ok', text: `Đã trả ${label} về "chưa rõ PO"` })
+      refetch()
+    })
   }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {confirmModal}
       <div>
         <h2 style={{ ...pageTitle, margin: 0 }}>Hàng chưa rõ PO</h2>
         <p style={{ ...pageSubtitle, margin: '4px 0 0' }}>
@@ -51,7 +65,7 @@ export default function HangChuaRoPoPage({ readOnly = false }: { readOnly?: bool
       <div style={box}>
         <table style={{ width: '100%', minWidth: 720, borderCollapse: 'collapse' }}>
           <thead>
-            <tr><th style={th}>Kho</th><th style={th}>Ô</th><th style={th}>SKU</th><th style={thR}>Số bộ</th><th style={th}>PO cùng SKU</th><th style={th} /></tr>
+            <tr><th style={th}>Kho</th><th style={th}>Ô</th><th style={th}>SKU</th><th style={thR}>Số bộ</th><th style={th}>PO cùng SKU</th><th style={stickyTh} /></tr>
           </thead>
           <tbody>
             {data.rows.length === 0 && <tr><td colSpan={6} style={{ ...td, color: 'var(--text3)' }}>Không có hàng “chưa rõ PO”</td></tr>}
@@ -70,8 +84,8 @@ export default function HangChuaRoPoPage({ readOnly = false }: { readOnly?: bool
           <table style={{ width: '100%', minWidth: 820, borderCollapse: 'collapse' }}>
             <thead>
               <tr>
-                <th style={th}>Lúc</th><th style={th}>Ô</th><th style={th}>SKU</th><th style={th}>PO · khách</th>
-                <th style={thR}>Số bộ</th><th style={th}>Người gán</th><th style={th} />
+                <th style={th}>Lúc</th><th style={th}>Ô</th><th style={th}>SKU</th><th style={th}>PO · lệnh · khách</th>
+                <th style={thR}>Số bộ</th><th style={th}>Người gán</th><th style={stickyTh} />
               </tr>
             </thead>
             <tbody>
@@ -81,10 +95,10 @@ export default function HangChuaRoPoPage({ readOnly = false }: { readOnly?: bool
                   <td style={td}>{when(a.assignedAt)}</td>
                   <td style={td}>{a.locationCode} <span style={sub}>{a.warehouseName}</span></td>
                   <td style={td}>{a.sku}</td>
-                  <td style={td}>{a.poCode} <span style={sub}>{a.customerName}</span></td>
+                  <td style={td}>{a.poCode}{a.lenhCode ? <> · lệnh <b>{a.lenhCode}</b></> : null} <span style={sub}>{a.customerName}</span></td>
                   <td style={tdR}>{a.qty}</td>
                   <td style={td}>{a.assignedByName ?? '—'}</td>
-                  <td style={td}>
+                  <td style={stickyTd}>
                     {a.revertedAt
                       ? <span style={sub}>Đã sửa gán {when(a.revertedAt)}{a.revertedByName ? ` · ${a.revertedByName}` : ''}</span>
                       : a.canRevert && !readOnly
@@ -137,7 +151,7 @@ function RowWithAssign({ row, open, readOnly, onToggle, onDone }: {
         <td style={td}>{row.sku} <span style={sub}>{row.productName}</span></td>
         <td style={tdR}><b>{row.qty}</b></td>
         <td style={td}>{row.candidates.length} PO{assignable.length < row.candidates.length ? ` (bạn gán được ${assignable.length})` : ''}</td>
-        <td style={td}>
+        <td style={stickyTd}>
           {!readOnly && <button type="button" onClick={onToggle} style={btn(!open)}>{open ? 'Đóng' : 'Gán PO'}</button>}
         </td>
       </tr>
