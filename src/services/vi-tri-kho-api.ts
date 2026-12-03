@@ -41,8 +41,6 @@ export interface VtkScannedLocation {
   warehouseName: string
   totalQty: number
   lines: (VtkTriple & { qty: number })[]
-  /** Hàng "chưa rõ PO" của ô (lượt 6c) - Chuyển ô chọn được (03/12/2026). Bản BE cũ không trả thì coi như rỗng. */
-  unassigned?: { mfgProductId: string; sku: string; productName: string; qty: number }[]
 }
 
 export interface VtkStockRow extends VtkTriple {
@@ -163,10 +161,6 @@ export function getMovements(p: { locationId?: string; itemId?: string } = {}) {
 
 export const moveStock = (data: { fromToken: string; toToken: string; itemId: string; qty: number; note?: string }, k: string) =>
   http.post<VtkWriteResult>('/vi-tri-kho/move', data, key(k))
-
-/** Chuyển hàng "chưa rõ PO" sang ô khác cùng kho. */
-export const moveUnassignedStock = (data: { fromToken: string; toToken: string; mfgProductId: string; qty: number }, k: string) =>
-  http.post<{ replay: boolean; moveId: string }>('/vi-tri-kho/unassigned/move', data, key(k))
 
 export const putawayStock = (data: { locationToken: string; itemId: string; qty: number }, k: string) =>
   http.post<VtkWriteResult>('/vi-tri-kho/putaway', data, key(k))
