@@ -21,6 +21,7 @@ import { useAuth } from '../context/AuthContext'
 import type { NotificationTab } from '../hooks/useNotifications'
 import { useNotifications } from '../context/NotificationsContext'
 import type { Notification } from '../types/admin'
+import { errMsg } from '../utils/errors'
 
 const SEVERITY_STYLE: Record<string, { color: string; Icon: typeof Info }> = {
   INFO: { color: 'var(--text3)', Icon: Info },
@@ -49,35 +50,61 @@ function timeAgo(iso: string): string {
   return new Date(iso).toLocaleDateString('vi-VN')
 }
 
-function Row({ n, onOpen }: { n: Notification; onOpen: (n: Notification) => void }) {
+function Row({ n, onOpen, onResolve }: {
+  n: Notification
+  onOpen: (n: Notification) => void
+  onResolve: (n: Notification) => Promise<void>
+}) {
   const { color, Icon } = SEVERITY_STYLE[n.severity] ?? SEVERITY_STYLE.INFO
   const { user } = useAuth()
   const unreachable = isLinkUnreachable(n, user)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const canResolve = n.manualResolvable === true && !n.isResolved
+  const resolve = async () => {
+    setBusy(true); setErr(null)
+    try { await onResolve(n) } catch (e) { setErr(errMsg(e, 'Không đóng được thông báo')); setBusy(false) }
+  }
   return (
-    <button
-      onClick={() => onOpen(n)}
-      style={{
-        display: 'flex', gap: 10, width: '100%', textAlign: 'left', padding: '11px 14px',
-        borderTop: '1px solid var(--border)', border: 'none', borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: 'var(--border)',
-        background: 'transparent', cursor: 'pointer', opacity: n.isResolved ? 0.6 : 1,
-      }}
-    >
-      <Icon size={16} color={color} style={{ flexShrink: 0, marginTop: 2 }} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-          <div style={{ fontSize: 13, fontWeight: n.isRead ? 500 : 700, flex: 1, minWidth: 0 }}>{n.title}</div>
-          {!n.isRead && <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--fg-1976d2)', flexShrink: 0 }} />}
+    <div style={{ borderTop: '1px solid var(--border)', opacity: n.isResolved ? 0.6 : 1 }}>
+      <button
+        onClick={() => onOpen(n)}
+        style={{
+          display: 'flex', gap: 10, width: '100%', textAlign: 'left', padding: canResolve ? '11px 14px 6px' : '11px 14px',
+          border: 'none', background: 'transparent', cursor: 'pointer',
+        }}
+      >
+        <Icon size={16} color={color} style={{ flexShrink: 0, marginTop: 2 }} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+            <div style={{ fontSize: 13, fontWeight: n.isRead ? 500 : 700, flex: 1, minWidth: 0 }}>{n.title}</div>
+            {!n.isRead && <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--fg-1976d2)', flexShrink: 0 }} />}
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+            {n.message}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, fontSize: 11, color: 'var(--text3)' }}>
+            <span>{timeAgo(n.createdAt)}</span>
+            {n.isResolved && <span style={{ color: 'var(--fg-2e7d32)' }}>· Đã xử lý</span>}
+            {unreachable && <span title="Thông báo này trỏ tới màn của phân hệ khác, vai trò của bạn không mở được">· Chỉ để xem</span>}
+          </div>
         </div>
-        <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-          {n.message}
+      </button>
+      {canResolve && (
+        <div style={{ padding: '0 14px 10px 40px' }}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={resolve}
+            title="Đánh dấu đã xử lý xong việc này (việc làm ngoài phần mềm)"
+            style={{ padding: '4px 10px', fontSize: 11.5, fontWeight: 600, color: 'var(--fg-2e7d32)', background: 'none', border: '1px solid var(--border)', borderRadius: 6, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 }}
+          >
+            {busy ? 'Đang lưu...' : 'Đã xử lý'}
+          </button>
+          {err && <div style={{ marginTop: 4, fontSize: 11.5, color: 'var(--fg-c62828)' }}>{err}</div>}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, fontSize: 11, color: 'var(--text3)' }}>
-          <span>{timeAgo(n.createdAt)}</span>
-          {n.isResolved && <span style={{ color: 'var(--fg-2e7d32)' }}>· Đã xử lý</span>}
-          {unreachable && <span title="Thông báo này trỏ tới màn của phân hệ khác, vai trò của bạn không mở được">· Chỉ để xem</span>}
-        </div>
-      </div>
-    </button>
+      )}
+    </div>
   )
 }
 
@@ -100,7 +127,7 @@ export default function NotificationCenter({ size = 16, color }: NotificationCen
   const isCompact = useIsCompact()
   const [open, setOpen] = useState(false)
   const { user } = useAuth()
-  const { unread, items, listLoading, tab, toast, openWithTab, switchTab, markRead, markAllRead, dismissToast } = useNotifications()
+  const { unread, items, listLoading, tab, toast, openWithTab, switchTab, markRead, markAllRead, resolve, dismissToast } = useNotifications()
 
   const toggle = () => {
     const next = !open
@@ -201,7 +228,7 @@ export default function NotificationCenter({ size = 16, color }: NotificationCen
               {tab === 'action' ? 'Không có việc nào cần xử lý.' : 'Chưa có thông báo nào.'}
             </div>
           ) : (
-            items.map(n => <Row key={n.id} n={n} onOpen={openNotification} />)
+            items.map(n => <Row key={n.id} n={n} onOpen={openNotification} onResolve={async (x) => { await resolve(x.id) }} />)
           )}
         </div>
         <button

@@ -46,10 +46,10 @@ export default function PurchasingApp({ onBack }: Props) {
   // Badge "việc chờ tôi" (changelog notification 2026-09-25 mục 6.3/27).
   const { counts: workQueue } = useWorkQueue()
   const TABS: { id: TabId; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { id: 'lenh-mua-ncc',      label: 'Lệnh mua vật tư',   icon: <ClipboardList size={16} /> },
+    { id: 'lenh-mua-ncc',      label: 'Lệnh mua vật tư',   icon: <ClipboardList size={16} />, badge: workQueue.purchaserPending },
     // Gộp nhiều lệnh vào 1 đơn đặt hàng NCC, in phiếu, thay phiếu (2026-11-04, Đợt 5c).
     { id: 'don-dat-hang',      label: 'Đơn đặt hàng',      icon: <FileStack size={16} /> },
-    { id: 'theo-doi-mua-hang', label: 'Theo dõi mua hàng', icon: <Truck size={16} />, badge: workQueue.purchaserPending },
+    { id: 'theo-doi-mua-hang', label: 'Theo dõi mua hàng', icon: <Truck size={16} /> },
     // Phần A – Đợt 4
     { id: 'vat-tu-can-ve',      label: 'Vật tư cần về',     icon: <PackageCheck size={16} />, badge: workQueue.materialsDueNow },
     // Đợt 5e (bản v8 4.12): thống kê các lần Kho nhận vượt đơn đặt hàng.
