@@ -116,6 +116,8 @@ export interface SystemConfig {
   daysPerContPhuocAn: number;
   /** Phần A – Đợt 4 (YC6): hàng vật tư được về sớm nhất N ngày trước hạn chót, số nguyên 0-30. Mặc định 4. */
   materialEarliestArrivalDays: number;
+  /** Vật tư còn lại (đóng gói…) được về sớm nhất M ngày trước hạn chót, số nguyên 0-30. Mặc định 6. */
+  finishedMaterialEarliestArrivalDays: number;
 }
 
 export type NotificationCategory = 'ANNOUNCEMENT' | 'ACTION_REQUIRED' | 'RESULT' | 'ALERT' | 'INFO';

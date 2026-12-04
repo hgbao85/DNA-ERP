@@ -33,6 +33,7 @@ import KcsHanPage from '../Kcs/KcsHanPage'
 import KcsSonPage from '../Kcs/KcsSonPage'
 import ThemeToggle from '../../../components/ThemeToggle'
 import QlsxFloorPage from '../Floor/QlsxFloorPage'
+import QlsxKcsPhoiStats from '../Floor/QlsxKcsPhoiStats'
 import StageDailyPage from '../Floor/StageDailyPage'
 import PieceSyncView from './PieceSyncView'
 import { floorTabForUrl, qlsxTabForUrl, teamViewForUrl } from '../Floor/qlsxUi'
@@ -44,7 +45,7 @@ type TabId =
   | 'han-khung-han' | 'son-manh-cho-dan'
   | 'weaving-points' | 'sku-list'
   | 'materials' | 'warehouses' | 'setup'
-  | 'kcs-phoi' | 'kcs-han' | 'kcs-son'
+  | 'kcs-phoi' | 'kcs-han' | 'kcs-son' | 'loi-kcs-phoi'
   | 'san-luong-xuong' | 'so-bao-vuot-doan' | 'xem-cac-to' | 'sat-sku-huy' | 'tien-do-theo-ngay' | 'dong-bo-phoi-han'
 
 const TAB_VALUES: TabId[] = [
@@ -52,7 +53,7 @@ const TAB_VALUES: TabId[] = [
   'han-khung-han', 'son-manh-cho-dan',
   'weaving-points', 'sku-list',
   'materials', 'warehouses', 'setup',
-  'kcs-phoi', 'kcs-han', 'kcs-son', 'san-luong-xuong', 'so-bao-vuot-doan', 'xem-cac-to', 'sat-sku-huy', 'tien-do-theo-ngay',
+  'kcs-phoi', 'kcs-han', 'kcs-son', 'loi-kcs-phoi', 'san-luong-xuong', 'so-bao-vuot-doan', 'xem-cac-to', 'sat-sku-huy', 'tien-do-theo-ngay',
   'dong-bo-phoi-han',
 ]
 const isTabId = (v: string | null): v is TabId => !!v && (TAB_VALUES as string[]).includes(v)
@@ -212,6 +213,7 @@ export default function MfgApp({ onBack }: MfgAppProps) {
     ...(isKcs ? [{ id: 'kcs-phoi' as TabId, label: 'Phôi', icon: <Wrench size={16} /> }] : []),
     ...(isKcs ? [{ id: 'kcs-han' as TabId, label: 'Hàn', icon: <Flame size={16} /> }] : []),
     ...(isKcs ? [{ id: 'kcs-son' as TabId, label: 'Sơn', icon: <SprayCan size={16} /> }] : []),
+    ...((isKcs || isDirector) ? [{ id: 'loi-kcs-phoi' as TabId, label: 'Lỗi KCS Phôi', icon: <AlertTriangle size={16} /> }] : []),
     ...(isProdMgr ? [{ id: 'sku-list' as TabId, label: 'Danh sách SKU', icon: <Package size={16} /> }] : []),
     ...(canSeeWarehouses ? [{ id: 'materials' as TabId, label: 'Tổng hợp vật tư', icon: <Boxes size={16} /> }] : []),
     ...(canSeeWarehouses ? [{ id: 'warehouses' as TabId, label: 'Tổng hợp kho', icon: <Warehouse size={16} /> }] : []),
@@ -372,6 +374,7 @@ export default function MfgApp({ onBack }: MfgAppProps) {
         {tab === 'kcs-phoi' && isKcs && <KcsPhoiPage />}
         {tab === 'kcs-han' && isKcs && <KcsHanPage />}
         {tab === 'kcs-son' && isKcs && <KcsSonPage />}
+        {tab === 'loi-kcs-phoi' && (isKcs || isDirector) && <QlsxKcsPhoiStats />}
         {tab === 'weaving-points' && canManageBom && <WeavingPointsPage readOnly />}
         {tab === 'sku-list' && isProdMgr && <SKUListPage readOnly />}
         {tab === 'materials' && canSeeWarehouses && <MfgAllMaterialsPage />}

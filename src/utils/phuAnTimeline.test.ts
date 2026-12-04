@@ -68,7 +68,7 @@ describe('suggestTimeline', () => {
       TRANSFER_CHECK: '2026-10-07',
       PACKAGING_START: '2026-10-08',
       PACKAGING: '2026-10-08',
-      finishedMaterialDeadline: '2026-10-01',
+      finishedMaterialDeadline: '2026-10-07',
     })
   })
 
@@ -93,9 +93,9 @@ describe('suggestTimeline', () => {
     expect(s.dates.WEAVING).toBe('2026-11-21')
     expect(s.dates.TRANSFER_CHECK).toBe('2026-11-22')
     expect(s.dates.PACKAGING_START).toBe('2026-11-23')
-    // Đóng gói 3 ngày: xong M4 + 2; M3 = M4 − 7
+    // Đóng gói 3 ngày: xong M4 + 2; M3 = M4 − 1
     expect(s.dates.PACKAGING).toBe('2026-11-25')
-    expect(s.dates.finishedMaterialDeadline).toBe('2026-11-16')
+    expect(s.dates.finishedMaterialDeadline).toBe('2026-11-22')
   })
 
   it('Phước An 1,5 cont: Phôi [N, N+5], Hàn [N+1, N+6], Sơn ở Phú An xong N+7', () => {
@@ -138,7 +138,7 @@ describe('suggestTimeline', () => {
       { packagingStart: '2026-12-01' },
     )!
     expect(typed.dates.PACKAGING).toBe('2026-12-03')
-    expect(typed.dates.finishedMaterialDeadline).toBe('2026-11-24')
+    expect(typed.dates.finishedMaterialDeadline).toBe('2026-11-30')
   })
 
   it('không có mốc nào và không có hạn giao -> null; ngày sai dạng bị bỏ qua', () => {
@@ -199,27 +199,27 @@ describe('addDays / diffDays', () => {
 describe('Mua VT còn lại + ngày "về từ"', () => {
   const ymd = (d: Date | null) => (d ? toInputDate(d) : null)
 
-  it('PI-2026-035: N = 24/09 -> VT khung 23/09 (về từ 19/09); M4 = 08/10 -> VT còn lại 01/10 (về từ 27/09)', () => {
+  it('PI-2026-035: N = 24/09 -> VT khung 23/09 (về từ 19/09); M4 = 08/10 -> VT còn lại 07/10 (về từ 01/10, M = 6)', () => {
     const s = phuAn(80, null, { saved: { FRAME: '2026-09-26' } })!
     expect(ymd(materialArrivalFrom(s.dates.materialDeadline))).toBe('2026-09-19')
-    expect(ymd(finishedMaterialDate(s.dates.PACKAGING_START))).toBe('2026-10-01')
-    expect(ymd(materialArrivalFrom(s.dates.finishedMaterialDeadline))).toBe('2026-09-27')
+    expect(ymd(finishedMaterialDate(s.dates.PACKAGING_START))).toBe('2026-10-07')
+    expect(ymd(materialArrivalFrom(s.dates.finishedMaterialDeadline, 6))).toBe('2026-10-01')
   })
 
   it('đi theo ngày bắt đầu đóng gói, nhận chuỗi ISO từ BE', () => {
-    expect(ymd(finishedMaterialDate('2026-10-10'))).toBe('2026-10-03')
-    expect(ymd(finishedMaterialDate('2026-10-10T00:00:00.000Z'))).toBe('2026-10-03')
+    expect(ymd(finishedMaterialDate('2026-10-10'))).toBe('2026-10-09')
+    expect(ymd(finishedMaterialDate('2026-10-10T00:00:00.000Z'))).toBe('2026-10-09')
   })
 
   it('qua năm vẫn đúng; không có ngày thì null', () => {
-    expect(ymd(finishedMaterialDate('2027-01-03'))).toBe('2026-12-27')
+    expect(ymd(finishedMaterialDate('2027-01-03'))).toBe('2027-01-02')
     expect(ymd(materialArrivalFrom('2027-01-02'))).toBe('2026-12-29')
     expect(finishedMaterialDate(null)).toBeNull()
     expect(materialArrivalFrom('')).toBeNull()
   })
 
-  it('nhãn M4−7 (M4 = Bắt đầu đóng gói)', () => {
-    expect(FINISHED_MATERIAL_OFFSET_LABEL).toBe('M4−7')
+  it('nhãn M4−1 (M4 = Bắt đầu đóng gói)', () => {
+    expect(FINISHED_MATERIAL_OFFSET_LABEL).toBe('M4−1')
   })
 })
 
@@ -235,7 +235,7 @@ describe('nhãn', () => {
     expect(l3.TRANSFER_CHECK).toBe('N+13')
     expect(l3.PACKAGING_START).toBe('N+14')
     expect(l3.PACKAGING).toBe('M4+2')
-    expect(l3.finishedMaterialDeadline).toBe('M4−7')
+    expect(l3.finishedMaterialDeadline).toBe('M4−1')
     expect(offsetLabels(1, 1).FRAME_PHOI).toBe('N')
     expect(offsetLabels(1, 1).PACKAGING).toBe('M4')
   })

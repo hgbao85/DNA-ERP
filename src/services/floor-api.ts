@@ -721,6 +721,16 @@ export interface BeCutMachineStats {
   generatedAt: string
 }
 
+/** Lỗi KCS Phôi theo ngày của cả xưởng (chỉ đọc). `defect` = failed + short (lỗi đã gồm đoạn thiếu), `failPct` = defect / checked. `days` có mọi ngày trong khoảng, mới nhất trước. */
+export interface BeKcsPhoiDaily {
+  range: { from: string; to: string }
+  workshop: { id: string; name: string } | null
+  days: Array<{ date: string; checked: number; failed: number; short: number; defect: number; failPct: number | null; reviews: number }>
+  totals: { checked: number; failed: number; short: number; defect: number; failPct: number | null; reviews: number }
+  topReasons: Array<{ reasonId: string | null; label: string; qty: number; pctOfDefect: number | null }>
+  generatedAt: string
+}
+
 export interface BeCutAllocationLog {
   entries: BeCutAllocationLogEntry[]
   byOrder: BeCutAllocationLogByOrder[]
@@ -814,5 +824,14 @@ export const floorAdmin = {
     if (p.to) q.set('to', p.to)
     const qs = q.toString()
     return http.get<BeCutMachineStats>(`/floor/stats/cut-machines${qs ? `?${qs}` : ''}`)
+  },
+  /** Lỗi KCS Phôi theo ngày của cả xưởng (chỉ đọc), tính theo ngày KCS chấm; cách chọn xưởng như getCutMachineStats. */
+  kcsPhoiDaily: (p: { workshopId?: string | null; from?: string; to?: string }) => {
+    const q = new URLSearchParams()
+    if (p.workshopId) q.set('workshopId', p.workshopId)
+    if (p.from) q.set('from', p.from)
+    if (p.to) q.set('to', p.to)
+    const qs = q.toString()
+    return http.get<BeKcsPhoiDaily>(`/floor/stats/kcs-phoi-daily${qs ? `?${qs}` : ''}`)
   },
 }

@@ -10,7 +10,7 @@ export type McNumName =
   | 'solverMaxWastePercentage' | 'solverMaxSurplus' | 'solverMinLengthMm' | 'solverMaxLengthMm' | 'solverLengthStepMm'
   | 'solverTimeLimitSeconds' | 'solverBladeWidthMm' | 'solverTrimStartMm' | 'solverLaserMinTailMm' | 'solverMctdBladeWidthMm'
   | 'solverMctdTrimStartMm' | 'solverMaxManualCuts' | 'solverMaxSizesPerPattern' | 'solverMergeWindowDays' | 'solverMergeMaxSkus'
-  | 'containerVolumeM3' | 'capacityContPerDay' | 'daysPerContPhuocAn' | 'materialEarliestArrivalDays'
+  | 'containerVolumeM3' | 'capacityContPerDay' | 'daysPerContPhuocAn' | 'materialEarliestArrivalDays' | 'finishedMaterialEarliestArrivalDays'
 
 /** Ô "số cỡ đoạn tối đa trên 1 cây" theo xưởng: khoá lỗi/chữ đang gõ = `wsSizes:<code xưởng>`. */
 export const WS_SIZES_PREFIX = 'wsSizes:'
@@ -140,13 +140,19 @@ export const CAPACITY_FIELDS: McField[] = [
   },
   // Khoảng được về của màn "Vật tư cần về" và dòng "về từ" ở form Sửa thời hạn.
   {
-    name: 'materialEarliestArrivalDays', label: 'Vật tư được về sớm nhất trước hạn chót (ngày)', integer: true, min: 0, max: 30,
+    name: 'materialEarliestArrivalDays', label: 'VT khung & đan được về sớm nhất trước hạn chót (ngày)', integer: true, min: 0, max: 30,
     help: 'Vật tư chỉ được về trong khoảng từ (hạn chót trừ chừng này ngày) đến hạn chót; '
-      + 'hạn chót hôm nay mà chưa về đủ thì báo đỏ. Mặc định 4; nhập 0 = chỉ về đúng ngày hạn chót.',
+      + 'hạn chót hôm nay mà chưa về đủ thì báo đỏ. Áp cho vật tư khung (hạn chót = ngày bắt đầu Phôi trừ 1). '
+      + 'Mặc định 4; nhập 0 = chỉ về đúng ngày hạn chót.',
+  },
+  {
+    name: 'finishedMaterialEarliestArrivalDays', label: 'VT còn lại (đóng gói…) được về sớm nhất trước hạn chót (ngày)', integer: true, min: 0, max: 30,
+    help: 'Áp cho vật tư còn lại (thùng, xốp, nệm, gỗ, phụ kiện, nhãn...): hạn chót = ngày bắt đầu Đóng gói trừ 1; '
+      + 'được về từ (hạn chót trừ chừng này ngày). Mặc định 6, tức về từ trước ngày bắt đầu Đóng gói 7 ngày; nhập 0 = chỉ về đúng ngày hạn chót.',
   },
 ]
 /** Mặc định hiện ở ô năng lực khi DB chưa có giá trị. */
-export const CAPACITY_DEFAULTS: Record<string, number> = { capacityContPerDay: 1.3, daysPerContPhuocAn: 4, materialEarliestArrivalDays: 4 }
+export const CAPACITY_DEFAULTS: Record<string, number> = { capacityContPerDay: 1.3, daysPerContPhuocAn: 4, materialEarliestArrivalDays: 4, finishedMaterialEarliestArrivalDays: 6 }
 
 export const MC_FACTORS_HELP = 'Số cây cắt cùng lúc trong một bó. Nhập các số cách nhau bằng dấu cách, vd: 14 16 18 20. '
   + 'Mặc định 14 16 18 20.'

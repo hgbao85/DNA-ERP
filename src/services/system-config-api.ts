@@ -59,6 +59,7 @@ export async function updateSystemConfig(data: Partial<SystemConfig>): Promise<S
     daysPerContPhuocAn: data.daysPerContPhuocAn,
     // Phần A – Đợt 4 (YC6): N ngày được về sớm nhất - phải liệt kê tên ở đây thì BE mới nhận.
     materialEarliestArrivalDays: data.materialEarliestArrivalDays,
+    finishedMaterialEarliestArrivalDays: data.finishedMaterialEarliestArrivalDays,
   });
 }
 

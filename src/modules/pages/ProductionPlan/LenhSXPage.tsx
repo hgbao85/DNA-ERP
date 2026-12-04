@@ -48,7 +48,7 @@ import type { DeadlineValues } from '../../../services/deadline-changes-api'
 
 // Nhãn các cột mốc thời gian SKU - trên điện thoại hiện kèm từng ô ngày (không còn hàng tiêu đề bảng). Sếp duyệt 2026-10-27:
 // "Mua hàng" đổi thành "Mua VT khung & đan", thêm "Mua VT còn lại" GIỮA Đan và Đóng gói (vật tư đứng trước công đoạn dùng nó,
-// không theo thứ tự ngày - ĐG−7 thường sớm hơn ngày Đan).
+// không theo thứ tự ngày; từ 04/12/2026 hạn VT còn lại = Bắt đầu đóng gói − 1, đứng sau ngày Đan).
 const DATE_COL_LABELS = [MATERIAL_MILESTONES.materialDeadline.short, 'Khung CK', 'Nhập đan', MATERIAL_MILESTONES.finishedMaterialDeadline.short, 'Đóng gói', 'Hạn giao']
 const DATE_COL_HINTS: (string | undefined)[] = [MATERIAL_MILESTONES.materialDeadline.hint, undefined, undefined, MATERIAL_MILESTONES.finishedMaterialDeadline.hint, undefined, undefined]
 const HEADER_DATE_COLS = DATE_COL_LABELS.slice(0, 5).map((label, i) => ({ label, hint: DATE_COL_HINTS[i] }))
@@ -68,7 +68,7 @@ const APPROVAL_MIN_W = 100 + 150 + 86 * 5 + 92 + SKU_TABLE_PAD_X
 const PLAN_COLS = 'minmax(170px, 1fr) repeat(5, minmax(90px, 105px)) minmax(96px, 110px)'
 const PLAN_MIN_W = 170 + 90 * 5 + 96 + SKU_TABLE_PAD_X
 
-// Mua VT còn lại (M3): đã lưu thì lấy, chưa thì đề xuất Bắt đầu đóng gói (M4) − 7 (M4 = đã lưu hoặc đề xuất).
+// Mua VT còn lại (M3): đã lưu thì lấy, chưa thì đề xuất Bắt đầu đóng gói (M4) − 1 (M4 = đã lưu hoặc đề xuất).
 const finishedFor = (item: { finishedMaterialDeadline?: string | null } | null | undefined, packagingStart: Date) =>
   item?.finishedMaterialDeadline ? new Date(item.finishedMaterialDeadline) : (finishedMaterialDate(packagingStart) ?? packagingStart)
 
@@ -371,9 +371,10 @@ export default function LenhSXPage() {
     <div title={DATE_COL_HINTS[i]} style={{ fontSize:9.5, fontWeight:700, color: i === 5 ? 'var(--fg-1d4ed8)' : 'var(--text3)', textTransform:'uppercase', marginBottom:2, lineHeight:'12px', minHeight:24, display:'flex', alignItems:'flex-end', justifyContent:'center' }}>{DATE_COL_LABELS[i]}</div>
   )
   // Dòng nhỏ "từ dd/mm" dưới ô hạn vật tư - ngày sớm nhất hàng được về (hạn − N, N lấy từ cấu hình), chỉ hiển thị.
-  const arrivalLine = (deadline: Date) => {
-    const from = materialArrivalFrom(deadline, capParams.materialEarliestArrivalDays)
-    return from && <div style={{ fontSize:10, color:'var(--text3)' }} title={`Ngày sớm nhất hàng được về (hạn chót − ${capParams.materialEarliestArrivalDays})`}>về từ {format(from, 'dd/MM')}</div>
+  const arrivalLine = (deadline: Date, finished = false) => {
+    const n = finished ? capParams.finishedMaterialEarliestArrivalDays : capParams.materialEarliestArrivalDays
+    const from = materialArrivalFrom(deadline, n)
+    return from && <div style={{ fontSize:10, color:'var(--text3)' }} title={`Ngày sớm nhất hàng được về (hạn chót − ${n})`}>về từ {format(from, 'dd/MM')}</div>
   }
   const searchBox = (
     <div style={{ position:'relative', width: isMobile ? '100%' : undefined }}>
@@ -1131,7 +1132,7 @@ export default function LenhSXPage() {
                           {mobileLabel(i)}
                           <div style={{ fontSize: isMobile ? 12 : 13, fontWeight: own || past ? 700 : 400, color: past ? 'var(--red)' : own ? 'var(--text)' : 'var(--text3)' }}>{format(d, 'dd/MM/yyyy')}</div>
                           <div style={dateSub}>
-                            {material && arrivalLine(d)}
+                            {material && arrivalLine(d, i === 3)}
                             {(!own || past) && <div style={{ fontSize:10, color: past ? 'var(--red)' : 'var(--text3)' }}>{!own ? 'đề xuất' : ''}{!own && past ? ' · ' : ''}{past ? 'đã qua' : ''}</div>}
                           </div>
                         </div>
@@ -1458,7 +1459,7 @@ export default function LenhSXPage() {
                       {mobileLabel(i)}
                       <div style={{ fontSize: isMobile ? 12 : 14, fontWeight: own || late > 0 ? 700 : 400, color: late > 0 ? 'var(--red)' : own ? 'var(--text)' : 'var(--text3)' }}>{fmt(d)}</div>
                       <div style={dateSub}>
-                        {material && arrivalLine(d)}
+                        {material && arrivalLine(d, i === 3)}
                         {!own && <div style={{ fontSize:10, color:'var(--text3)' }}>đề xuất</div>}
                         {late > 0 && <OverdueBadge days={late} />}
                       </div>
@@ -1800,7 +1801,7 @@ export default function LenhSXPage() {
                             <div title={hint} style={{ fontSize:10, color:'var(--text3)', fontWeight:600, marginBottom:1, lineHeight:'12px', minHeight:24, display:'flex', alignItems:'flex-end', justifyContent:'center' }}>{label}</div>
                             <div style={{ fontSize:11, fontWeight: own || overdueDays(val) > 0 ? 600 : 400, color: overdueDays(val) > 0 ? 'var(--red)' : own ? 'var(--text)' : 'var(--text3)' }}>
                               {format(val, 'dd/MM/yyyy')}
-                              {material && <span style={{ display:'block', fontSize:9 }}>từ {format(materialArrivalFrom(val, capParams.materialEarliestArrivalDays) ?? val, 'dd/MM')}</span>}
+                              {material && <span style={{ display:'block', fontSize:9 }}>từ {format(materialArrivalFrom(val, ci === 3 ? capParams.finishedMaterialEarliestArrivalDays : capParams.materialEarliestArrivalDays) ?? val, 'dd/MM')}</span>}
                               {!own && <span style={{ display:'block', fontSize:9 }}>đề xuất</span>}
                               {overdueDays(val) > 0 && <span style={{ display:'block', fontSize:9, fontWeight:700 }}>Quá hạn {overdueDays(val)} ngày</span>}
                             </div>
@@ -2263,8 +2264,9 @@ export default function LenhSXPage() {
                   const isFinished = field === 'finishedMaterialDeadline'
                   const dateKey = FORM_TO_DATE[field]
                   const offsetText = isFinished ? FINISHED_MATERIAL_OFFSET_LABEL : dateKey ? labels[dateKey] : undefined
-                  // Hạn vật tư: thêm dòng "về từ" = hạn − N (N = cấu hình, mặc định 4; chỉ hiển thị, đi theo ngày trong ô kể cả khi sửa tay).
-                  const arrival = field === 'materialDeadline' || isFinished ? materialArrivalFrom(value, capParams.materialEarliestArrivalDays) : null
+                  // Hạn vật tư: thêm dòng "về từ" = hạn − N (khung: mặc định 4; còn lại: mặc định 6; chỉ hiển thị, đi theo ngày trong ô kể cả khi sửa tay).
+                  const arrivalN = isFinished ? capParams.finishedMaterialEarliestArrivalDays : capParams.materialEarliestArrivalDays
+                  const arrival = field === 'materialDeadline' || isFinished ? materialArrivalFrom(value, arrivalN) : null
                   // Ngày trong ô đã qua so với hôm nay: chữ đỏ + "Quá hạn N ngày" (test tay 09/11 điểm 14) - chỉ hiển thị, không chặn.
                   const lateDays = value ? overdueDays(new Date(`${value}T00:00:00`)) : 0
                   return (
@@ -2277,7 +2279,7 @@ export default function LenhSXPage() {
                         style={{ border:'none', background:'none', padding:0, color:'var(--fg-1d4ed8)', fontSize:10.5, cursor:'pointer', textDecoration:'underline', textUnderlineOffset:2 }}>
                         đề xuất {p.slice(8, 10)}/{p.slice(5, 7)}
                       </button></>}
-                      {arrival && <div title={`Ngày sớm nhất hàng được về (hạn chót − ${capParams.materialEarliestArrivalDays})`}>về từ {fmtDayVN(arrival)}</div>}
+                      {arrival && <div title={`Ngày sớm nhất hàng được về (hạn chót − ${arrivalN})`}>về từ {fmtDayVN(arrival)}</div>}
                     </div>
                   )
                 }

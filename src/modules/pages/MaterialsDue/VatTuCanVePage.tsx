@@ -15,6 +15,7 @@ import LoadErrorState from '../../../components/LoadErrorState'
 import LoadingState from '../../../components/LoadingState'
 import RefreshButton from '../../../components/RefreshButton'
 import EmptyState from '../../../components/EmptyState'
+import ThieuVatTuView from './ThieuVatTuView'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import { th, td, tableWrap } from '../../../styles/table'
 import {
@@ -100,7 +101,7 @@ function SupplierCell({ row }: { row: MaterialsDueRow }) {
 const redRowBg = (row: MaterialsDueRow): string | undefined =>
   row.state === 'DEADLINE_TODAY' ? 'rgba(198, 40, 40, 0.14)' : row.state === 'OVERDUE' ? 'rgba(198, 40, 40, 0.07)' : undefined
 
-export default function VatTuCanVePage() {
+function DonVeView() {
   const isCompact = useIsCompact()
   const { user } = useAuth()
   const router = useRouter()
@@ -133,7 +134,7 @@ export default function VatTuCanVePage() {
       <div style={{ flex: 1, minWidth: 200 }}>
         <div style={pageTitle}>Vật tư cần về</div>
         <div style={pageSubtitle}>
-          Vật tư đã chốt mua mà chưa về đủ{data ? ` · được về sớm nhất ${data.earliestArrivalDays} ngày trước hạn chót` : ''}
+          Vật tư đã chốt mua mà chưa về đủ{data ? ` · được về sớm nhất ${data.earliestArrivalDays} ngày (VT khung & đan) / ${data.finishedEarliestArrivalDays} ngày (VT còn lại) trước hạn chót` : ''}
         </div>
       </div>
       <RefreshButton onRefresh={refetch} loading={isLoading} />
@@ -323,6 +324,26 @@ function MaterialCard({ row, onReceive }: { row: MaterialsDueRow; onReceive?: (r
         <div><span style={label}>Kho nhận </span>{row.warehouseName ?? row.warehouseCode ?? '—'}</div>
       </div>
       {onReceive && <div><ReceiveButton row={row} onOpen={onReceive} /></div>}
+    </div>
+  )
+}
+
+type MaterialsTab = 'due' | 'short'
+const TAB_OPTIONS: { key: MaterialsTab; label: string }[] = [
+  { key: 'due', label: 'Cần về' },
+  { key: 'short', label: 'Thiếu theo ngày' },
+]
+
+/** Hai tab của màn: "Cần về" (như cũ) và "Thiếu theo ngày" (cảnh báo thiếu vật tư cả xưởng). Tab nằm trên URL (`tab`). */
+export default function VatTuCanVePage() {
+  const [urlTab, setUrlTab] = useUrlState('tab')
+  const tab: MaterialsTab = urlTab === 'short' ? 'short' : 'due'
+  return (
+    <div>
+      <div style={{ marginBottom: 14 }}>
+        <FilterPills<MaterialsTab> options={TAB_OPTIONS} active={tab} onChange={(k) => setUrlTab(k === 'due' ? null : k)} />
+      </div>
+      {tab === 'short' ? <ThieuVatTuView /> : <DonVeView />}
     </div>
   )
 }
