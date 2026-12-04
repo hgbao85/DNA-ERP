@@ -10,6 +10,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Camera } from 'lucide-react'
+import { useRealtimeEvent } from '../../../../realtime/hooks'
+import { REALTIME_EVENTS } from '../../../../realtime/contract'
 import {
   addCkDefectReason, getKcsCkBatches, gradeCkBatch, type CkBatch, type CkBatchStatus, type CkDefectReason,
 } from '../../../../services/ck-dg-api'
@@ -229,6 +231,24 @@ export default function KcsChuyenKiemPanel() {
     return () => clearInterval(t)
   }, [load, status, grading])
 
+  // Realtime: có đợt mới chuyển sang KCS thì tải lại ngay. Đang mở form chấm thì không nhảy màn:
+  // chỉ đánh dấu, quay lại danh sách mới tải (effect bên dưới).
+  const [newBatch, setNewBatch] = useState<string | null>(null)
+  const pendingReload = useRef(false)
+  const gradingRef = useRef(grading)
+  useEffect(() => { gradingRef.current = grading }, [grading])
+  const statusRef = useRef(status)
+  useEffect(() => { statusRef.current = status }, [status])
+  useRealtimeEvent(REALTIME_EVENTS.NOTIFICATION_CREATED, (payload) => {
+    if (payload.type !== 'TRANSFER_CHECK_BATCH_TO_KCS') return
+    setNewBatch(payload.title)
+    if (gradingRef.current) pendingReload.current = true
+    else void load(statusRef.current)
+  })
+  useEffect(() => {
+    if (!grading && pendingReload.current) { pendingReload.current = false; void load(status) }
+  }, [grading, load, status])
+
   if (err) return <div style={{ marginTop: 16 }}><Banner tone="err">{err}</Banner></div>
   if (!data) return <div style={{ marginTop: 24, ...loadingText }}>Đang tải…</div>
   if (!data.enabled) return <div style={{ marginTop: 16 }}><Banner tone="info">Chuyền kiểm bằng quét QR chưa bật.</Banner></div>
@@ -246,15 +266,16 @@ export default function KcsChuyenKiemPanel() {
         <div style={hint}>Chấm các đợt công nhân chuyền kiểm vừa báo. Số đạt chỉ tính “đã qua chuyền kiểm” sau khi chấm.</div>
       </div>
       {flash && <Banner tone="ok">{flash}</Banner>}
+      {newBatch && <Banner tone="info">Có đợt mới: {newBatch}</Banner>}
       <div style={chipRow} role="tablist">
         {([['AWAITING_KCS', `Chờ chấm${status === 'AWAITING_KCS' ? ` (${data.batches.length})` : ''}`], ['KCS_DONE', 'Đã chấm']] as const).map(([s, t]) => (
-          <button key={s} type="button" role="tab" aria-selected={status === s} style={chip(status === s)} onClick={() => { setFlash(null); setStatus(s) }}>{t}</button>
+          <button key={s} type="button" role="tab" aria-selected={status === s} style={chip(status === s)} onClick={() => { setFlash(null); setNewBatch(null); setStatus(s) }}>{t}</button>
         ))}
       </div>
       {data.batches.length === 0 ? (
         <Banner tone="info">{status === 'AWAITING_KCS' ? 'Không có đợt nào chờ chấm.' : 'Chưa chấm đợt nào.'}</Banner>
       ) : data.batches.map((b) => (
-        <BatchCard key={b.id} b={b} onGrade={status === 'AWAITING_KCS' ? () => { setFlash(null); setGrading(b) } : undefined} />
+        <BatchCard key={b.id} b={b} onGrade={status === 'AWAITING_KCS' ? () => { setFlash(null); setNewBatch(null); setGrading(b) } : undefined} />
       ))}
     </div>
   )

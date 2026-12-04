@@ -21,6 +21,7 @@ import { useNotifications } from '../context/NotificationsContext'
 import type { Notification, NotificationCategory } from '../types/admin'
 import { isLinkUnreachable, resolveNotificationUrl } from '../utils/notificationLink'
 import { useAuth } from '../context/AuthContext'
+import { errMsg } from '../utils/errors'
 import SearchInput from './SearchInput'
 import EmptyState from './EmptyState'
 import LoadingState from './LoadingState'
@@ -59,36 +60,62 @@ function fmtDateTime(iso: string): string {
   return new Date(iso).toLocaleString('vi-VN')
 }
 
-function Row({ n, onOpen }: { n: Notification; onOpen: (n: Notification) => void }) {
+function Row({ n, onOpen, onResolve }: {
+  n: Notification
+  onOpen: (n: Notification) => void
+  onResolve: (n: Notification) => Promise<void>
+}) {
   const { color, Icon } = SEVERITY_STYLE[n.severity] ?? SEVERITY_STYLE.INFO
   const { user } = useAuth()
   const unreachable = isLinkUnreachable(n, user)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const canResolve = n.manualResolvable === true && !n.isResolved
+  const resolve = async () => {
+    setBusy(true); setErr(null)
+    try { await onResolve(n) } catch (e) { setErr(errMsg(e, 'Không đóng được thông báo')); setBusy(false) }
+  }
   return (
-    <button
-      onClick={() => onOpen(n)}
-      style={{
-        display: 'flex', gap: 12, width: '100%', textAlign: 'left', padding: '14px 16px',
-        border: 'none', borderBottom: '1px solid var(--border)',
-        background: 'var(--surface)', cursor: 'pointer', opacity: n.isResolved ? 0.65 : 1,
-      }}
-    >
-      <Icon size={18} color={color} style={{ flexShrink: 0, marginTop: 2 }} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-          <div style={{ fontSize: 14, fontWeight: n.isRead ? 500 : 700, flex: 1, minWidth: 0 }}>{n.title}</div>
-          {!n.isRead && <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--fg-1976d2)', flexShrink: 0 }} />}
+    <div style={{ borderBottom: '1px solid var(--border)', background: 'var(--surface)', opacity: n.isResolved ? 0.65 : 1 }}>
+      <button
+        onClick={() => onOpen(n)}
+        style={{
+          display: 'flex', gap: 12, width: '100%', textAlign: 'left', padding: canResolve ? '14px 16px 8px' : '14px 16px',
+          border: 'none', background: 'transparent', cursor: 'pointer',
+        }}
+      >
+        <Icon size={18} color={color} style={{ flexShrink: 0, marginTop: 2 }} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+            <div style={{ fontSize: 14, fontWeight: n.isRead ? 500 : 700, flex: 1, minWidth: 0 }}>{n.title}</div>
+            {!n.isRead && <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--fg-1976d2)', flexShrink: 0 }} />}
+          </div>
+          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 3 }}>{n.message}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 11.5, color: 'var(--text3)', flexWrap: 'wrap' }}>
+            <span style={{ padding: '1px 7px', borderRadius: 20, background: 'var(--surface2)' }}>
+              {CATEGORY_LABEL[n.category] ?? n.category}
+            </span>
+            <span>{fmtDateTime(n.createdAt)}</span>
+            {n.isResolved && <span style={{ color: 'var(--fg-2e7d32)', fontWeight: 600 }}>· Đã xử lý</span>}
+            {unreachable && <span title="Thông báo này trỏ tới màn của phân hệ khác, vai trò của bạn không mở được">· Chỉ để xem</span>}
+          </div>
         </div>
-        <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 3 }}>{n.message}</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 11.5, color: 'var(--text3)' }}>
-          <span style={{ padding: '1px 7px', borderRadius: 20, background: 'var(--surface2)' }}>
-            {CATEGORY_LABEL[n.category] ?? n.category}
-          </span>
-          <span>{fmtDateTime(n.createdAt)}</span>
-          {n.isResolved && <span style={{ color: 'var(--fg-2e7d32)', fontWeight: 600 }}>· Đã xử lý</span>}
-          {unreachable && <span title="Thông báo này trỏ tới màn của phân hệ khác, vai trò của bạn không mở được">· Chỉ để xem</span>}
+      </button>
+      {canResolve && (
+        <div style={{ padding: '0 16px 12px 46px' }}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={resolve}
+            title="Đánh dấu đã xử lý xong việc này (việc làm ngoài phần mềm)"
+            style={{ padding: '5px 12px', fontSize: 12.5, fontWeight: 600, color: 'var(--fg-2e7d32)', background: 'none', border: '1px solid var(--border)', borderRadius: 8, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 }}
+          >
+            {busy ? 'Đang lưu...' : 'Đã xử lý'}
+          </button>
+          {err && <div style={{ marginTop: 4, fontSize: 12, color: 'var(--fg-c62828)' }}>{err}</div>}
         </div>
-      </div>
-    </button>
+      )}
+    </div>
   )
 }
 
@@ -101,7 +128,7 @@ export default function MyNotificationsPage({ onClose }: MyNotificationsPageProp
   const { user } = useAuth()
   // Dùng chung context với NotificationCenter (không gọi thẳng service) - để badge/unread-count ở
   // chuông cập nhật NGAY khi đọc/đọc-tất-cả từ trang này, không phải chờ tới lần poll 30s kế tiếp.
-  const { markRead: markReadInContext, markAllRead: markAllReadInContext } = useNotifications()
+  const { markRead: markReadInContext, markAllRead: markAllReadInContext, resolve: resolveInContext } = useNotifications()
   const [status, setStatus] = useState<'all' | 'unread'>('all')
   const [resolved, setResolved] = useState<'all' | 'true' | 'false'>('all')
   const [category, setCategory] = useState<NotificationCategory | 'all'>('all')
@@ -143,6 +170,11 @@ export default function MyNotificationsPage({ onClose }: MyNotificationsPageProp
       return
     }
     // Không có link để điều hướng - chỉ cần cập nhật lại dòng vừa đọc trong danh sách đang xem.
+    refetch()
+  }
+
+  const resolveOne = async (n: Notification) => {
+    await resolveInContext(n.id)
     refetch()
   }
 
@@ -198,7 +230,7 @@ export default function MyNotificationsPage({ onClose }: MyNotificationsPageProp
             />
           </div>
         ) : (
-          items.map(n => <Row key={n.id} n={n} onOpen={openNotification} />)
+          items.map(n => <Row key={n.id} n={n} onOpen={openNotification} onResolve={resolveOne} />)
         )}
       </div>
 

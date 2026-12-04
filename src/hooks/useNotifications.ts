@@ -21,6 +21,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   getNotifications, getUnreadCount, markNotificationRead, markAllNotificationsRead, archiveNotification,
 } from '../services/api'
+import { resolveNotification } from '../services/notifications-api'
 import type { Notification } from '../types/admin'
 import { REALTIME_EVENTS } from '../realtime/contract'
 import { useAuth } from '../context/AuthContext'
@@ -208,9 +209,20 @@ export function useNotificationsState() {
     }
   }, [pollUnread])
 
+  // "Đã xử lý" tay: lỗi (400/404) ném lại cho nơi gọi hiện câu của BE. Xong thì dòng thành "Đã xử lý";
+  // ở tab "Cần xử lý" dòng rời danh sách; số chuông cập nhật như khi realtime RESOLVED.
+  const resolve = useCallback(async (id: string) => {
+    const updated = await resolveNotification(id)
+    setItems(list => (tabRef.current === 'action'
+      ? list.filter(n => n.id !== id)
+      : list.map(n => (n.id === id ? { ...n, ...updated, isResolved: true, manualResolvable: false } : n))))
+    void pollUnread()
+    return updated
+  }, [pollUnread])
+
   const dismissToast = useCallback(() => setToast(null), [])
 
-  return { unread, items, listLoading, tab, toast, openWithTab, switchTab, markRead, markAllRead, archive, dismissToast }
+  return { unread, items, listLoading, tab, toast, openWithTab, switchTab, markRead, markAllRead, archive, resolve, dismissToast }
 }
 
 export type NotificationsState = ReturnType<typeof useNotificationsState>

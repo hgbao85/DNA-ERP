@@ -30,6 +30,8 @@ export interface BeNotification {
   createdAt: string;
   isRead: boolean;
   isResolved: boolean;
+  /** BE cũ chưa trả field này → coi như false. */
+  manualResolvable?: boolean;
 }
 
 export interface BeAnnouncement {
@@ -78,6 +80,7 @@ function toNotification(be: BeNotification): Notification {
     createdBy: be.createdBy,
     isRead: be.isRead,
     isResolved: be.isResolved,
+    manualResolvable: be.manualResolvable === true,
   };
 }
 
@@ -129,6 +132,12 @@ export async function getUnreadCount(): Promise<{ total: number; byCategory: Rec
 
 export async function markNotificationRead(id: string): Promise<Notification> {
   const updated = await http.post<BeNotification>(`/notifications/${id}/read`, {});
+  return toNotification(updated);
+}
+
+/** Người nhận bấm "Đã xử lý" cho thông báo loại cho phép đóng tay (`manualResolvable`). */
+export async function resolveNotification(id: string): Promise<Notification> {
+  const updated = await http.post<BeNotification>(`/notifications/${id}/resolve`, {});
   return toNotification(updated);
 }
 

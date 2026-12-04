@@ -16,6 +16,7 @@ import {
   archiveNotification,
   createNotification,
   getSentAnnouncements,
+  resolveNotification,
 } from './notifications-api';
 
 const get = http.get as ReturnType<typeof vi.fn>;
@@ -216,5 +217,25 @@ describe('getSentAnnouncements', () => {
       id: 'ann-1', title: 'Nghỉ lễ', message: 'Công ty nghỉ lễ', audience: 'all',
       createdBy: 'user-boss', createdAt: '2026-09-25T00:00:00.000Z', recipientCount: 10, readCount: 4,
     });
+  });
+});
+
+describe('resolveNotification + manualResolvable', () => {
+  it('POST /notifications/:id/resolve và map manualResolvable', async () => {
+    post.mockResolvedValue(beNotification({ isResolved: true, manualResolvable: false }));
+    const r = await resolveNotification('notif-1');
+    expect(post).toHaveBeenCalledWith('/notifications/notif-1/resolve', {});
+    expect(r.isResolved).toBe(true);
+    expect(r.manualResolvable).toBe(false);
+  });
+
+  it('BE cũ không có field manualResolvable thì coi như false; có true thì giữ true', async () => {
+    get.mockResolvedValue({
+      data: [beNotification(), beNotification({ id: 'n2', manualResolvable: true })],
+      meta: { page: 1, limit: 100, total: 2, totalPages: 1 },
+    });
+    const r = await getNotifications();
+    expect(r.data[0].manualResolvable).toBe(false);
+    expect(r.data[1].manualResolvable).toBe(true);
   });
 });

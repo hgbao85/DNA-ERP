@@ -156,6 +156,8 @@ export interface Notification {
   createdBy?: string | null;
   isRead: boolean;
   isResolved: boolean;
+  /** true = người nhận được bấm "Đã xử lý" tay (việc làm ngoài phần mềm). BE cũ chưa có field → coi như false. */
+  manualResolvable?: boolean;
 }
 
 /** 1 dòng "Thông báo chung đã gửi" (Admin) - góc nhìn CỦA NGƯỜI PHÁT (tỉ lệ đọc trên mọi người
