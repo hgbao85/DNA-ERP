@@ -74,7 +74,7 @@ export const journeyGroup: GuideGroup = {
       steps: [
         'Bấm icon chuông (cạnh tên bạn ở cuối thanh menu; trên điện thoại nằm ở thanh trên cùng) để mở danh sách thông báo — có 2 tab "Cần xử lý" và "Tất cả".',
         'Bấm vào một thông báo: hệ thống mở đúng phân hệ, đúng tab và làm nổi bật đúng dòng cần xử lý.',
-        'Một số việc mua hàng (nhu cầu giảm dưới số đã ký, số mua bị đặt lại, lệnh đổi xưởng nên đổi nơi nhận hàng) và việc "giữ phương án cắt cũ" có thêm nút "Đã xử lý": hệ thống tự đóng khi việc xong trong phần mềm (sửa số mua, Giám đốc ký lại, nhận đủ, duyệt phương án mới, huỷ lệnh); việc làm bên ngoài (gọi nhà cung cấp, quyết định giữ nguyên) thì bấm nút này để đóng thông báo cho mọi người cùng nhận.',
+        'Một số việc mua hàng (nhu cầu giảm dưới số đã ký, số mua bị đặt lại, lệnh đổi xưởng nên đổi nơi nhận hàng) việc "giữ phương án cắt cũ" và "lượt tính cắt sắt bị ngắt" (máy chủ khởi động lại giữa lúc tính) có thêm nút "Đã xử lý": hệ thống tự đóng khi việc xong trong phần mềm (sửa số mua, Giám đốc ký lại, nhận đủ, duyệt phương án mới, huỷ lệnh); việc làm bên ngoài (gọi nhà cung cấp, quyết định giữ nguyên) thì bấm nút này để đóng thông báo cho mọi người cùng nhận.',
         'Số đỏ cạnh một mục menu (ví dụ "Nhập kho", "Lệnh mua vật tư", "Duyệt SKU", "Xử lý lệnh sản xuất", "Xác nhận nhận sắt", KCS Phôi/Hàn/Sơn) = số việc đang chờ bạn ở mục đó. Riêng "Xác nhận nhận sắt" đếm Sắt La / thanh nhôm chờ xác nhận, không đếm sắt cây (sắt cây nhận bằng mã QR).',
         'Bấm "Xem tất cả" để mở trang "Thông báo của tôi": tìm theo tiêu đề/nội dung, lọc theo loại (Cần xử lý / Kết quả / Cảnh báo / Thông tin / Thông báo chung) và theo đã đọc/chưa đọc.',
         'Bấm "Đọc tất cả" để đánh dấu đã đọc toàn bộ.',
