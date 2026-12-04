@@ -43,4 +43,6 @@ export interface PlanningParams {
   daysPerContPhuocAn?: number
   /** Phần A – Đợt 4 (YC6): hàng vật tư được về sớm nhất N ngày trước hạn chót (0–30, mặc định 4). BE cũ thiếu field. */
   materialEarliestArrivalDays?: number
+  /** Vật tư còn lại (đóng gói…) được về sớm nhất M ngày trước hạn chót (0–30, mặc định 6). BE cũ thiếu field. */
+  finishedMaterialEarliestArrivalDays?: number
 }

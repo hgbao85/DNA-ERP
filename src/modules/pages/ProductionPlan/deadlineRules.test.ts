@@ -56,6 +56,29 @@ describe('resolveAutoShift (Q9-1)', () => {
   it('chỉ gõ Mua VT: không dời mốc nào', () => {
     expect(resolveAutoShift(OLD, { materialDeadline: '2026-11-05' }).autoKeys).toEqual([])
   })
+
+  describe('04/12/2026: Mua VT còn lại tự kéo sớm khi muộn hơn Bắt đầu đóng gói (giống BE)', () => {
+    const NEW_RULE: DeadlineValues = { ...OLD, finishedMaterialDeadline: '2026-11-21' }
+
+    it('dời sớm Nhập đan −2 → Bắt đầu đóng gói 20/11, Mua VT còn lại tự kéo về 19/11', () => {
+      const r = resolveAutoShift(NEW_RULE, { 'stage.WEAVING': '2026-11-14' })
+      expect(r.values['stage.PACKAGING_START']).toBe('2026-11-20')
+      expect(r.values.finishedMaterialDeadline).toBe('2026-11-19')
+      expect(r.autoKeys).toEqual(['stage.TRANSFER_CHECK', 'finishedMaterialDeadline', 'stage.PACKAGING_START', 'stage.PACKAGING'])
+    })
+
+    it('KHSX gõ ngày khác cho Mua VT còn lại → giữ ô gõ', () => {
+      const r = resolveAutoShift(NEW_RULE, { 'stage.WEAVING': '2026-11-14', finishedMaterialDeadline: '2026-11-23' })
+      expect(r.values.finishedMaterialDeadline).toBe('2026-11-23')
+      expect(r.autoKeys).not.toContain('finishedMaterialDeadline')
+    })
+
+    it('dời muộn đóng gói hoặc không dời gì: không đổi Mua VT còn lại (kể cả dữ liệu cũ đã ngược thứ tự)', () => {
+      expect(resolveAutoShift(NEW_RULE, { 'stage.WEAVING': '2026-11-18' }).values.finishedMaterialDeadline).toBe('2026-11-21')
+      const broken: DeadlineValues = { ...OLD, finishedMaterialDeadline: '2026-11-30' }
+      expect(resolveAutoShift(broken, {}).values.finishedMaterialDeadline).toBe('2026-11-30')
+    })
+  })
 })
 
 describe('milestoneOrderErrors (Q9-2)', () => {

@@ -10,7 +10,7 @@
 //   Xđg = số ngày Đóng gói = ⌈cont ÷ năng lực⌉ (đóng gói theo kho, luôn tính theo cont/ngày).
 //   N   = N KHSX đang gõ ?? PHOI_START đã chốt ?? FRAME_PHOI − (X − 1) ?? Khung − (X + 1) ?? hạn giao − (Xđg + 16)
 //   M1 = N − 1 · Phôi xong N+X−1 · Hàn xong N+X · Sơn xong = Khung = N+X+1 · Nhập đan N+12 · Chuyền kiểm N+13
-//   M4 = M4 gõ ?? PACKAGING_START đã chốt ?? Đóng gói − (Xđg − 1) ?? N + 14 · Đóng gói xong M4 + Xđg − 1 · M3 = M4 − 7
+//   M4 = M4 gõ ?? PACKAGING_START đã chốt ?? Đóng gói − (Xđg − 1) ?? N + 14 · Đóng gói xong M4 + Xđg − 1 · M3 = M4 − 1
 //
 // Số ngày tính bằng SỐ NGUYÊN (208 bộ load 80 = 2,6 cont ÷ 1,3 bằng số thực ra 2,0000000000000004 -> làm tròn lên thành 3: sai).
 
@@ -39,8 +39,8 @@ export const TIMELINE_OFFSETS = {
   transferCheck: 13,
   /** M4 = N + 14. */
   packagingStart: 14,
-  /** M3 = M4 − 7. */
-  finishedMaterialBeforePackagingStart: 7,
+  /** M3 = M4 − 1 (quyết định 04/12; trước đây M4 − 7). */
+  finishedMaterialBeforePackagingStart: 1,
   /** Đóng gói xong trước hạn giao 3 ngày (khi N phải tính từ hạn giao). */
   deliveryBuffer: 3,
 } as const
@@ -349,7 +349,7 @@ export function offsetLabels(x: number, xPack: number): Partial<Record<TimelineF
   }
 }
 
-// "Mua VT còn lại" (vật tư thành phẩm: thùng, xốp, nệm, gỗ, phụ kiện, nhãn) tính từ NGÀY BẮT ĐẦU ĐÓNG GÓI (M4): hạn chót M4−7.
+// "Mua VT còn lại" (vật tư thành phẩm: thùng, xốp, nệm, gỗ, phụ kiện, nhãn) tính từ NGÀY BẮT ĐẦU ĐÓNG GÓI (M4): hạn chót M4−1 (04/12; trước đây M4−7).
 // Changelog BE 2026-09-25 mục 32.5, 32.7.
 export const FINISHED_MATERIAL_BEFORE_PACKAGING_DAYS = TIMELINE_OFFSETS.finishedMaterialBeforePackagingStart
 export const FINISHED_MATERIAL_OFFSET_LABEL = `M4−${FINISHED_MATERIAL_BEFORE_PACKAGING_DAYS}`
@@ -375,7 +375,8 @@ export function finishedMaterialDate(packagingStart: DateLike): Date | null {
   return p ? addDaysDate(p, -FINISHED_MATERIAL_BEFORE_PACKAGING_DAYS) : null
 }
 
-// Hàng vật tư "được về từ" hạn chót − 4 (VT khung N−5 → N−1, VT còn lại M4−11 → M4−7). Chỉ hiển thị, không lưu: KHSX sửa tay
+// Hàng vật tư "được về từ" hạn chót − N: VT khung N = 4 (N−5 → N−1); VT còn lại M = 6 (M4−7 → M4−1, tức về từ trước bắt đầu
+// Đóng gói 7 ngày). Chỉ hiển thị, không lưu: KHSX sửa tay
 // hạn chót thì ngày "về từ" đi theo.
 export const MATERIAL_ARRIVAL_WINDOW_DAYS = 4
 
@@ -390,12 +391,12 @@ export const MATERIAL_MILESTONES = {
   materialDeadline: {
     short: 'Mua VT khung & đan',
     full: 'Mua vật tư khung cơ khí và đan',
-    hint: 'Mua vật tư khung cơ khí và đan: sắt, la, tán rút, đá cắt, dây hàn, CO2, sơn bột, hoá chất, dây đan, đinh, nút. Hạn chót N−1, được về từ N−5.',
+    hint: 'Mua vật tư khung cơ khí và đan: sắt, la, tán rút, đá cắt, dây hàn, CO2, sơn bột, hoá chất, dây đan, đinh, nút. Hạn chót N−1, được về từ N−5 (số ngày được về sớm do Admin cấu hình, mặc định 4).',
   },
   finishedMaterialDeadline: {
     short: 'Mua VT còn lại',
     full: 'Mua vật tư còn lại',
-    hint: 'Mua vật tư còn lại (vật tư thành phẩm): thùng, xốp, nệm, gỗ, phụ kiện, nhãn... Hạn chót Bắt đầu đóng gói − 7, được về từ Bắt đầu đóng gói − 11.',
+    hint: 'Mua vật tư còn lại (vật tư thành phẩm): thùng, xốp, nệm, gỗ, phụ kiện, nhãn... Hạn chót Bắt đầu đóng gói − 1, được về từ trước Bắt đầu đóng gói 7 ngày (số ngày được về sớm do Admin cấu hình, mặc định 6).',
   },
 } as const
 

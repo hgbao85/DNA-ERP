@@ -198,7 +198,7 @@ export const purchasingGroup: GuideGroup = {
       result: 'Biết ngay hôm nay vật tư nào phải về, vật tư nào đã trễ và còn thiếu bao nhiêu.',
       warnings: [
         'Số theo dõi là số CHỐT MUA (đã gồm phần mua dư nếu có), không phải số hệ thống tính ban đầu. Khi chốt mua lớn hơn số cần, dòng ghi "Cần 100 · chốt mua 120 kg"; chưa về đủ số chốt mua thì vẫn còn thiếu.',
-        'Vật tư chỉ được về sớm nhất vài ngày trước hạn chót (Admin đặt số ngày này ở Cấu hình hệ thống, mặc định 4 ngày); trên đầu màn có ghi rõ "được về sớm nhất N ngày trước hạn chót".',
+        'Vật tư chỉ được về sớm nhất vài ngày trước hạn chót (Admin đặt số ngày này ở Cấu hình hệ thống, riêng cho vật tư khung — mặc định 4 ngày — và vật tư đóng gói — mặc định 6 ngày); trên đầu màn có ghi rõ số ngày của từng loại.',
         'Đến hạn chót mà vật tư chưa về đủ thì dòng đó đỏ, đồng thời Kế hoạch sản xuất và Giám đốc nhận cảnh báo đỏ.',
         'Mỗi sáng 7 giờ, người mua và thủ kho nhận một tin tóm tắt vật tư cần về của mình; bấm vào tin sẽ mở đúng bộ lọc trong màn này.',
         'Nút "Vật tư cần về" trên menu có số đỏ là số dòng đang đến hạn hoặc quá hạn của bạn.',

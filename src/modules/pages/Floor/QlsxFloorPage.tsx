@@ -15,6 +15,7 @@ import QlsxCutAllocation from './QlsxCutAllocation'
 import QlsxSetup from './QlsxSetup'
 import QlsxStats from './QlsxStats'
 import QlsxCutMachineStats from './QlsxCutMachineStats'
+import QlsxKcsPhoiStats from './QlsxKcsPhoiStats'
 import QlsxHandoverBoard from './QlsxHandoverBoard'
 import { HANDOVER_TAB_LABEL } from './handoverBoardModel'
 import { useFetch } from '../../../hooks/useFetch'
@@ -68,6 +69,7 @@ export default function QlsxFloorPage({ initialTab }: { initialTab?: 'handover' 
         <>
           <QlsxStats />
           <QlsxCutMachineStats />
+          <QlsxKcsPhoiStats />
         </>
       )}
       {shownTab === 'machines' && <QlsxSetup section="machines" />}

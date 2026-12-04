@@ -87,8 +87,10 @@ export interface MaterialsDueCounts {
 
 export interface MaterialsDueResponse {
   today: string;
-  /** N đang dùng (SystemConfig.materialEarliestArrivalDays). */
+  /** N đang dùng cho vật tư khung (SystemConfig.materialEarliestArrivalDays). */
   earliestArrivalDays: number;
+  /** M đang dùng cho vật tư còn lại / đóng gói (SystemConfig.finishedMaterialEarliestArrivalDays). */
+  finishedEarliestArrivalDays: number;
   view: MaterialsDueView;
   /** Ngày đang lọc khi view = 'date', còn lại null. */
   date: string | null;
