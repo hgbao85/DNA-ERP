@@ -10,7 +10,7 @@
  *   limit=5) để lấy tiêu đề/mức độ - tránh phải tải danh sách mỗi 30s chỉ để biết có gì mới.
  *   Chỉ toast cho severity WARNING/CRITICAL (mục 6.1: "không toast cho INFO").
  * - Danh sách: chỉ tải khi panel MỞ (không tải ngầm khi đóng) - `tab` quyết định lọc
- *   ACTION_REQUIRED-chưa-resolved ("Cần xử lý") hay tất cả.
+ *   view=action ("Cần xử lý") hay tất cả.
  *
  * ĐÂY LÀ HÀM STATE THÔ - gọi trực tiếp sẽ tạo 1 bộ poll/state RIÊNG cho mỗi lần gọi. Component
  * dùng `useNotifications()` từ `context/NotificationsContext.tsx` (1 Provider dùng chung cho cả
@@ -18,6 +18,7 @@
  * top bar + chuông chân sidebar có lúc cùng mount 1 lúc trên màn hẹp khi drawer đang mở).
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { UnreadCount } from '../services/notifications-api'
 import {
   getNotifications, getUnreadCount, markNotificationRead, markAllNotificationsRead, archiveNotification,
 } from '../services/api'
@@ -36,7 +37,7 @@ const RECENT_POLL_WINDOW_MS = 2_000
 export type NotificationTab = 'action' | 'all'
 
 export function useNotificationsState() {
-  const [unread, setUnread] = useState<{ total: number; byCategory: Record<string, number> }>({ total: 0, byCategory: {} })
+  const [unread, setUnread] = useState<UnreadCount>({ total: 0, byCategory: {} })
   const [items, setItems] = useState<Notification[]>([])
   const [listLoading, setListLoading] = useState(false)
   const [tab, setTab] = useState<NotificationTab>('action')
@@ -116,7 +117,7 @@ export function useNotificationsState() {
   const refreshListSilently = useCallback(async (forTab: NotificationTab) => {
     try {
       const res = forTab === 'action'
-        ? await getNotifications({ resolved: 'false', category: 'ACTION_REQUIRED', limit: 50 })
+        ? await getNotifications({ view: 'action', limit: 50 })
         : await getNotifications({ status: 'all', limit: 50 })
       setItems(res.data)
     } catch {
@@ -160,11 +161,10 @@ export function useNotificationsState() {
     listLoadedRef.current = true
     setListLoading(true)
     try {
-      // 'action' lọc theo resolved=false (đã xử lý xong hay chưa) - KHÔNG dùng status=unread (đã
-      // đọc hay chưa): 1 thông báo cần duyệt đã đọc nhưng CHƯA duyệt xong vẫn phải nằm trong
-      // "Cần xử lý" (2026-09-25, phản hồi "số trên chuông biến mất khi nào" - đọc ≠ xử lý xong).
+      // 'action' = view=action của BE: việc cần làm chưa xong (đọc rồi vẫn nằm đó) + cảnh báo mức
+      // Cảnh báo / Khẩn chưa đọc (đọc xong thì rời tab sau khi tải lại danh sách).
       const res = forTab === 'action'
-        ? await getNotifications({ resolved: 'false', category: 'ACTION_REQUIRED', limit: 50 })
+        ? await getNotifications({ view: 'action', limit: 50 })
         : await getNotifications({ status: 'all', limit: 50 })
       setItems(res.data)
     } finally {
@@ -188,8 +188,10 @@ export function useNotificationsState() {
       await markNotificationRead(id)
     } finally {
       pollUnread()
+      // Ở tab "Cần xử lý" cảnh báo vừa đọc phải rời danh sách: tải lại (không bật spinner).
+      if (tabRef.current === 'action') void refreshListSilently('action')
     }
-  }, [pollUnread])
+  }, [pollUnread, refreshListSilently])
 
   const markAllRead = useCallback(async () => {
     setItems(list => list.map(n => ({ ...n, isRead: true })))
@@ -197,8 +199,9 @@ export function useNotificationsState() {
       await markAllNotificationsRead()
     } finally {
       pollUnread()
+      if (tabRef.current === 'action') void refreshListSilently('action')
     }
-  }, [pollUnread])
+  }, [pollUnread, refreshListSilently])
 
   const archive = useCallback(async (id: string) => {
     setItems(list => list.filter(n => n.id !== id))

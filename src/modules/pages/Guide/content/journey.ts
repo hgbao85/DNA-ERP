@@ -72,7 +72,7 @@ export const journeyGroup: GuideGroup = {
       purpose:
         'Hệ thống tự gửi thông báo cho đúng người ở bước kế tiếp (ví dụ: SKU cần nhập định mức, định mức chờ duyệt, lệnh sản xuất chờ QLSX/Giám đốc, có hàng mua về chờ nhận, đợt cắt/hàn/sơn chờ KCS, kho vừa xuất vật tư cho tổ...). Không cần tự vào từng màn để dò xem có việc mới hay không.',
       steps: [
-        'Bấm icon chuông (cạnh tên bạn ở cuối thanh menu; trên điện thoại nằm ở thanh trên cùng) để mở danh sách thông báo — có 2 tab "Cần xử lý" và "Tất cả".',
+        'Bấm icon chuông (cạnh tên bạn ở cuối thanh menu; trên điện thoại nằm ở thanh trên cùng) để mở danh sách thông báo — có 2 tab "Cần xử lý" và "Tất cả". Tab "Cần xử lý" gồm việc đang chờ bạn làm (còn đó cho tới khi xong, dù đã đọc) và cảnh báo mức Cảnh báo / Khẩn chưa đọc (đọc xong thì cảnh báo rời tab này, vẫn xem được ở "Tất cả").',
         'Bấm vào một thông báo: hệ thống mở đúng phân hệ, đúng tab và làm nổi bật đúng dòng cần xử lý.',
         'Một số việc mua hàng (nhu cầu giảm dưới số đã ký, số mua bị đặt lại, lệnh đổi xưởng nên đổi nơi nhận hàng) việc "giữ phương án cắt cũ" và "lượt tính cắt sắt bị ngắt" (máy chủ khởi động lại giữa lúc tính) có thêm nút "Đã xử lý": hệ thống tự đóng khi việc xong trong phần mềm (sửa số mua, Giám đốc ký lại, nhận đủ, duyệt phương án mới, huỷ lệnh); việc làm bên ngoài (gọi nhà cung cấp, quyết định giữ nguyên) thì bấm nút này để đóng thông báo cho mọi người cùng nhận.',
         'Số đỏ cạnh một mục menu (ví dụ "Nhập kho", "Lệnh mua vật tư", "Duyệt SKU", "Xử lý lệnh sản xuất", "Xác nhận nhận sắt", KCS Phôi/Hàn/Sơn) = số việc đang chờ bạn ở mục đó. Riêng "Xác nhận nhận sắt" đếm Sắt La / thanh nhôm chờ xác nhận, không đếm sắt cây (sắt cây nhận bằng mã QR).',

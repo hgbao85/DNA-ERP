@@ -29,6 +29,10 @@ import { todayVn } from '../../../utils/bookingDates'
 import { useAuth } from '../../../context/AuthContext'
 import { canWriteSalesOrders } from '../../../utils/salesAccess'
 
+/** Số SKU của đơn sẵn sàng giao: chưa huỷ, chưa giao hết, đang ở Đóng gói / Hoàn thành (khớp số đỏ menu "Quản lí đơn hàng"). */
+const readyToShipCount = (po: SalesOrder) =>
+  po.items.filter((it) => !it.cancelledAt && it.shippedQty < it.totalQty && (it.status === 'DONG_GOI' || it.status === 'HOAN_THANH')).length
+
 /** Nhãn ô SKU: mã nhà máy trùng tên thì chỉ hiện 1 lần (test tay 09/11 điểm 11). */
 const skuLabel = (code: string, name: string) => (!code ? '' : !name || name === code ? code : `${code} — ${name}`)
 
@@ -71,6 +75,7 @@ export default function OrderManagementPage() {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [depositError, setDepositError] = useState<string | null>(null)
+  const [onlyReady, setOnlyReady] = useState(false)
   const isMobile = useIsMobile()
   // E2E-4 (20/11/2026): Giám đốc chỉ xem - ẩn nút ghi theo luật BE (SALES_STAFF, ADMIN).
   const { user } = useAuth()
@@ -279,6 +284,9 @@ export default function OrderManagementPage() {
     )
   }
 
+  const readyCount = (pos ?? []).filter((po) => readyToShipCount(po) > 0).length
+  const shownPos = onlyReady ? (pos ?? []).filter((po) => readyToShipCount(po) > 0) : (pos ?? [])
+
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: isMobile ? 'var(--space-4)' : 'var(--space-6)' }}>
@@ -295,10 +303,21 @@ export default function OrderManagementPage() {
       {depositError && (
         <div role="alert" style={{ color: 'var(--fg-c62828)', fontSize: 13, marginBottom: 12 }}>{depositError}</div>
       )}
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+        {([[false, 'Tất cả', (pos ?? []).length], [true, 'Sẵn sàng giao', readyCount]] as [boolean, string, number][]).map(([val, label, n]) => (
+          <button key={label} type="button" onClick={() => setOnlyReady(val)}
+            style={{ padding: '5px 14px', fontSize: 12, fontWeight: 600, borderRadius: 20, border: 'none', cursor: 'pointer',
+              background: onlyReady === val ? 'var(--bg-1d4ed8)' : 'var(--surface2)',
+              color: onlyReady === val ? '#fff' : 'var(--text)',
+            }}>
+            {label} <span style={{ opacity: 0.75 }}>({n})</span>
+          </button>
+        ))}
+      </div>
 
       {isMobile ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {(pos ?? []).map((po) => {
+          {shownPos.map((po) => {
             const totalQty = po.items.reduce((s, it) => s + it.totalQty, 0)
             const doneCount = po.items.filter((it) => it.status === 'HOAN_THANH').length
             const notDoneCount = po.items.length - doneCount
@@ -324,6 +343,7 @@ export default function OrderManagementPage() {
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', marginTop: 8, fontSize: 12, color: 'var(--text2)' }}>
                   <span>{po.items.length} SKU · <b style={{ color: 'var(--text)' }}>{totalQty.toLocaleString()}</b></span>
+                  {readyToShipCount(po) > 0 && <span style={{ color: 'var(--fg-15803d)', fontWeight: 600 }}>{readyToShipCount(po)} SKU sẵn sàng giao</span>}
                   <span>Hạn giao {po.deliveryDate ? format(new Date(po.deliveryDate), 'dd/MM/yyyy') : '—'}</span>
                   <span>
                     <b style={{ color: 'var(--fg-15803d)' }}>{doneCount}</b> xong · <b style={{ color: notDoneCount > 0 ? 'var(--fg-b45309)' : 'var(--text3)' }}>{notDoneCount}</b> chưa xong
@@ -332,8 +352,8 @@ export default function OrderManagementPage() {
               </div>
             )
           })}
-          {(pos ?? []).length === 0 && (
-            <EmptyState icon={<ClipboardList size={28} />} message="Chưa có PO nào" />
+          {shownPos.length === 0 && (
+            <EmptyState icon={<ClipboardList size={28} />} message={onlyReady ? 'Chưa có đơn nào sẵn sàng giao' : 'Chưa có PO nào'} />
           )}
         </div>
       ) : (
@@ -347,7 +367,7 @@ export default function OrderManagementPage() {
             </tr>
           </thead>
           <tbody>
-            {(pos ?? []).map((po) => {
+            {shownPos.map((po) => {
               const totalQty = po.items.reduce((s, it) => s + it.totalQty, 0)
               const doneCount = po.items.filter((it) => it.status === 'HOAN_THANH').length
               const notDoneCount = po.items.length - doneCount
@@ -362,7 +382,10 @@ export default function OrderManagementPage() {
                 >
                   <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--blue)' }}>{po.orderCode}</td>
                   <td style={{ padding: '10px 12px', fontSize: 13 }}>{po.customerName}</td>
-                  <td style={{ padding: '10px 12px', fontSize: 13, whiteSpace: 'nowrap' }}>{po.items.length} SKU</td>
+                  <td style={{ padding: '10px 12px', fontSize: 13, whiteSpace: 'nowrap' }}>
+                    {po.items.length} SKU
+                    {readyToShipCount(po) > 0 && <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--fg-15803d)' }}>{readyToShipCount(po)} SKU sẵn sàng giao</div>}
+                  </td>
                   <td style={{ padding: '10px 12px', fontWeight: 600, fontSize: 13 }}>{totalQty.toLocaleString()}</td>
                   {/* Hạn giao đã qua mà đơn chưa giao xong thì tô đỏ (test tay 09/11 điểm 12). */}
                   <td style={{ padding: '10px 12px', fontSize: 12, whiteSpace: 'nowrap', ...(po.deliveryDate && notDoneCount > 0 && format(new Date(po.deliveryDate), 'yyyy-MM-dd') < todayStr ? { color: 'var(--fg-e24b4a)', fontWeight: 600 } : null) }}>{po.deliveryDate ? format(new Date(po.deliveryDate), 'dd/MM/yyyy') : '—'}</td>
@@ -389,8 +412,8 @@ export default function OrderManagementPage() {
                 </tr>
               )
             })}
-            {(pos ?? []).length === 0 && (
-              <tr><td colSpan={7} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">Chưa có PO nào</div></td></tr>
+            {shownPos.length === 0 && (
+              <tr><td colSpan={7} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">{onlyReady ? 'Chưa có đơn nào sẵn sàng giao' : 'Chưa có PO nào'}</div></td></tr>
             )}
           </tbody>
         </table>

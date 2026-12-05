@@ -26,9 +26,12 @@ import { WORK_QUEUE_DEBOUNCE_MS, workQueueTopics } from './workQueueTopics'
  *     ProductionInvoiceItem.prodApprovalStatus, ghi qua production-invoices.service.ts -> topic
  *     'production-invoices'. qlsxProductionQueue còn cộng thêm countNeedsAction() (CuttingProposal
  *     DRAFT/FAILED cần duyệt tay) -> topic 'cutting-proposals'.
- *   - salesReadyToShip (SalesOrdersService.countReadyToShip, xem doc comment "Hoàn thành = đóng
- *     gói đủ VÀ QLSX bấm Kết thúc") phụ thuộc CẢ 3: 'sales-orders' (shippedQty), 'packaging-issues'
+ *   - salesReadyToShip = số ĐƠN có ít nhất 1 dòng SKU sẵn sàng giao (SalesOrdersService.countReadyToShip,
+ *     "Hoàn thành = đóng gói đủ VÀ QLSX bấm Kết thúc"); màn Quản lí đơn hàng có chip "Sẵn sàng giao".
+ *     Phụ thuộc CẢ 3: 'sales-orders' (shippedQty), 'packaging-issues'
  *     (đóng gói đủ), 'production-orders' (QLSX bấm Kết thúc).
+ * qlsxAwaitingFinish = số SKU đóng gói đủ chờ QLSX bấm "Kết thúc".
+ * adminCuttingNeedsAction (chỉ Admin) = số phương án cắt sắt cần xử lý tay (DRAFT/FAILED) -> topic 'cutting-proposals'.
  * Thiếu topic nào không làm badge SAI (poll định kỳ vẫn bắt kịp), chỉ chậm tới khi poll tiếp -
  * cùng loại lỗi với bug refetchPis() ở ThongKePagePlan.tsx (tín hiệu tới nhưng không đủ để biết
  * cần tải lại CÁI GÌ).
