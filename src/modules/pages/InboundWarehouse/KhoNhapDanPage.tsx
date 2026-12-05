@@ -20,6 +20,7 @@ import MobileListCards from '../../../components/MobileListCards'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
 import KhungDanDangChuyen from './KhungDanDangChuyen'
+import OtherWarehouseLenhNote from './OtherWarehouseLenhNote'
 
 /**
  * Nhập đan = kho thành phẩm nhận mảnh đã đan từ điểm đan gia công bên ngoài. Mỗi dòng ứng với 1
@@ -59,14 +60,16 @@ export default function KhoNhapDanPage({ readOnly = false, filterExportOrderId, 
   useRealtimeRefetch(['weaving-issues', 'production-orders'], () => { void refetchCancelled() })
   const pendingCancelled = new Set((cancelledPending ?? []).map(r => r.productionOrderId))
   const isCancelled = (p: Sku) => p.productionOrderStatus === 'CANCELLED'
-  const active = orderRows(skus as Sku[]).filter(p =>
+  const beforeScope = orderRows(skus as Sku[]).filter(p =>
     p.status !== 'DRAFT' &&
     (filterExportOrderId === undefined || p.exportOrderId === filterExportOrderId) &&
     (isCancelled(p)
       ? pendingCancelled.has(p.productionOrderId ?? '')
-      : activePiIds.has(poInfoFor(p)?.productionInvoiceId ?? '')) &&
-    inWarehouseScope(p),
+      : activePiIds.has(poInfoFor(p)?.productionInvoiceId ?? '')),
   )
+  const active = beforeScope.filter(inWarehouseScope)
+  // Lệnh bị ẩn vì thuộc kho TP khác - màn ghi rõ (Nhân báo 05/12/2026).
+  const otherWarehouseRows = beforeScope.map(p => ({ productionInvoiceId: poInfoFor(p)?.productionInvoiceId, warehouseCode: poInfoFor(p)?.warehouseCode }))
   const cancelledTag = (p: Sku) => isCancelled(p)
     ? <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, padding: '1px 6px', borderRadius: 4, background: 'var(--bg-fee2e2)', color: 'var(--fg-b91c1c)' }}>SKU đã huỷ - nhận về vào tồn</span>
     : null
@@ -89,7 +92,7 @@ export default function KhoNhapDanPage({ readOnly = false, filterExportOrderId, 
   const handleNhap = (piece: BeWeavingIssuePlanItem, weavingPointId: string, weavingPointLabel: string, max: number) => {
     const key = rowKey(piece.pieceId, weavingPointId)
     const q = Number(qty[key])
-    if (!q || q <= 0 || q > max) { setMsgs(p => ({ ...p, [key]: 'Số lượng không hợp lệ (không được vượt quá còn phải nhận)' })); return }
+    if (!q || q <= 0 || q > max) { setMsgs(p => ({ ...p, [key]: q > max ? `Vượt quá còn phải nhận (tối đa ${max})` : 'Nhập số lớn hơn 0' })); return }
     ask(
       { message: selectedPf && isCancelled(selectedPf)
         ? `Xác nhận đã nhận ${q} "${piece.pieceName}" từ ${weavingPointLabel}? SKU này đã huỷ - khung vào tồn khung đan kho thành phẩm, lệnh sau cùng mảnh + màu dây tự lấy.`
@@ -174,7 +177,11 @@ export default function KhoNhapDanPage({ readOnly = false, filterExportOrderId, 
                                 <input
                                   type="number" min={1} max={a.remainingToReceive}
                                   value={qty[key] ?? ''}
-                                  onChange={e => setQty(p => ({ ...p, [key]: e.target.value }))}
+                                  onChange={e => {
+                                    setQty(p => ({ ...p, [key]: e.target.value }))
+                                    // Sửa lại số thì bỏ dòng đỏ cũ (Nhân báo 05/12: sửa 25 → 24 vẫn còn "Số lượng không hợp lệ").
+                                    setMsgs(p => (p[key] ? { ...p, [key]: '' } : p))
+                                  }}
                                   placeholder="SL"
                                   style={{ width: 60, padding: '4px 8px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)' }}
                                 />
@@ -185,8 +192,9 @@ export default function KhoNhapDanPage({ readOnly = false, filterExportOrderId, 
                                 >
                                   {busy === key ? '...' : 'Nhận'}
                                 </button>
+                                {/* Báo lỗi nằm ngang hàng sau nút Nhận (anh Bảo 05/12) - không đẩy dòng cao lên. */}
+                                {msgs[key] && <span style={{ fontSize: 12, lineHeight: 1.3, color: 'var(--fg-dc2626)', maxWidth: 220 }}>{msgs[key]}</span>}
                               </div>
-                              {msgs[key] && <div style={{ marginTop: 4, fontSize: 11, color: 'var(--fg-dc2626)' }}>{msgs[key]}</div>}
                             </div>
                           )}
                         </td>
@@ -211,6 +219,7 @@ export default function KhoNhapDanPage({ readOnly = false, filterExportOrderId, 
         Nhấn vào dòng để xem chi tiết và xác nhận nhận hàng đan từ điểm đan
       </p>
       <KhungDanDangChuyen />
+      <OtherWarehouseLenhNote scope={warehouseScope} rows={otherWarehouseRows} />
 
       {isLoading ? <LoadingState /> : skusError ? <LoadErrorState error={skusError} onRetry={refetchSkus} /> : isMobile ? (
         <MobileListCards emptyText="Không có lệnh nào" items={active.map(pf => ({ key: productionOrderRowKey(pf), onClick: () => setSelectedPf(pf), title: <><b>{pf.mfgProduct?.factoryCode}</b>{pf.mfgProduct?.name && <span style={{ color: 'var(--text3)' }}> — {pf.mfgProduct.name}</span>} <MaterialChoiceTags wire={pf.wireMaterial} cushion={pf.cushionMaterial} />{cancelledTag(pf)}</>, meta: [{ label: 'PO', value: poInfoFor(pf)?.poCode ?? '—' }, { label: 'Lệnh', value: <LenhCode piCode={poInfoFor(pf)?.piCode} fallback="Chưa gắn đơn hàng" /> }, { label: 'Hạn giao', value: poInfoFor(pf)?.deliveryDate ? format(new Date(poInfoFor(pf)!.deliveryDate!), 'dd/MM/yyyy') : '—' }] }))} />
