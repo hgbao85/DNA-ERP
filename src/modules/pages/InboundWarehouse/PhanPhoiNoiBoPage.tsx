@@ -18,6 +18,8 @@
  */
 
 import { useState } from 'react'
+import { useUrlParamValue } from '../../../hooks/useUrlState'
+import { pickSubTab } from './pickSubTab'
 import { Share2, Scissors, Wrench, Flame, SprayCan, FileText, Waypoints, ArrowRightLeft, Layers } from 'lucide-react'
 import XuatSatPage from './XuatSatPage'
 import XuatVatTuThanhPhamPage from './XuatVatTuThanhPhamPage'
@@ -101,7 +103,11 @@ function PhanPhoiNoiBo() {
   if (palletOn) hidden.delete('pallet')
   const allowed = (SUBS_BY_KIND[scopeKind as WarehouseKind] ?? SUBS.map(s => s.id)).filter(id => !hidden.has(id))
   const subs = SUBS.filter(s => allowed.includes(s.id))
-  const [sub, setSub] = useState<Sub>(allowed[0])
+  // 05/12 (V10): link tin (?sub=pallet) mở đúng tab con; người dùng bấm tab khác thì theo lựa chọn của họ. `sub` ngoài tab được
+  // phép (hoặc tab chưa hiện vì công tắc BE chưa tải xong) thì rơi về tab mặc định như cũ.
+  const urlSub = useUrlParamValue('sub')
+  const [picked, setSub] = useState<Sub | null>(null)
+  const sub: Sub = picked && allowed.includes(picked) ? picked : pickSubTab<Sub>(urlSub, allowed)
   const cart = useIssueSlipCart()
 
   return (
