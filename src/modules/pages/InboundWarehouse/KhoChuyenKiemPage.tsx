@@ -13,6 +13,7 @@ import type { Sku } from '../../../types/sku'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import OtherWarehouseLenhNote from './OtherWarehouseLenhNote'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import MobileListCards from '../../../components/MobileListCards'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
@@ -169,12 +170,14 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
     if (!wc) return true
     return wc === warehouseScope
   }
-  const active = orderRows(skus as Sku[]).filter(p =>
+  const beforeScope = orderRows(skus as Sku[]).filter(p =>
     p.status !== 'DRAFT' &&
     (filterExportOrderId === undefined || p.exportOrderId === filterExportOrderId) &&
-    activePiIds.has(poInfoFor(p)?.productionInvoiceId ?? '') &&
-    inWarehouseScope(p),
+    activePiIds.has(poInfoFor(p)?.productionInvoiceId ?? ''),
   )
+  const active = beforeScope.filter(inWarehouseScope)
+  // Lệnh bị ẩn vì thuộc kho TP khác - màn ghi rõ (Nhân báo 05/12/2026).
+  const otherWarehouseRows = beforeScope.map(p => ({ productionInvoiceId: poInfoFor(p)?.productionInvoiceId, warehouseCode: poInfoFor(p)?.warehouseCode }))
 
   // Drill-down từ bảng tổng hợp SX (qlsx@) truyền sẵn filterExportOrderId → nhảy thẳng vào chi
   // tiết đúng lệnh đó thay vì bắt bấm lại vào 1 danh sách chỉ có 1 dòng.
@@ -448,6 +451,7 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
       <p style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
         {monitorMode ? 'Nhấn vào dòng để xem từng mảnh: Hiện có, đã qua chuyền kiểm, lỗi (chỉ xem) - mảnh còn Hiện có lớn hơn Đã kiểm là chưa kiểm hết' : readOnly ? 'Nhấn vào dòng để xem chi tiết mảnh (chỉ xem)' : 'Nhấn vào dòng để xem chi tiết mảnh và nhập kết quả kiểm'}
       </p>
+      <OtherWarehouseLenhNote scope={warehouseScope} rows={otherWarehouseRows} />
 
       {isLoading ? <LoadingState /> : skusError ? <LoadErrorState error={skusError} onRetry={refetchSkus} /> : isMobile ? (
         <MobileListCards emptyText="Không có lệnh nào" items={active.map(pf => ({ key: productionOrderRowKey(pf), onClick: () => setSelectedPf(pf), title: <><b>{pf.mfgProduct?.factoryCode}</b>{pf.mfgProduct?.name && <span style={{ color: 'var(--text3)' }}> — {pf.mfgProduct.name}</span>} <MaterialChoiceTags wire={pf.wireMaterial} cushion={pf.cushionMaterial} /></>, meta: [{ label: 'PO', value: poInfoFor(pf)?.poCode ?? '—' }, { label: 'Lệnh', value: <LenhCode piCode={poInfoFor(pf)?.piCode} fallback="Chưa gắn đơn hàng" /> }, { label: 'Hạn giao', value: poInfoFor(pf)?.deliveryDate ? format(new Date(poInfoFor(pf)!.deliveryDate!), 'dd/MM/yyyy') : '—' }] }))} />
