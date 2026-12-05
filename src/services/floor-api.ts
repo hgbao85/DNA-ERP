@@ -111,6 +111,8 @@ export interface BeScanPieceItem {
    * này thì `maxNow` = min(còn theo kế hoạch, receivedLeft). Không có / null = không áp dụng (màn như cũ).
    */
   handover?: BeScanHandover | null
+  /** Chạy thử 04/12: mảnh có đan ở tổ Sơn khi bật pallet - chỉ báo qua quét tem pallet ("Sơn xong"), không báo tay. */
+  palletOnly?: boolean
 }
 
 /** "Đã nhận / Đã làm / Còn" của 1 mảnh ở tổ Hàn / Sơn (BE floor-scan, giao nhận giữa tổ). */

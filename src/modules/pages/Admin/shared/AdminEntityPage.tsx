@@ -299,6 +299,9 @@ export default function AdminEntityPage<T extends { id: number | string }>({
     const fields = visibleFields(values)
     const nextErrors: Record<string, string> = {}
     fields.forEach(f => {
+      // Ô khoá khi sửa (vd Email) thì người dùng không sửa được - không kiểm, kẻo dữ liệu cũ sai/trống chặn Lưu cả form
+      // (chạy thử 05/12: tài khoản không có email không lưu được "Giữ thêm kho").
+      if (!isNew && f.disabledOnEdit) return
       const v = (values as Record<string, unknown>)[f.name]
       const hasPendingImage = f.type === 'image' && !!pendingImages[f.name]
       if (f.required && !hasPendingImage && (v === undefined || v === null || v === '' || (typeof v === 'string' && f.type !== 'password' && v.trim() === ''))) {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { BeMyOutputRow, BeScanContext, BeScanMaterial } from '../../../../services/floor-api'
 import {
   anySegmentOverMax, groupByDay, hasPickablePi, kcsBatchLabel, kcsLabel, kcsLabelRowIds, materialsForSku, missingPiecesText,
-  needPiAction, noPiText, pickablePis, soleStagePi, opCaption, pieceAction, pieceConfirmRow, pieceMaxNow, reportTitle, rowBadges, segmentAction, segmentConfirmRows,
+  needPiAction, noPiText, PALLET_ONLY_REASON, pickablePis, soleStagePi, opCaption, pieceAction, pieceConfirmRow, pieceMaxNow, reportTitle, rowBadges, segmentAction, segmentConfirmRows,
   segmentLeft, segmentLeftText, segmentLines, segmentMaxNow, segmentOverMax, segmentPlanText, segmentSummary, showMoreToggle, splitByReceived,
   STATE_LABEL, totalsText, workerPendingText,
 } from './scanModel'
@@ -197,6 +197,13 @@ describe('nút chính ở cuối màn', () => {
       .toEqual({ label: 'Lưu 5 đoạn', disabled: true, reason: 'Số nhập nhiều hơn số còn báo được' })
     expect(pieceAction({ busy: false, pieceName: 'Chân', n: 9, over: true }))
       .toEqual({ label: 'Lưu 9 Chân', disabled: true, reason: 'Số nhập nhiều hơn số còn báo được' })
+  })
+
+  it('chạy thử 04/12: mảnh có đan (Sơn qua pallet) khoá nút ngay khi chọn, kể cả chưa nhập số', () => {
+    for (const n of [0, 24]) {
+      expect(pieceAction({ busy: false, pieceName: 'Chân', n, palletOnly: true }))
+        .toEqual({ label: 'Báo qua pallet', disabled: true, reason: PALLET_ONLY_REASON })
+    }
   })
 
   it('mảnh: còn báo được = maxNow của BE, dòng xác nhận chặn khi vượt', () => {

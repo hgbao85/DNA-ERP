@@ -14,7 +14,7 @@ import {
   checkShort, PALLET_STATUS_LABEL, PALLET_STATUS_TONE, qtyDigits, workerPalletNote,
 } from '../../InboundWarehouse/palletModel'
 import { errText } from './scanModel'
-import { Banner } from './ScanParts'
+import { Banner, ConfirmSheet } from './ScanParts'
 import { useOpenScanner } from './scannerContext'
 import { btn, card, column, heading, hint, label, loadingText, numInput, pill, rowBetween } from './scanUi'
 
@@ -30,6 +30,8 @@ export default function PalletPanel({ token }: { token: string }) {
   const [short, setShort] = useState(false)
   const [qty, setQty] = useState('')
   const [reason, setReason] = useState('')
+  // Chạy thử 04/12: "Sơn xong" / "Gửi báo thiếu" phải qua bảng xác nhận như Báo Hàn / Sơn tay (trước: bấm 1 lần là lưu).
+  const [confirm, setConfirm] = useState<{ input: { qty?: number; shortReason?: string }; title: string; value: string; confirmLabel: string } | null>(null)
   const retryKey = useRetrySafeKey()
 
   const load = useCallback(async () => {
@@ -64,6 +66,7 @@ export default function PalletPanel({ token }: { token: string }) {
       void load()
     } finally {
       setBusy(false)
+      setConfirm(null)
     }
   }
 
@@ -101,7 +104,9 @@ export default function PalletPanel({ token }: { token: string }) {
 
       {canReport && !short && (
         <div style={column(10)}>
-          <button type="button" disabled={busy} onClick={() => void submit({})} style={btn(true, busy)}>
+          <button type="button" disabled={busy}
+            onClick={() => setConfirm({ input: {}, title: 'Xác nhận Sơn xong pallet', value: `${ld.qty} mảnh`, confirmLabel: `Đúng, sơn xong ${ld.qty} mảnh` })}
+            style={btn(true, busy)}>
             {busy ? 'Đang gửi…' : `Sơn xong pallet này (${ld.qty} mảnh)`}
           </button>
           <button type="button" disabled={busy} onClick={() => { setShort(true); setFlash(null) }} style={btn(false, busy)}>
@@ -121,12 +126,30 @@ export default function PalletPanel({ token }: { token: string }) {
             style={{ fontSize: 16, padding: 10, borderRadius: 10, border: '1px solid var(--border2)', background: 'var(--surface)', color: 'var(--text)' }} />
           {(qty || reason) && shortCheck.error && <div style={{ ...hint, color: 'var(--red)' }}>{shortCheck.error}</div>}
           <button type="button" disabled={busy || !!shortCheck.error}
-            onClick={() => void submit({ qty: shortCheck.qty!, shortReason: shortCheck.reason })}
+            onClick={() => setConfirm({
+              input: { qty: shortCheck.qty!, shortReason: shortCheck.reason },
+              title: 'Xác nhận báo thiếu',
+              value: `${shortCheck.qty} / ${ld.qty} mảnh`,
+              confirmLabel: `Đúng, sơn xong ${shortCheck.qty} mảnh`,
+            })}
             style={btn(true, busy || !!shortCheck.error)}>
             {busy ? 'Đang gửi…' : 'Gửi báo thiếu'}
           </button>
           <button type="button" disabled={busy} onClick={() => setShort(false)} style={btn(false)}>Quay lại</button>
         </div>
+      )}
+
+      {confirm && ld && (
+        <ConfirmSheet
+          title={confirm.title}
+          context={`Lệnh ${ld.lenhCode} · SKU ${ld.sku} · pallet ${pallet.code}`}
+          rows={[{ label: ld.pieceName, value: confirm.value }]}
+          notes={confirm.input.shortReason ? [`Lý do thiếu: ${confirm.input.shortReason}`] : undefined}
+          confirmLabel={confirm.confirmLabel}
+          busy={busy}
+          onConfirm={() => void submit(confirm.input)}
+          onCancel={() => setConfirm(null)}
+        />
       )}
 
       {openScanner && (
