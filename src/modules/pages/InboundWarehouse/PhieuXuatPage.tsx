@@ -96,8 +96,9 @@ export default function PhieuXuatPage({ listOnly = false }: { listOnly?: boolean
 
   // K6 16/11: khoá đồng bộ chống bấm 2 lần - `creating` là state, lần bấm thứ 2 tới trước khi nút kịp disable vẫn tạo phiếu thứ 2.
   const creatingRef = useRef(false)
+  const canCreate = cart.lines.length > 0 && !!recipient.trim() && !creating
   const create = async () => {
-    if (creatingRef.current) return
+    if (creatingRef.current || !recipient.trim()) return
     creatingRef.current = true
     setCreating(true); setCreateErr('')
     try {
@@ -163,13 +164,15 @@ export default function PhieuXuatPage({ listOnly = false }: { listOnly?: boolean
           <button onClick={addShared} disabled={!sharedMaterialId || !(Number(sharedQty) > 0)} style={ghost}>Thêm dòng</button>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', padding: '10px 14px', borderTop: '1px solid var(--border)' }}>
-          <input value={recipient} onChange={e => setRecipient(e.target.value)} placeholder={recipientPlaceholder(cart.lines)} style={{ ...input, width: 200 }} aria-label="Người nhận" />
+          {/* Người nhận bắt buộc (chạy thử 04/12) - BE cũng chặn. */}
+          <input value={recipient} onChange={e => setRecipient(e.target.value)} placeholder={`${recipientPlaceholder(cart.lines)} *`} required style={{ ...input, width: 200 }} aria-label="Người nhận" aria-required="true" />
           <input value={note} onChange={e => setNote(e.target.value)} placeholder="Ghi chú phiếu" style={{ ...input, flex: 1, minWidth: 160 }} aria-label="Ghi chú phiếu" />
           {cart.lines.length > 0 && <button onClick={cart.clear} disabled={creating} style={ghost}><Trash2 size={13} /> Xoá hết</button>}
-          <button onClick={() => void create()} disabled={cart.lines.length === 0 || creating} style={btn(cart.lines.length > 0 && !creating)}>
+          <button onClick={() => void create()} disabled={!canCreate} style={btn(canCreate)}>
             {creating ? 'Đang tạo…' : 'Tạo phiếu xuất'}
           </button>
         </div>
+        {cart.lines.length > 0 && !recipient.trim() && <div style={{ padding: '0 14px 10px', fontSize: 12, color: 'var(--text3)' }}>Nhập người nhận để tạo phiếu.</div>}
         {createErr && <div style={{ padding: '0 14px 12px', fontSize: 12, color: 'var(--fg-dc2626, #dc2626)' }}>{createErr}</div>}
       </div>}
 

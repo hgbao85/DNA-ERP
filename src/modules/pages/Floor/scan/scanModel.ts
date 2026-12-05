@@ -210,9 +210,11 @@ export function segmentAction(o: { busy: boolean; total: number; blocked: boolea
 }
 
 /** Nút "Lưu N mảnh" của tổ Hàn / Sơn. */
-export function pieceAction(o: { busy: boolean; pieceName: string | null; n: number; over?: boolean }): ScanAction {
+export const PALLET_ONLY_REASON = 'Mảnh có đan: quét tem pallet rồi bấm "Sơn xong", không báo tay ở đây'
+export function pieceAction(o: { busy: boolean; pieceName: string | null; n: number; over?: boolean; palletOnly?: boolean }): ScanAction {
   if (o.busy) return { label: 'Đang lưu…', disabled: true, reason: null }
   if (!o.pieceName) return { label: 'Nhập số mảnh', disabled: true, reason: 'Chọn mảnh ở trên trước' }
+  if (o.palletOnly) return { label: 'Báo qua pallet', disabled: true, reason: PALLET_ONLY_REASON }
   if (!o.n) return { label: 'Nhập số mảnh', disabled: true, reason: 'Gõ số mảnh vào ô bên trái' }
   if (o.over) return { label: `Lưu ${o.n} ${o.pieceName}`, disabled: true, reason: OVER_MAX_REASON }
   return { label: `Lưu ${o.n} ${o.pieceName}`, disabled: false, reason: null }

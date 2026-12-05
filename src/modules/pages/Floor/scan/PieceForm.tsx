@@ -74,7 +74,7 @@ export default function PieceForm({ items, context, stageLabel, onSubmit }: {
 
   if (!items.length) return <Banner tone="info">Sản phẩm này không có mảnh nào làm ở đây.</Banner>
   const submit = async () => {
-    if (!piece || !n || over) return
+    if (!piece || !n || over || palletOnly) return
     setBusy(true)
     const ok = await onSubmit(piece.pieceId, n, `${n} ${piece.pieceName}`)
     setBusy(false)
@@ -84,6 +84,8 @@ export default function PieceForm({ items, context, stageLabel, onSubmit }: {
   // Nhập nhiều hơn số còn báo được (maxNow của BE) thì BE chặn: khoá nút Lưu và nút xác nhận.
   const max = piece ? pieceMaxNow(piece) : 0
   const over = !!piece && n > max
+  // Mảnh có đan (bật pallet Sơn) chỉ báo qua quét tem pallet - khoá ô nhập ngay từ đầu (chạy thử 04/12).
+  const palletOnly = !!piece?.palletOnly
   const tiles = piece ? handoverTiles(piece) : null
   const receivedOver = piece ? receivedOverText(piece, n) : null
   return (
@@ -92,9 +94,9 @@ export default function PieceForm({ items, context, stageLabel, onSubmit }: {
       {tiles && <HandoverTilesBox t={tiles} />}
       {receivedOver && <Banner tone="err">{receivedOver}</Banner>}
       <ActionBar
-        action={pieceAction({ busy, pieceName: piece?.pieceName ?? null, n, over })}
-        onClick={() => { if (piece && n && !over) setConfirming(true) }}
-        leading={piece && (
+        action={pieceAction({ busy, pieceName: piece?.pieceName ?? null, n, over, palletOnly })}
+        onClick={() => { if (piece && n && !over && !palletOnly) setConfirming(true) }}
+        leading={piece && !palletOnly && (
           <input aria-label={`Số mảnh ${piece.pieceName}`} inputMode="numeric" value={qty} placeholder="0"
             autoFocus style={{ ...numInput, width: 96 }} onChange={(e) => setQty(digits(e.target.value))} />
         )}

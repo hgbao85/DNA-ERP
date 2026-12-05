@@ -149,6 +149,8 @@ function EmployeeTypeField({ values, setField }: { value: unknown; values: Parti
     // cụ thể" để deriveStaffCategory() nhận đúng nhóm dù chưa chọn kho (xem comment ở đó) - không
     // bắt buộc phải chọn kho ngay lúc tạo tài khoản, gán sau cũng được.
     setField('warehouseScope', next === 'warehouse' ? '' : undefined)
+    // Đổi loại nhân viên thì bỏ luôn các kho giữ thêm của loại cũ.
+    setField('warehouseScopes', [])
     setField('isPurchaser', false)
     setField('isProductPlanner', false)
     setField('isSale', false)
@@ -598,6 +600,8 @@ export default function UsersPage() {
       // dòng riêng (type 'hidden'), nhưng vẫn theo showIf/payload như field bình thường.
       { name: 'mfgRole', label: 'Bộ phận / Vị trí', type: 'hidden', showIf: (v) => v.role === 'WAREHOUSE_STAFF' },
       { name: 'warehouseScope', label: 'Kho phụ trách', type: 'hidden', showIf: (v) => v.role === 'WAREHOUSE_STAFF' },
+      // Phải khai ở đây thì ô "Giữ thêm kho" mới được gửi lên khi Lưu (payload chỉ lấy field có trong formFields).
+      { name: 'warehouseScopes', label: 'Giữ thêm kho', type: 'hidden', showIf: (v) => v.role === 'WAREHOUSE_STAFF' },
       { name: 'workshopId', label: 'Xưởng phụ trách', type: 'hidden', showIf: (v) => v.role === 'WAREHOUSE_STAFF' },
       { name: 'isPurchaser', label: 'Mua hàng', type: 'hidden', showIf: (v) => v.role === 'WAREHOUSE_STAFF' },
       { name: 'isProductPlanner', label: 'KH Sản xuất', type: 'hidden', showIf: (v) => v.role === 'WAREHOUSE_STAFF' },
