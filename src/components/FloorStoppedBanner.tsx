@@ -8,6 +8,8 @@ import { useRealtimeRefetch } from '../realtime/hooks'
 interface OrderRow {
   productionInvoiceId: string
   piCode: string
+  /** 05/12 (V05): số LSX của dòng SKU - BE chưa trả trong /production-orders (chờ Lead quyết); có thì hiện LSX thay mã PI. */
+  lsxCode?: string | null
   floorStage: 'PENDING' | 'ACTIVE' | 'PAUSED' | 'FINISHED'
   status: string
 }
@@ -28,11 +30,16 @@ export default function FloorStoppedBanner() {
       const list = await getAllPages<OrderRow>('/production-orders')
       const live = list.filter((o) => o.status === 'RELEASED' || o.status === 'IN_PROGRESS')
       const activePi = new Set(live.filter((o) => o.floorStage === 'ACTIVE').map((o) => o.productionInvoiceId))
-      const codes = new Map<string, string>()
+      // 05/12 (V05): hiện số LSX (các dòng khác nhau của lệnh nối " + "); dữ liệu chưa có LSX thì rơi về mã PI như cũ.
+      const codes = new Map<string, { pi: string; lsx: string[] }>()
       for (const o of live) {
-        if (o.floorStage === 'PAUSED' && !activePi.has(o.productionInvoiceId)) codes.set(o.productionInvoiceId, o.piCode)
+        if (o.floorStage !== 'PAUSED' || activePi.has(o.productionInvoiceId)) continue
+        const cur = codes.get(o.productionInvoiceId) ?? { pi: o.piCode, lsx: [] }
+        const l = o.lsxCode?.trim()
+        if (l && !cur.lsx.includes(l)) cur.lsx.push(l)
+        codes.set(o.productionInvoiceId, cur)
       }
-      setPaused([...codes.values()].sort())
+      setPaused([...codes.values()].map((c) => (c.lsx.length > 0 ? c.lsx.join(' + ') : c.pi)).sort())
     } catch {
       // Best-effort: banner chỉ là gợi ý, lỗi mạng thì không hiện.
     }

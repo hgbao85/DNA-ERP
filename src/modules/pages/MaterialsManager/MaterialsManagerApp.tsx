@@ -4,6 +4,7 @@ import { useIsCompact } from '../../../hooks/useMediaQuery'
 import { useUrlState } from '../../../hooks/useUrlState'
 import MaterialsPage from '../Admin/masterData/MaterialsPage'
 import ThemeToggle from '../../../components/ThemeToggle'
+import NotificationCenter from '../../../components/NotificationCenter'
 import EmbeddedGuide from '../Guide/EmbeddedGuide'
 import { materialsGroup } from '../Guide/content/materials'
 
@@ -65,6 +66,8 @@ export default function MaterialsManagerApp({ onBack }: Props) {
       </div>
       {!isCompact && <span style={{ fontSize: 12, color: 'var(--text3)' }}>{user?.name}</span>}
       <ThemeToggle />
+      {/* 05/12 (E23): chuông thông báo như các phân hệ khác (thanh trên không nằm trong ngăn kéo nên không lệch panel). */}
+      <NotificationCenter color="var(--text3)" />
       <button onClick={logout} style={{ padding: 4, background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex' }} title="Đăng xuất">
         <LogOut size={16} color="var(--text3)" />
       </button>

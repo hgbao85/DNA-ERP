@@ -267,7 +267,9 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
               <div style={{ fontSize: 10, color: 'var(--text3)' }}>{roleLabel}</div>
             </div>
             <ThemeToggle />
-            <NotificationCenter color="var(--text3)" />
+            {/* 05/12 (V11): chỉ hiện ở sidebar desktop; khổ hẹp sidebar là nội dung ngăn kéo (đang animation transform → panel chuông
+                lệch), chuông nằm ở thanh trên (cùng cách AdminApp). */}
+            {!isCompact && <NotificationCenter color="var(--text3)" />}
             <button onClick={logout} style={{ padding: 4, background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex' }} title="Đăng xuất">
               <LogOut size={16} color="var(--text3)" />
             </button>
@@ -355,6 +357,7 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
         <div style={{ fontWeight: 700, fontSize: 14, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           Kho {activeLabel && <span style={{ color: 'var(--text3)', fontWeight: 400 }}>· {activeLabel}</span>}
         </div>
+        <NotificationCenter color="var(--text3)" />
       </div>
 
       <div style={{ flex: 1, minWidth: 0, overflow: 'auto', padding: isMobile ? '16px 14px 80px' : '20px 24px 80px' }}>{content}</div>

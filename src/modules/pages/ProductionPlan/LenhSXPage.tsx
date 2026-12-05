@@ -21,7 +21,7 @@ import { useRealtimeRefetch, useRealtimeStatus } from '../../../realtime/hooks'
 import { overdueDays } from '../../../utils/overdue'
 import ContainerLoadHint from '../../../components/ContainerLoadHint'
 // Phần A – Đợt 2: số LSX + chọn xưởng cơ khí
-import { lineCode, matchesLenhSearch } from '../../../utils/lenhCode'
+import { lenhDisplayCode, lineCode, matchesLenhSearch } from '../../../utils/lenhCode'
 import { useLsxPrefixes } from '../../../hooks/useLsxPrefixes'
 import LsxCodeInput from '../../../components/LsxCodeInput'
 import { suggestLsxPrefix } from '../../../utils/lsxSuggest'
@@ -429,6 +429,8 @@ export default function LenhSXPage() {
     : baseList
   const viewingPI = viewingPIId ? (Array.isArray(pis) ? pis : []).find((p: any) => p.id === viewingPIId) ?? null : null
   const getDisplayCode = (item: any) => item?.exportOrder?.poNumber || item?.poNumber || item?.code || '—'
+  // 05/12 (V05): hộp "Gửi QLSX" và "Sửa thời hạn" ghi số LSX (lệnh cũ chưa có số thì mã PI), không ghi mã PI thô.
+  const getLsxCode = (item: any) => item?.displayCode || (item?.code ? lenhDisplayCode(item, item.items) : '—')
 
   /**
    * Đề nghị cắt đặc cách KHSX gửi kèm lệnh sản xuất (chọn ở màn "Tối ưu cắt sắt"). Sếp bấm Duyệt là
@@ -1712,8 +1714,8 @@ export default function LenhSXPage() {
               {/* PI info strip */}
               <div style={{ display:'flex', gap:10, marginBottom:14, flexShrink:0 }}>
                 <div style={{ flex:1, background:'var(--surface2)', borderRadius:8, padding:'8px 14px' }}>
-                  <div style={{ fontSize:11, color:'var(--text3)', fontWeight:600, marginBottom:2 }}>Mã PO</div>
-                  <div style={{ fontFamily:'monospace', fontWeight:700, fontSize:14 }}>{getDisplayCode(confirmProdTarget)}</div>
+                  <div style={{ fontSize:11, color:'var(--text3)', fontWeight:600, marginBottom:2 }}>Số LSX</div>
+                  <div style={{ fontFamily:'monospace', fontWeight:700, fontSize:14 }}>{getLsxCode(confirmProdTarget)}</div>
                 </div>
                 <div style={{ flex:1, minWidth:0, background:'var(--surface2)', borderRadius:8, padding:'8px 14px' }}>
                   <div style={{ fontSize:11, color:'var(--text3)', fontWeight:600, marginBottom:2 }}>Hạn hoàn thành</div>
@@ -2190,7 +2192,7 @@ export default function LenhSXPage() {
             {/* Header */}
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20 }}>
               <h3 style={{ margin:0, fontSize:16, fontWeight:700, display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
-                <CalendarClock size={16} color="var(--fg-1976d2)"/> Sửa thời hạn — <span style={{ fontFamily:'monospace' }}>{getDisplayCode(editingPI)}</span>
+                <CalendarClock size={16} color="var(--fg-1976d2)"/> Sửa thời hạn — <span style={{ fontFamily:'monospace' }}>{getLsxCode(editingPI)}</span>
               </h3>
               <button onClick={() => setEditingPI(null)} disabled={savingPI}
                 style={{ padding:4, background:'transparent', border:'none', cursor:'pointer' }}>
