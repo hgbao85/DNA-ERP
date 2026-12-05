@@ -6,6 +6,7 @@ import { useConfirm } from '../../../hooks/useConfirm'
 import ReasonModal from '../../../components/ReasonModal'
 import { useFetch } from '../../../hooks/useFetch'
 import { useAuth } from '../../../context/AuthContext'
+import { useWorkQueue } from '../../../context/WorkQueueContext'
 import { useScopedWorkshop } from '../../../hooks/useScopedWorkshop'
 import { getWorkshops } from '../../../services/workshops-api'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
@@ -1740,6 +1741,7 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
   // hộp không đóng. 'start'/'resume' cùng gọi 1 route floor-start (BE coi 2 việc là một, xem
   // ProductionOrdersService.startFloor) - tách 2 action riêng ở FE chỉ để hiện đúng nội dung xác nhận.
   const { ask, confirmModal } = useConfirm()
+  const { refresh: refreshWorkQueue } = useWorkQueue()
   const handleFloorAction = (orderId: string, label: string, action: FloorAction) => {
     const c = FLOOR_ACTION_CONFIRM[action]
     ask(
@@ -1751,6 +1753,8 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
           else if (action === 'pause') await api.pauseProductionOrderFloor(orderId)
           else await api.finishProductionOrderFloor(orderId)
           refetchPis()
+          // Số đỏ "Tổng hợp lệnh SX" trên menu giảm ngay, không chờ realtime / lượt poll.
+          void refreshWorkQueue()
         } catch (err) {
           throw new Error(errMsg(err, c.error))
         } finally {

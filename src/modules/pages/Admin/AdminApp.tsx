@@ -5,6 +5,7 @@ import { LayoutDashboard, Users, History, Database, Bell, Settings, Briefcase, A
 import { useAuth } from '../../../context/AuthContext'
 import { useIsCompact, useIsMobile } from '../../../hooks/useMediaQuery'
 import { useUrlState } from '../../../hooks/useUrlState'
+import { useWorkQueue } from '../../../context/WorkQueueContext'
 import NotificationCenter from '../../../components/NotificationCenter'
 import DashboardPage from './DashboardPage'
 import UsersPage from './UsersPage'
@@ -56,6 +57,9 @@ const NAV_ITEMS: { id: AdminPage; label: string; icon: React.ReactNode; enabled:
 
 export default function AdminApp() {
   const { user, logout } = useAuth()
+  // Số đỏ "Module nghiệp vụ" = số phương án cắt sắt cần xử lý tay (tab Cắt sắt).
+  const { counts: workQueue } = useWorkQueue()
+  const badgeById: Partial<Record<AdminPage, number>> = { 'business-data': workQueue.adminCuttingNeedsAction }
   // `p` trong query string - cho NotificationCenter mở đúng tab (xem changelog notification
   // 2026-09-25 mục 6.2/12) - cùng cơ chế ProductionPlanApp/MfgApp đã làm.
   const [urlPage, setUrlPage] = useUrlState('p')
@@ -110,6 +114,11 @@ export default function AdminApp() {
               >
                 {item.icon}
                 <span style={{ flex: 1 }}>{item.label}</span>
+                {(badgeById[item.id] ?? 0) > 0 && (
+                  <span style={{ minWidth: 18, height: 18, padding: '0 5px', borderRadius: 20, background: 'var(--bg-c62828)', color: '#fff', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {badgeById[item.id]}
+                  </span>
+                )}
                 {!item.enabled && (
                   <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 5px', borderRadius: 8, background: 'var(--surface2)', color: 'var(--text3)' }}>
                     Sắp ra mắt

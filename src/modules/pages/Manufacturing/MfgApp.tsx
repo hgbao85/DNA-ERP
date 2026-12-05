@@ -37,6 +37,7 @@ import QlsxKcsPhoiStats from '../Floor/QlsxKcsPhoiStats'
 import StageDailyPage from '../Floor/StageDailyPage'
 import PieceSyncView from './PieceSyncView'
 import { floorTabForUrl, qlsxTabForUrl, teamViewForUrl } from '../Floor/qlsxUi'
+import { pickAllowedTab } from './pickAllowedTab'
 
 // ── Module-level constants (không tạo lại mỗi render) ───────────────────────
 
@@ -143,7 +144,7 @@ export default function MfgApp({ onBack }: MfgAppProps) {
   const [urlTab, setUrlTab] = useUrlState('p')
   // MF1: tin KCS_BATCH_STALE trỏ ?p=kcs-<tổ> (màn của KCS); QLSX không có màn đó nên mở "Sản lượng xưởng" thay vào.
   const wantedUrlTab = qlsxTabForUrl(urlTab, isProdMgr)
-  const [tab, setTabState] = useState<TabId>(() => (isTabId(wantedUrlTab) ? wantedUrlTab : initialTab))
+  const [rawTab, setTabState] = useState<TabId>(() => (isTabId(wantedUrlTab) ? wantedUrlTab : initialTab))
   // Link tới màn của tổ (vd ?p=han-khung-han) mà QLSX mở: nhảy sang "Xem các tổ" và nhớ tab con cần mở.
   const [teamSub, setTeamSub] = useState(() => (isProdMgr ? teamViewForUrl(urlTab) : null))
   // Link thông báo mở tab con của "Sản lượng xưởng" (?p=giao-nhan-giua-to -> tab "Giao nhận giữa tổ", 24/11/2026).
@@ -165,7 +166,7 @@ export default function MfgApp({ onBack }: MfgAppProps) {
     // Lần đầu đã lấy từ URL ở useState; các lần sau (bấm thông báo khi đang mở màn) dựng lại màn để mở đúng tab + lệnh.
     if (isProdMgr && floorTabForUrl(urlTab) && urlEffectRan.current) { setFloorSub(floorTabForUrl(urlTab)); setFloorNonce((n) => n + 1) }
     urlEffectRan.current = true
-    if (isTabId(wantedUrlTab) && wantedUrlTab !== tab) setTabState(wantedUrlTab)
+    if (isTabId(wantedUrlTab) && wantedUrlTab !== rawTab) setTabState(wantedUrlTab)
     if (wantedUrlTab !== urlTab) setUrlTab(wantedUrlTab) // sửa luôn ?p= trên thanh địa chỉ cho khớp màn đang mở (MF1)
   }, [urlTab])
   // Một state duy nhất cho tất cả SPEC role sub-tabs — mặc định = mục đầu tiên của role
@@ -220,6 +221,8 @@ export default function MfgApp({ onBack }: MfgAppProps) {
     ...(isSpecRole ? [{ id: 'setup' as TabId, label: 'Quản lý định mức', icon: <Settings size={16} /> }] : []),
   ]
 
+  // Link đòi tab mà vai này không có (vd ?p=lenh-sx với Thủ kho): rơi về tab mặc định của vai, không hiện màn trắng.
+  const tab = pickAllowedTab(rawTab, TABS.map(t => t.id), initialTab)
   // Badge "việc chờ tôi" (changelog notification 2026-09-25 mục 6.3/27) - khoá theo TabId thường,
   // riêng Spec đọc trực tiếp `specQuotaBadge` (gắn vào sub-item 'dinh-muc', không phải tab 'setup'
   // cha - xem nhánh render riêng của SPEC_SETUP_ITEMS bên dưới).

@@ -217,7 +217,7 @@ export default function NotificationCenter({ size = 16, color }: NotificationCen
           </div>
         </div>
         <div style={{ display: 'flex', borderBottom: '1px solid var(--border)' }}>
-          {tabBtn('action', 'Cần xử lý', unread.byCategory.ACTION_REQUIRED)}
+          {tabBtn('action', 'Cần xử lý', unread.actionCount ?? unread.byCategory.ACTION_REQUIRED)}
           {tabBtn('all', 'Tất cả')}
         </div>
         <div style={{ overflowY: 'auto', flex: 1 }}>

@@ -75,6 +75,14 @@ describe('getNotifications', () => {
     expect(get).toHaveBeenCalledWith('/notifications?limit=50&page=1&resolved=false&category=ACTION_REQUIRED');
   });
 
+  it('tab "Cần xử lý" gọi view=action (BE tự gộp việc chưa xong + cảnh báo chưa đọc)', async () => {
+    get.mockResolvedValue({ data: [], meta: { page: 1, limit: 50, total: 0, totalPages: 1 } });
+
+    await getNotifications({ view: 'action', limit: 50 });
+
+    expect(get).toHaveBeenCalledWith('/notifications?limit=50&page=1&view=action');
+  });
+
   it('kèm search khi được truyền (trang "Thông báo của tôi") - tự trim, bỏ qua nếu chỉ toàn khoảng trắng', async () => {
     get.mockResolvedValue({ data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 1 } });
 
@@ -118,6 +126,14 @@ describe('getNotifications', () => {
 });
 
 describe('getUnreadCount', () => {
+  it('giữ nguyên actionCount của BE (số tab "Cần xử lý")', async () => {
+    get.mockResolvedValue({ total: 5, byCategory: { ACTION_REQUIRED: 1 }, actionCount: 4 });
+
+    const result = await getUnreadCount();
+
+    expect(result.actionCount).toBe(4);
+  });
+
   it('gọi đúng endpoint và trả thẳng kết quả (không cần map)', async () => {
     get.mockResolvedValue({ total: 3, byCategory: { ACTION_REQUIRED: 2, ALERT: 1 } });
 

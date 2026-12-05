@@ -98,6 +98,9 @@ function toAnnouncement(be: BeAnnouncement): Announcement {
 }
 
 export interface ListNotificationsParams {
+  /** `action` = tab "Cần xử lý": việc cần làm chưa xong + cảnh báo mức Cảnh báo / Khẩn chưa đọc (BE tự lọc).
+   *  Đọc 1 cảnh báo thì nó rời tab này khi tải lại danh sách. Giá trị khác `action` thì BE trả 400. */
+  view?: 'action';
   /** Đã đọc hay chưa (readAt). */
   status?: 'unread' | 'all';
   /** Đã xử lý xong hay chưa (resolvedAt) - KHÁC `status`. NotificationCenter dùng field này cho
@@ -118,6 +121,7 @@ export async function getNotifications(params: ListNotificationsParams = {}): Pr
   const query = new URLSearchParams();
   query.set('limit', String(params.limit ?? 100));
   query.set('page', String(params.page ?? 1));
+  if (params.view) query.set('view', params.view);
   if (params.status) query.set('status', params.status);
   if (params.resolved) query.set('resolved', params.resolved);
   if (params.category) query.set('category', params.category);
@@ -126,7 +130,14 @@ export async function getNotifications(params: ListNotificationsParams = {}): Pr
   return { data: res.data.map(toNotification), meta: res.meta };
 }
 
-export async function getUnreadCount(): Promise<{ total: number; byCategory: Record<string, number> }> {
+export interface UnreadCount {
+  total: number;
+  byCategory: Record<string, number>;
+  /** Số của tab "Cần xử lý" (cùng điều kiện view=action). BE cũ chưa trả thì thiếu - dùng byCategory.ACTION_REQUIRED. */
+  actionCount?: number;
+}
+
+export async function getUnreadCount(): Promise<UnreadCount> {
   return http.get('/notifications/unread-count');
 }
 
