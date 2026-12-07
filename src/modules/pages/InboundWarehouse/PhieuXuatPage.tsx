@@ -310,9 +310,9 @@ function DraftSlip({ slip, onChanged }: { slip: IssueSlip; onChanged: () => void
         </button>
       </div>
       {files.length === 0 && <div style={{ padding: '0 14px 10px', fontSize: 12, color: 'var(--text3)' }}>In phiếu → người nhận ký → chụp tải lên rồi mới xác nhận xuất được. Tồn kho chỉ trừ lúc xác nhận.</div>}
-      {slip.lines.some(l => l.kind === 'STEEL') && (
+      {slip.lines.some(l => l.kind === 'STEEL' || l.kind === 'MATERIAL_YIELD' || l.kind === 'MATERIAL_YIELD_RECIPE') && (
         <div style={{ padding: '0 14px 10px', fontSize: 12, color: 'var(--amber)' }}>
-          Sắt cây: xác nhận xuất là tổ Phôi coi như đã nhận đủ số cây và cắt được ngay, không quét “Khu nhận sắt” nữa. Người ký nhận trên phiếu chịu trách nhiệm nếu thiếu.
+          Sắt cây / Sắt La / thanh nhôm: xác nhận xuất là tổ Phôi coi như đã nhận đủ và làm được ngay, không xác nhận nhận nữa. Người ký nhận trên phiếu chịu trách nhiệm nếu thiếu.
         </div>
       )}
       {cancelling && (

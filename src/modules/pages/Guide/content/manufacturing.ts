@@ -24,7 +24,7 @@ export const manufacturingGroup: GuideGroup = {
       steps: [
         'QLSX: Tổng hợp lệnh SX, Xử lý lệnh sản xuất, Sản lượng xưởng (4 tab: Chia máy cắt · Báo cáo · Máy & tem QR · Công nhân), Sổ báo vượt đoạn, Xem các tổ (Hướng dẫn cắt · Kho phôi · Khung hàn · Mảnh chờ đan, chỉ xem; sản lượng theo lệnh của từng tổ nằm ở đây), Tiến độ theo ngày (số từng tổ báo mỗi ngày, tách sáng / chiều), Danh sách SKU (chỉ xem), Tổng hợp vật tư, Tổng hợp kho.',
         'Công nhân tổ Phôi/Hàn/Sơn có tài khoản riêng: KHÔNG dùng phân hệ này mà quét mã QR dán ở máy bằng điện thoại để báo sản lượng (xem bài "Tổ Phôi / Hàn / Sơn — quét mã QR tại máy để báo sản lượng").',
-        'Tài khoản thống kê Phôi: Lệnh sản xuất (còn báo Vật tư TP / chân nhôm và gán SKU cho đợt cũ), Tiến độ theo ngày, Đồng bộ Phôi – Hàn (mảnh nào Hàn đang chờ phôi; xem bài "Đồng bộ Phôi – Hàn" ở nhóm Kế hoạch sản xuất), Hướng dẫn cắt, Xác nhận nhận sắt (còn Sắt La và thanh nhôm), Danh sách định mức mảnh, Kho phôi. Báo cắt, công đoạn phụ và nhận sắt cây đã chuyển sang quét mã QR.',
+        'Tài khoản thống kê Phôi: Lệnh sản xuất (còn báo Vật tư TP / chân nhôm và gán SKU cho đợt cũ), Tiến độ theo ngày, Đồng bộ Phôi – Hàn (mảnh nào Hàn đang chờ phôi; xem bài "Đồng bộ Phôi – Hàn" ở nhóm Kế hoạch sản xuất), Hướng dẫn cắt, Xác nhận nhận sắt (chỉ còn đợt Sắt La / thanh nhôm xuất trước 07/12/2026), Danh sách định mức mảnh, Kho phôi. Báo cắt, công đoạn phụ và nhận sắt cây đã chuyển sang quét mã QR.',
         'Tài khoản thống kê Hàn: Lệnh sản xuất (chỉ xem), Tiến độ theo ngày, Đồng bộ Phôi – Hàn (chỉ xem), Danh sách định mức mảnh, Khung hàn.',
         'Tài khoản thống kê Sơn: Lệnh sản xuất (chỉ xem), Tiến độ theo ngày, Danh sách định mức mảnh, Mảnh chờ đan.',
         'KCS: Phôi, Hàn, Sơn (tab Phôi gồm 3 mục con: Cắt sắt / Vật tư TP / VT không gắn mảnh).',
@@ -437,7 +437,7 @@ export const manufacturingGroup: GuideGroup = {
       id: 'mfg-phoi-nhan-sat',
       title: 'Tổ Phôi — xác nhận nhận sắt / vật tư TP',
       roles: ['phoi'],
-      purpose: 'Tài khoản thống kê Phôi xác nhận đã nhận Sắt La và thanh nhôm (làm chân nhôm) mà Thủ kho vừa xuất. Sắt cây không cần nhận: từ 07/12/2026 thủ kho xác nhận phiếu xuất có chữ ký người nhận là coi như Phôi đã nhận (lô cũ trước ngày này vẫn nhận bằng mã QR "Khu nhận sắt").',
+      purpose: 'Từ 07/12/2026 sắt cây, Sắt La và thanh nhôm (làm chân nhôm) đều không cần nhận: thủ kho xác nhận phiếu xuất có chữ ký người nhận là coi như Phôi đã nhận, người ký chịu trách nhiệm nếu thiếu. Màn này chỉ còn để tài khoản thống kê Phôi xác nhận các đợt Sắt La / thanh nhôm xuất trước ngày đó chưa nhận (sắt cây cũ nhận bằng mã QR "Khu nhận sắt").',
       mock: {
         title: 'Xác nhận nhận sắt',
         columns: ['PO/PI', 'Loại', 'Chiều dài (mm)', 'Số lượng', 'Thời gian xuất', 'Trạng thái'],
@@ -445,9 +445,9 @@ export const manufacturingGroup: GuideGroup = {
         buttons: ['Xác nhận đã nhận'],
       },
       steps: [
-        'Đầu tab có dòng nhắc: sắt cây thủ kho xác nhận phiếu xuất có chữ ký là coi như đã nhận, không xác nhận ở đây (lô xuất trước 07/12 còn chờ thì nhận bằng mã QR "Khu nhận sắt"); Sắt La và thanh nhôm vẫn bấm "Xác nhận đã nhận" ở màn này; báo cắt làm bằng quét mã QR tại máy.',
+        'Đầu tab có dòng nhắc: sắt cây thủ kho xác nhận phiếu xuất có chữ ký là coi như đã nhận, không xác nhận ở đây (lô xuất trước 07/12 còn chờ thì nhận bằng mã QR "Khu nhận sắt"); Sắt La và thanh nhôm từ 07/12 cũng vậy, màn này chỉ còn đợt cũ chưa nhận; báo cắt làm bằng quét mã QR tại máy.',
         'Dòng sắt cây đang chờ nhận (chỉ còn lô xuất trước 07/12/2026) chỉ hiện chữ cam "Nhận bằng mã QR "Khu nhận sắt"" — không có nút ở đây.',
-        'Với Sắt La (làm pat) và thanh nhôm (làm chân nhôm) Thủ kho đã xuất: bấm thẳng "Xác nhận đã nhận" ở dòng đó (không có ô đếm).',
+        'Với đợt Sắt La (làm pat) và thanh nhôm (làm chân nhôm) xuất trước 07/12/2026 còn chờ: bấm thẳng "Xác nhận đã nhận" ở dòng đó (không có ô đếm).',
         'Tab "Lịch sử" chỉ có sắt cây: bấm một PI để xem kho đã xuất bao nhiêu cây theo từng chiều dài.',
       ],
       result: 'Đợt Sắt La / thanh nhôm chuyển từ "Đã xuất" sang "Đã nhận".',
@@ -477,7 +477,7 @@ export const manufacturingGroup: GuideGroup = {
         'Với mảnh có khai nhiều bước (VD: cắt → dập): báo từng bước riêng, mỗi bước tự "Lưu đợt"/"Gửi KCS".',
         'Vật tư TP có công đoạn và chân nhôm báo ở màn này. Vật tư TP loại mảnh không khai công đoạn thì có thể báo bằng điểm QR "báo số mảnh" của tổ Phôi.',
         'Chốt, pat đã bật "Theo tồn chung": ở đầu màn "Lệnh sản xuất" có khối "Chốt, pat — tồn chung" của xưởng (không chọn lệnh). Mỗi thẻ ghi tồn, nhu cầu, còn cần; chọn công đoạn, nhập số rồi bấm "Báo & gửi KCS". Số cần bằng 0 vẫn báo được. Tồn âm thì thẻ đỏ "Tồn chung âm — kho đếm lại": báo thủ kho đếm lại. Tài khoản không gắn xưởng phải chọn xưởng trước.',
-        'Vật tư không gắn mảnh (tab "VT không gắn mảnh", ví dụ chân nhôm): nhập số lượng từng công đoạn rồi bấm "Báo & gửi KCS" — phải xác nhận nhận nguyên liệu (thanh nhôm) ở "Xác nhận nhận sắt" trước.',
+        'Vật tư không gắn mảnh (tab "VT không gắn mảnh", ví dụ chân nhôm): nhập số lượng từng công đoạn rồi bấm "Báo & gửi KCS" — nguyên liệu (thanh nhôm) phải đã nhận: từ 07/12/2026 kho xác nhận phiếu xuất là đã nhận; đợt cũ thì xác nhận ở "Xác nhận nhận sắt" trước.',
       ],
       result: 'Ở bước cuối cùng, khi hoàn tất, hệ thống tự động chốt và gửi KCS — không cần thao tác "Chốt & gửi KCS" thủ công riêng nữa.',
       tags: ['vật tư thành phẩm', 'chân nhôm', 'pat'],

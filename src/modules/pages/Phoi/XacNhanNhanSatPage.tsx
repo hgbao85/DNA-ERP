@@ -189,7 +189,7 @@ function XacNhanTab({ lines, yieldIssues, recipeIssues, reviews, readOnly, refet
   return (
     <div>
       <div style={{ color: 'var(--text3)', fontSize: 13, marginBottom: 16 }}>
-        Sắt cây: thủ kho xác nhận phiếu xuất có chữ ký là coi như đã nhận, không xác nhận ở đây (lô xuất trước 07/12 còn chờ thì nhận bằng mã QR &quot;Khu nhận sắt&quot;). Sắt La và thanh nhôm vẫn bấm <b>Xác nhận đã nhận</b> ở màn này. Báo cắt làm bằng quét mã QR tại máy.
+        Từ 07/12, sắt cây, Sắt La và thanh nhôm: thủ kho xác nhận phiếu xuất có chữ ký là coi như đã nhận, người ký chịu trách nhiệm nếu thiếu. Màn này chỉ còn các đợt Sắt La / thanh nhôm xuất trước 07/12 chưa nhận (sắt cây cũ nhận bằng mã QR &quot;Khu nhận sắt&quot;). Báo cắt làm bằng quét mã QR tại máy.
         {/* Đếm riêng: Sắt La / thanh nhôm là việc của màn này; sắt cây chỉ để biết (nhận ở khu nhận sắt bằng QR). */}
         {(choNhanYield + choNhanRecipe) > 0 && <> · <b style={{ color: 'var(--fg-e65100)' }}>{choNhanYield + choNhanRecipe}</b> đợt Sắt La / thanh nhôm chờ bạn xác nhận.</>}
         {choNhan > 0 && <> · {choNhan} lô sắt cây chờ nhận ở khu nhận sắt.</>}
