@@ -900,7 +900,7 @@ function MaterialGroupDetail({
               ))}
               {bundlesSorted.length === 0 && (
                 <div style={{ ...card, padding: 20, textAlign: 'center', color: 'var(--text3)', fontSize: 13 }}>
-                  {targetIssue ? 'Chưa có đợt cắt nào.' : 'Chưa nhận sắt - công nhân nhận bằng mã QR "Khu nhận sắt" của xưởng.'}
+                  {targetIssue ? 'Chưa có đợt cắt nào.' : 'Chưa có sắt - kho chưa xác nhận phiếu xuất (lô xuất trước 07/12 thì nhận bằng mã QR "Khu nhận sắt").'}
                 </div>
               )}
             </div>

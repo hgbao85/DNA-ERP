@@ -310,6 +310,11 @@ function DraftSlip({ slip, onChanged }: { slip: IssueSlip; onChanged: () => void
         </button>
       </div>
       {files.length === 0 && <div style={{ padding: '0 14px 10px', fontSize: 12, color: 'var(--text3)' }}>In phiếu → người nhận ký → chụp tải lên rồi mới xác nhận xuất được. Tồn kho chỉ trừ lúc xác nhận.</div>}
+      {slip.lines.some(l => l.kind === 'STEEL') && (
+        <div style={{ padding: '0 14px 10px', fontSize: 12, color: 'var(--amber)' }}>
+          Sắt cây: xác nhận xuất là tổ Phôi coi như đã nhận đủ số cây và cắt được ngay, không quét “Khu nhận sắt” nữa. Người ký nhận trên phiếu chịu trách nhiệm nếu thiếu.
+        </div>
+      )}
       {cancelling && (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '0 14px 12px' }}>
           <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Lý do huỷ (vd in sai)" style={{ ...input, flex: 1, minWidth: 200 }} aria-label="Lý do huỷ phiếu" />
