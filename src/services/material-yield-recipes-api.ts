@@ -19,6 +19,8 @@ export interface BeMaterialYieldRecipe {
   piecesPerBar: number;
   processSteps: ProcessStep[];
   isActive: boolean;
+  /** Lỗi C (07/12/2026): giờ bật "Theo tồn chung" (ISO); null = theo lệnh như cũ. */
+  sharedPoolSince?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -51,7 +53,22 @@ export async function updateMaterialYieldRecipe(
     piecesPerBar: data.piecesPerBar,
     processSteps: data.processSteps ?? [],
     isActive: data.isActive,
+    // Chỉ gửi khi Admin đổi ô "Theo tồn chung" (undefined thì axios bỏ khỏi body) - BE chỉ cho Admin.
+    sharedPool: data.sharedPool,
   });
+}
+
+/** Kết quả "Tính mua tồn chung" (Admin): từng xưởng, từng vật tư vào. */
+export interface BeSharedPoolRecomputeResult {
+  workshops: {
+    workshopName: string;
+    inputs: { materialCode: string; need: number; available: number; incoming: number; added: number }[];
+  }[];
+}
+
+/** Admin "Tính mua tồn chung": chạy mua gộp chốt / pat cho mọi xưởng. 409 = có xưởng lỗi (các xưởng khác đã ghi). */
+export async function recomputeSharedPoolPurchase(): Promise<BeSharedPoolRecomputeResult> {
+  return http.post<BeSharedPoolRecomputeResult>('/material-yield-recipes/shared-pool/recompute-purchase', {});
 }
 
 export async function deleteMaterialYieldRecipe(

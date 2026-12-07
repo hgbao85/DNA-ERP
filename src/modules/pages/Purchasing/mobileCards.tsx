@@ -38,8 +38,10 @@ export function ProposalCards({ proposals, onSelect, badge, meta }: {
 }
 
 /** Thẻ 1 dòng vật tư ở màn chi tiết: tên + quy cách + chiều dài cây, rồi lưới các số liệu. */
-export function ItemCard({ name, spec, stockLengthMm, fields, footer }: {
+export function ItemCard({ name, tag, spec, stockLengthMm, fields, footer }: {
   name: string
+  /** Nhãn nhỏ cạnh tên (vd "Mua tồn chung"). */
+  tag?: string | null
   spec?: string | null
   stockLengthMm?: number | null
   fields: { label: string; value: ReactNode }[]
@@ -47,7 +49,7 @@ export function ItemCard({ name, spec, stockLengthMm, fields, footer }: {
 }) {
   return (
     <div className="card" style={{ padding: '12px 14px' }}>
-      <div style={{ fontWeight: 600, fontSize: 14, wordBreak: 'break-word' }}>{name}</div>
+      <div style={{ fontWeight: 600, fontSize: 14, wordBreak: 'break-word' }}>{name}{tag && <PurchaseTag text={tag} />}</div>
       {(spec || stockLengthMm != null) && (
         <div style={{ fontSize: 12, marginTop: 2, color: 'var(--text3)' }}>
           {spec}
@@ -68,5 +70,12 @@ export function ItemCard({ name, spec, stockLengthMm, fields, footer }: {
       )}
       {footer && <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)' }}>{footer}</div>}
     </div>
+  )
+}
+
+/** Nhãn nhỏ nền nhạt cạnh tên vật tư (vd "Mua tồn chung"). */
+export function PurchaseTag({ text }: { text: string }) {
+  return (
+    <span style={{ marginLeft: 6, padding: '1px 7px', fontSize: 11, fontWeight: 700, borderRadius: 10, background: 'var(--surface2)', color: 'var(--fg-7b1fa2)', border: '1px solid var(--border)', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{text}</span>
   )
 }

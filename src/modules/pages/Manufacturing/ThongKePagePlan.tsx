@@ -3,6 +3,7 @@ import { focusAttr, focusAttrAny, focusKey } from '../../../utils/notificationLi
 import { format } from 'date-fns'
 import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Factory, PackageCheck, Pause, Play, Search, ShoppingCart, Square, Wrench, type LucideIcon } from 'lucide-react'
 import { useConfirm } from '../../../hooks/useConfirm'
+import { buildStartPrompt, shouldCheckBeforeStart, type StartPrompt } from './floorStartCheckModel'
 import ReasonModal from '../../../components/ReasonModal'
 import { useFetch } from '../../../hooks/useFetch'
 import { useAuth } from '../../../context/AuthContext'
@@ -1742,10 +1743,19 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
   // ProductionOrdersService.startFloor) - tách 2 action riêng ở FE chỉ để hiện đúng nội dung xác nhận.
   const { ask, confirmModal } = useConfirm()
   const { refresh: refreshWorkQueue } = useWorkQueue()
-  const handleFloorAction = (orderId: string, label: string, action: FloorAction) => {
+  const handleFloorAction = async (orderId: string, label: string, action: FloorAction) => {
     const c = FLOOR_ACTION_CONFIRM[action]
+    // Lỗi C (07/12/2026): "Bắt đầu" (không phải "Tiếp tục") hỏi BE trước - bắt đầu sớm >= 4 ngày so với kế hoạch Phôi thì hiện hộp
+    // nhắc "Vẫn bắt đầu" / "Huỷ". Gọi kiểm tra lỗi (mạng...) hoặc không cảnh báo -> hộp xác nhận cũ, KHÔNG chặn bắt đầu.
+    let prompt: StartPrompt | null = null
+    if (shouldCheckBeforeStart(action)) {
+      const check = await api.getProductionOrderFloorStartCheck(orderId).catch(() => null)
+      prompt = buildStartPrompt(check, label)
+    }
     ask(
-      { title: c.title, message: `${label}\n\n${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.danger },
+      prompt ?? { title: c.title, message: `${label}
+
+${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.danger },
       async () => {
         setFloorPending(s => new Set(s).add(orderId))
         try {

@@ -523,7 +523,10 @@ export interface BeReviewPieceStepGroup extends ReviewRef, ReviewRowExtra {
  * productionInvoiceId + recipeId + step. Không có sổ báo.
  */
 export interface BeReviewMaterialYieldGroup extends ReviewRowExtra {
-  productionInvoiceId: string
+  /** null = nhóm TỒN CHUNG của xưởng (lỗi C 07/12/2026): khi đó `pi` null, có `warehouseId` + `workshop`. */
+  productionInvoiceId: string | null
+  warehouseId?: string | null
+  workshop?: { workshopId: string; name: string } | null
   recipeId: string
   pi: ReviewRef['pi']
   material: { materialId: string; code: string; name: string }

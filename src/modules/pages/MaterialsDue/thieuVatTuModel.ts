@@ -29,7 +29,8 @@ const norm = (s: string): string =>
 export function filterRows(rows: MaterialShortageRow[], onlyShort: boolean, search: string): MaterialShortageRow[] {
   const q = norm(search.trim())
   return rows.filter((r) => {
-    if (onlyShort && !r.firstShortDay) return false
+    // Dòng tồn chung âm luôn giữ (kho cần đếm lại) dù chưa có ngày thiếu.
+    if (onlyShort && !r.firstShortDay && !r.negativeStock) return false
     if (!q) return true
     return norm(r.code).includes(q) || norm(r.name).includes(q)
   })
@@ -39,11 +40,29 @@ export function filterRows(rows: MaterialShortageRow[], onlyShort: boolean, sear
 export function summaryText(rows: MaterialShortageRow[], horizonDays: number): string {
   const shorts = rows.filter((r) => r.firstShortDay)
   const overdue = rows.filter((r) => (r.overdueOrdered ?? 0) > 0).length
+  const negatives = rows.filter((r) => r.negativeStock).length
   const overdueTail = overdue > 0 ? ` · ${overdue} vật tư có hàng đặt quá hạn nhập` : ''
-  if (shorts.length === 0) return `Không có vật tư nào thiếu trong ${horizonDays} ngày tới.${overdue > 0 ? ` ${overdue} vật tư có hàng đặt quá hạn nhập.` : ''}`
+  const negativeTail = negatives > 0 ? ` · ${negatives} dòng ${NEGATIVE_STOCK_TEXT.toLowerCase()}` : ''
+  if (shorts.length === 0) {
+    return `Không có vật tư nào thiếu trong ${horizonDays} ngày tới.${overdue > 0 ? ` ${overdue} vật tư có hàng đặt quá hạn nhập.` : ''}${negatives > 0 ? ` ${negatives} dòng ${NEGATIVE_STOCK_TEXT.toLowerCase()}.` : ''}`
+  }
   const earliest = shorts.map((r) => r.firstShortDay as string).sort()[0]
-  return `${shorts.length} vật tư sẽ thiếu trong ${horizonDays} ngày tới · sớm nhất ${fmtDayMonth(earliest)}${overdueTail}`
+  return `${shorts.length} vật tư sẽ thiếu trong ${horizonDays} ngày tới · sớm nhất ${fmtDayMonth(earliest)}${overdueTail}${negativeTail}`
 }
+
+export const NEGATIVE_STOCK_TEXT = 'Tồn chung âm — kho đếm lại'
+
+/** Dòng tồn chung (chốt / pat hoặc sắt phi / la tấm theo xưởng). */
+export const isPoolRow = (r: Pick<MaterialShortageRow, 'pool'>): boolean => r.pool === 'TON_CHUNG_RA' || r.pool === 'TON_CHUNG_VAO'
+
+/** Dòng phụ của dòng tồn chung: tên xưởng + đơn vị (kg / cái / tấm); rỗng với dòng theo lệnh. */
+export function poolSubline(r: Pick<MaterialShortageRow, 'pool' | 'warehouseName' | 'unit'>): string {
+  if (!isPoolRow(r)) return ''
+  return ['Tồn chung', r.warehouseName ?? '', r.unit ? `tính theo ${r.unit}` : ''].filter(Boolean).join(' · ')
+}
+
+/** Chữ cảnh báo đỏ của dòng tồn chung âm; rỗng nếu không âm. */
+export const negativeStockNote = (r: Pick<MaterialShortageRow, 'negativeStock'>): string => (r.negativeStock ? NEGATIVE_STOCK_TEXT : '')
 
 /** Dữ liệu chỉ dùng khi đúng số ngày đang chọn (useFetch giữ data cũ khi đổi lựa chọn). */
 export const isFreshFor = (data: MaterialsShortageResponse | null, horizonDays: number): data is MaterialsShortageResponse =>

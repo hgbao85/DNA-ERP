@@ -10,6 +10,8 @@ import { getMaterials, uploadDocument } from '../../../services/api'
 import { getSupplierOrders, type SupplierOrder, type SupplierOrderItem } from '../../../services/supplier-orders-api'
 import { buildBuyerByMaterialId, isItemMine, splitItemsByOwner, visibleProposalsFor } from '../../../utils/purchasingRouting'
 import EmptyState from '../../../components/EmptyState'
+import { PurchaseTag } from './mobileCards'
+import { purchaseLineLabel } from './purchaseLineLabel'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import {
   BossApproveModal,
@@ -170,6 +172,7 @@ export default function DonDatHangPage() {
                       </td>}
                       <td style={{ ...td, fontWeight: 600, color: sameAsPrev ? 'var(--text3)' : 'var(--text)' }}>
                         {r.item.name}
+                        {purchaseLineLabel(r.item) && <PurchaseTag text={purchaseLineLabel(r.item)!} />}
                         {r.item.stockLengthMm != null && <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--fg-e65100)' }}>· cây {r.item.stockLengthMm}mm</span>}
                       </td>
                       <td style={{ ...td, fontSize: 12, color: 'var(--text3)' }}>{r.item.spec || '—'}</td>

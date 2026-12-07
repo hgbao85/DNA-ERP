@@ -160,7 +160,7 @@ export {
   listProductionOrdersForStage, getProductionBatchPlan, getProductionBatchPlanBatch, reportProductionBatch,
   recordProductionBatch, finishProductionBatch,
   recordPieceStepBatch,
-  startProductionOrderFloor, pauseProductionOrderFloor, finishProductionOrderFloor, resyncProductionOrderBom,
+  startProductionOrderFloor, getProductionOrderFloorStartCheck, pauseProductionOrderFloor, finishProductionOrderFloor, resyncProductionOrderBom,
   getQcReviewsForProductionBatches,
   submitPieceStep, getPieceStepBundlesForOrder, getPieceStepBundles,
   getQcReviewsForPieceStepBundles,

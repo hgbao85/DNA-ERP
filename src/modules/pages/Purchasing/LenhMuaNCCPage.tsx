@@ -11,7 +11,8 @@ import { useWarehouseName } from '../../../hooks/useWarehouseName'
 import { useIsCompact, useIsMobile } from '../../../hooks/useMediaQuery'
 import { visibleProposalsFor, buildBuyerByMaterialId, splitItemsByOwner, rollupStatusOf, type MaterialBuyerMap } from '../../../utils/purchasingRouting'
 import PurchaseProposalAuditTrail from '../../../components/PurchaseProposalAuditTrail'
-import { ItemCard, ProposalCards } from './mobileCards'
+import { ItemCard, ProposalCards, PurchaseTag } from './mobileCards'
+import { purchaseLineLabel } from './purchaseLineLabel'
 import { BossApproveModal, CancelSupplierOrderModal, CreateSupplierOrderModal, printSupplierOrderFile } from './SupplierOrderModals'
 import EmptyState from '../../../components/EmptyState'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
@@ -405,6 +406,7 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
               <ItemCard
                 key={idx}
                 name={item.name}
+                tag={purchaseLineLabel(item)}
                 spec={item.spec}
                 stockLengthMm={item.stockLengthMm}
                 fields={[
@@ -442,7 +444,7 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
                 <tr key={idx} style={{ borderTop: '1px solid var(--border)' }}>
                   {canWrite && (opts.selectable || opts.orderId) && <td style={td}>{opts.selectable ? checkbox(item) : removeBtn(item)}</td>}
                   <td style={{ ...td, fontSize: 12, color: 'var(--text3)' }}>{warehouseName(item.warehouseCode, item.khoLabel)}</td>
-                  <td style={{ ...td, fontWeight: 600 }}>{item.name}</td>
+                  <td style={{ ...td, fontWeight: 600 }}>{item.name}{purchaseLineLabel(item) && <PurchaseTag text={purchaseLineLabel(item)!} />}</td>
                   <td style={{ ...td, fontSize: 12, color: 'var(--text3)' }}>{item.spec || '—'}</td>
                   <td style={{ ...td, textAlign: 'right', fontSize: 12, fontWeight: item.stockLengthMm != null ? 700 : 400, color: item.stockLengthMm != null ? 'var(--fg-e65100)' : 'var(--text3)' }}>
                     {item.stockLengthMm != null ? `${item.stockLengthMm}mm` : '—'}

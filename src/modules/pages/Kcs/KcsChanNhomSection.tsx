@@ -35,7 +35,7 @@ import { pageSubtitle } from '../../../styles/typography'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
 import {
-  MSG_ACTUAL_CLAMPED, MSG_FORBIDDEN, buildFlatPayload, calcRow, clampActual, isPiStopped, pickRowState, sumRows, totalsText,
+  MSG_ACTUAL_CLAMPED, MSG_FORBIDDEN, buildFlatPayload, calcRow, clampActual, closeGroupBody, isGroupStopped, isTonChungGroup, pickRowState, sumRows, tonChungLabel, totalsText,
 } from './kcsReviewModel'
 
 const ACCENT = 'var(--fg-e65100)'
@@ -55,9 +55,13 @@ interface ChanRow {
   key: string
   open: boolean
   status: 'OPEN' | 'AWAITING_QC' | 'QC_PASSED'
-  productionInvoiceId: string
+  /** null = đợt tồn chung của xưởng (không thuộc lệnh nào). */
+  productionInvoiceId: string | null
+  warehouseId: string | null
   recipeId: string
+  /** Mã lệnh; đợt tồn chung: chữ "Tồn chung · <xưởng>" (không phải mã lệnh). */
   piCode: string
+  pool: boolean
   materialName: string
   step: ProcessStep
   qty: number
@@ -100,7 +104,8 @@ export default function KcsChanNhomSection() {
     for (const g of review?.materialYieldGroups ?? []) {
       out.push({
         key: `open:${g.productionInvoiceId}:${g.recipeId}:${g.step}`, open: true, status: 'OPEN',
-        productionInvoiceId: g.productionInvoiceId, recipeId: g.recipeId, piCode: g.pi?.code ?? '—',
+        productionInvoiceId: g.productionInvoiceId, warehouseId: g.warehouseId ?? null, recipeId: g.recipeId,
+        pool: isTonChungGroup(g), piCode: isTonChungGroup(g) ? tonChungLabel(g.workshop?.name) : (g.pi?.code ?? '—'),
         materialName: g.material.name, step: g.step as ProcessStep, qty: g.qty,
         timeLabel: 'Báo lúc', at: g.waitingSince,
         blockedMessage: pickRowState({ phase: 'OPEN', blockedReason: g.blockedReason }).message,
@@ -111,12 +116,13 @@ export default function KcsChanNhomSection() {
       const awaiting = b.status === 'AWAITING_QC'
       out.push({
         key: `bundle:${b.id}`, open: false, status: b.status,
-        productionInvoiceId: b.productionInvoiceId, recipeId: b.recipeId, piCode: b.piCode,
+        productionInvoiceId: b.productionInvoiceId, warehouseId: b.warehouseId ?? null, recipeId: b.recipeId,
+        pool: isTonChungGroup(b), piCode: isTonChungGroup(b) ? tonChungLabel(b.workshopName) : (b.piCode ?? '—'),
         materialName: b.outputMaterialName, step: b.step, qty: b.qty,
         timeLabel: 'Chốt lúc', at: b.submittedAt,
         // Đợt đã chốt xám theo stoppedPis (so theo id PI, sau đó theo mã PI).
         blockedMessage: awaiting
-          ? pickRowState({ phase: 'AWAITING_QC', piStopped: isPiStopped(review?.stoppedPis, { productionInvoiceId: b.productionInvoiceId, code: b.piCode }) }).message
+          ? pickRowState({ phase: 'AWAITING_QC', piStopped: isGroupStopped(review?.stoppedPis, { productionInvoiceId: b.productionInvoiceId, code: b.piCode }) }).message
           : null,
         bundleId: b.id,
       })
@@ -138,7 +144,7 @@ export default function KcsChanNhomSection() {
     if (!r.open && r.bundleId) { setTarget({ row: r, bundleId: r.bundleId, reportedQty: r.qty }); return }
     setClosingKey(r.key)
     try {
-      const b = await closeMaterialYieldGroup({ productionInvoiceId: r.productionInvoiceId, recipeId: r.recipeId, step: r.step })
+      const b = await closeMaterialYieldGroup(closeGroupBody(r))
       setTarget({ row: r, bundleId: b.id, reportedQty: b.qty })
       refetchAll()
     } catch (e) {
@@ -199,7 +205,7 @@ export default function KcsChanNhomSection() {
           title: <span style={{ opacity: r.blockedMessage ? 0.55 : 1 }}><b>{r.materialName}</b>{blockedLine(r)}</span>,
           badge: statusBadge(r),
           meta: [
-            { label: 'Lệnh', value: <LenhCode piCode={r.piCode} /> },
+            { label: 'Lệnh', value: <LenhCell r={r} /> },
             { label: 'Công đoạn', value: PROCESS_STEP_LABELS[r.step] },
             { label: 'Số lượng', value: String(r.qty) },
             { label: r.timeLabel, value: new Date(r.at).toLocaleString('vi-VN') },
@@ -224,7 +230,7 @@ export default function KcsChanNhomSection() {
             {rows.map(r => (
               <tr key={r.key} {...(r.bundleId ? focusAttr('MATERIAL_YIELD_STEP_BUNDLE', r.bundleId) : {})}
                 style={{ borderTop: '1px solid var(--border)', opacity: r.blockedMessage ? 0.55 : 1 }}>
-                <td style={{ ...td, fontFamily: 'monospace', fontWeight: 700, color: 'var(--text3)' }}><LenhCode piCode={r.piCode} /></td>
+                <td style={{ ...td, fontFamily: 'monospace', fontWeight: 700, color: 'var(--text3)' }}><LenhCell r={r} /></td>
                 <td style={{ ...td, fontWeight: 600 }}>{r.materialName}{blockedLine(r)}</td>
                 <td style={td}>{PROCESS_STEP_LABELS[r.step]}</td>
                 <td style={tdR}>{r.qty}</td>
@@ -253,6 +259,11 @@ export default function KcsChanNhomSection() {
 }
 
 // ── Modal chấm flat (không có cỡ đoạn) - mirror QcReviewModal ở KcsPhoiPage.tsx, bỏ bảng segment. ─
+/** Cột "Lệnh": mã lệnh, hoặc nhãn "Tồn chung · <xưởng>" cho đợt tồn chung (không có lệnh). */
+function LenhCell({ r }: { r: { pool: boolean; piCode: string } }) {
+  return r.pool ? <span style={{ fontFamily: 'inherit', fontWeight: 700 }}>{r.piCode}</span> : <LenhCode piCode={r.piCode} />
+}
+
 function QcReviewModal({ row, bundleId, reportedQty, onClose, onDone }: {
   row: ChanRow; bundleId: string; reportedQty: number; onClose: () => void; onDone: () => void
 }) {
@@ -320,7 +331,7 @@ function QcReviewModal({ row, bundleId, reportedQty, onClose, onDone }: {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
           <div style={{ minWidth: 0 }}>
             <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, wordBreak: 'break-word' }}>Chấm — {row.materialName}</h3>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 4 }}><LenhCode piCode={row.piCode} /> · {PROCESS_STEP_LABELS[row.step]}</div>
+            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 4 }}><LenhCell r={row} /> · {PROCESS_STEP_LABELS[row.step]}</div>
           </div>
           <button onClick={onClose} style={{ padding: 4, background: 'transparent', border: 'none', cursor: 'pointer', display: 'inline-flex' }}><X size={18} /></button>
         </div>

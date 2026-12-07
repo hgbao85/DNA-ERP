@@ -67,7 +67,7 @@ export function closePieceStepGroup(g: { productionOrderId: string; pieceId: str
   return http.post<BePieceStepBundle>('/floor/kcs/piece-step-groups/close', g)
 }
 
-/** Chốt nhóm công đoạn của vật tư không gắn mảnh (chân nhôm...). */
-export function closeMaterialYieldGroup(g: { productionInvoiceId: string; recipeId: string; step: string }) {
+/** Chốt nhóm công đoạn của vật tư không gắn mảnh (chân nhôm...). Nhóm tồn chung gửi `warehouseId` THAY cho `productionInvoiceId` (đúng một). */
+export function closeMaterialYieldGroup(g: { productionInvoiceId?: string; warehouseId?: string; recipeId: string; step: string }) {
   return http.post<BeMaterialYieldStepBundle>('/floor/kcs/material-yield-groups/close', g)
 }

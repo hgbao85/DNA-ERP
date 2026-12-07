@@ -358,6 +358,31 @@ export const adminGroup: GuideGroup = {
       sourceRefs: ['src/modules/pages/Admin/businessData/CuttingProposalsPage.tsx'],
     },
     {
+      id: 'admin-ton-chung',
+      title: 'Công thức quy đổi — bật "Theo tồn chung" và nút "Tính mua tồn chung"',
+      roles: ['admin'],
+      purpose: 'Chốt, pat có thể quản theo tồn chung của từng xưởng thay vì theo lệnh: Phôi báo cắt không chọn lệnh, Hàn báo mảnh thì phần mềm tự trừ, phần mềm tự mua gộp sắt phi / la tấm. Chỉ Admin bật / tắt.',
+      preconditions: ['Thủ kho đã đếm tồn đầu kỳ sắt phi, la tấm, chốt, pat của từng kho xưởng.'],
+      steps: [
+        'Vào Danh mục hệ thống > Định mức vật tư thành phẩm. Cột "Tồn chung" cho biết công thức đang theo lệnh hay "Bật từ" giờ nào.',
+        'Bấm sửa công thức chốt / pat, tick "Theo tồn chung", lưu. Công thức đã bật không còn báo cắt và xuất theo lệnh; Phôi báo ở khối "Chốt, pat — tồn chung".',
+        { text: 'Sau khi bật, bấm "Tính mua tồn chung" ở đầu bảng để phần mềm tính và ghi dòng mua cho từng xưởng. Kết quả hiện theo xưởng: cần, có sẵn, đang về, thêm bao nhiêu. Bấm lại nhiều lần không bị mua trùng.', critical: true },
+      ],
+      result: 'Chốt, pat chạy theo tồn chung của xưởng; số mua gộp hiện ở Lệnh mua vật tư với nhãn "Mua tồn chung".',
+      warnings: [
+        'Công thức có vật tư ra đang tick "đi kèm đan" ở SKU nào thì không bật được; phần mềm nêu mã SKU để sửa trước.',
+        'Muốn tắt: chỉ tắt được khi tồn chung đã về 0 và không còn dòng mua tồn chung chưa xong.',
+        'Nút "Tính mua tồn chung" báo lỗi xưởng nào thì chỉ xưởng đó chưa xong, các xưởng khác đã ghi; sửa nguyên nhân rồi bấm lại.',
+      ],
+      commonErrors: [
+        { issue: '"Không bật tồn chung được: … đang tick "đi kèm đan" ở SKU …"', cause: 'Vật tư ra còn dòng định mức "đi kèm đan".', fix: 'Bỏ tick ở các SKU được nêu rồi bật lại.' },
+        { issue: '"Không tắt tồn chung được: … còn tồn hoặc còn dòng mua tồn chung chưa xong"', cause: 'Còn tồn hoặc dòng mua đang mở.', fix: 'Đưa tồn về 0 (kho kiểm kê) và chờ dòng mua xong rồi tắt.' },
+        { issue: '"Tính mua tồn chung chưa xong ở …"', cause: 'Một xưởng chưa tính được (ví dụ chưa có kho cùng loại).', fix: 'Xử lý theo câu lỗi rồi bấm lại.' },
+      ],
+      tags: ['tồn chung', 'chốt', 'pat', 'công thức quy đổi', 'tính mua'],
+      sourceRefs: ['src/modules/pages/Admin/masterData/MaterialYieldRecipesPage.tsx'],
+    },
+    {
       id: 'admin-thong-bao',
       title: 'Gửi thông báo chung',
       roles: ['admin'],

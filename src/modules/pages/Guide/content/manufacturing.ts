@@ -87,7 +87,7 @@ export const manufacturingGroup: GuideGroup = {
       mock: { title: 'Xem các tổ — Khung hàn — Sản lượng theo lệnh', buttons: ['Chọn xưởng', 'Mở lệnh'] },
       steps: [
         'Bước 1 — "Xử lý lệnh sản xuất": mở PI → "Chọn kho & xưởng" (kho thành phẩm cho từng SKU; xưởng cơ khí do KHSX chọn, hiện sẵn và khoá — sai xưởng thì báo KHSX đổi) → gửi Sếp duyệt (hoặc "Từ chối"). PI quá hạn hiện chữ đỏ "Quá hạn N ngày" — làm những PI này trước. Sếp duyệt xong PI mới có lệnh sản xuất.',
-        { text: 'Bước 2 — "Tổng hợp lệnh SX": bấm vào PI → ở bảng SKU, cột "Xưởng" bấm "Bắt đầu" cho SKU sẽ làm (cổng 1).', critical: true },
+        { text: 'Bước 2 — "Tổng hợp lệnh SX": bấm vào PI → ở bảng SKU, cột "Xưởng" bấm "Bắt đầu" cho SKU sẽ làm (cổng 1). Bắt đầu sớm từ 4 ngày trở lên so với kế hoạch bắt đầu Phôi thì hiện hộp "Lệnh này bắt đầu sớm N ngày so với kế hoạch bắt đầu Phôi dd/MM" (kèm sắt cây còn chờ về đang giữ cho lệnh khác); bấm "Vẫn bắt đầu" để làm tiếp hoặc "Huỷ". "Tiếp tục" sau Tạm dừng không có hộp này.', critical: true },
         'Bước 3 — "Sản lượng xưởng" → tab "Chia máy cắt" (tab mở sẵn): hệ thống chia sắt cho máy cắt, QLSX chỉnh khi cần và in phiếu cắt. Hàn / Sơn không có bước xếp lệnh: công nhân quét mã máy và tự chọn lệnh làm được.',
         'Bước 4 — Theo dõi sản lượng ở "Xem các tổ": Phôi ở "Hướng dẫn cắt" (mỗi cỡ đoạn có Đã cắt / KCS đạt / Lỗi / Còn thiếu), Hàn ở "Khung hàn" và Sơn ở "Mảnh chờ đan" (khối "Sản lượng theo lệnh": % và còn thiếu bao nhiêu mảnh, bấm một lệnh để xem theo SKU → mảnh). KCS tự chấm các đợt công nhân vừa báo, QLSX không phải gửi hay hủy.',
         'Bước 5 — Hệ thống tự đóng Phôi của lệnh khi mọi đoạn đủ công đoạn và KCS đạt hết (lệnh rời bảng chia máy cắt, ở Hướng dẫn cắt hiện "Xong Phôi dd/mm"). Hàn / Sơn đã báo đủ số thì lệnh tự ẩn khỏi màn quét của tổ; KCS chấm lỗi thì lệnh tự hiện lại để làm bù.',
@@ -476,6 +476,7 @@ export const manufacturingGroup: GuideGroup = {
         'Với mảnh không có nhiều bước gia công: nhập số lượng, bấm "Lưu đợt" rồi "Gửi KCS".',
         'Với mảnh có khai nhiều bước (VD: cắt → dập): báo từng bước riêng, mỗi bước tự "Lưu đợt"/"Gửi KCS".',
         'Vật tư TP có công đoạn và chân nhôm báo ở màn này. Vật tư TP loại mảnh không khai công đoạn thì có thể báo bằng điểm QR "báo số mảnh" của tổ Phôi.',
+        'Chốt, pat đã bật "Theo tồn chung": ở đầu màn "Lệnh sản xuất" có khối "Chốt, pat — tồn chung" của xưởng (không chọn lệnh). Mỗi thẻ ghi tồn, nhu cầu, còn cần; chọn công đoạn, nhập số rồi bấm "Báo & gửi KCS". Số cần bằng 0 vẫn báo được. Tồn âm thì thẻ đỏ "Tồn chung âm — kho đếm lại": báo thủ kho đếm lại. Tài khoản không gắn xưởng phải chọn xưởng trước.',
         'Vật tư không gắn mảnh (tab "VT không gắn mảnh", ví dụ chân nhôm): nhập số lượng từng công đoạn rồi bấm "Báo & gửi KCS" — phải xác nhận nhận nguyên liệu (thanh nhôm) ở "Xác nhận nhận sắt" trước.',
       ],
       result: 'Ở bước cuối cùng, khi hoàn tất, hệ thống tự động chốt và gửi KCS — không cần thao tác "Chốt & gửi KCS" thủ công riêng nữa.',
@@ -520,6 +521,7 @@ export const manufacturingGroup: GuideGroup = {
         'Chọn PI → SKU → mảnh để xem tiến độ (Cần / Đã báo (mảnh) / Lỗi / Còn lại).',
         'Xem lịch sử các đợt đã báo và lỗi KCS đã chấm của từng mảnh.',
         'Muốn báo số mảnh: công nhân quét mã QR ở máy (xem bài QR).',
+        'Hàn không cần lấy phiếu chốt, pat: mảnh có chốt, pat của công thức tồn chung thì khi báo mảnh xong phần mềm tự trừ tồn chung của xưởng.',
       ],
       result: 'Nắm được lệnh nào làm đến đâu, đợt nào KCS đã duyệt hay có lỗi.',
       warnings: [
@@ -699,6 +701,7 @@ export const manufacturingGroup: GuideGroup = {
         'Tab Cắt: nhập "Lỗi - cắt lại" cho từng cỡ đoạn; tổ Cắt cắt bù đoạn lỗi.',
         'Tab công đoạn phụ (Uốn, Dập...): nhập số lỗi rồi chia thành "Bỏ, cắt lại" và "Làm lại". "Bỏ, cắt lại" là đoạn hỏng hẳn: tổ Cắt phải cắt thêm đoạn mới rồi công đoạn này làm lại. "Làm lại" là đoạn còn dùng được: công nhân công đoạn đó làm lại chính các đoạn đó, không phải cắt thêm. Số lỗi phải bằng Bỏ + Làm lại.',
         'Báo Dập trước Uốn vẫn được (không bắt theo thứ tự công đoạn). Nếu KCS Cắt ghi THIẾU (Thực có nhỏ hơn Đã báo) thì số Uốn đã báo có thể vượt số đoạn cắt thực có; Uốn bị chặn tới khi tổ Cắt cắt thêm hoặc KCS Uốn ghi thiếu ở ô "Thực có".',
+        'Đợt chốt, pat theo tồn chung của xưởng hiện ở mục "VT không gắn mảnh", cột Lệnh ghi "Tồn chung · tên xưởng". Đợt này không thuộc lệnh nào nên không bao giờ bị xám "lệnh dừng"; chấm như đợt thường, đạt công đoạn cuối thì vào tồn của xưởng.',
         'Vật tư TP và VT không gắn mảnh (pat, chân nhôm): chấm theo từng đợt, nhập "Không đạt" tổng (không chia theo cỡ đoạn). Dòng tổng ghi "Đạt · Không đạt · Thiếu". (Dòng "Đạt · Lỗi (bỏ a, làm lại b) · Thiếu c" chỉ có ở công đoạn phụ như Uốn / Dập / Tán.)',
         { text: 'Nếu có lỗi: chọn nguyên nhân (bắt buộc), rồi xác nhận chấm.', critical: true },
         'Dòng xám ("Lệnh đang tạm dừng / đã kết thúc - chưa chấm được" hoặc "Dữ liệu cũ chưa gắn SKU - chưa chấm được, báo IT") bị khoá nút Chấm: chờ QLSX mở lại lệnh, hoặc báo IT.',
