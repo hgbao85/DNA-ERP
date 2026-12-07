@@ -4,7 +4,7 @@
  * Tab "Phiếu xuất" của Phân phối nội bộ (Đợt 6, bản v8 YC4 4.1-4.4, 4.8, 4.9): lập phiếu xuất XK nhiều dòng, in, người nhận ký,
  * thủ kho tải ảnh phiếu đã ký rồi "Xác nhận xuất" - lúc đó hệ thống mới trừ tồn. Không có ảnh thì không xuất được (khoá cứng).
  */
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { format } from 'date-fns'
 import { FileText, Paperclip, Printer, Trash2, X } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
@@ -29,6 +29,8 @@ import LenhCode from '../../../components/LenhCode'
 import { getMaterialYieldRecipes } from '../../../services/material-yield-recipes-api'
 import { sharedLineOptions, sharedPoolInputIds } from './sharedLineOptions'
 import { handoverStagesOf, recipientPlaceholder, slipKindLabel } from './handoverModel'
+import { getShippedBookings } from '../../../services/booking-shipments-api'
+import { BOOKING_SHIPPED_EVENT, gopPhieuDaXuat } from './chonKhoModel'
 
 const th: React.CSSProperties = { padding: '8px 12px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', textAlign: 'left', whiteSpace: 'nowrap' }
 const td: React.CSSProperties = { padding: '8px 12px', fontSize: 13, verticalAlign: 'middle' }
@@ -50,7 +52,20 @@ export default function PhieuXuatPage({ listOnly = false }: { listOnly?: boolean
   const cart = useIssueSlipCart()
   const { data: drafts, refetch: refetchDrafts } = useFetch(() => getIssueSlips('DRAFT'), [])
   const { data: issued, refetch: refetchIssued } = useFetch(() => getIssueSlips('ISSUED'), [])
+  // V15: phiếu xuất của booking gộp chung vào "đã xuất gần đây". Route lỗi thì bỏ qua (null) - vẫn hiện phiếu vật tư.
+  const { data: shippedBookings, refetch: refetchShipped } = useFetch(
+    () => getShippedBookings(30).catch(() => null),
+    [],
+  )
   useRealtimeRefetch(['issue-slips'], () => { void refetchDrafts(); void refetchIssued() })
+  useRealtimeRefetch(['sales-orders', 'packaging-issues'], () => { void refetchShipped() })
+  // Khối "Xuất hàng theo booking" cùng màn báo vừa xuất xong -> làm mới ngay, không chờ realtime.
+  useEffect(() => {
+    const h = () => { void refetchShipped(); void refetchIssued() }
+    window.addEventListener(BOOKING_SHIPPED_EVENT, h)
+    return () => window.removeEventListener(BOOKING_SHIPPED_EVENT, h)
+  }, [refetchShipped, refetchIssued])
+  const issuedRows = useMemo(() => gopPhieuDaXuat(issued, shippedBookings, 30), [issued, shippedBookings])
   const { data: materials } = useFetch(getMaterials, [])
 
   const [recipient, setRecipient] = useState('')
@@ -186,20 +201,21 @@ export default function PhieuXuatPage({ listOnly = false }: { listOnly?: boolean
       {/* ── Đã xuất ── */}
       <div style={{ fontSize: 14, fontWeight: 700, margin: '20px 0 10px' }}>Phiếu đã xuất gần đây</div>
       <div style={card}>
-        {(issued ?? []).length === 0 ? (
+        {issuedRows.length === 0 ? (
           <div style={{ padding: 14, fontSize: 13, color: 'var(--text3)' }}>Chưa có phiếu nào.</div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            {/* 07/12 (V15): trên điện thoại cuộn ngang thay vì ép cột "Nội dung" xuống dòng từng chữ. */}
+            <table style={{ width: '100%', minWidth: 600, borderCollapse: 'collapse' }}>
               <thead><tr><th style={th}>Số phiếu</th><th style={th}>Ngày xuất</th><th style={th}>Nội dung</th><th style={th}>Người nhận</th><th style={th}>Phiếu ký</th></tr></thead>
               <tbody>
-                {(issued ?? []).slice(0, 30).map(s => (
-                  <tr key={s.id} style={{ borderTop: '1px solid var(--border)' }}>
+                {issuedRows.map(s => (
+                  <tr key={s.key} style={{ borderTop: '1px solid var(--border)' }}>
                     <td style={{ ...td, fontFamily: 'monospace', fontWeight: 600 }}>{s.code}</td>
-                    <td style={{ ...td, whiteSpace: 'nowrap' }}>{s.issuedAt ? format(new Date(s.issuedAt), 'dd/MM HH:mm') : '—'}</td>
-                    <td style={td}>{s.lines.map(l => `${l.materialCode} ${fmtQty(l.qty)} ${l.unit}${l.lenhCode ? ` (${l.lenhCode})` : l.kind === 'SHARED' ? ' (dùng chung)' : ''}`).join('; ')}</td>
-                    <td style={td}>{s.recipientName ?? '—'}</td>
-                    <td style={td}>{s.signedSlipUrls.map((u, i) => <a key={u} href={u} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--fg-2563eb)', marginRight: 6 }}>ảnh {i + 1}</a>)}</td>
+                    <td style={{ ...td, whiteSpace: 'nowrap' }}>{s.at ? format(new Date(s.at), 'dd/MM HH:mm') : '—'}</td>
+                    <td style={td}>{s.content}</td>
+                    <td style={td}>{s.recipient}</td>
+                    <td style={td}>{s.signedUrls.map((u, i) => <a key={u} href={u} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--fg-2563eb)', marginRight: 6 }}>ảnh {i + 1}</a>)}</td>
                   </tr>
                 ))}
               </tbody>

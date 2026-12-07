@@ -7,7 +7,7 @@
  * Vị trí kho bật (25/11/2026, VI_TRI_KHO): thẻ booking có thêm "Soạn hàng & load cont" (BookingLoadPanel) - số thực xuất từng dòng TỰ
  * lấy = hàng đã đóng cont (không sửa tay), chỉ xác nhận được khi mọi cont đã đóng. Xác nhận vẫn đi đúng đường xuất cũ.
  */
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { format } from 'date-fns'
 import { CheckCircle, Printer, Ship, Upload, X } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
@@ -23,6 +23,7 @@ import type { Booking } from '../../../types/booking'
 import { errMsg } from '../../../utils/errors'
 import { focusAttr } from '../../../utils/notificationLink'
 import { box, esc, khoCheckboxes, openSlipPrint } from './slipPrintTemplate'
+import { BOOKING_SHIPPED_EVENT } from './chonKhoModel'
 
 const th: React.CSSProperties = { padding: '8px 12px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', textAlign: 'left', whiteSpace: 'nowrap' }
 const td: React.CSSProperties = { padding: '8px 12px', fontSize: 13, verticalAlign: 'middle' }
@@ -42,6 +43,13 @@ export default function XuatHangBookingSection() {
   const { data, error, refetch } = useFetch(getBookingsToShip, [])
   useRealtimeRefetch(['sales-orders', 'packaging-issues'], () => { void refetch() })
   const list = data ?? []
+  // V15: sau khi xuất xong, thẻ booking biến mất khỏi danh sách -> câu thành công phải nằm ở đây (không nằm trong thẻ). Tự ẩn sau 10 giây.
+  const [notice, setNotice] = useState('')
+  useEffect(() => {
+    if (!notice) return
+    const t = setTimeout(() => setNotice(''), 10_000)
+    return () => clearTimeout(t)
+  }, [notice])
 
   return (
     <div style={{ marginBottom: 24 }}>
@@ -51,6 +59,13 @@ export default function XuatHangBookingSection() {
       <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 12 }}>
         Booking Sales đã xác nhận, gom hàng về kho này. Đóng cont xong: nhập số thực xuất → In phiếu xuất → người nhận ký → tải ảnh → Xác nhận đã xuất.
       </div>
+      {notice && (
+        <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', marginBottom: 12, borderRadius: 8, background: 'var(--bg-e8f5e9, #e8f5e9)', color: 'var(--fg-2e7d32)', fontSize: 13, fontWeight: 600 }}>
+          <CheckCircle size={15} style={{ flexShrink: 0 }} />
+          <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{notice}</span>
+          <button onClick={() => setNotice('')} aria-label="Đóng thông báo" style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'inherit', padding: 0, display: 'flex' }}><X size={14} /></button>
+        </div>
+      )}
       {error && <div style={{ color: 'var(--fg-c62828)', fontSize: 13, marginBottom: 8 }}>{errMsg(error, 'Không tải được danh sách booking')}</div>}
       {list.length === 0 && !error && (
         <div style={{ ...card, padding: 16, fontSize: 13, color: 'var(--text3)' }}>Không có booking nào chờ xuất ở kho này.</div>
@@ -61,14 +76,14 @@ export default function XuatHangBookingSection() {
         <BookingShipCard
           key={`${b.id}:${b.lines.reduce((s, l) => s + l.shippedQty, 0)}`}
           booking={b}
-          onDone={() => { void refetch() }}
+          onDone={(slip) => { setNotice(`Đã xuất booking ${b.bookingNo} — phiếu ${slip}`); void refetch(); window.dispatchEvent(new Event(BOOKING_SHIPPED_EVENT)) }}
         />
       ))}
     </div>
   )
 }
 
-function BookingShipCard({ booking, onDone }: { booking: Booking; onDone: () => void }) {
+function BookingShipCard({ booking, onDone }: { booking: Booking; onDone: (slipCode: string) => void }) {
   const remainOf = (l: Booking['lines'][number]) => Math.max(0, l.qty - l.shippedQty)
   const [qty, setQty] = useState<Record<string, string>>(() =>
     Object.fromEntries(booking.lines.map(l => [l.id, String(Math.min(remainOf(l), l.readyQty))])),
@@ -128,7 +143,7 @@ function BookingShipCard({ booking, onDone }: { booking: Booking; onDone: () => 
         signedSlipUrls: urls,
         lines: plan.filter(p => p.qty > 0).map(p => ({ lineId: p.line.id, qty: p.qty })),
       }, shipKey)
-      onDone()
+      onDone(slipCode)
     } catch (e) {
       setErr(errMsg(e, 'Không xác nhận xuất được'))
     } finally {

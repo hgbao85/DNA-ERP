@@ -14,14 +14,12 @@ import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { errMsg } from '../../../utils/errors'
 import { getSalesStaff } from '../../../services/customers-api'
+import { completedPoCount } from './customerPoCount'
 
 // salesOwnerId '' = chưa khai Sales phụ trách (lượt 6c).
 const EMPTY_FORM = { name: '', phone: '', email: '', address: '', note: '', salesOwnerId: '' }
 
-// Số PO đã hoàn thành trọn vẹn: MỌI SKU trong PO đều HOAN_THANH mới tính 1 (quyết định 24/09).
-// Trước đây cộng totalQty của các SKU đã xong - ra số sản phẩm, lệch với tên cột "Tổng PO đã mua".
-const completedPoCount = (pos: SalesOrder[]) =>
-  pos.filter((po) => po.items.length > 0 && po.items.every((it) => it.status === 'HOAN_THANH')).length
+// Số PO đã hoàn thành (quyết định 24/09, bỏ dòng SKU đã huỷ): xem customerPoCount.ts.
 
 // 01/12/2026: readOnly (Giám đốc chỉ xem) ẩn nút thêm / sửa / xoá.
 export default function CustomerManagementPage({ readOnly = false }: { readOnly?: boolean } = {}) {
@@ -118,7 +116,7 @@ export default function CustomerManagementPage({ readOnly = false }: { readOnly?
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 8, fontSize: 12, color: 'var(--text2)', wordBreak: 'break-word' }}>
                 {c.email && <span>{c.email}</span>}
                 {c.address && <span>{c.address}</span>}
-                <span>Tổng PO đã mua: <b style={{ color: 'var(--text)' }}>{completedPoCount((pos ?? []).filter((p) => p.customerId === String(c.id))).toLocaleString()}</b></span>
+                <span>PO đã hoàn thành:<b style={{ color: 'var(--text)' }}>{completedPoCount((pos ?? []).filter((p) => p.customerId === String(c.id))).toLocaleString()}</b></span>
               </div>
             </div>
           ))}
@@ -131,7 +129,7 @@ export default function CustomerManagementPage({ readOnly = false }: { readOnly?
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--border)', background: 'var(--surface2)' }}>
-              {['Mã khách hàng', 'SĐT', 'Email', 'Địa chỉ', 'Sales phụ trách', 'Tổng PO đã mua', ...(readOnly ? [] : ['Hành động'])].map(h => (
+              {['Mã khách hàng', 'SĐT', 'Email', 'Địa chỉ', 'Sales phụ trách', 'PO đã hoàn thành', ...(readOnly ? [] : ['Hành động'])].map(h => (
                 <th key={h} style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text3)', fontWeight: 600 }}>{h}</th>
               ))}
             </tr>

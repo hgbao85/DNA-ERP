@@ -164,12 +164,22 @@ export interface FloorStartCheckEarlier {
   waitingQty: number
   phoiStart: string
 }
+export interface FloorStartCheckPending {
+  materialName: string
+  unit: string
+  stockLengthMm: number | null
+  waitingQty: number
+}
 export interface FloorStartCheck {
   phoiStart: string | null
   daysEarly: number | null
   warn: boolean
   steel: FloorStartCheckSteel[]
   heldForEarlier: FloorStartCheckEarlier[]
+  /** KHSX chưa bấm "Đã kiểm" sau khi đổi xưởng. Thiếu (BE cũ) = false. */
+  cuttingRecheckRequired?: boolean
+  /** Hàng mua của lệnh còn chờ về. Thiếu (BE cũ) = []. */
+  pendingPurchase?: FloorStartCheckPending[]
 }
 
 /** Hộp nhắc trước "Bắt đầu" (lỗi C 07/12/2026): chỉ đọc, không chặn. Dạng trả về xem floorStartCheckModel.ts. */

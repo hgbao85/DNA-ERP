@@ -637,7 +637,8 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
       {isPieceScope && <OutgoingTransfersPanel warehouseId={myWarehouse?.id ?? null} />}
       {isPieceScope && <DoneTransfersPanel warehouseId={myWarehouse?.id ?? null} />}
       {/* Phiếu xuất đóng gói chờ ký / đã xuất của kho (09/11/2026). */}
-      {!isPieceScope && (packagingOrders ?? []).length > 0 && (
+      {/* 07/12/2026 (V15): kho thành phẩm chỉ có booking cũng thấy danh sách phiếu (gồm phiếu XK của booking). */}
+      {!isPieceScope && ((packagingOrders ?? []).length > 0 || isShipScope || scope == null) && (
         <div style={{ marginTop: 24 }}>
           <IssueSlipCartProvider><PhieuXuatPage listOnly /></IssueSlipCartProvider>
         </div>

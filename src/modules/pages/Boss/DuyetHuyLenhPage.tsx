@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { Ban } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import { useWorkQueue } from '../../../context/WorkQueueContext'
+import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import {
   decideOrderCancel,
@@ -44,6 +45,7 @@ function pillStyle(active: boolean): React.CSSProperties {
 const lenhOf = (r: OrderCancelRequestDto) => r.lenhCode ?? r.lsxCode ?? r.poNumber
 
 export default function DuyetHuyLenhPage() {
+  const isMobile = useIsMobile()
   const [view, setView] = useState<View>('PENDING')
   const [notice, setNotice] = useState<string | null>(null)
   const { data, isLoading, error, refetch } = useFetch(
@@ -86,6 +88,29 @@ export default function DuyetHuyLenhPage() {
 
   const rows = data ?? []
 
+  // Ô thao tác (chờ duyệt) / kết quả (đã quyết): dùng chung cho bảng desktop và thẻ điện thoại.
+  const renderAction = (r: OrderCancelRequestDto) => r.status === 'PENDING' ? (
+    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      <button
+        onClick={() => { setActionError(null); setApproveTarget(r) }}
+        style={{ padding: '5px 12px', borderRadius: 6, border: 'none', background: 'var(--bg-c62828)', color: '#fff', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}
+      >Duyệt huỷ</button>
+      <button
+        onClick={() => { setActionError(null); setReason(''); setRejectTarget(r) }}
+        style={{ padding: '5px 12px', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 12.5, cursor: 'pointer' }}
+      >Từ chối</button>
+    </div>
+  ) : (
+    <div style={{ overflowWrap: 'anywhere' }}>
+      <div style={{ fontWeight: 600, color: r.status === 'APPROVED' ? 'var(--fg-c62828)' : 'var(--text2)' }}>{STATUS_TEXT[r.status]}</div>
+      {r.decisionNote && <div style={{ fontSize: 11.5, color: 'var(--text2)' }}>{r.status === 'REJECTED' ? 'Lý do: ' : ''}{r.decisionNote}</div>}
+      {r.decidedByName && <div style={{ fontSize: 11, color: 'var(--text3)' }}>{r.decidedByName} · {fmtDateTimeVN(r.decidedAt)}</div>}
+      {r.status === 'APPROVED' && (
+        <button onClick={() => setViewTarget(r)} style={{ marginTop: 4, padding: 0, border: 'none', background: 'none', color: 'var(--blue)', fontSize: 12, cursor: 'pointer' }}>Xem sắt / mua / hàng</button>
+      )}
+    </div>
+  )
+
   return (
     <div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 14 }}>
@@ -114,6 +139,20 @@ export default function DuyetHuyLenhPage() {
           icon={<Ban size={28} style={{ opacity: 0.4, marginBottom: 8 }} />}
           message={view === 'PENDING' ? 'Không có đề nghị huỷ lệnh nào chờ duyệt.' : 'Chưa có đề nghị huỷ lệnh nào đã quyết.'}
         />
+      ) : isMobile ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {rows.map(r => (
+            <div key={r.id} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
+                <span style={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{lenhOf(r)}</span>
+                <span style={{ fontSize: 12, color: 'var(--text3)', whiteSpace: 'nowrap' }}>{r.factoryCode} × {r.quantity}</span>
+              </div>
+              <div style={{ fontSize: 13, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{r.reason}</div>
+              <div style={{ fontSize: 11.5, color: 'var(--text3)' }}>{r.requestedByName} · {fmtDateTimeVN(r.requestedAt)}</div>
+              {renderAction(r)}
+            </div>
+          ))}
+        </div>
       ) : (
         <div style={tableWrap}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
@@ -138,29 +177,7 @@ export default function DuyetHuyLenhPage() {
                     <div>{r.requestedByName}</div>
                     <div style={{ fontSize: 11, color: 'var(--text3)' }}>{fmtDateTimeVN(r.requestedAt)}</div>
                   </td>
-                  <td style={td}>
-                    {r.status === 'PENDING' ? (
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        <button
-                          onClick={() => { setActionError(null); setApproveTarget(r) }}
-                          style={{ padding: '5px 12px', borderRadius: 6, border: 'none', background: 'var(--bg-c62828)', color: '#fff', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}
-                        >Duyệt huỷ</button>
-                        <button
-                          onClick={() => { setActionError(null); setReason(''); setRejectTarget(r) }}
-                          style={{ padding: '5px 12px', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 12.5, cursor: 'pointer' }}
-                        >Từ chối</button>
-                      </div>
-                    ) : (
-                      <div>
-                        <div style={{ fontWeight: 600, color: r.status === 'APPROVED' ? 'var(--fg-c62828)' : 'var(--text2)' }}>{STATUS_TEXT[r.status]}</div>
-                        {r.decisionNote && <div style={{ fontSize: 11.5, color: 'var(--text2)' }}>{r.status === 'REJECTED' ? 'Lý do: ' : ''}{r.decisionNote}</div>}
-                        {r.decidedByName && <div style={{ fontSize: 11, color: 'var(--text3)' }}>{r.decidedByName} · {fmtDateTimeVN(r.decidedAt)}</div>}
-                        {r.status === 'APPROVED' && (
-                          <button onClick={() => setViewTarget(r)} style={{ marginTop: 4, padding: 0, border: 'none', background: 'none', color: 'var(--blue)', fontSize: 12, cursor: 'pointer' }}>Xem sắt / mua / hàng</button>
-                        )}
-                      </div>
-                    )}
-                  </td>
+                  <td style={td}>{renderAction(r)}</td>
                 </tr>
               ))}
             </tbody>
