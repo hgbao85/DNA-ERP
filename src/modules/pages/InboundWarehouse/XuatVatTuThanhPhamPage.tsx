@@ -136,7 +136,7 @@ export default function XuatVatTuThanhPhamPage() {
           </div>
         </div>
         <div style={{ color: 'var(--text3)', fontSize: 13, margin: '0 0 16px' }}>
-          Xuất Sắt La (Pat) / Thanh nhôm (chân nhôm) theo lệnh sản xuất. Bấm “Thêm vào phiếu” → tạo phiếu xuất ở tab Phiếu xuất → ký, tải ảnh, xác nhận xuất → Phôi xác nhận nhận ở <b>Xác nhận nhận sắt</b>.
+          Xuất Sắt La (Pat) / Thanh nhôm (chân nhôm) theo lệnh sản xuất. Bấm “Thêm vào phiếu” → tạo phiếu xuất ở tab Phiếu xuất → ký, tải ảnh, xác nhận xuất → coi như Phôi đã nhận đủ (người ký nhận chịu trách nhiệm nếu thiếu).
         </div>
 
         {planLoading ? <LoadingState /> : planError ? (
