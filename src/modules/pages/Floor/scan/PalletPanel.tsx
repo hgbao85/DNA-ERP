@@ -11,7 +11,7 @@ import { getPalletForWorker, paintPallet, type Pallet } from '../../../../servic
 import { useRetrySafeKey } from '../../../../hooks/useRetrySafeKey'
 import { hhmm } from '../floorUi'
 import {
-  checkShort, PALLET_STATUS_LABEL, PALLET_STATUS_TONE, qtyDigits, workerPalletNote,
+  canReportShort, checkShort, SINGLE_PIECE_HINT, PALLET_STATUS_LABEL, PALLET_STATUS_TONE, qtyDigits, workerPalletNote,
 } from '../../InboundWarehouse/palletModel'
 import { errText } from './scanModel'
 import { Banner, ConfirmSheet } from './ScanParts'
@@ -109,13 +109,17 @@ export default function PalletPanel({ token }: { token: string }) {
             style={btn(true, busy)}>
             {busy ? 'Đang gửi…' : `Sơn xong pallet này (${ld.qty} mảnh)`}
           </button>
-          <button type="button" disabled={busy} onClick={() => { setShort(true); setFlash(null) }} style={btn(false, busy)}>
-            Báo thiếu
-          </button>
+          {canReportShort(ld.qty) ? (
+            <button type="button" disabled={busy} onClick={() => { setShort(true); setFlash(null) }} style={btn(false, busy)}>
+              Báo thiếu
+            </button>
+          ) : (
+            <div style={hint}>{SINGLE_PIECE_HINT}</div>
+          )}
         </div>
       )}
 
-      {canReport && short && shortCheck && (
+      {canReport && short && shortCheck && canReportShort(ld.qty) && (
         <div style={{ ...card, ...column(12) }}>
           <div style={label}>Báo thiếu - số mảnh đã sơn xong (trên pallet có {ld.qty})</div>
           <input inputMode="numeric" pattern="[0-9]*" aria-label="Số mảnh sơn xong" value={qty}

@@ -82,6 +82,43 @@ describe('hộp nhắc Bắt đầu sớm (AC38-AC40)', () => {
     expect(p.message).toContain('lệnh L-A')
   })
 
+  it('V18: không warn nhưng cần kiểm lại phương án cắt → hộp "Kiểm trước khi bắt đầu lệnh" + dòng KHSX', () => {
+    const p = buildStartPrompt(check({ warn: false, daysEarly: null, cuttingRecheckRequired: true }), 'Bắt đầu?')!
+    expect(p.title).toBe('Kiểm trước khi bắt đầu lệnh')
+    expect(p.message).toContain('KHSX chưa bấm "Đã kiểm" phương án cắt sau khi đổi xưởng')
+    expect(p.message).not.toContain('Bắt đầu sớm thì')
+    expect(p.confirmLabel).toBe('Vẫn bắt đầu')
+  })
+
+  it('V18: không warn, có hàng mua chờ về → hộp; sắt cây ghi "dài N", vật tư khác không', () => {
+    const p = buildStartPrompt(
+      check({
+        warn: false,
+        pendingPurchase: [
+          { materialName: 'Sắt hộp', unit: 'cây', stockLengthMm: 6000, waitingQty: 1200 },
+          { materialName: 'Ốc', unit: 'cái', stockLengthMm: null, waitingQty: 5 },
+        ],
+      }),
+      'x',
+    )!
+    expect(p.title).toBe('Kiểm trước khi bắt đầu lệnh')
+    expect(p.message).toContain('Hàng mua còn chờ về: Sắt hộp 1.200 cây dài 6.000, Ốc 5 cái')
+  })
+
+  it('V18: quá 5 loại → "và N loại khác"', () => {
+    const items = Array.from({ length: 7 }, (_, i) => ({ materialName: `V${i}`, unit: 'cái', stockLengthMm: null, waitingQty: 1 }))
+    const p = buildStartPrompt(check({ warn: false, pendingPurchase: items }), 'x')!
+    expect(p.message).toContain('V4 1 cái và 2 loại khác')
+    expect(p.message).not.toContain('V5')
+  })
+
+  it('V18: BE cũ thiếu 2 trường, không warn → null; warn + recheck → cả hai dòng, tiêu đề như cũ', () => {
+    expect(buildStartPrompt(check({ warn: false }), 'x')).toBeNull()
+    const p = buildStartPrompt(check({ cuttingRecheckRequired: true }), 'x')!
+    expect(p.title).toContain('bắt đầu sớm 4 ngày')
+    expect(p.message).toContain('KHSX chưa bấm')
+  })
+
   it('warn nhưng không có dòng sắt / lệnh sớm → vẫn có hộp, không có gạch đầu dòng', () => {
     const p = buildStartPrompt(check(), 'Bắt đầu?')!
     expect(p.message).not.toContain('•')

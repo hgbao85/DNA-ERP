@@ -159,7 +159,8 @@ export default function LichSuMuaHangPage() {
           </div>
           )}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderTop: '1px solid var(--fg-86efac)', background: 'var(--bg-dcfce7)', fontSize: 13, color: 'var(--fg-166534)' }}>
-            Đã nhận đủ hàng lúc {selected.purchasedAt ? format(new Date(selected.purchasedAt), 'HH:mm dd/MM/yyyy') : '—'}
+            {/* V22 07/12: đề xuất còn dòng chưa nhận đủ thì chưa có giờ hoàn tất. */}
+            {selected.purchasedAt ? `Đã nhận đủ hàng lúc ${format(new Date(selected.purchasedAt), 'HH:mm dd/MM/yyyy')}` : 'Chưa nhận đủ hàng'}
           </div>
         </div>
       </div>
@@ -190,7 +191,7 @@ export default function LichSuMuaHangPage() {
             <ProposalCards
               proposals={proposals}
               onSelect={setSelectedId}
-              meta={p => <span style={{ color: 'var(--text3)' }}>Hoàn tất lúc {p.purchasedAt ? format(new Date(p.purchasedAt), 'HH:mm dd/MM/yyyy') : '—'}</span>}
+              meta={p => <span style={{ color: 'var(--text3)' }}>Hoàn tất lúc {p.purchasedAt ? format(new Date(p.purchasedAt), 'HH:mm dd/MM/yyyy') : 'Chưa nhận đủ'}</span>}
             />
           ) : (
           <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflowX: 'auto', background: 'var(--surface)' }}>
@@ -220,7 +221,7 @@ export default function LichSuMuaHangPage() {
                         {p.skuName && <span style={{ marginLeft: 6, color: 'var(--text3)', fontSize: 12 }}>{p.skuName}</span>}
                       </td>
                       <td style={{ ...td, color: 'var(--text3)', fontSize: 12 }}>
-                        {p.purchasedAt ? format(new Date(p.purchasedAt), 'HH:mm dd/MM/yyyy') : '—'}
+                        {p.purchasedAt ? format(new Date(p.purchasedAt), 'HH:mm dd/MM/yyyy') : 'Chưa nhận đủ'}
                       </td>
                     </tr>
                   )

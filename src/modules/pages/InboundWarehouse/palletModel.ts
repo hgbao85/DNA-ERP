@@ -187,6 +187,12 @@ export function palletQueryOf(text: string): string {
 
 export interface ShortCheck { error: string | null; qty: number | null; reason: string }
 
+/** Pallet chỉ 1 mảnh thì không có số nào hợp lệ để báo thiếu (BE giữ tối thiểu 1) → ẩn "Báo thiếu". */
+export const canReportShort = (loadQty: number): boolean => loadQty > 1
+
+export const SINGLE_PIECE_HINT =
+  'Pallet chỉ có 1 mảnh: chưa sơn xong thì để nguyên; mảnh hỏng / mất thì báo thủ kho Sơn bấm "Gỡ" ở tab "Pallet" (Phân phối nội bộ).'
+
 /** "Báo thiếu": số nhỏ hơn số trên pallet (≥ 1) + lý do ≥ 3 ký tự (cùng luật BE). */
 export function checkShort(loadQty: number, qtyText: string, reasonText: string): ShortCheck {
   const qty = parseQty(qtyText)

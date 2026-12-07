@@ -23,3 +23,21 @@ export function shipBooking(
 ): Promise<Booking> {
   return http.post<Booking>(`/booking-shipments/${id}/ship`, body, { headers: { 'Idempotency-Key': idempotencyKey } })
 }
+
+/** Phiếu xuất của booking đã xuất xong (V15, 07/12/2026) - để liệt kê chung ở "Phiếu đã xuất gần đây". */
+export interface ShippedBooking {
+  id: string
+  bookingNo: string
+  customerName: string
+  warehouseCode: string | null
+  shipSlipCode: string
+  shipSlipUrls: string[]
+  shippedAt: string
+  shippedByName: string | null
+  /** Tổng số lượng các dòng. */
+  totalQty: number
+}
+
+export function getShippedBookings(limit = 20): Promise<ShippedBooking[]> {
+  return http.get<ShippedBooking[]>('/booking-shipments/shipped', { params: { limit } })
+}

@@ -45,9 +45,11 @@ interface OfficeSuppliesPageProps {
    *  InboundWarehouseApp.tsx - trên thực tế nhánh này gần như không xảy ra (Boss không có đường
    *  điều hướng vào phân hệ Kho đầu vào). */
   warehouseCode?: string
+  /** V21: tài khoản không gắn kho (Giám đốc, Admin) chọn kho để xem - ẩn mọi nút ghi (BE cũng chặn). */
+  readOnly?: boolean
 }
 
-export default function OfficeSuppliesPage({ warehouseCode }: OfficeSuppliesPageProps) {
+export default function OfficeSuppliesPage({ warehouseCode, readOnly = false }: OfficeSuppliesPageProps) {
   const { user } = useAuth()
   const isAdmin = user?.role === 'ADMIN'
   // Chỉ Admin mới bật được - vật tư đã xóa lẫn vào cùng danh sách, đánh dấu bằng badge "Đã xóa"
@@ -182,9 +184,11 @@ export default function OfficeSuppliesPage({ warehouseCode }: OfficeSuppliesPage
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 style={{ ...pageTitle, margin: 0 }}>Văn phòng phẩm</h2>
-        <button onClick={openCreate} style={{ ...btnPrimary, display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Plus size={15} /> Thêm vật tư
-        </button>
+        {!readOnly && (
+          <button onClick={openCreate} style={{ ...btnPrimary, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Plus size={15} /> Thêm vật tư
+          </button>
+        )}
       </div>
       <p style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
         Đồ dùng sinh hoạt/văn phòng (bút, giấy...) - KHÔNG liên quan định mức sản xuất. Riêng theo
@@ -203,7 +207,7 @@ export default function OfficeSuppliesPage({ warehouseCode }: OfficeSuppliesPage
 
       {!isLoading && !error && data && (
         supplies.length === 0 ? (
-          <EmptyState icon={<Package size={28} />} message={'Chưa có văn phòng phẩm nào - bấm "Thêm vật tư" để tạo mới.'} />
+          <EmptyState icon={<Package size={28} />} message={readOnly ? 'Kho này chưa có văn phòng phẩm nào.' : 'Chưa có văn phòng phẩm nào - bấm "Thêm vật tư" để tạo mới.'} />
         ) : (
           <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflowX: 'auto' }}>
             <table style={{ width: '100%', minWidth: 560, borderCollapse: 'collapse', fontSize: 13 }}>
@@ -234,7 +238,7 @@ export default function OfficeSuppliesPage({ warehouseCode }: OfficeSuppliesPage
                     <td style={{ padding: '10px 14px', color: 'var(--text3)' }}>{s.note ?? '—'}</td>
                     <td style={{ padding: '10px 14px' }}>
                       <div style={{ display: 'flex', gap: 6 }}>
-                        {isDeleted ? (
+                        {isDeleted || readOnly ? (
                           <button title="Lịch sử" style={iconBtn} onClick={() => setLedgerTarget(s)}><History size={14} /></button>
                         ) : (
                           <>

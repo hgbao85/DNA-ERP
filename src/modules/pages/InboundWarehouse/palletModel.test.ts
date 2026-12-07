@@ -2,8 +2,16 @@ import { describe, expect, it } from 'vitest'
 import type { Pallet, PalletLoad, PalletPieceRow } from '../../../services/pallets-api'
 import {
   addPalletToLines, buildWeavingLines, checkLoad, checkShort, countByStatus, filterPallets, loadTiles, palletQueryOf,
-  palletWeavingError, removePalletFromLines, setLineQty, workerPalletNote,
+  palletWeavingError, removePalletFromLines, setLineQty, workerPalletNote, canReportShort, SINGLE_PIECE_HINT,
 } from './palletModel'
+
+describe('palletModel - pallet 1 mảnh (V14)', () => {
+  it('chỉ báo thiếu được khi pallet có từ 2 mảnh; câu hướng dẫn nêu nút "Gỡ"', () => {
+    expect(canReportShort(1)).toBe(false)
+    expect(canReportShort(2)).toBe(true)
+    expect(SINGLE_PIECE_HINT).toContain('"Gỡ"')
+  })
+})
 
 const load = (o: Partial<PalletLoad> = {}): PalletLoad => ({
   id: 'L1', productionInvoiceId: '100', piCode: 'PI-1', lenhCode: 'LSX-1', productionOrderId: '70', sku: 'SKU70', productName: 'Ghế',

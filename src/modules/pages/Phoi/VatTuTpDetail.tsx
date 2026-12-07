@@ -182,7 +182,9 @@ export default function VatTuTpDetail({ item: parentItem, readOnly, onBack, onRe
           <div style={{ fontSize: 12, color: 'var(--text3)' }}>
             {item.poNumber} · Cần {item.plannedQty} mảnh{miengSuffix}
             {item.rawMaterialOnHand != null && (
-              <span style={{ marginLeft: 8 }}>· tồn nguyên liệu thô: {item.rawMaterialOnHand.toLocaleString('vi-VN')}</span>
+              <span style={{ marginLeft: 8 }} title="Số nguyên liệu thô còn nằm trong kho, chưa xuất cho xưởng. Xuất rồi thì số này giảm, không phải hàng thiếu.">
+                · nguyên liệu thô còn trong kho (chưa xuất): {item.rawMaterialOnHand.toLocaleString('vi-VN')}
+              </span>
             )}
           </div>
         </div>

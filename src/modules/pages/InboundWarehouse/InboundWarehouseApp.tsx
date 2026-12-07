@@ -38,6 +38,8 @@ import ThemeToggle from '../../../components/ThemeToggle'
 import { switchWarehouse } from '../../../services/auth-api'
 import { errMsg } from '../../../utils/errors'
 import { canWriteWarehouse, isViewOnlyDirector } from '../../../utils/writeAccess'
+import ChonKhoXem, { chonKhoHint } from './ChonKhoXem'
+import { docKhoDaChon, khoDangXem, khoThat, luuKhoDaChon } from './chonKhoModel'
 
 interface InboundWarehouseAppProps {
   onBack?: () => void // chỉ truyền nếu user có nhiều phân hệ; thủ kho thuần → khóa trong card này
@@ -60,6 +62,15 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
   // chỉ là `code`. Kho phụ (thanh-pham-2...) là bản ghi Warehouse riêng nên khớp thẳng theo code.
   const { data: allWarehouses, isLoading: warehousesLoading } = useFetch(() => getWarehouses(), [])
   const myWarehouse = (Array.isArray(allWarehouses) ? allWarehouses : []).find(w => w.code === scope) ?? null
+  // V21: tài khoản không gắn kho (Giám đốc, Admin) tự chọn kho để xem ở tab Lịch sử kho / Văn phòng phẩm; nhớ lựa chọn trong trình duyệt.
+  const [pickedCode, setPickedCode] = useState('')
+  useEffect(() => { if (!scope) setPickedCode(docKhoDaChon()) }, [scope])
+  const pickWarehouses = khoThat(Array.isArray(allWarehouses) ? allWarehouses : [])
+  const viewWarehouse = khoDangXem(scope, pickWarehouses, pickedCode)
+  const khoPicker = (
+    <ChonKhoXem warehouses={pickWarehouses} selected={viewWarehouse}
+      onSelect={w => { setPickedCode(w.code); luuKhoDaChon(w.code) }} />
+  )
   const [switchingKho, setSwitchingKho] = useState(false)
   const safeWarehouseName = (code: string) =>
     (Array.isArray(allWarehouses) ? allWarehouses : []).find(w => w.code === code)?.name ?? fixedWarehouseName(code) ?? code
@@ -307,16 +318,21 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
         )}
         {tab === 'lich-su-kho' && (warehousesLoading
           ? <LoadingState />
-          : myWarehouse
+          : !scope || myWarehouse
           ? <div>
               <h2 style={{ ...pageTitle, marginBottom: 2 }}>Lịch sử kho</h2>
-              <p style={{ ...pageSubtitle, marginBottom: 'var(--space-4)' }}>
-                Toàn bộ bút toán nhập/xuất của <b>{myWarehouse.name}</b> — mua hàng về, xuất cho sản
-                xuất, chuyển kho nội bộ, phế liệu, điều chỉnh tay.
-              </p>
-              <WarehouseLedgerHistory warehouseId={String(myWarehouse.id)} warehouseCode={myWarehouse.code} />
+              {!scope && khoPicker}
+              {viewWarehouse
+                ? <>
+                    <p style={{ ...pageSubtitle, marginBottom: 'var(--space-4)' }}>
+                      Toàn bộ bút toán nhập/xuất của <b>{viewWarehouse.name}</b> — mua hàng về, xuất cho sản
+                      xuất, chuyển kho nội bộ, phế liệu, điều chỉnh tay.
+                    </p>
+                    <WarehouseLedgerHistory key={viewWarehouse.id} warehouseId={String(viewWarehouse.id)} warehouseCode={viewWarehouse.code} />
+                  </>
+                : <div style={chonKhoHint}>Chọn kho để xem.</div>}
             </div>
-          : <div style={{ padding: 48, textAlign: 'center', color: 'var(--text3)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, fontSize: 14 }}>
+          : <div style={chonKhoHint}>
               Không tìm thấy kho phụ trách — liên hệ Admin kiểm tra lại tài khoản.
             </div>
         )}
@@ -334,7 +350,16 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
         {tab === 'nhap-dan'   && isThanhPhamScope(scope) && <KhoNhapDanPage warehouseScope={scope} />}
         {tab === 'diem-dan'   && isFamilyScope(scope, 'vat-tu-tp')   && <QuanLyDiemDanPage />}
         {tab === 'vat-tu-can-ve' && <VatTuCanVePage />}
-        {tab === 'vat-tu-van-phong' && <OfficeSuppliesPage warehouseCode={scope ?? undefined} />}
+        {tab === 'vat-tu-van-phong' && (scope
+          ? <OfficeSuppliesPage warehouseCode={scope} />
+          : <>
+              {khoPicker}
+              {/* Không gắn kho thì BE chặn mọi thao tác ghi văn phòng phẩm -> chỉ xem. */}
+              {viewWarehouse
+                ? <OfficeSuppliesPage key={viewWarehouse.code} warehouseCode={viewWarehouse.code} readOnly />
+                : <div style={chonKhoHint}>Chọn kho để xem.</div>}
+            </>
+        )}
       </>
   )
 
