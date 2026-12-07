@@ -66,6 +66,8 @@ import LoadErrorState from '../../../components/LoadErrorState'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import VatTuTpDetail, { type VatTuTpItem } from './VatTuTpDetail'
 import ChanNhomDetail, { type ChanNhomRecipeItem } from './ChanNhomDetail'
+import TonChungBlock from './TonChungBlock'
+import { withoutTonChung } from './tonChungModel'
 import {
   ACCENT, GREEN, RED, AMBER, PURPLE, th, thR, td, tdR, card, smallBtn, subFilterBtn,
 } from './phoiStyles'
@@ -283,7 +285,8 @@ export default function LenhSanXuatPhoi({ readOnly = false, onOpenCuttingGuide }
     if (!chanNhomDemandByPi) return m
     for (const [piId, items] of chanNhomDemandByPi) {
       const arr: ChanNhomRecipeItem[] = []
-      for (const d of items) {
+      // Công thức đã bật "Theo tồn chung" (lỗi C) báo ở khối "Chốt, pat — tồn chung", không theo lệnh.
+      for (const d of withoutTonChung(items, recipeById)) {
         if (d.requiredOutputQty <= 0) continue
         arr.push({
           productionInvoiceId: piId, piCode: piCodeByPiId.get(piId) ?? piId,
@@ -348,6 +351,8 @@ export default function LenhSanXuatPhoi({ readOnly = false, onOpenCuttingGuide }
           ? 'Theo dõi tiến độ cắt sắt + vật tư thành phẩm theo PO/lệnh — bấm để xem tiến độ.'
           : 'Theo dõi tiến độ cắt sắt + vật tư thành phẩm theo PO/lệnh — bấm để xem tiến độ, gán SKU cho đợt cũ. Vật tư thành phẩm / chân nhôm vẫn báo ở đây.'}
       </div>
+
+      <TonChungBlock readOnly={readOnly} recipeById={recipeById} onChanged={refetchAll} />
 
       {isMobile ? (
         <MobileListCards emptyText="Chưa có lệnh nào được xuất sắt" items={piRows.map(r => ({

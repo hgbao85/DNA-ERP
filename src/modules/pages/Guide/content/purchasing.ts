@@ -74,6 +74,7 @@ export const purchasingGroup: GuideGroup = {
         'Không còn nút "Sếp đã duyệt" cho cả đề xuất: vật tư phải vào 1 đơn đặt hàng (đã chọn nhà cung cấp) mới duyệt được. Mỗi đơn 1 phiếu ký.',
         'Số đơn đặt hàng đánh riêng theo từng nhà cung cấp, đánh lại từ 1 mỗi năm. Đơn huỷ khi CHƯA có phiếu Giám đốc ký thì số đó được cấp lại cho đơn kế tiếp của cùng nhà cung cấp (số đơn không nhảy cóc); đơn đã ký rồi Thay phiếu mới huỷ thì giữ số. Số bắt đầu của năm do Admin nạp ở Danh mục > Nhà cung cấp.',
         'Số mua KHOÁ sau khi bấm "Sếp đã duyệt" (phiếu đã có chữ ký). Kho nhận đủ số mua thì dòng mới đóng; phần mua dư về kho thành tồn chưa giữ cho lệnh nào, lần tính đề xuất mua sau tự trừ.',
+        'Dòng có nhãn "Mua tồn chung" là chốt, pat mua gộp cho cả xưởng (sắt phi, la tấm), không thuộc riêng lệnh nào; phần mềm tự cộng / trừ khi lệnh được duyệt hay huỷ. Làm tròn một lần theo loại sắt, cộng hao 1%.',
         'Muốn mua ÍT hơn số cần mua thì không sửa ở đây — phải sửa nhu cầu (định mức hoặc số lượng lệnh).',
         'Với dây và nệm, đề xuất chỉ có đúng màu Sales đã chọn cho từng lệnh — không cộng thêm các màu khác của cùng SKU. Nệm cùng màu nhưng khác quy cách ra các dòng riêng; cột "Quy cách" của dòng cho biết quy cách nào. Thủ kho nhận hàng ở "Nhập kho" cũng theo từng dòng quy cách đó.',
       ],
@@ -201,6 +202,7 @@ export const purchasingGroup: GuideGroup = {
         'Vật tư chỉ được về sớm nhất vài ngày trước hạn chót (Admin đặt số ngày này ở Cấu hình hệ thống, riêng cho vật tư khung — mặc định 4 ngày — và vật tư đóng gói — mặc định 6 ngày); trên đầu màn có ghi rõ số ngày của từng loại.',
         'Đến hạn chót mà vật tư chưa về đủ thì dòng đó đỏ, đồng thời Kế hoạch sản xuất và Giám đốc nhận cảnh báo đỏ.',
         'Mỗi sáng 7 giờ, người mua và thủ kho nhận một tin tóm tắt vật tư cần về của mình; bấm vào tin sẽ mở đúng bộ lọc trong màn này.',
+        'Tab "Thiếu theo ngày": dòng chốt, pat, sắt phi, la tấm theo tồn chung ghi tên xưởng và đơn vị (kg / cái / tấm). Dòng đỏ "Tồn chung âm — kho đếm lại" là tồn của xưởng đang âm, báo thủ kho đếm lại; dòng này luôn hiện kể cả khi chọn "Chỉ vật tư thiếu".',
         'Nút "Vật tư cần về" trên menu có số đỏ là số dòng đang đến hạn hoặc quá hạn của bạn.',
       ],
       commonErrors: [

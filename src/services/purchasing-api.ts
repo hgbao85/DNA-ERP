@@ -84,6 +84,8 @@ interface BeItem {
   // KHÔNG snapshot (xem BE PurchaseProposalItemResponseDto, 2026-10-08). Đã được BE cộng vào
   // buyQty rồi - field này chỉ để FE giải thích vì sao buyQty cao hơn nhu cầu gốc.
   purchaseWastePercentage: number | null;
+  /** Lỗi C (07/12/2026): dòng mua gộp cho tồn chung của xưởng. BE chưa trả thì coi như false. */
+  sharedPool?: boolean;
   /** Vật tư nhóm Sắt - nhận hàng bắt buộc ảnh phiếu cân xe (Đợt 5d). Thiếu (BE cũ) coi như không. */
   isSteel?: boolean;
   supplierOrderApprovalFileUrl?: string | null;
@@ -191,6 +193,7 @@ function toItem(item: BeItem): PurchaseProposalItem {
     // "Mm" (test thật 2026-10-29, BE changelog 2026-09-25 mục 32.27). Đổi 1 chỗ ở đây cho mọi màn mua / nhập kho.
     unit: item.stockLengthMm != null ? 'cây' : item.unit,
     purchaseWastePercentage: item.purchaseWastePercentage,
+    sharedPool: item.sharedPool ?? false,
     isSteel: item.isSteel ?? false,
     supplierOrderApprovalFileUrl: item.supplierOrderApprovalFileUrl ?? null,
     required: item.actualStock + item.buyQty,

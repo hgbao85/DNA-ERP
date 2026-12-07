@@ -24,6 +24,7 @@ import MobileListCards from '../../../components/MobileListCards'
 import { pageSubtitle } from '../../../styles/typography'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
+import { isTonChungRecipe, withoutTonChung } from '../Phoi/tonChungModel'
 
 const ACCENT = 'var(--fg-4527a0)'
 
@@ -59,7 +60,11 @@ export default function ChanNhomXuatSection() {
   const issuedByRecipe = new Map<string, number>()
   for (const i of issues ?? []) issuedByRecipe.set(i.recipeId, (issuedByRecipe.get(i.recipeId) ?? 0) + i.issuedQty)
 
-  const items = (demand ?? []).filter(d => d.requiredOutputQty > 0)
+  // Lỗi C (07/12/2026): công thức đã bật "Theo tồn chung" không xuất theo lệnh nữa - thủ kho xuất sắt phi / la tấm bằng dòng "Dùng chung".
+  const { data: recipes } = useFetch(() => api.getMaterialYieldRecipes(), [])
+  const recipeById = new Map((recipes ?? []).map(x => [String(x.id), x]))
+  const hasTonChung = (recipes ?? []).some(isTonChungRecipe)
+  const items = withoutTonChung(demand ?? [], recipeById).filter(d => d.requiredOutputQty > 0)
 
   const [qty, setQty] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
@@ -101,6 +106,12 @@ export default function ChanNhomXuatSection() {
         <div style={{ color: 'var(--text3)', fontSize: 13, margin: '0 0 16px' }}>
           Xuất nguyên liệu vào (vd Thanh nhôm) theo nhu cầu vật tư thành phẩm của cả lệnh này. Bấm “Thêm vào phiếu” → tạo phiếu xuất ở tab Phiếu xuất → ký, tải ảnh, xác nhận xuất → Phôi xác nhận nhận ở <b>Xác nhận nhận sắt</b>.
         </div>
+
+        {hasTonChung && (
+          <div style={{ ...card, padding: '10px 14px', marginBottom: 12, fontSize: 13, color: 'var(--text2)' }}>
+            Chốt, pat đã chuyển sang <b>tồn chung của xưởng</b> không xuất theo lệnh ở đây: thủ kho xuất sắt phi / la tấm bằng dòng <b>Dùng chung</b> trên tab Phiếu xuất.
+          </div>
+        )}
 
         {demandLoading ? <LoadingState /> : demandError ? (
           <div style={{ color: 'var(--fg-dc2626)', fontSize: 13 }}>Lỗi tải nhu cầu: {demandError}</div>

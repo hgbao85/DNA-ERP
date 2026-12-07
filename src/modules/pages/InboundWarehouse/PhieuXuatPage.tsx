@@ -26,7 +26,8 @@ import { errMsg } from '../../../utils/errors'
 import { useIssueSlipCart } from './IssueSlipCart'
 import { printIssueSlip } from './printIssueSlip'
 import LenhCode from '../../../components/LenhCode'
-import { isWorkshopBoundKind, warehouseKindOf } from '../../../utils/warehouseKinds'
+import { getMaterialYieldRecipes } from '../../../services/material-yield-recipes-api'
+import { sharedLineOptions, sharedPoolInputIds } from './sharedLineOptions'
 import { handoverStagesOf, recipientPlaceholder, slipKindLabel } from './handoverModel'
 
 const th: React.CSSProperties = { padding: '8px 12px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', textAlign: 'left', whiteSpace: 'nowrap' }
@@ -67,21 +68,20 @@ export default function PhieuXuatPage({ listOnly = false }: { listOnly?: boolean
   // mặc định là kho CÙNG LOẠI ở Phú An (vật tư chỉ khai 1 kho mặc định, BE tự đổi sang kho của xưởng thủ kho).
   // Thêm (nghiệp vụ 07/11): vật tư kho khác đang CÓ TỒN ở kho mình (đá cắt kho Phôi đã chuyển sang kho Hàn) - BE xuất từ
   // chính kho của thủ kho.
-  const scopeKind = warehouseKindOf(scope)
   const { data: warehouses } = useFetch(getWarehouses, [])
   const myWarehouseId = scope ? (warehouses ?? []).find(w => w.code === scope)?.id ?? null : null
   const { data: myQuants } = useFetch(
     () => (myWarehouseId ? getStockQuants({ warehouseId: myWarehouseId }) : Promise.resolve([])),
     [myWarehouseId],
   )
-  const sharedOptions = useMemo(() => {
-    const stockedHere = new Set((myQuants ?? []).filter(q => q.materialId && q.qty > 0).map(q => String(q.materialId)))
-    return (materials ?? []).filter(m => m.isActive && m.steelSubGroup == null && m.warehouseCode && (
-      !scope || m.warehouseCode === scope || (isWorkshopBoundKind(scopeKind) && warehouseKindOf(m.warehouseCode) === scopeKind)
-      || stockedHere.has(String(m.id))
-    ))
-      .sort((a, b) => a.code.localeCompare(b.code))
-  }, [materials, scope, scopeKind, myQuants])
+  // Lỗi C: sắt phi / la tấm là vật tư vào của công thức đã bật tồn chung cũng xuất được bằng dòng "Dùng chung".
+  const { data: recipes } = useFetch(getMaterialYieldRecipes, [])
+  const sharedOptions = useMemo(() => sharedLineOptions({
+    materials,
+    scope,
+    stockedHereIds: new Set((myQuants ?? []).filter(q => q.materialId && q.qty > 0).map(q => String(q.materialId))),
+    sharedPoolInputIds: sharedPoolInputIds(recipes),
+  }), [materials, scope, myQuants, recipes])
 
   const addShared = () => {
     const m = sharedOptions.find(x => String(x.id) === sharedMaterialId)

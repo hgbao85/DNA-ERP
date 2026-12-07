@@ -239,3 +239,36 @@ export function reviewOutcome(
   }
   return { failed, short, scrap, rework: Math.max(0, failed - scrap) }
 }
+
+// ── 3) Đợt TỒN CHUNG của xưởng (lỗi C, 07/12/2026): chốt / pat báo theo xưởng, không thuộc lệnh nào ─────────────────
+/** Đợt / nhóm không gắn lệnh (productionInvoiceId null hoặc rỗng) = tồn chung của xưởng. */
+export function isTonChungGroup(g: { productionInvoiceId?: string | null }): boolean {
+  return g.productionInvoiceId == null || g.productionInvoiceId === ''
+}
+
+/** Nhãn cột "Lệnh": đợt tồn chung ghi "Tồn chung" kèm tên xưởng; đợt theo lệnh giữ mã lệnh. */
+export function tonChungLabel(workshopName: string | null | undefined): string {
+  const w = (workshopName ?? '').trim()
+  return w ? `Tồn chung · ${w}` : 'Tồn chung'
+}
+
+/** Đợt tồn chung KHÔNG bao giờ là "lệnh dừng" (không có lệnh); đợt theo lệnh tra như cũ qua `isPiStopped`. */
+export function isGroupStopped(
+  stoppedPis: readonly StoppedPi[] | null | undefined,
+  g: { productionInvoiceId?: string | null; code?: string | null },
+): boolean {
+  if (isTonChungGroup(g)) return false
+  return isPiStopped(stoppedPis, g)
+}
+
+/** Body chốt nhóm: gửi ĐÚNG MỘT trong `productionInvoiceId` (theo lệnh) hoặc `warehouseId` (tồn chung). */
+export function closeGroupBody(g: {
+  productionInvoiceId: string | null
+  warehouseId?: string | null
+  recipeId: string
+  step: string
+}): { productionInvoiceId?: string; warehouseId?: string; recipeId: string; step: string } {
+  return isTonChungGroup(g) && g.warehouseId
+    ? { warehouseId: g.warehouseId, recipeId: g.recipeId, step: g.step }
+    : { productionInvoiceId: g.productionInvoiceId ?? undefined, recipeId: g.recipeId, step: g.step }
+}

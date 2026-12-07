@@ -83,8 +83,11 @@ export async function receiveMaterialYieldRecipeIssue(
 
 export interface BeMaterialYieldStepBundle {
   id: string;
-  productionInvoiceId: string;
-  piCode: string;
+  /** null = đợt tồn chung của xưởng (lỗi C 07/12/2026), khi đó có `warehouseId` + `workshopName`. */
+  productionInvoiceId: string | null;
+  piCode: string | null;
+  warehouseId?: string | null;
+  workshopName?: string | null;
   recipeId: string;
   outputMaterialCode: string;
   outputMaterialName: string;
@@ -158,4 +161,59 @@ export async function reviewMaterialYieldStepQc(
   data: { failedQty: number; shortQty?: number; reason?: string; defectReasonId?: string; photoUrl?: string },
 ): Promise<void> {
   await http.post(`/material-yield-step-bundles/${materialYieldStepBundleId}/qc-review`, data);
+}
+
+
+// ── Tồn chung của xưởng (lỗi C, 07/12/2026): chốt / pat báo theo XƯỞNG, không chọn lệnh ───────────
+
+export interface BeSharedPoolSummaryStep {
+  step: ProcessStep;
+  /** Số đã báo ở công đoạn này (kể cả chưa gửi KCS). */
+  reported: number;
+  /** Số đã báo mà KCS chưa chấm xong. */
+  pendingKcs: number;
+  /** Số KCS đã chấm đạt. */
+  passed: number;
+}
+
+export interface BeSharedPoolSummaryRow {
+  recipeId: string;
+  outputMaterialCode: string;
+  outputMaterialName: string;
+  /** ĐVT vật tư ra (kg / cái / ...). */
+  unit: string;
+  inputMaterialCode: string;
+  workshopId: string;
+  workshopName: string;
+  /** Tồn chung ở kho xưởng - có thể ÂM. */
+  stock: number;
+  /** Nhu cầu còn lại của các lệnh chưa xong của xưởng. */
+  demand: number;
+  steps: BeSharedPoolSummaryStep[];
+}
+
+/** Khối "Chốt, pat - tồn chung". Tài khoản không có xưởng phải gửi `workshopId` (thiếu → 400 "Chọn xưởng để xem tồn chung"). */
+export async function getSharedPoolSummary(workshopId?: string): Promise<BeSharedPoolSummaryRow[]> {
+  return http.get<BeSharedPoolSummaryRow[]>('/material-yield-recipes/shared-pool/summary', {
+    params: workshopId ? { workshopId } : undefined,
+  });
+}
+
+/** Báo cắt vào tồn chung, KHÔNG chọn lệnh. Cùng Idempotency-Key như route theo lệnh. */
+export async function recordSharedPoolStepBatch(data: {
+  recipeId: string;
+  step: ProcessStep;
+  qty: number;
+  workshopId?: string;
+}): Promise<void> {
+  await http.post('/material-yield-recipes/shared-pool/step-batches', data, withIdempotencyKey());
+}
+
+/** Gửi KCS các lần báo chưa gom của (xưởng, công thức, công đoạn). */
+export async function submitSharedPoolStep(data: {
+  recipeId: string;
+  step: ProcessStep;
+  workshopId?: string;
+}): Promise<BeMaterialYieldStepBundle> {
+  return http.post<BeMaterialYieldStepBundle>('/material-yield-recipes/shared-pool/step-bundles', data);
 }

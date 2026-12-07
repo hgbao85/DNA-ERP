@@ -146,6 +146,37 @@ export async function startProductionOrderFloor(productionOrderId: string): Prom
   return http.post<BeProductionOrderSummary>(`/production-orders/${productionOrderId}/floor-start`);
 }
 
+/** Dạng trả về của floor-start-check (BE: production-orders/dto/floor-start-check.dto.ts). */
+export interface FloorStartCheckHolder { lenhCode: string; qty: number; needDay: string | null }
+export interface FloorStartCheckSteel {
+  materialCode: string
+  materialName: string
+  stockLengthMm: number
+  waitingQty: number
+  heldFor: FloorStartCheckHolder[]
+}
+export interface FloorStartCheckEarlier {
+  lenhCode: string
+  materialCode: string
+  materialName: string
+  stockLengthMm: number
+  heldQty: number
+  waitingQty: number
+  phoiStart: string
+}
+export interface FloorStartCheck {
+  phoiStart: string | null
+  daysEarly: number | null
+  warn: boolean
+  steel: FloorStartCheckSteel[]
+  heldForEarlier: FloorStartCheckEarlier[]
+}
+
+/** Hộp nhắc trước "Bắt đầu" (lỗi C 07/12/2026): chỉ đọc, không chặn. Dạng trả về xem floorStartCheckModel.ts. */
+export async function getProductionOrderFloorStartCheck(productionOrderId: string): Promise<FloorStartCheck> {
+  return http.get<FloorStartCheck>(`/production-orders/${productionOrderId}/floor-start-check`);
+}
+
 /** QLSX bấm "Tạm dừng" - bất kỳ trạng thái nào -> PAUSED. */
 export async function pauseProductionOrderFloor(productionOrderId: string): Promise<BeProductionOrderSummary> {
   return http.post<BeProductionOrderSummary>(`/production-orders/${productionOrderId}/floor-pause`);

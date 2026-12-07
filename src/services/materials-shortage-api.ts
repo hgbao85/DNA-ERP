@@ -41,7 +41,18 @@ export interface MaterialShortageRow {
   shortQty: number;
   timeline: MaterialShortageTimelinePoint[];
   lenhs: MaterialShortageLenh[];
+  /**
+   * Lỗi C (07/12/2026): 'LENH' = dòng cũ theo lệnh; 'TON_CHUNG_RA' = chốt / pat tồn chung theo xưởng; 'TON_CHUNG_VAO' = sắt phi /
+   * la tấm của công thức đã bật, theo xưởng. BE cũ chưa trả thì coi như 'LENH'.
+   */
+  pool?: MaterialsShortagePool;
+  /** Tên xưởng của dòng tồn chung; null với dòng 'LENH'. */
+  warehouseName?: string | null;
+  /** Dòng 'TON_CHUNG_RA' có tồn < 0. */
+  negativeStock?: boolean;
 }
+
+export type MaterialsShortagePool = 'LENH' | 'TON_CHUNG_RA' | 'TON_CHUNG_VAO';
 
 export interface MaterialsShortageResponse {
   today: string;

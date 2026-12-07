@@ -432,6 +432,7 @@ export const warehouseGroup: GuideGroup = {
       steps: [
         'Ở các tab Xuất sắt / Xuất vật tư hàn / Xuất vật tư sơn, nhập số lượng rồi bấm "Thêm vào phiếu" — dòng vào "Phiếu đang lập" (số trên nút tab "Phiếu xuất" là số dòng đang chờ).',
         'Cần xuất vật tư không theo lệnh nào (đá cắt, khí...): ở tab "Phiếu xuất" chọn vật tư ở dòng "Dùng chung", nhập số lượng, ghi việc dùng, bấm "Thêm dòng". Dòng dùng chung chỉ lấy từ tồn chưa giữ cho lệnh nào.',
+        'Sắt phi và la tấm của chốt, pat đã chuyển sang tồn chung của xưởng: xuất cho Phôi cũng bằng dòng "Dùng chung" (không theo lệnh). Danh sách "Dùng chung" tự có thêm các loại sắt này; sắt cây vẫn xuất theo lệnh.',
         'Ghi người nhận (tuỳ chọn) rồi bấm "Tạo phiếu xuất" — hệ thống cấp số XK-yymmdd-NNN, phiếu nằm ở "Phiếu chờ ký". Lúc này CHƯA trừ tồn kho.',
         { text: 'Bấm "In phiếu", đưa người nhận ký, chụp phiếu đã ký, bấm "Ảnh phiếu đã ký" chọn ảnh rồi "Xác nhận xuất".', critical: true },
         'In sai hoặc người nhận không nhận: bấm "Huỷ phiếu", ghi lý do. Số phiếu đã huỷ không cấp lại.',
@@ -441,6 +442,7 @@ export const warehouseGroup: GuideGroup = {
         'Mỗi phiếu chỉ cho một kho — chọn dòng của nhiều kho thì phải tách thành nhiều phiếu.',
         'Một dòng không xuất được (thiếu tồn, vượt định mức, lệnh chưa Bắt đầu...) thì cả phiếu không xuất; phiếu vẫn chờ ký để sửa (huỷ, lập lại).',
         'Phiếu đang lập chỉ giữ trong trình duyệt — tải lại trang trước khi bấm "Tạo phiếu xuất" là mất các dòng chưa tạo.',
+        'Chốt, pat thành phẩm của công thức đã bật tồn chung KHÔNG cần lấy phiếu xuất: Phôi báo cắt vào tồn chung, Hàn báo mảnh thì phần mềm tự trừ.',
         'Phiếu in theo mẫu Phiếu xuất kho 02-VT (bổ sung IEA), khổ A4 ngang: mỗi dòng ghi LSX và mã hàng, dòng dùng chung ghi "DÙNG CHUNG".',
       ],
       commonErrors: [

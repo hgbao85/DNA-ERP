@@ -10,7 +10,8 @@ import { getMaterials, uploadDocument } from '../../../services/api'
 import { useWarehouseName } from '../../../hooks/useWarehouseName'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { visibleProposalsFor, buildBuyerByMaterialId, splitItemsByOwner } from '../../../utils/purchasingRouting'
-import { ItemCard, ProposalCards } from './mobileCards'
+import { ItemCard, ProposalCards, PurchaseTag } from './mobileCards'
+import { purchaseLineLabel } from './purchaseLineLabel'
 import EmptyState from '../../../components/EmptyState'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
 
@@ -40,6 +41,8 @@ interface Row {
   itemId?: string
   poNumber: string | null
   itemName: string
+  /** Nhãn "Mua tồn chung" (dòng mua gộp của xưởng) hoặc null. */
+  lineLabel: string | null
   buyQty: number
   purchaseWastePercentage?: number | null
   unit: string
@@ -72,6 +75,7 @@ function buildRows(p: PurchaseProposal): Row[] {
       itemId: item.itemId,
       poNumber: p.salesOrderCode,
       itemName: item.name,
+      lineLabel: purchaseLineLabel(item),
       // Số MUA (cần mua + mua dư đã chốt, 2026-11-04) - số đặt NCC và chờ về.
       buyQty: item.purchaseQty,
       purchaseWastePercentage: item.purchaseWastePercentage,
@@ -217,6 +221,7 @@ export default function TheoDoiMuaHangPage() {
               <ItemCard
                 key={r.key}
                 name={r.itemName}
+                tag={r.lineLabel}
                 spec={r.spec}
                 stockLengthMm={r.stockLengthMm}
                 fields={[
@@ -256,7 +261,7 @@ export default function TheoDoiMuaHangPage() {
               {rows.map(r => (
                 <tr key={r.key} style={{ borderTop: '1px solid var(--border)' }}>
                   <td style={{ ...td, fontWeight: 700, fontFamily: 'monospace', color: 'var(--text3)' }}>{r.poNumber ?? '—'}</td>
-                  <td style={{ ...td, fontWeight: 600 }}>{r.itemName}</td>
+                  <td style={{ ...td, fontWeight: 600 }}>{r.itemName}{r.lineLabel && <PurchaseTag text={r.lineLabel} />}</td>
                   <td style={{ ...td, fontSize: 12, whiteSpace: 'nowrap' }}>{r.orderLabel ?? '—'}</td>
                   <td style={{ ...td, fontSize: 12, color: 'var(--text3)' }}>{r.spec || '—'}</td>
                   <td style={{ ...td, textAlign: 'right', fontSize: 12, fontWeight: r.stockLengthMm != null ? 700 : 400, color: r.stockLengthMm != null ? 'var(--fg-e65100)' : 'var(--text3)' }}>

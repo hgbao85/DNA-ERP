@@ -79,6 +79,8 @@ export interface PurchaseProposalItem {
    *  không snapshot (2026-10-08). Đã được BE cộng vào `buyQty` rồi - field này chỉ để hiển thị
    *  giải thích vì sao buyQty cao hơn nhu cầu gốc. null = chưa cấu hình % (hoặc Sắt phần mềm). */
   purchaseWastePercentage?: number | null
+  /** Dòng mua gộp cho tồn chung của xưởng (lỗi C 07/12/2026) - hiện nhãn "Mua tồn chung". */
+  sharedPool?: boolean
   /** Vật tư nhóm Sắt - nhận hàng bắt buộc thêm ảnh phiếu cân xe (Đợt 5d, bản v8 4.6). */
   isSteel?: boolean
   /** File phiếu đề xuất Giám đốc ký của đơn đặt hàng chứa dòng này - Nhập kho tự dùng làm chứng từ (Đợt 5d). */

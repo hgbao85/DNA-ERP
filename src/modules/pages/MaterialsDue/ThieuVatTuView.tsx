@@ -14,7 +14,7 @@ import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import { th, td, tableWrap } from '../../../styles/table'
 import { fmtDayMonth, fmtQty } from './vatTuCanVe'
 import {
-  DEFAULT_HORIZON, HORIZON_OPTIONS, filterRows, isFreshFor, materialSubline, overdueText, qtyWithUnit, shortTone, summaryText, type ShortTone,
+  DEFAULT_HORIZON, HORIZON_OPTIONS, filterRows, isFreshFor, materialSubline, negativeStockNote, overdueText, poolSubline, qtyWithUnit, shortTone, summaryText, type ShortTone,
 } from './thieuVatTuModel'
 
 const TONE_COLOR: Record<ShortTone, string> = { urgent: 'var(--fg-c62828)', soon: 'var(--amber)', none: 'var(--text3)' }
@@ -41,10 +41,14 @@ function OverdueNote({ row }: { row: MaterialShortageRow }) {
 
 function MaterialName({ row }: { row: MaterialShortageRow }) {
   const sub = materialSubline(row)
+  const pool = poolSubline(row)
+  const negative = negativeStockNote(row)
   return (
     <div style={{ minWidth: 0 }}>
-      <div style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{row.code} · {row.name}</div>
+      <div style={{ fontWeight: 600, overflowWrap: 'anywhere', color: negative ? 'var(--fg-c62828)' : undefined }}>{row.code} · {row.name}</div>
+      {pool && <div style={{ ...label, overflowWrap: 'anywhere' }}>{pool}</div>}
       {sub && <div style={label}>{sub}</div>}
+      {negative && <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--fg-c62828)' }}>{negative}</div>}
     </div>
   )
 }
@@ -120,10 +124,11 @@ function Detail({ row }: { row: MaterialShortageRow }) {
 
 function ShortageCard({ row, today, open, onToggle, horizonDays }: { row: MaterialShortageRow; today: string; open: boolean; onToggle: () => void; horizonDays: number }) {
   const tone = shortTone(row.firstShortDay, today)
+  const red = tone === 'urgent' || !!row.negativeStock
   return (
     <div style={{
-      background: 'var(--surface)', border: `1px solid ${tone === 'urgent' ? 'rgba(198, 40, 40, 0.45)' : 'var(--border)'}`,
-      borderLeft: tone === 'urgent' ? '4px solid var(--bg-c62828)' : undefined, borderRadius: 12, padding: '12px 14px',
+      background: 'var(--surface)', border: `1px solid ${red ? 'rgba(198, 40, 40, 0.45)' : 'var(--border)'}`,
+      borderLeft: red ? '4px solid var(--bg-c62828)' : undefined, borderRadius: 12, padding: '12px 14px',
       display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0,
     }}>
       <button onClick={onToggle} aria-expanded={open} style={{ all: 'unset', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
@@ -224,7 +229,7 @@ export default function ThieuVatTuView() {
                 <tr
                   key={r.key}
                   onClick={() => setOpenKey(open ? null : r.key)}
-                  style={{ borderTop: '1px solid var(--border)', cursor: 'pointer', verticalAlign: 'top', boxShadow: tone === 'urgent' ? 'inset 3px 0 0 var(--bg-c62828)' : undefined }}
+                  style={{ borderTop: '1px solid var(--border)', cursor: 'pointer', verticalAlign: 'top', boxShadow: tone === 'urgent' || r.negativeStock ? 'inset 3px 0 0 var(--bg-c62828)' : undefined }}
                 >
                   <td style={td}><MaterialName row={r} /></td>
                   <td style={{ ...td, textAlign: 'right' }}>{fmtQty(r.onHand)}</td>
