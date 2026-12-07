@@ -138,7 +138,7 @@ export const manufacturingGroup: GuideGroup = {
         buttons: ['Thêm máy', 'Xem / in', 'In tất cả tem'],
       },
       steps: [
-        'Mở "Sản lượng xưởng" > tab "Máy & tem QR", bấm "Thêm máy": nhập Mã ngắn (in trên tem, vd DAP-PA), chọn Tổ (Phôi/Hàn/Sơn) và Loại máy. Tổ Phôi có 3 loại: Máy cắt, Máy công đoạn phụ (chọn đúng công đoạn Uốn/Dập/Đục lỗ...), Khu nhận sắt; Hàn/Sơn chỉ có Điểm làm việc. Mọi loại đều chọn Xưởng đặt máy: máy chưa gán xưởng (ô Xưởng viền vàng) được tính theo xưởng mặc định, nên máy đặt ở Xưởng Phước An phải gán Xưởng Phước An, nếu không công nhân quét tem sẽ thấy lệnh của xưởng mặc định.',
+        'Mở "Sản lượng xưởng" > tab "Máy & tem QR", bấm "Thêm máy": nhập Mã ngắn (in trên tem, vd DAP-PA), chọn Tổ (Phôi/Hàn/Sơn) và Loại máy. Tổ Phôi có 3 loại: Máy cắt, Máy công đoạn phụ (chọn đúng công đoạn Uốn/Dập/Đục lỗ...), Khu nhận sắt (từ 07/12/2026 chỉ còn dùng cho lô sắt xuất trước ngày này, xem dưới); Hàn/Sơn chỉ có Điểm làm việc. Mọi loại đều chọn Xưởng đặt máy: máy chưa gán xưởng (ô Xưởng viền vàng) được tính theo xưởng mặc định, nên máy đặt ở Xưởng Phước An phải gán Xưởng Phước An, nếu không công nhân quét tem sẽ thấy lệnh của xưởng mặc định.',
         'Với Máy cắt, chọn thêm Loại máy cắt (MC Laser / MC Tự động). Khai đủ máy cắt của từng xưởng (vd Phú An 4 MC Laser + 1 MC Tự động, Phước An MC Tự động): hệ thống dùng danh sách này để chia sắt cho máy. Dòng "Máy cắt đang dùng" đầu bảng cho biết mỗi xưởng đã khai bao nhiêu máy; máy chưa gán xưởng (ô Xưởng viền vàng) thì chọn xưởng và loại máy cắt ngay trên dòng của máy. Trên điện thoại mỗi máy hiện thành 1 thẻ.',
         'Đổi mã máy: bấm biểu tượng bút chì cạnh mã, nhập mã mới rồi "Lưu mã" (QLSX và Admin đều đổi được; Admin vào ở mục "Máy & tem QR" của phân hệ Admin). Mã QR giữ nguyên nên tem đã dán vẫn quét được; đã in tem thì in lại để chữ trên tem đúng mã mới. Mã trùng máy khác thì báo "Mã điểm làm việc … đã có".',
         'Tắt máy, đổi xưởng hoặc đổi loại máy đều có hộp hỏi lại trước khi lưu — đọc kỹ rồi mới bấm xác nhận. Tắt máy cắt hoặc đổi xưởng máy cắt thì phần việc đã chia của máy đó bị xoá, số cây quay về "Chưa chia"; sau đó vào "Chia máy cắt" chia lại. Đổi loại máy cắt thì xem lại bảng "Chia máy cắt" của máy đó. Công nhân quét tem của máy đã tắt sẽ thấy "Máy này đang tắt - báo QLSX bật lại máy ở Máy & tem QR".',
@@ -325,7 +325,7 @@ export const manufacturingGroup: GuideGroup = {
         'Nút chính ở cuối màn ("Nhập số đoạn" hoặc "Nhập số mảnh") mờ khi chưa đủ thông tin; dòng chữ ngay trên nút ghi còn thiếu gì, ví dụ "Chọn lệnh ở Việc của máy trước", "Gõ số đoạn vào ô ở trên", "Chọn mảnh ở trên trước".',
         'Báo vượt số cần bị chặn: mỗi cỡ đoạn / mảnh hiện "còn báo được N", gõ quá số đó thì hệ thống không cho lưu; hết số cần thì hiện "đã đủ (vượt N)". Từ 25/11/2026, "còn báo được" gồm cả đoạn dư theo phương án (phương án cắt ra dư): báo cắt và làm công đoạn (Uốn, Dập...) cho các đoạn này như đoạn thường, KCS chấm; đoạn đạt vào phần dư kho Phôi khi IT đã bật quản đoạn theo lệnh (chưa bật thì đoạn nằm ở xưởng, ngoài sổ). Đoạn cắt quá số đó thì để riêng, không báo. Lệnh gộp: đoạn dư tính vào SKU đầu tiên của lệnh, SKU khác chỉ báo được đúng số cần. Từ 01/12/2026 màn báo cắt (và Uốn / Dập) ghi rõ khi cỡ có đoạn dư: "Đã cắt 0/20 · theo phương án 21 · còn báo được 21" - "theo phương án 21" là số cần 20 cộng 1 đoạn dư của phương án cắt đã duyệt; số "còn báo được" vẫn là số tối đa báo thêm được. Riêng pat và chân nhôm được báo vượt số cần (làm sẵn) - phần mềm không chặn. Thấy bị chặn mà số cần có vẻ sai (định mức sai) thì báo QLSX.',
         { text: 'Bấm nút "Lưu …" — hệ thống hiện bảng tóm tắt số sắp lưu. Đúng thì bấm "Đúng, lưu …", sai thì "Sửa lại".', critical: true },
-        'Nhận sắt (quét mã khu nhận sắt): đếm số cây thực nhận, gõ vào ô (hoặc bấm "Đủ N cây") → "Xác nhận đã nhận". Phải nhận ít nhất 1 cây; gõ 0 thì không xác nhận được. Đếm lệch thì hệ thống hỏi lại, kho và quản lý sẽ được báo.',
+        'Từ 07/12/2026 sắt cây xuất theo phiếu XK có chữ ký người nhận là coi như tổ Phôi đã nhận đủ số cây, cắt được ngay - không quét khu nhận sắt nữa; ai ký nhận trên phiếu chịu trách nhiệm nếu thiếu. Khu nhận sắt chỉ còn cho lô xuất trước ngày này: đếm số cây thực nhận, gõ vào ô (hoặc bấm "Đủ N cây") → "Xác nhận đã nhận". Phải nhận ít nhất 1 cây; gõ 0 thì không xác nhận được. Đếm lệch thì hệ thống hỏi lại, kho và quản lý sẽ được báo.',
         'Xem lại số mình đã báo và số "Đã kiểm xong" (số được tính cho bạn) ở tab "Sản lượng của tôi" (7 ngày qua / Tháng này / Tháng trước). Dòng "KCS chấm cả đợt: thiếu N · lỗi M" là số của cả đợt, không riêng phần bạn báo; chỉ hiện ở dòng mới nhất của đợt.',
       ],
       result: 'Số vừa báo vào hàng "Chờ kiểm hàng" — KCS tự chấm, quản lý không phải gửi. Báo sai số thì báo KCS sửa ở ô "Thực có" lúc chấm.',
@@ -338,7 +338,7 @@ export const manufacturingGroup: GuideGroup = {
       warnings: [
         'Máy/điểm làm việc chỉ xác định đúng MÁY, không gắn cứng lệnh — Hàn / Sơn tự chọn lệnh trong danh sách của máy, Phôi chọn theo bảng chia máy cắt; không phải lệnh ghi sẵn trên tem. Chọn nhầm lệnh thì báo KCS sửa lúc chấm.',
         'Muốn báo ở máy khác: quét tem của máy đó (không cần đăng nhập lại nếu vẫn dùng Chrome).',
-        'Loại sắt "chưa nhận" thì chưa báo cắt được — quét mã ở khu nhận sắt, nhận sắt trước.',
+        'Loại sắt "chưa nhận" (chỉ lô xuất trước 07/12/2026) thì chưa báo cắt được — quét mã ở khu nhận sắt, nhận sắt trước.',
         'Khu nhận sắt chỉ liệt kê sắt của xưởng có máy bạn đang quét. Không thấy lô sắt nào đó thì kiểm tra bạn quét đúng khu nhận sắt của xưởng mình.',
         'Không nhận được cây nào thì báo thủ kho, đừng xác nhận 0.',
         'Mất mạng lúc lưu: số bạn nhập vẫn còn nguyên — có mạng thì bấm Lưu lại, không bị cộng 2 lần.',
@@ -437,7 +437,7 @@ export const manufacturingGroup: GuideGroup = {
       id: 'mfg-phoi-nhan-sat',
       title: 'Tổ Phôi — xác nhận nhận sắt / vật tư TP',
       roles: ['phoi'],
-      purpose: 'Tài khoản thống kê Phôi xác nhận đã nhận Sắt La và thanh nhôm (làm chân nhôm) mà Thủ kho vừa xuất. Sắt cây thì công nhân nhận bằng mã QR "Khu nhận sắt" đặt ở xưởng.',
+      purpose: 'Tài khoản thống kê Phôi xác nhận đã nhận Sắt La và thanh nhôm (làm chân nhôm) mà Thủ kho vừa xuất. Sắt cây không cần nhận: từ 07/12/2026 thủ kho xác nhận phiếu xuất có chữ ký người nhận là coi như Phôi đã nhận (lô cũ trước ngày này vẫn nhận bằng mã QR "Khu nhận sắt").',
       mock: {
         title: 'Xác nhận nhận sắt',
         columns: ['PO/PI', 'Loại', 'Chiều dài (mm)', 'Số lượng', 'Thời gian xuất', 'Trạng thái'],
@@ -445,14 +445,14 @@ export const manufacturingGroup: GuideGroup = {
         buttons: ['Xác nhận đã nhận'],
       },
       steps: [
-        'Đầu tab có dòng nhắc: sắt cây nhận bằng mã QR "Khu nhận sắt" ở xưởng, không xác nhận ở đây; Sắt La và thanh nhôm vẫn bấm "Xác nhận đã nhận" ở màn này; báo cắt làm bằng quét mã QR tại máy.',
-        'Dòng sắt cây đang chờ nhận chỉ hiện chữ cam "Nhận bằng mã QR "Khu nhận sắt"" — không có nút ở đây.',
+        'Đầu tab có dòng nhắc: sắt cây thủ kho xác nhận phiếu xuất có chữ ký là coi như đã nhận, không xác nhận ở đây (lô xuất trước 07/12 còn chờ thì nhận bằng mã QR "Khu nhận sắt"); Sắt La và thanh nhôm vẫn bấm "Xác nhận đã nhận" ở màn này; báo cắt làm bằng quét mã QR tại máy.',
+        'Dòng sắt cây đang chờ nhận (chỉ còn lô xuất trước 07/12/2026) chỉ hiện chữ cam "Nhận bằng mã QR "Khu nhận sắt"" — không có nút ở đây.',
         'Với Sắt La (làm pat) và thanh nhôm (làm chân nhôm) Thủ kho đã xuất: bấm thẳng "Xác nhận đã nhận" ở dòng đó (không có ô đếm).',
         'Tab "Lịch sử" chỉ có sắt cây: bấm một PI để xem kho đã xuất bao nhiêu cây theo từng chiều dài.',
       ],
       result: 'Đợt Sắt La / thanh nhôm chuyển từ "Đã xuất" sang "Đã nhận".',
       warnings: [
-        'Sắt cây: công nhân quét mã QR ở "Khu nhận sắt" (xem bài "Tổ Phôi / Hàn / Sơn — quét mã QR tại máy để báo sản lượng"), phải nhận ít nhất 1 cây và chỉ thấy sắt của xưởng mình. Không nhận được cây nào thì báo thủ kho, đừng xác nhận 0.',
+        'Sắt cây: từ 07/12/2026 xuất theo phiếu có chữ ký là đã nhận, người ký chịu trách nhiệm nếu thiếu. Lô xuất trước ngày này: công nhân quét mã QR ở "Khu nhận sắt" (xem bài "Tổ Phôi / Hàn / Sơn — quét mã QR tại máy để báo sản lượng"), phải nhận ít nhất 1 cây và chỉ thấy sắt của xưởng mình. Không nhận được cây nào thì báo thủ kho, đừng xác nhận 0.',
       ],
       commonErrors: [
         { issue: '"Không xác nhận được"', cause: 'PI chưa được QLSX bấm "Bắt đầu", hoặc lỗi khác từ máy chủ.', fix: 'Kiểm tra trạng thái PI với QLSX rồi thử lại.' },

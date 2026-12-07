@@ -400,7 +400,7 @@ export const warehouseGroup: GuideGroup = {
         { text: 'Bấm "Thêm vào phiếu", rồi sang tab "Phiếu xuất" tạo phiếu, in, ký, tải ảnh và xác nhận xuất (xem bài "Phiếu xuất").', critical: true },
         { text: 'Có khối "Sắt tổ cắt trả về - chờ xác nhận" (QLSX ngưng cắt SKU đã huỷ, tổ cắt trả cây về): đếm số cây thực nhận, nhập vào "Đếm được" rồi bấm "Xác nhận" - lúc đó cây mới vào tồn kho Phôi đúng chiều dài. Đếm được nhiều hơn số QLSX ghi thì không xác nhận được - báo QLSX ghi lại.', critical: true },
       ],
-      result: 'Khi phiếu xuất được xác nhận, tồn kho sắt bị trừ theo đúng cỡ chiều dài cây; công nhân Phôi nhận sắt cây bằng mã QR "Khu nhận sắt" của xưởng rồi mới cắt; Sắt La và thanh nhôm thì tài khoản Phôi xác nhận ở "Xác nhận nhận sắt". Các lần đã xuất hiện ở bảng lịch sử bên dưới (Thời gian / Vật tư / Dài / Số cây / Trạng thái).',
+      result: 'Khi phiếu xuất được xác nhận, tồn kho sắt bị trừ theo đúng cỡ chiều dài cây; tổ Phôi coi như đã nhận đủ số cây và cắt được ngay (từ 07/12/2026 không quét "Khu nhận sắt" nữa; người ký nhận trên phiếu chịu trách nhiệm nếu thiếu); Sắt La và thanh nhôm thì tài khoản Phôi xác nhận ở "Xác nhận nhận sắt". Các lần đã xuất hiện ở bảng lịch sử bên dưới (Thời gian / Vật tư / Dài / Số cây / Trạng thái).',
       warnings: [
         'Khi máy cắt rảnh tự kéo lệnh kế tiếp mà sắt của lệnh còn giữ trong kho, thủ kho kho Phôi của xưởng làm lệnh nhận thông báo "Xuất sắt lệnh … xuống Phôi ngay" (liệt kê loại sắt và số cây chưa xuất). Thông báo liệt kê mọi loại sắt của lệnh còn chưa xuất; xuất đủ số cần thì thông báo tự đóng ở lượt kiểm kế tiếp (chậm nhất khoảng 10 phút). QLSX chia máy cắt bằng tay chỉ gửi thông báo này khi nhắc nền đang bật; lượt nhắc nền cũng tự báo lại những lệnh đã chia mà chưa có thông báo. Lệnh vừa đổi xưởng mà sắt còn ở kho xưởng cũ thì máy chưa kéo: thủ kho kho cũ lập phiếu chuyển trước, kho xưởng mới nhận xong máy mới kéo.',
         'Cột "Cần" lấy từ phương án cắt đã duyệt (số cây thực sự cần), KHÔNG phải suy trực tiếp từ định mức (công thức sản xuất).',
@@ -437,7 +437,7 @@ export const warehouseGroup: GuideGroup = {
         { text: 'Bấm "In phiếu", đưa người nhận ký, chụp phiếu đã ký, bấm "Ảnh phiếu đã ký" chọn ảnh rồi "Xác nhận xuất".', critical: true },
         'In sai hoặc người nhận không nhận: bấm "Huỷ phiếu", ghi lý do. Số phiếu đã huỷ không cấp lại.',
       ],
-      result: 'Khi xác nhận, tồn kho trừ cho TẤT CẢ các dòng cùng lúc; công nhân Phôi nhận sắt cây bằng mã QR "Khu nhận sắt" của xưởng (Sắt La và thanh nhôm thì tài khoản Phôi xác nhận ở "Xác nhận nhận sắt"). Vật tư hàn / sơn: bấm "Xác nhận xuất" có chữ ký người nhận là xong, kho coi như tổ Hàn/Sơn đã nhận — tổ không phải xác nhận lại. Phiếu chuyển sang "Phiếu đã xuất gần đây" kèm link ảnh phiếu ký.',
+      result: 'Khi xác nhận, tồn kho trừ cho TẤT CẢ các dòng cùng lúc; sắt cây coi như tổ Phôi đã nhận đủ, cắt được ngay - người ký nhận trên phiếu chịu trách nhiệm nếu thiếu (Sắt La và thanh nhôm thì tài khoản Phôi xác nhận ở "Xác nhận nhận sắt"). Vật tư hàn / sơn: bấm "Xác nhận xuất" có chữ ký người nhận là xong, kho coi như tổ Hàn/Sơn đã nhận — tổ không phải xác nhận lại. Phiếu chuyển sang "Phiếu đã xuất gần đây" kèm link ảnh phiếu ký.',
       warnings: [
         'Mỗi phiếu chỉ cho một kho — chọn dòng của nhiều kho thì phải tách thành nhiều phiếu.',
         'Một dòng không xuất được (thiếu tồn, vượt định mức, lệnh chưa Bắt đầu...) thì cả phiếu không xuất; phiếu vẫn chờ ký để sửa (huỷ, lập lại).',
