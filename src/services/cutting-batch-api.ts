@@ -170,6 +170,9 @@ export interface CuttingBatchCandidate {
   prodApprovalStatus: ProdApprovalStatus | null;
   /** Lý do bị từ chối lần gần nhất - SKU quay lại bảng này sau khi Sếp bác một đợt gộp. */
   rejectReason: string | null;
+  /** Gói 1 đổi cách làm (08/12/2026): xưởng KHSX đã chọn cho dòng SKU; null = chưa chọn (QLSX chưa thấy / chưa tính được). */
+  workshopId?: string | null;
+  workshopName?: string | null;
   materials: CandidateMaterial[];
   /** false = sản phẩm chưa có định mức ACTIVE nên không tính được gì cho SKU này. */
   hasActiveBom: boolean;
@@ -421,6 +424,23 @@ export async function discardCuttingBatchSolve(id: string): Promise<void> {
  */
 export async function cancelCuttingBatchSolve(id: string): Promise<void> {
   await http.post(`/cutting-batch-solves/${id}/cancel`)
+}
+
+/** Gói 1 (anh Nhân 08/12/2026, câu 3a): KHSX chọn xưởng cho các dòng SKU đang chờ (null = bỏ chọn) - QLSX xưởng đó mới tính được.
+ *  SKU đang nằm trong nháp của xưởng khác thì nháp đó tự huỷ. */
+export async function assignCuttingBatchWorkshop(
+  productionInvoiceItemIds: string[],
+  workshopId: string | null,
+): Promise<{ updated: number; cancelledDrafts: number }> {
+  return http.patch<{ updated: number; cancelledDrafts: number }>('/cutting-batch-items/workshop', {
+    productionInvoiceItemIds,
+    workshopId,
+  })
+}
+
+/** Gói 1 (câu 2a): KHSX "Trả lại" phương án QLSX tính kèm lý do - nháp huỷ, QLSX nhận tin tính lại. */
+export async function returnCuttingBatchSolve(id: string, reason: string): Promise<void> {
+  await http.post(`/cutting-batch-solves/${id}/return`, { reason })
 }
 
 // ── Ngưỡng hao hụt mặc định (2026-09-30) ─────────────────────────────────────

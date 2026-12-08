@@ -20,6 +20,10 @@ import HuongDanCatPage from '../Phoi/HuongDanCatPage'
 import KhoPhoiPage from '../Phoi/KhoPhoiPage'
 import SoBaoVuotDoanPage from './SoBaoVuotDoanPage'
 import SatSkuHuyPage from './SatSkuHuyPage'
+import GomDotCatPage from '../ProductionPlan/GomDotCatPage'
+import { useFetch } from '../../../hooks/useFetch'
+import { getCuttingBatchSuggestions } from '../../../services/cutting-batch-api'
+import { getCuttingRecheckPending } from '../../../services/production-invoices-api'
 import QlsxTeamViewsPage from './QlsxTeamViewsPage'
 import XacNhanNhanSatPage from '../Phoi/XacNhanNhanSatPage'
 import LenhSanXuatHan from '../Han/LenhSanXuatHan'
@@ -48,6 +52,7 @@ type TabId =
   | 'materials' | 'warehouses' | 'setup'
   | 'kcs-phoi' | 'kcs-han' | 'kcs-son' | 'loi-kcs-phoi'
   | 'san-luong-xuong' | 'so-bao-vuot-doan' | 'xem-cac-to' | 'sat-sku-huy' | 'tien-do-theo-ngay' | 'dong-bo-phoi-han'
+  | 'toi-uu-cat-sat'
 
 const TAB_VALUES: TabId[] = [
   'lenh-sx', 'ke-hoach', 'phoi-xac-nhan-nhan-sat', 'phoi-lenh-sx', 'phoi-huong-dan-cat', 'phoi-dinh-muc-manh', 'phoi-kho-phoi',
@@ -55,7 +60,7 @@ const TAB_VALUES: TabId[] = [
   'weaving-points', 'sku-list',
   'materials', 'warehouses', 'setup',
   'kcs-phoi', 'kcs-han', 'kcs-son', 'loi-kcs-phoi', 'san-luong-xuong', 'so-bao-vuot-doan', 'xem-cac-to', 'sat-sku-huy', 'tien-do-theo-ngay',
-  'dong-bo-phoi-han',
+  'dong-bo-phoi-han', 'toi-uu-cat-sat',
 ]
 const isTabId = (v: string | null): v is TabId => !!v && (TAB_VALUES as string[]).includes(v)
 
@@ -188,6 +193,8 @@ export default function MfgApp({ onBack }: MfgAppProps) {
     ...(isDirector ? [{ id: 'ke-hoach' as TabId, label: 'Kế hoạch SX', icon: <CalendarClock size={16} /> }] : []),
     ...(isProdMgr ? [{ id: 'ke-hoach' as TabId, label: 'Tổng hợp lệnh SX', icon: <CalendarClock size={16} /> }] : []),
     ...(isProdMgr ? [{ id: 'lenh-sx' as TabId, label: 'Xử lý lệnh sản xuất', icon: <Play size={16} /> }] : []),
+    // Gói 1 đổi cách làm (anh Nhân 08/12/2026, câu 1a): QLSX tính phương án cắt cho xưởng mình; KHSX tạo lệnh từ đó.
+    ...(isProdMgr ? [{ id: 'toi-uu-cat-sat' as TabId, label: 'Tối ưu cắt sắt', icon: <Layers size={16} /> }] : []),
     ...(isProdMgr ? [{ id: 'san-luong-xuong' as TabId, label: 'Sản lượng xưởng', icon: <QrCode size={16} /> }] : []),
     // Tồn đoạn theo lệnh (13/11/2026): Hàn / Sơn báo vượt không chặn, QLSX đóng từng dòng có lý do; Giám đốc xem.
     ...((isProdMgr || isDirector) ? [{ id: 'so-bao-vuot-doan' as TabId, label: 'Sổ báo vượt đoạn', icon: <AlertTriangle size={16} /> }] : []),
@@ -229,8 +236,13 @@ export default function MfgApp({ onBack }: MfgAppProps) {
   const { counts: workQueue, refresh: refreshWorkQueue } = useWorkQueue()
   // Đổi màn thì tải lại số đỏ ngay, khỏi chờ realtime/lượt poll 30-120 s (test tay 09/11 điểm 15).
   useEffect(() => { void refreshWorkQueue() }, [tab, refreshWorkQueue])
+  // Gói 1: số đỏ màn tính chuyển từ KHSX sang QLSX - nhóm SKU gộp được để đạt ngưỡng + lệnh đổi xưởng chờ QLSX kiểm lại.
+  const { data: cutSuggestions } = useFetch(() => (isProdMgr ? getCuttingBatchSuggestions() : Promise.resolve([])), [isProdMgr])
+  const { data: recheckPending, refetch: refetchRecheck } = useFetch(() => (isProdMgr ? getCuttingRecheckPending() : Promise.resolve([])), [isProdMgr])
+  const cutBadge = (cutSuggestions ?? []).filter((s) => s.outcome === 'FIXED_BY_MERGE').length + (recheckPending?.length ?? 0)
   const badgeByTab: Partial<Record<TabId, number>> = {
     'lenh-sx': workQueue.qlsxProductionQueue,
+    'toi-uu-cat-sat': isProdMgr ? cutBadge : undefined,
     'ke-hoach': isProdMgr ? workQueue.qlsxAwaitingFinish : undefined,
     'phoi-xac-nhan-nhan-sat': workQueue.phoiSteelReceiving,
     'kcs-phoi': workQueue.kcsPhoi,
@@ -361,6 +373,9 @@ export default function MfgApp({ onBack }: MfgAppProps) {
         {tab === 'san-luong-xuong' && isProdMgr && <QlsxFloorPage key={`${floorSub ?? 'default'}-${floorNonce}`} initialTab={floorSub ?? undefined} />}
         {tab === 'so-bao-vuot-doan' && (isProdMgr || isDirector) && <SoBaoVuotDoanPage canResolve={isProdMgr} />}
         {tab === 'sat-sku-huy' && isProdMgr && <SatSkuHuyPage />}
+        {tab === 'toi-uu-cat-sat' && isProdMgr && (
+          <GomDotCatPage mode="qlsx" onRecheckChanged={refetchRecheck} recheck={Array.isArray(recheckPending) ? recheckPending : null} />
+        )}
         {tab === 'tien-do-theo-ngay' && (isPhoi || isHan || isSon || isProdMgr || isDirector) && <StageDailyPage fixedStage={isPhoi ? 'PHOI' : isHan ? 'HAN' : isSon ? 'SON' : null} />}
         {tab === 'dong-bo-phoi-han' && (isPhoi || isHan) && <PieceSyncView />}
         {tab === 'xem-cac-to' && isProdMgr && <QlsxTeamViewsPage key={teamSub ?? 'default'} initialSub={teamSub ?? undefined} />}

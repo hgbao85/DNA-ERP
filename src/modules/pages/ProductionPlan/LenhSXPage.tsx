@@ -198,7 +198,7 @@ function OverdueBadge({ days }: { days: number }) {
 /** Nhãn "Cần kiểm lại phương án cắt" (13/11/2026): viền cam + biểu tượng cảnh báo để không lẫn với nhãn vàng "Chờ QLSX xử lý". */
 function RecheckBadge({ style }: { style?: React.CSSProperties }) {
   return (
-    <span title="Lệnh vừa đổi xưởng: KHSX kiểm lại phương án cắt ở Tối ưu cắt sắt rồi bấm Đã kiểm; trước đó Sếp chưa duyệt được"
+    <span title="Lệnh vừa đổi xưởng: QLSX xưởng mới kiểm lại phương án cắt ở Tối ưu cắt sắt rồi bấm Đã kiểm; trước đó Sếp chưa duyệt được"
       style={{ display:'inline-flex', alignItems:'center', gap:4, fontSize:11, fontWeight:700, padding:'1px 8px', borderRadius:10, background:'var(--bg-fff3e0)', border:'1px solid var(--fg-e65100)', color:'var(--fg-c2410c)', whiteSpace:'nowrap', ...style }}>
       <AlertTriangle size={11} style={{ flexShrink:0 }}/> Cần kiểm lại phương án cắt
     </span>
@@ -1012,7 +1012,8 @@ export default function LenhSXPage() {
             const busy = approvingKey === String(pi.id)
             // 13/11/2026: lệnh đang chờ KHSX kiểm lại phương án cắt (vừa đổi xưởng) thì Sếp chưa duyệt được - Từ chối vẫn dùng được. BE cũng chặn 409.
             const recheckBlocked = !!pi.cuttingRecheckRequired
-            const recheckReason = 'Lệnh vừa đổi xưởng - chờ KHSX kiểm lại phương án cắt'
+            // Gói 1 (anh Nhân 08/12/2026, câu 5a): QLSX xưởng mới kiểm (người tính là người kiểm), không còn KHSX.
+            const recheckReason = 'Lệnh vừa đổi xưởng - chờ QLSX xưởng mới kiểm lại phương án cắt'
             return (
               <div>
                 {/* Back */}
@@ -1030,7 +1031,7 @@ export default function LenhSXPage() {
                     </div>
                     {/* Sếp đã có dòng lý do dưới nút Duyệt; QLSX thì nói rõ đang chờ ai (câu "vào Tối ưu cắt sắt…" là việc của KHSX). */}
                     {recheckBlocked && !isBoss && (
-                      <div style={{ fontSize:11.5, color:'var(--fg-c2410c)', marginTop:3 }}>Chờ KHSX kiểm lại phương án cắt cho xưởng mới - tới lúc đó Sếp chưa duyệt được</div>
+                      <div style={{ fontSize:11.5, color:'var(--fg-c2410c)', marginTop:3 }}>Chờ QLSX xưởng mới kiểm lại phương án cắt - tới lúc đó Sếp chưa duyệt được</div>
                     )}
                     {pi.isMerged && (
                       <div style={{ fontSize:11, fontWeight:700, color:'var(--fg-6b21a8)', marginTop:3 }}>
@@ -1401,11 +1402,11 @@ export default function LenhSXPage() {
                 {/* Lệnh vừa đổi xưởng -> KHSX phải kiểm lại phương án cắt (13/11/2026): nói rõ việc cần làm + đường tắt sang Tối ưu cắt sắt. */}
                 {pi.cuttingRecheckRequired && (
                   <div style={{ flexBasis:'100%', display:'flex', alignItems:'center', gap:'4px 12px', flexWrap:'wrap', fontSize:12.5, color:'var(--fg-c2410c)' }}>
-                    <span>Vào Tối ưu cắt sắt xem lại phương án rồi bấm Đã kiểm</span>
-                    <Link href="/?m=production_plan&p=gom-cat"
+                    <span>{isQlsx ? 'Vào Tối ưu cắt sắt xem lại phương án rồi bấm Đã kiểm' : 'Chờ QLSX xưởng mới xem lại phương án cắt rồi bấm Đã kiểm'}</span>
+                    {isQlsx && <Link href="/?m=production&p=toi-uu-cat-sat"
                       style={{ display:'inline-flex', alignItems:'center', gap:4, fontWeight:600, color:'var(--fg-c2410c)', textDecoration:'underline', minHeight: isMobile ? 40 : undefined }}>
                       Mở Tối ưu cắt sắt <ChevronRight size={13}/>
-                    </Link>
+                    </Link>}
                   </div>
                 )}
               </div>
