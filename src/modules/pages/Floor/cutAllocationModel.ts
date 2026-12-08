@@ -154,7 +154,7 @@ export function explainLines(hasLaser: boolean): string[] {
     'Mỗi máy tính theo số cây còn phải cắt, nên máy sắp rảnh nhận phần lớn.',
     'Trên mỗi máy, kiểu cắt có đoạn uốn được cắt trước để chuyển uốn sớm.',
     'Máy cắt hết việc được chia thì hệ thống tự kéo lệnh kế tiếp đủ sắt mà máy cắt được, thêm vào cuối việc của máy.',
-    'Chỉ kéo lệnh đã Bắt đầu và không chờ KHSX kiểm lại phương án cắt; lệnh gần nhất trước. Sau đó báo QLSX và KHSX.',
+    'Chỉ kéo lệnh đã Bắt đầu và không chờ QLSX kiểm lại phương án cắt; lệnh gần nhất trước. Sau đó báo QLSX và KHSX.',
     'Sắt còn trong kho thì báo thủ kho xuất ngay.',
   ]
 }
