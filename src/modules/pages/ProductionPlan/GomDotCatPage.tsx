@@ -55,7 +55,7 @@ import type { MachineMode, SolverMachine } from '../../../types/admin'
 import { MACHINE_LABEL, MACHINE_MODE_LABEL, persistableMachine } from '../../../utils/cutMachine'
 import { fmtNum, fmtPercent } from '../../../utils/numberFormat'
 import {
-  buildBarStatus, buildBarSummary, buildMachineParams, buildRuleReason, bundleSpecEntriesOf, collectMaterialsInTable,
+  buildBarStatus, buildBarSummary, buildMachineParams, buildPartialQuantities, buildRuleReason, bundleSpecEntriesOf, collectMaterialsInTable,
   DEFAULT_STOCK_LENGTH_MM, fmtBarMm, fmtDate, MAX_STOCK_LENGTH_MM, materialLabel, MIN_STOCK_LENGTH_MM,
   resultsTabBadge, selectedFirst, splitFixMaterials, summarizeCodes, type CutModeKey,
 } from './gomDotCatUi'
@@ -199,6 +199,8 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   const [error, setError] = useState<string | null>(null)
   const { ask, confirmModal } = useConfirm()
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  // Tính cắt nháp (07/12/2026): số bộ muốn tính cho từng SKU đang tick (trống = làm đủ số bộ của dòng).
+  const [qtyInput, setQtyInput] = useState<Record<string, string>>({})
   // SKU được ghim lên đầu bảng (13/11/2026): chụp lựa chọn lúc danh sách TẢI (mở trang, "Tải lại", đổi chiều dài cây), không theo từng
   // lần tick - tick thêm mà dòng nhảy lên đầu thì dòng chạy khỏi con trỏ, dễ tick nhầm dòng khác.
   const [pinned, setPinned] = useState<Set<string>>(new Set())
@@ -483,6 +485,26 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
     return () => clearInterval(t)
   }, [hasCalculating, loadSolves])
 
+  /** Ô "[ ] / N" số bộ tính cho SKU đang tick (Tính cắt nháp): trống = làm đủ; số sai thì viền đỏ, bấm Tính báo lỗi. */
+  const qtyField = (it: CuttingBatchCandidate) => {
+    const bad = buildPartialQuantities([it], qtyInput).error !== null
+    return (
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+        <input
+          type="text"
+          inputMode="numeric"
+          value={qtyInput[it.productionInvoiceItemId] ?? ''}
+          placeholder={String(it.quantity)}
+          onChange={(e) => setQtyInput((prev) => ({ ...prev, [it.productionInvoiceItemId]: e.target.value }))}
+          aria-label={`Số bộ tính cho ${it.mfgProductCode}`}
+          title="Số bộ muốn tính lần này. Bỏ trống = làm đủ số bộ."
+          style={{ width: 52, padding: '3px 6px', fontSize: 13, textAlign: 'right', border: `1px solid ${bad ? 'var(--fg-dc2626)' : 'var(--border)'}`, borderRadius: 6, background: 'var(--surface)', color: 'var(--text)' }}
+        />
+        <span style={{ color: 'var(--text3)', fontSize: 12 }}>/ {it.quantity}</span>
+      </span>
+    )
+  }
+
   const toggle = (id: string) => {
     if (readOnly) return
     setSelected((prev) => {
@@ -522,6 +544,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
    */
   const contributingSkuCodes = new Set(sharedLines.flatMap((l) => l.contributingSkus))
   const selectedItems = items.filter((i) => selected.has(i.productionInvoiceItemId))
+  const partialQty = buildPartialQuantities(selectedItems, qtyInput)
   const deadItems = preview
     ? selectedItems.filter((i) => !contributingSkuCodes.has(i.mfgProductCode))
     : []
@@ -595,9 +618,13 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
       return
     }
     if (!workshopId) return // nút đã khoá + có dòng nhắc "Chọn xưởng trước khi tính"; chặn thêm phòng khi gọi bằng đường khác
+    if (partialQty.error) {
+      setError(partialQty.error)
+      return
+    }
     setSolving(true)
     setError(null)
-    requestCuttingBatchSolve([...selected], solverOverride())
+    requestCuttingBatchSolve([...selected], solverOverride(), partialQty.quantities)
       .then((sv) => {
         // Chuyển sang tab kết quả ngay: KHSX thấy lượt vừa bấm đang chạy (bộ đếm giây) thay vì phải
         // tự cuộn xuống tìm.
@@ -614,6 +641,11 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   const handleRecalcFrom = (solve: CuttingBatchSolve) => {
     const alive = new Set(items.map((i) => i.productionInvoiceItemId))
     setSelected(new Set((solve.items ?? []).map((i) => i.productionInvoiceItemId).filter((id) => alive.has(id))))
+    // Lượt cũ tính ít hơn số bộ hiện có của dòng -> điền lại đúng số đã tính.
+    const curQty = new Map(items.map((i) => [i.productionInvoiceItemId, i.quantity]))
+    setQtyInput(Object.fromEntries((solve.items ?? [])
+      .filter((i) => (curQty.get(i.productionInvoiceItemId) ?? 0) > i.quantity)
+      .map((i) => [i.productionInvoiceItemId, String(i.quantity)])))
     const o = solve.solverOptions
     // Điền máy THỰC SỰ đã dùng (BE ghi trên từng loại sắt) chứ không để "theo mặc định": Admin có thể đã đổi máy mặc định từ lúc đó,
     // mà KHSX chỉ muốn đổi chế độ thì không được vô tình đổi cả máy. Các loại sắt khác máy nhau (không nên xảy ra) thì dùng máy KHSX đã chọn.
@@ -1062,7 +1094,9 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
                         {recommended.has(it.productionInvoiceItemId) && (
                           <span style={{ fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 20, background: 'var(--bg-dbeafe)', color: 'var(--fg-1e40af)', whiteSpace: 'nowrap' }}>ĐỀ XUẤT</span>
                         )}
-                        <span style={{ marginLeft: 'auto', fontVariantNumeric: 'tabular-nums', color: 'var(--text2)' }}>SL {it.quantity}</span>
+                        {isSel && !readOnly
+                          ? <span style={{ marginLeft: 'auto' }} onClick={(e) => e.stopPropagation()}>{qtyField(it)}</span>
+                          : <span style={{ marginLeft: 'auto', fontVariantNumeric: 'tabular-nums', color: 'var(--text2)' }}>SL {it.quantity}</span>}
                       </div>
                       {it.mfgProductName && <div style={{ color: 'var(--text2)', marginTop: 2, wordBreak: 'break-word' }}>{it.mfgProductName}</div>}
                       <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 4, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -1148,7 +1182,9 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
                           </div>
                         )}
                       </td>
-                      <td style={NUM}>{it.quantity}</td>
+                      <td style={NUM} onClick={(e) => { if (isSel && !readOnly) e.stopPropagation() }}>
+                        {isSel && !readOnly ? qtyField(it) : it.quantity}
+                      </td>
                       <td style={{ ...TD, whiteSpace: 'nowrap' }}>
                         {fmtDate(it.deadline ?? it.deliveryDate ?? null)}
                         {/* Chưa có hạn khung thì hiện hạn giao của đơn để KHSX biết đơn nào gấp. */}

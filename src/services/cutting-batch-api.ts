@@ -395,10 +395,13 @@ export interface CuttingBatchSolve {
 export async function requestCuttingBatchSolve(
   productionInvoiceItemIds: string[],
   solver?: SolverOverrideInput,
+  /** Tính cắt nháp (07/12/2026): SKU tính ÍT HƠN số bộ của dòng; bỏ trống = làm đủ. */
+  quantities?: { productionInvoiceItemId: string; quantity: number }[],
 ): Promise<CuttingBatchSolve> {
   return http.post<CuttingBatchSolve>('/cutting-batch-solve', {
     productionInvoiceItemIds,
     ...solver,
+    ...(quantities && quantities.length > 0 ? { quantities } : {}),
   });
 }
 

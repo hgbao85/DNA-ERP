@@ -279,12 +279,8 @@ export function buildMachineParams(
           value: perWorkshop.map(([code, n]) => `${workshopNameOf(code) ?? code}: ${fmtNum(n)}`).join(' · '),
         }]
       : []),
-    ...(d.solverMergeWindowDays != null
-      ? [{
-          label: 'Luật gộp (mốc cần sắt)',
-          value: `Khung ${fmtNum(d.solverMergeWindowDays)} ngày, tối đa ${fmtNum(d.solverMergeMaxSkus ?? DEFAULT_MERGE_MAX_SKUS)} SKU`,
-        }]
-      : []),
+    // Anh Nhân 08/12/2026 câu 4: bỏ hẳn ràng buộc mốc cần sắt cách nhau N ngày (BE đã thôi chặn từ 24/11) - chỉ còn trần số SKU.
+    { label: 'Luật gộp', value: `Tối đa ${fmtNum(d.solverMergeMaxSkus ?? DEFAULT_MERGE_MAX_SKUS)} SKU mỗi lệnh gộp` },
   ]
 }
 
@@ -356,4 +352,28 @@ export function resultsTabBadge(
   if (ready > 0) parts.push(`${ready} xong`)
   if (calc > 0) parts.push(`${calc} đang tính`)
   return { text: parts.join(' · '), hasReady: ready > 0 }
+}
+
+/**
+ * Tính cắt nháp (anh Nhân 07/12/2026): chọn tính ÍT HƠN số bộ của SKU. `input` = ô KHSX/QLSX gõ theo dòng SKU (trống = làm đủ).
+ * Trả `quantities` chỉ gồm SKU làm ít hơn (BE: phần còn lại thành dòng mới chưa gom lúc tạo lệnh), hoặc câu lỗi đầu tiên để khoá Tính.
+ */
+export function buildPartialQuantities(
+  selected: readonly { productionInvoiceItemId: string; mfgProductCode: string; quantity: number }[],
+  input: Readonly<Record<string, string>>,
+): { quantities: { productionInvoiceItemId: string; quantity: number }[]; error: string | null } {
+  const quantities: { productionInvoiceItemId: string; quantity: number }[] = []
+  for (const it of selected) {
+    const raw = (input[it.productionInvoiceItemId] ?? '').trim()
+    if (raw === '') continue
+    const n = Number(raw)
+    if (!Number.isInteger(n) || n < 1) {
+      return { quantities: [], error: `${it.mfgProductCode}: số bộ tính phải là số nguyên từ 1` }
+    }
+    if (n > it.quantity) {
+      return { quantities: [], error: `${it.mfgProductCode}: chỉ còn ${fmtNum(it.quantity)} bộ, không tính ${fmtNum(n)} bộ được` }
+    }
+    if (n < it.quantity) quantities.push({ productionInvoiceItemId: it.productionInvoiceItemId, quantity: n })
+  }
+  return { quantities, error: null }
 }

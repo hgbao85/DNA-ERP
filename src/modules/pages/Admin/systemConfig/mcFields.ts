@@ -118,9 +118,11 @@ export const MERGE_WINDOW_FIELD: McField = {
 }
 export const MERGE_MAX_SKUS_FIELD: McField = {
   name: 'solverMergeMaxSkus', label: 'Số SKU gộp tối đa mỗi lệnh', integer: true, min: 1, max: 50,
-  help: `Một lệnh gộp (và một đợt tính phương án cắt) có tối đa chừng này SKU. Mặc định ${fmtNum(2)}.`,
+  help: `Một lệnh gộp (và một đợt tính phương án cắt) có tối đa chừng này SKU. Nghiệp vụ chốt 08/12/2026: ${fmtNum(3)}.`,
 }
-export const MERGE_FIELDS = [MERGE_WINDOW_FIELD, MERGE_MAX_SKUS_FIELD]
+// Anh Nhân 08/12/2026 câu 4: bỏ hẳn ràng buộc "mốc cần sắt trong khung N ngày" (BE thôi chặn từ 24/11) - ẩn ô khung ngày khỏi Admin,
+// chỉ còn trần số SKU. MERGE_WINDOW_FIELD giữ lại để dễ bật lại nếu nghiệp vụ đổi ý.
+export const MERGE_FIELDS = [MERGE_MAX_SKUS_FIELD]
 
 /** Thể tích cont 40HC: mẫu số của load cont mọi SKU. 2 số lẻ; lưu xong BE tính lại load cont của mọi SKU. */
 export const CONTAINER_VOLUME_FIELD: McField = {

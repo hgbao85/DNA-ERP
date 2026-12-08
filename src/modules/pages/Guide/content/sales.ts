@@ -102,10 +102,10 @@ export const salesGroup: GuideGroup = {
       result: 'Đơn không còn số lượng của dòng đó phải giao; dòng không còn hiện ở danh sách chờ lên lệnh của Kế hoạch SX.',
       warnings: [
         'Dòng đã huỷ không sửa được nữa. Khách đổi ý thì thêm dòng mới vào đơn.',
+        'Dòng đang nằm trong lượt tính cắt sắt chưa tạo lệnh vẫn huỷ được (từ 08/12/2026): lượt tính đó tự huỷ và người tính nhận thông báo. Đổi số bộ của dòng cũng vậy khi lượt tính không còn khớp số mới.',
       ],
       commonErrors: [
         { issue: 'Báo "... đang có lệnh sản xuất - KHSX đề nghị huỷ lệnh (Sếp duyệt) trước, rồi mới huỷ dòng đơn"', cause: 'Dòng đã được lên lệnh.', fix: 'Nhờ Kế hoạch SX đề nghị huỷ; Giám đốc duyệt xong thì huỷ dòng SKU mới.' },
-        { issue: 'Báo "... đang được KHSX tính phương án cắt - nhờ KHSX bỏ lượt tính đó trước"', cause: 'Dòng nằm trong một lượt tính phương án cắt chưa dùng.', fix: 'Nhờ Kế hoạch SX xoá lượt tính đó ở "Tối ưu cắt sắt".' },
         { issue: 'Báo "... đang nằm trong booking ... - bỏ khỏi booking trước"', cause: 'Dòng đã được xếp vào booking.', fix: 'Gỡ dòng khỏi booking rồi huỷ.' },
         { issue: 'Báo "... đã xuất ... bộ - không huỷ được"', cause: 'Dòng đã giao hàng.', fix: 'Không huỷ được qua phần mềm.' },
       ],

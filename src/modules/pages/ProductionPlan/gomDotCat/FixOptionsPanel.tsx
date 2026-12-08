@@ -111,7 +111,7 @@ function Head({ p, overCount }: { p: Omit<FixOptionsPanelProps, 'panelRef'>; ove
       </b>
       <span style={{ fontSize: 12, color: 'var(--text2)' }}>
         {needDatesText(p.selDates)}
-        {` · luật gộp: khung ${p.mergeWindow} ngày, tối đa ${p.mergeMax} SKU`}
+        {` · gộp tối đa ${p.mergeMax} SKU`}
       </span>
       {p.loading && <Loader2 size={14} className="spin" color="var(--text3)" />}
       {p.fix && !p.ruleReason && (
