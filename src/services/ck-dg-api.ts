@@ -217,3 +217,86 @@ export function getPackingReports(itemId?: string) {
 export function cancelPackingReport(id: string, reason: string) {
   return http.post<DgReport>(`/ck-dg/packing/reports/${enc(id)}/cancel`, { reason })
 }
+
+// ─── Gói 1 đổi cách làm (anh Nhân 08/12/2026): KCS chuyền kiểm ghi mảnh lỗi ở màn riêng, chạy cả khi công tắc quét tắt ───────────
+
+export type KcsCkHandling = 'FIX_IN_PLACE' | 'REWORK'
+
+export interface KcsCkPiece {
+  pieceId: string
+  pieceName: string
+  isWoven: boolean
+  totalQty: number
+  /** Đã về chuyền kiểm. */
+  readyQty: number
+  /** Thủ kho đã nhập đạt. */
+  checkedQty: number
+  /** KCS đã ghi lỗi (dòng chưa huỷ) - tách riêng số đạt. */
+  kcsDefectQty: number
+  /** Đã về mà chưa qua kiểm = trần 1 lần ghi lỗi. */
+  uncheckedQty: number
+}
+
+export interface KcsCkItem {
+  productionInvoiceItemId: string
+  lenhCode: string
+  skuCode: string
+  skuName: string | null
+  salesOrderCode: string | null
+  workshopName: string | null
+  pieces: KcsCkPiece[]
+}
+
+export interface KcsCkDefect {
+  id: string
+  productionInvoiceItemId: string
+  lenhCode: string | null
+  skuCode: string
+  pieceName: string
+  qty: number
+  frameQty: number
+  weaveQty: number
+  bothQty: number
+  handling: KcsCkHandling
+  reason: string
+  photoUrls: string[]
+  note: string | null
+  recordedBy: string | null
+  recordedAt: string
+  cancelledAt: string | null
+  cancelledBy: string | null
+  cancelReason: string | null
+}
+
+export interface RecordKcsCkDefectInput {
+  productionInvoiceItemId: string
+  pieceId: string
+  frameQty: number
+  weaveQty: number
+  bothQty: number
+  handling: KcsCkHandling
+  defectReasonId: string
+  photoUrls: string[]
+  note?: string
+}
+
+export function getKcsCkItems() {
+  return http.get<{ items: KcsCkItem[]; defectReasons: CkDefectReason[] }>('/kcs-chuyen-kiem/items')
+}
+
+export function getKcsCkDefects(itemId?: string) {
+  return http.get<KcsCkDefect[]>(`/kcs-chuyen-kiem/defects${itemId ? `?itemId=${enc(itemId)}` : ''}`)
+}
+
+export function recordKcsCkDefect(data: RecordKcsCkDefectInput) {
+  return http.post<{ id: string; qty: number }>('/kcs-chuyen-kiem/defects', data)
+}
+
+export async function cancelKcsCkDefect(id: string, reason: string): Promise<void> {
+  await http.post(`/kcs-chuyen-kiem/defects/${enc(id)}/cancel`, { reason })
+}
+
+/** Thêm nguyên nhân lỗi khi công tắc quét tắt (màn ghi lỗi mới). */
+export function addKcsCkDefectReason(label: string) {
+  return http.post<{ reason: CkDefectReason; created: boolean; defectReasons: CkDefectReason[] }>('/kcs-chuyen-kiem/defect-reasons', { label })
+}

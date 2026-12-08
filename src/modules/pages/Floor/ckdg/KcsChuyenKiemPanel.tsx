@@ -16,6 +16,7 @@ import {
   addCkDefectReason, getKcsCkBatches, gradeCkBatch, type CkBatch, type CkBatchStatus, type CkDefectReason,
 } from '../../../../services/ck-dg-api'
 import { uploadImage } from '../../../../services/uploads-api'
+import KcsGhiLoiPanel from './KcsGhiLoiPanel'
 import { describeError, hhmm } from '../floorUi'
 import { errText, fmtQty } from '../scan/scanModel'
 import { Banner, ConfirmSheet } from '../scan/ScanParts'
@@ -75,7 +76,11 @@ function BatchCard({ b, onGrade }: { b: CkBatch; onGrade?: () => void }) {
 }
 
 /** Câu 10: KCS gõ nguyên nhân mới -> lưu vào danh mục chuyền kiểm, chọn luôn cho đợt đang chấm. */
-function AddReason({ onAdded }: { onAdded: (r: CkDefectReason, all: CkDefectReason[]) => void }) {
+export function AddReason({ onAdded, add = addCkDefectReason }: {
+  onAdded: (r: CkDefectReason, all: CkDefectReason[]) => void
+  /** Gói 1 (08/12/2026): màn ghi lỗi mới gọi API riêng (chạy cả khi công tắc quét tắt). */
+  add?: typeof addCkDefectReason
+}) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -84,7 +89,7 @@ function AddReason({ onAdded }: { onAdded: (r: CkDefectReason, all: CkDefectReas
   const save = async () => {
     setBusy(true); setErr(null)
     try {
-      const r = await addCkDefectReason(text.trim())
+      const r = await add(text.trim())
       onAdded(r.reason, r.defectReasons)
       setText(''); setOpen(false)
     } catch (e) { setErr(describeError(e).text) } finally { setBusy(false) }
@@ -251,7 +256,8 @@ export default function KcsChuyenKiemPanel() {
 
   if (err) return <div style={{ marginTop: 16 }}><Banner tone="err">{err}</Banner></div>
   if (!data) return <div style={{ marginTop: 24, ...loadingText }}>Đang tải…</div>
-  if (!data.enabled) return <div style={{ marginTop: 16 }}><Banner tone="info">Chuyền kiểm bằng quét QR chưa bật.</Banner></div>
+  // Gói 1 đổi cách làm (08/12/2026): công tắc quét tắt -> KCS ghi mảnh lỗi ở màn riêng, thủ kho thành phẩm nhập số đạt.
+  if (!data.enabled) return <KcsGhiLoiPanel />
   if (grading) {
     return (
       <GradeForm b={grading} reasons={data.defectReasons} onCancel={() => setGrading(null)}

@@ -629,8 +629,8 @@ export const warehouseGroup: GuideGroup = {
       extraScreenshots: [{ src: '/guide-screens/wh-chuyen-kiem-ds.png', caption: 'Màn danh sách: hai dòng cùng SKU khác màu dây/màu vải nệm phân biệt bằng nhãn cạnh mã SKU. Số liệu trong ảnh là dữ liệu mẫu.' }],
       steps: [
         'Xem bảng: Tổng cần / Hiện có / Đã kiểm / Lỗi cho từng mảnh.',
-        { text: 'Bấm "Kiểm" (mờ nếu Đã kiểm ≥ Hiện có) → nhập Số lượng đã kiểm (không vượt phần còn lại có thể kiểm).', critical: false },
-        'Nếu có lỗi: bấm "Thêm lỗi", nhập lý do, có thể đính kèm ảnh cho từng lỗi.',
+        { text: 'Bấm "Kiểm" (mờ nếu Đã kiểm ≥ Hiện có) → nhập Số mảnh đạt (không vượt phần còn lại có thể kiểm).', critical: false },
+        'Từ 08/12/2026 thủ kho chỉ nhập số đạt. Mảnh lỗi do KCS chuyền kiểm ghi ở màn riêng (số lỗi tách riêng, đã cộng vào cột "Lỗi"); mảnh sửa tại chỗ hoặc làm lại xong quay về thì nhập đạt như mảnh thường.',
         { text: 'Bấm "Xác nhận".', critical: false },
       ],
       result: 'Số đã kiểm cộng dồn cho mảnh này. Một sản phẩm chỉ "qua đủ Chuyền kiểm" khi TẤT CẢ các mảnh cấu thành đã đạt đủ số lượng kiểm tương ứng.',

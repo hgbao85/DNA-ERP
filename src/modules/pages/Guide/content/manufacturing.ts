@@ -611,6 +611,38 @@ export const manufacturingGroup: GuideGroup = {
       sourceRefs: ['src/modules/pages/Han/KhungHanPage.tsx', 'src/modules/pages/Son/ManhChoDanPage.tsx', 'src/modules/pages/Manufacturing/PhoiDinhMucManhPage.tsx'],
     },
     {
+      id: 'mfg-kcs-chuyen-kiem-ghi-loi',
+      title: 'KCS chuyền kiểm - ghi mảnh lỗi',
+      roles: ['kcs'],
+      purpose: 'Từ 08/12/2026 (khi phần công nhân quét chuyền kiểm chưa bật): thủ kho thành phẩm chỉ nhập số mảnh đạt, KCS chuyền kiểm ghi mảnh lỗi ở màn riêng trên điện thoại. Số lỗi tách riêng, không trừ số đạt.',
+      preconditions: ['Đăng nhập tài khoản KCS chuyền kiểm bằng mã PIN ở màn xưởng (/floor).', 'Lệnh đã Bắt đầu và mảnh đã về chuyền kiểm (đã nhập đan về, hoặc có phiếu chuyển kho nội bộ đã xác nhận).'],
+      mock: {
+        title: 'KCS chuyền kiểm - ghi lỗi',
+        columns: ['Lệnh · SKU', 'Mảnh', 'Chưa qua kiểm'],
+        rows: [['MY-313 · GHE-001', 'Khung lưng (có đan)', '4'], ['MY-313 · GHE-001', 'Pat', '2']],
+        buttons: ['Lưu lỗi', 'Ghi nhầm - huỷ dòng'],
+      },
+      steps: [
+        'Chọn lệnh trong danh sách (chỉ hiện lệnh có mảnh đã về chuyền kiểm mà chưa qua kiểm hết), rồi chọn mảnh.',
+        { text: 'Nhập số mảnh lỗi. Mảnh có đan: tách Lỗi khung / Lỗi đan / Lỗi cả hai. Mảnh không đan: chỉ có lỗi khung.', critical: true },
+        'Chọn xử lý: "Sửa tại chỗ" hoặc "Trả về làm lại". Trả về làm lại: phần mềm chỉ ghi số để theo dõi, xưởng tự đưa mảnh về tổ.',
+        'Chọn nguyên nhân (thiếu thì bấm "+ Thêm nguyên nhân mới"), chụp ít nhất 1 ảnh lỗi (bắt buộc), ghi chú nếu cần, bấm "Lưu lỗi" rồi xác nhận.',
+        'Ghi nhầm: ở mục "Lỗi đã ghi của SKU này" bấm "Ghi nhầm - huỷ dòng", ghi lý do. Dòng đã huỷ vẫn hiện để đối chiếu, không còn tính.',
+      ],
+      result: 'Số lỗi hiện ở cột "Lỗi" của màn chuyền kiểm kho thành phẩm và Bảng thống kê; QLSX nhận thông báo lỗi chuyền kiểm.',
+      warnings: [
+        'Mỗi lần ghi không quá số mảnh đã về chuyền kiểm mà chưa qua kiểm (Hiện có − số đạt thủ kho đã nhập).',
+        'Số lỗi không giữ chỗ: mảnh sửa tại chỗ hoặc làm lại xong quay về chuyền kiểm thì thủ kho nhập đạt như mảnh thường.',
+        'Ghi lỗi lúc nào cũng được, trước hay sau khi thủ kho nhập số đạt.',
+      ],
+      commonErrors: [
+        { issue: '"... chỉ còn N mảnh đã về chuyền kiểm mà chưa qua kiểm"', cause: 'Số lỗi vượt số mảnh còn chưa qua kiểm.', fix: 'Kiểm lại số; nếu thủ kho nhập đạt nhầm thì báo thủ kho.' },
+        { issue: '"Chụp ít nhất 1 ảnh lỗi"', cause: 'Chưa chụp ảnh.', fix: 'Bấm "Chụp ảnh" rồi lưu lại.' },
+      ],
+      tags: ['kcs chuyền kiểm', 'ghi lỗi', 'mảnh lỗi', 'sửa tại chỗ', 'làm lại'],
+      sourceRefs: ['src/modules/pages/Floor/ckdg/KcsGhiLoiPanel.tsx'],
+    },
+    {
       id: 'mfg-kcs-han-son',
       title: 'KCS — chấm Hàn / Sơn (chấm đợt đang mở, ghi số thực có)',
       roles: ['kcs'],
