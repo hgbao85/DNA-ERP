@@ -86,7 +86,7 @@ export const manufacturingGroup: GuideGroup = {
       },
       mock: { title: 'Xem các tổ — Khung hàn — Sản lượng theo lệnh', buttons: ['Chọn xưởng', 'Mở lệnh'] },
       steps: [
-        'Bước 1 — "Xử lý lệnh sản xuất": mở PI → "Chọn kho & xưởng" (kho thành phẩm cho từng SKU; xưởng cơ khí do KHSX chọn, hiện sẵn và khoá — sai xưởng thì báo KHSX đổi) → gửi Sếp duyệt (hoặc "Từ chối"). PI quá hạn hiện chữ đỏ "Quá hạn N ngày" — làm những PI này trước. Sếp duyệt xong PI mới có lệnh sản xuất.',
+        'Bước 1 — "Tối ưu cắt sắt": QLSX tính phương án cắt (mặc định MC Tự động; MC Laser = Xưởng Phú An). Từ 08/12/2026 QLSX không còn duyệt lệnh: KHSX chọn kho thành phẩm và gửi thẳng Sếp. "Xử lý lệnh sản xuất" chỉ còn lệnh gửi theo cách cũ. Sếp duyệt xong mới có lệnh sản xuất.',
         { text: 'Bước 2 — "Tổng hợp lệnh SX": bấm vào PI → ở bảng SKU, cột "Xưởng" bấm "Bắt đầu" cho SKU sẽ làm (cổng 1). Bắt đầu sớm từ 4 ngày trở lên so với kế hoạch bắt đầu Phôi thì hiện hộp "Lệnh này bắt đầu sớm N ngày so với kế hoạch bắt đầu Phôi dd/MM" (kèm sắt cây còn chờ về đang giữ cho lệnh khác); bấm "Vẫn bắt đầu" để làm tiếp hoặc "Huỷ". "Tiếp tục" sau Tạm dừng không có hộp này.', critical: true },
         'Bước 3 — "Sản lượng xưởng" → tab "Chia máy cắt" (tab mở sẵn): hệ thống chia sắt cho máy cắt, QLSX chỉnh khi cần và in phiếu cắt. Hàn / Sơn không có bước xếp lệnh: công nhân quét mã máy và tự chọn lệnh làm được.',
         'Bước 4 — Theo dõi sản lượng ở "Xem các tổ": Phôi ở "Hướng dẫn cắt" (mỗi cỡ đoạn có Đã cắt / KCS đạt / Lỗi / Còn thiếu), Hàn ở "Khung hàn" và Sơn ở "Mảnh chờ đan" (khối "Sản lượng theo lệnh": % và còn thiếu bao nhiêu mảnh, bấm một lệnh để xem theo SKU → mảnh). KCS tự chấm các đợt công nhân vừa báo, QLSX không phải gửi hay hủy.',

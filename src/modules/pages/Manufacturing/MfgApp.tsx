@@ -23,7 +23,6 @@ import SatSkuHuyPage from './SatSkuHuyPage'
 import GomDotCatPage from '../ProductionPlan/GomDotCatPage'
 import { useFetch } from '../../../hooks/useFetch'
 import { getCuttingBatchSuggestions } from '../../../services/cutting-batch-api'
-import { getCuttingRecheckPending } from '../../../services/production-invoices-api'
 import QlsxTeamViewsPage from './QlsxTeamViewsPage'
 import XacNhanNhanSatPage from '../Phoi/XacNhanNhanSatPage'
 import LenhSanXuatHan from '../Han/LenhSanXuatHan'
@@ -236,10 +235,10 @@ export default function MfgApp({ onBack }: MfgAppProps) {
   const { counts: workQueue, refresh: refreshWorkQueue } = useWorkQueue()
   // Đổi màn thì tải lại số đỏ ngay, khỏi chờ realtime/lượt poll 30-120 s (test tay 09/11 điểm 15).
   useEffect(() => { void refreshWorkQueue() }, [tab, refreshWorkQueue])
-  // Gói 1: số đỏ màn tính chuyển từ KHSX sang QLSX - nhóm SKU gộp được để đạt ngưỡng + lệnh đổi xưởng chờ QLSX kiểm lại.
+  // Gói 1: số đỏ màn tính chuyển từ KHSX sang QLSX - nhóm SKU gộp được để đạt ngưỡng. (Lệnh đổi xưởng chờ kiểm lại: luồng mới
+  // 08/12/2026 trả về KHSX, xem ProductionPlanApp.)
   const { data: cutSuggestions } = useFetch(() => (isProdMgr ? getCuttingBatchSuggestions() : Promise.resolve([])), [isProdMgr])
-  const { data: recheckPending, refetch: refetchRecheck } = useFetch(() => (isProdMgr ? getCuttingRecheckPending() : Promise.resolve([])), [isProdMgr])
-  const cutBadge = (cutSuggestions ?? []).filter((s) => s.outcome === 'FIXED_BY_MERGE').length + (recheckPending?.length ?? 0)
+  const cutBadge = (cutSuggestions ?? []).filter((s) => s.outcome === 'FIXED_BY_MERGE').length
   const badgeByTab: Partial<Record<TabId, number>> = {
     'lenh-sx': workQueue.qlsxProductionQueue,
     'toi-uu-cat-sat': isProdMgr ? cutBadge : undefined,
@@ -374,7 +373,7 @@ export default function MfgApp({ onBack }: MfgAppProps) {
         {tab === 'so-bao-vuot-doan' && (isProdMgr || isDirector) && <SoBaoVuotDoanPage canResolve={isProdMgr} />}
         {tab === 'sat-sku-huy' && isProdMgr && <SatSkuHuyPage />}
         {tab === 'toi-uu-cat-sat' && isProdMgr && (
-          <GomDotCatPage mode="qlsx" onRecheckChanged={refetchRecheck} recheck={Array.isArray(recheckPending) ? recheckPending : null} />
+          <GomDotCatPage mode="qlsx" />
         )}
         {tab === 'tien-do-theo-ngay' && (isPhoi || isHan || isSon || isProdMgr || isDirector) && <StageDailyPage fixedStage={isPhoi ? 'PHOI' : isHan ? 'HAN' : isSon ? 'SON' : null} />}
         {tab === 'dong-bo-phoi-han' && (isPhoi || isHan) && <PieceSyncView />}

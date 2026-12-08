@@ -198,7 +198,7 @@ function OverdueBadge({ days }: { days: number }) {
 /** Nhãn "Cần kiểm lại phương án cắt" (13/11/2026): viền cam + biểu tượng cảnh báo để không lẫn với nhãn vàng "Chờ QLSX xử lý". */
 function RecheckBadge({ style }: { style?: React.CSSProperties }) {
   return (
-    <span title="Lệnh vừa đổi xưởng: QLSX xưởng mới kiểm lại phương án cắt ở Tối ưu cắt sắt rồi bấm Đã kiểm; trước đó Sếp chưa duyệt được"
+    <span title="Lệnh vừa đổi xưởng: KHSX kiểm lại phương án cắt ở Tối ưu cắt sắt rồi bấm Đã kiểm; trước đó Sếp chưa duyệt được"
       style={{ display:'inline-flex', alignItems:'center', gap:4, fontSize:11, fontWeight:700, padding:'1px 8px', borderRadius:10, background:'var(--bg-fff3e0)', border:'1px solid var(--fg-e65100)', color:'var(--fg-c2410c)', whiteSpace:'nowrap', ...style }}>
       <AlertTriangle size={11} style={{ flexShrink:0 }}/> Cần kiểm lại phương án cắt
     </span>
@@ -316,8 +316,10 @@ export default function LenhSXPage() {
   const canRequestCancel = !isBoss && !isQlsx && (!!user?.isProductPlanner || isAdmin)
   const [qlsxWorkshopId, setQlsxWorkshopId] = useState('')
   const [changeWorkshopPi, setChangeWorkshopPi] = useState<any | null>(null)
-  // KHSX chọn xưởng khi "Gửi QLSX" (bắt buộc); rỗng = chưa chọn thì lấy xưởng đã có của lệnh (xem hộp gửi QLSX).
+  // Xưởng trong hộp "Gửi Sếp": lệnh đã có xưởng (theo phương án cắt) thì khoá; lệnh cũ chưa có xưởng thì KHSX chọn ở đây.
   const [khsxWorkshopId, setKhsxWorkshopId] = useState('')
+  // Luồng mới 08/12/2026: KHSX chọn kho thành phẩm (chung cả lệnh) rồi gửi thẳng Sếp.
+  const [khsxWarehouseCode, setKhsxWarehouseCode] = useState('')
   const [editingPI, setEditingPI] = useState<any | null>(null)
   // 2026-09-11 lần 2: đồng bộ lại - FRAME + 3 mốc con Phôi/Hàn/Sơn (FRAME_PHOI/FRAME_HAN/
   // FRAME_SON, thêm 2026-09-09) quay về CHỈ 1 mốc `deadline` mỗi cái, giống hệt WEAVING/
@@ -550,7 +552,7 @@ export default function LenhSXPage() {
   // tên kho. Trước đây suy ra từ tên tài khoản thủ kho (bỏ tiền tố "Thủ kho ") nên kho hiện thành
   // tên tài khoản (vd "khotp khotp") thay vì "Kho thành phẩm 2/3".
   const { data: allWarehouses } = useFetch(
-    () => (isQlsx ? api.getWarehouses() : Promise.resolve([])),
+    () => (isQlsx ? api.getWarehouses() : (user?.isProductPlanner || isAdmin) ? api.getWarehouses().catch(() => []) : Promise.resolve([])),
     []
   )
   // Phần A – Đợt 2: danh sách xưởng cơ khí (KHSX chọn lúc "Gửi QLSX"; QLSX chỉ chọn được khi lệnh cũ chưa có xưởng, ở hộp "Chọn kho & xưởng").
@@ -573,15 +575,17 @@ export default function LenhSXPage() {
   // SKU = mở hộp thoại 5 lần.
   // Gửi cả PI 1 lần - không còn cho chọn từng SKU nữa (2026-08-24), itemIds bỏ trống = BE tự gửi
   // MỌI SKU đủ điều kiện (chưa gửi / bị QLSX trả lại) trong PI này.
-  const handleSendForApproval = async (id: number, workshopId: string) => {
+  // Luồng mới 08/12/2026: KHSX gửi THẲNG Sếp kèm kho thành phẩm (bỏ bước QLSX duyệt lệnh).
+  const handleSendForApproval = async (id: number, workshopId: string, warehouse: { code: string; name: string }) => {
     setConfirmingProdId(id)
     try {
-      await api.sendPiToQlsx(id, undefined, workshopId)
+      await api.sendPiToBossByPlanner(id, warehouse, workshopId || undefined)
       refetch()
       setConfirmProdTarget(null)
       setKhsxWorkshopId('')
+      setKhsxWarehouseCode('')
     } catch (e: any) {
-      alert(errMsg(e, 'Lỗi gửi QLSX'))
+      alert(errMsg(e, 'Lỗi gửi Sếp duyệt'))
     } finally {
       setConfirmingProdId(null)
     }
@@ -1311,7 +1315,8 @@ export default function LenhSXPage() {
           const fmt = (d: Date) => format(d, 'dd/MM/yyyy')
           const canConfirmProd = pi.status !== 'PRODUCING' && pi.status !== 'DONE' && pi.status !== 'CANCELLED'
           // Còn SKU nào chưa gửi duyệt / bị từ chối (có thể gửi lại).
-          const hasSendableItems = items.some((it: any) => !it.prodApproval || it.prodApproval.status === 'REJECTED')
+          // Luồng mới 08/12/2026: SKU còn kẹt "Chờ QLSX" (gửi theo luồng cũ) KHSX gửi thẳng Sếp được.
+          const hasSendableItems = items.some((it: any) => !it.prodApproval || it.prodApproval.status === 'REJECTED' || it.prodApproval.status === 'WAITING_QLSX')
           // Nhóm SKU theo PO gốc (item.salesOrderCode) - PI gộp chứa SKU của nhiều PO khác nhau,
           // PI cắt riêng chỉ có đúng 1 nhóm. Giữ thứ tự xuất hiện đầu tiên của mỗi PO.
           const poGroupsMap = new Map<string, any[]>()
@@ -1355,9 +1360,9 @@ export default function LenhSXPage() {
                   )
                 })()}
                 {canConfirmProd && hasSendableItems && (
-                  <button onClick={() => { setConfirmProdTarget(pi); setKhsxWorkshopId('') }}
+                  <button onClick={() => { setConfirmProdTarget(pi); setKhsxWorkshopId(''); setKhsxWarehouseCode('') }}
                     style={{ display:'inline-flex', alignItems:'center', gap:5, padding:'7px 14px', background:'var(--bg-2e7d32)', border:'none', borderRadius:6, fontSize:13, fontWeight:600, cursor:'pointer', color:'#fff' }}>
-                    <Play size={13}/> Gửi QLSX
+                    <Play size={13}/> Gửi Sếp
                   </button>
                 )}
               </div>
@@ -1682,12 +1687,12 @@ export default function LenhSXPage() {
         </div>
       )}
 
-      {/* Gửi QLSX xử lý */}
+      {/* KHSX gửi Sếp duyệt (luồng mới 08/12/2026: bỏ bước QLSX) */}
       {confirmProdTarget && (() => {
         // Phần A – Đợt 2: đọc PI MỚI NHẤT theo id (lưu số LSX xong danh sách tải lại; bản chụp cũ sẽ không thấy số vừa nhập).
         const latestPi: any = (Array.isArray(pis) ? pis : []).find((p: any) => p.id === confirmProdTarget.id) ?? confirmProdTarget
         const items: any[] = latestPi.items ?? []
-        const sendableItems = items.filter((it: any) => !it.prodApproval || it.prodApproval.status === 'REJECTED')
+        const sendableItems = items.filter((it: any) => !it.prodApproval || it.prodApproval.status === 'REJECTED' || it.prodApproval.status === 'WAITING_QLSX')
         const sendableIds: string[] = sendableItems.map((it: any) => String(it.id))
         const missingLsx = sendableItems.filter((it: any) => !it.lsxCode?.trim())
         // Xưởng bắt buộc: chọn sẵn xưởng đã có của lệnh (gửi một phần / bị trả lại), mọi SKU của lệnh cùng 1 xưởng.
@@ -1695,7 +1700,9 @@ export default function LenhSXPage() {
         // 13/11/2026: lệnh đã có xưởng (do KHSX chọn lúc Tính phương án cắt) thì KHOÁ theo xưởng đó - đổi xưởng chỉ qua tính lại hoặc nút "Đổi xưởng" của KHSX.
         const lockKhsxWorkshop = !!existingWsId
         const sendWorkshopId = existingWsId || khsxWorkshopId
-        const canSend = sendableIds.length > 0 && missingLsx.length === 0 && !!sendWorkshopId
+        // Kho thành phẩm: chọn sẵn kho chính nếu KHSX chưa chọn.
+        const sendWarehouse = finishedGoodsWarehouses.find((w) => w.code === (khsxWarehouseCode || 'thanh-pham')) ?? null
+        const canSend = sendableIds.length > 0 && missingLsx.length === 0 && !!sendWorkshopId && !!sendWarehouse
         return (
           <div onClick={() => { if (!confirmingProdId) setConfirmProdTarget(null) }}
             style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.45)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000, padding:16 }}>
@@ -1705,7 +1712,7 @@ export default function LenhSXPage() {
               {/* Header */}
               <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14, flexShrink:0 }}>
                 <h3 style={{ margin:0, fontSize:16, fontWeight:700, display:'flex', alignItems:'center', gap:8 }}>
-                  <Play size={16} color="var(--fg-2e7d32)"/> Gửi QLSX xử lý
+                  <Play size={16} color="var(--fg-2e7d32)"/> Gửi Sếp duyệt
                 </h3>
                 <button onClick={() => setConfirmProdTarget(null)} style={{ padding:4, background:'transparent', border:'none', cursor:'pointer' }}>
                   <X size={18} color="var(--text3)"/>
@@ -1735,7 +1742,7 @@ export default function LenhSXPage() {
               <div style={{ flex:1, overflowY:'auto', display:'flex', flexDirection:'column', gap:6 }}>
                 {items.map((item: any, i: number) => {
                   const approvalStatus: 'WAITING_QLSX' | 'WAITING_BOSS' | 'REJECTED' | 'APPROVED' | undefined = item.prodApproval?.status
-                  const locked = approvalStatus === 'WAITING_QLSX' || approvalStatus === 'WAITING_BOSS' || approvalStatus === 'APPROVED'
+                  const locked = approvalStatus === 'WAITING_BOSS' || approvalStatus === 'APPROVED'
                   const code = item.productVariant?.mfgProduct?.factoryCode ?? '—'
                   const name = item.productVariant?.mfgProduct?.name ?? ''
                   const clr  = item.productVariant?.colorCode
@@ -1782,7 +1789,7 @@ export default function LenhSXPage() {
                             {approvalStatus === 'REJECTED' && <span style={{ fontSize:11, color:'var(--fg-b91c1c)', fontWeight:600, background:'var(--bg-fee2e2)', padding:'1px 7px', borderRadius:10 }}>Bị từ chối - Cập nhật thông tin để gửi lại</span>}
                           </div>
                           <div style={{ marginTop:3 }}><ContainerLoadHint containerLoad={item.containerLoad} qty={qty} /></div>
-                          {/* Phần A – Đợt 2: số LSX bắt buộc trước khi gửi QLSX */}
+                          {/* Phần A – Đợt 2: số LSX bắt buộc trước khi gửi Sếp */}
                           {!locked && (
                             <div style={{ marginTop:6, userSelect:'text' }}>
                               <LsxCodeInput piId={latestPi.id} itemId={item.id} value={item.lsxCode} mode="edit" prefixes={lsxPrefixes} suggestedPrefix={suggestPrefixFor(item)} onSaved={() => refetch()} />
@@ -1816,7 +1823,23 @@ export default function LenhSXPage() {
                 })}
               </div>
 
-              {/* QLSX theo xưởng: KHSX chọn xưởng cơ khí - lệnh chỉ hiện ở QLSX của xưởng này */}
+              {/* Kho thành phẩm (cả lệnh) - luồng mới 08/12/2026, trước đây QLSX chọn */}
+              <div style={{ marginTop:10, flexShrink:0 }}>
+                <div style={{ fontSize:11, fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>
+                  Kho thành phẩm (cả lệnh) <span style={{ color:'var(--fg-b91c1c)' }}>*</span>
+                </div>
+                {finishedGoodsWarehouses.length === 0 ? (
+                  <div role="alert" style={{ fontSize:12, color:'var(--fg-b91c1c)' }}>Không tải được danh sách kho thành phẩm - tải lại trang, vẫn lỗi thì báo Admin.</div>
+                ) : (
+                  <select aria-label="Kho thành phẩm gửi Sếp" value={sendWarehouse?.code ?? ''} onChange={e => setKhsxWarehouseCode(e.target.value)} disabled={!!confirmingProdId}
+                    style={{ width:'100%', padding:'8px 10px', border:'1px solid var(--border)', borderRadius:'var(--radius)', fontSize:13, background:'var(--surface)', color:'var(--text)' }}>
+                    <option value="" disabled>Chọn kho thành phẩm...</option>
+                    {finishedGoodsWarehouses.map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}
+                  </select>
+                )}
+              </div>
+
+              {/* Xưởng cơ khí: theo phương án cắt (MC Laser = Phú An, MC Tự động = KHSX đã chọn ở Tối ưu cắt sắt) */}
               <div style={{ marginTop:10, flexShrink:0 }}>
                 <div style={{ fontSize:11, fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>
                   Xưởng cơ khí (cả lệnh) <span style={{ color:'var(--fg-b91c1c)' }}>*</span>
@@ -1824,14 +1847,14 @@ export default function LenhSXPage() {
                 {workshopsError ? (
                   <div role="alert" style={{ fontSize:12, color:'var(--fg-b91c1c)' }}>Không tải được danh sách xưởng cơ khí: {String(workshopsError)}</div>
                 ) : (
-                  <select aria-label="Xưởng cơ khí gửi QLSX" value={sendWorkshopId} onChange={e => setKhsxWorkshopId(e.target.value)} disabled={!!confirmingProdId || lockKhsxWorkshop}
+                  <select aria-label="Xưởng cơ khí gửi Sếp" value={sendWorkshopId} onChange={e => setKhsxWorkshopId(e.target.value)} disabled={!!confirmingProdId || lockKhsxWorkshop}
                     // Xưởng đã khoá theo phương án cắt (13/11/2026): nền xám + con trỏ cấm để nhìn là biết không đổi được ở đây.
                     style={{ width:'100%', padding:'8px 10px', border:'1px solid var(--border)', borderRadius:'var(--radius)', fontSize:13, background: lockKhsxWorkshop ? 'var(--surface2)' : 'var(--surface)', color: lockKhsxWorkshop ? 'var(--text2)' : 'var(--text)', cursor: lockKhsxWorkshop ? 'not-allowed' : undefined }}>
                     <option value="" disabled>Chọn xưởng cơ khí...</option>
                     {workshops.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                   </select>
                 )}
-                <div style={{ fontSize:11, color:'var(--text3)', marginTop:4 }}>{lockKhsxWorkshop ? 'Lệnh đã tính phương án cắt cho xưởng này. Muốn đổi: tính lại ở Tối ưu cắt sắt, hoặc gửi QLSX rồi bấm Đổi xưởng.' : 'Lệnh chỉ hiện ở QLSX của xưởng này; cần sang xưởng khác sau thì KHSX bấm Đổi xưởng.'}</div>
+                <div style={{ fontSize:11, color:'var(--text3)', marginTop:4 }}>{lockKhsxWorkshop ? 'Xưởng theo phương án cắt. Cần xưởng khác: sau khi gửi thì bấm Đổi xưởng (rồi "Đã kiểm" phương án cắt).' : 'Lệnh cũ chưa có xưởng - chọn xưởng làm lệnh này.'}</div>
               </div>
 
               {/* Phần A – Đợt 2: thiếu số LSX -> khoá nút gửi */}
@@ -1854,13 +1877,13 @@ export default function LenhSXPage() {
                     Hủy
                   </button>
                   <button
-                    onClick={() => handleSendForApproval(confirmProdTarget.id, sendWorkshopId)}
+                    onClick={() => sendWarehouse && handleSendForApproval(confirmProdTarget.id, sendWorkshopId, sendWarehouse)}
                     disabled={!!confirmingProdId || !canSend}
                     style={{ display:'flex', alignItems:'center', gap:6, padding:'9px 20px', background: canSend ? 'var(--bg-2e7d32)' : 'var(--bg-e5e7eb)', border:'none', borderRadius:'var(--radius)', fontSize:13, fontWeight:700, cursor: (confirmingProdId || !canSend) ? 'not-allowed' : 'pointer', color: canSend ? '#fff' : 'var(--fg-9ca3af)', opacity: confirmingProdId ? 0.7 : 1 }}>
                     <CheckCircle2 size={15}/>
                     {confirmingProdId
                       ? 'Đang gửi...'
-                      : sendableIds.length > 1 ? `Gửi QLSX (${sendableIds.length} SKU)` : 'Gửi QLSX'}
+                      : sendableIds.length > 1 ? `Gửi Sếp (${sendableIds.length} SKU)` : 'Gửi Sếp'}
                   </button>
                 </div>
               </div>

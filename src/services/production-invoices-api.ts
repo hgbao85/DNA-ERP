@@ -332,6 +332,22 @@ export async function sendPiToQlsx(piId: number | string, itemIds?: string[], wo
   );
 }
 
+/**
+ * Luồng mới 08/12/2026 (anh Nhân): bỏ bước QLSX duyệt lệnh - KHSX chọn kho thành phẩm rồi gửi THẲNG Sếp. Xưởng đã chốt theo phương án
+ * cắt; `workshopId` chỉ cần cho lệnh cũ chưa có xưởng. Nhận cả SKU còn kẹt "Chờ QLSX" (gửi theo luồng cũ).
+ */
+export async function sendPiToBossByPlanner(
+  piId: number | string,
+  warehouse: { code: string; name: string },
+  workshopId?: string,
+) {
+  return http.post<BeProductionInvoice>(`/production-invoices/${piId}/khsx-send-to-boss-batch`, {
+    warehouseCode: warehouse.code,
+    warehouseName: warehouse.name,
+    ...(workshopId ? { workshopId } : {}),
+  });
+}
+
 /** Phần A – Đợt 2: `workshopId` (xưởng cơ khí) BẮT BUỘC - BE thiếu thì 400 "phiên bản cũ, tải lại trang". */
 export async function sendItemToBoss(
   piId: number | string,

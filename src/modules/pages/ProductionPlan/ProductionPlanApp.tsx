@@ -8,6 +8,7 @@ import { useIsCompact, useIsMobile } from '../../../hooks/useMediaQuery'
 import { useUrlState } from '../../../hooks/useUrlState'
 import { useWorkQueue } from '../../../context/WorkQueueContext'
 import { getCuttingBatchSolves } from '../../../services/cutting-batch-api'
+import { getCuttingRecheckPending } from '../../../services/production-invoices-api'
 import NotificationCenter from '../../../components/NotificationCenter'
 import VatTuDashboardPage from './VatTuDashboardPage'
 import MfgWarehousesPage from '../Manufacturing/MfgWarehousesPage'
@@ -52,7 +53,9 @@ export default function ProductionPlanApp({ onBack }: Props) {
   // Gói 1 đổi cách làm (anh Nhân 08/12/2026): QLSX tính, KHSX tạo lệnh - số đỏ của KHSX = phương án QLSX tính xong, dùng được,
   // chờ tạo lệnh. (Số đỏ gợi ý gộp + lệnh đổi xưởng chờ kiểm đã chuyển sang menu QLSX.) Giám đốc thuần chỉ xem - không tải.
   const { data: batchSolves, refetch: refetchSolves } = useFetch(() => (canPlan ? getCuttingBatchSolves() : Promise.resolve([])), [canPlan])
-  const batchCount = !canPlan ? 0 : (batchSolves ?? []).filter((s) => s.invoiceReadiness?.ready === true).length
+  // Luồng mới 08/12/2026: lệnh đổi xưởng - KHSX bấm "Đã kiểm" phương án cắt (cộng vào số đỏ Tối ưu cắt sắt).
+  const { data: recheckPending, refetch: refetchRecheck } = useFetch(() => (canPlan ? getCuttingRecheckPending() : Promise.resolve([])), [canPlan])
+  const batchCount = !canPlan ? 0 : (batchSolves ?? []).filter((s) => s.invoiceReadiness?.ready === true).length + (recheckPending?.length ?? 0)
   // Mỗi lần CHUYỂN sang màn đó / rời màn thì tải lại số đỏ (tạo lệnh, trả lại xong thì số phải giảm).
   const prevPageRef = useRef(activePage)
   useEffect(() => {
@@ -158,7 +161,7 @@ export default function ProductionPlanApp({ onBack }: Props) {
       {activePage === 'duyet-sku'  && <SKUReviewPage />}
       {activePage === 'vattu'      && <VatTuDashboardPage />}
       {activePage === 'lenh-sx'    && <LenhSXPage />}
-      {activePage === 'gom-cat'    && <GomDotCatPage mode={canPlan ? 'khsx' : 'view'} onDone={() => setActivePage('lenh-sx')} />}
+      {activePage === 'gom-cat'    && <GomDotCatPage mode={canPlan ? 'khsx' : 'view'} onDone={() => setActivePage('lenh-sx')} onRecheckChanged={refetchRecheck} recheck={Array.isArray(recheckPending) ? recheckPending : null} />}
       {activePage === 'warehouses' && <MfgWarehousesPage />}
       {activePage === 'vat-tu-can-ve' && <VatTuCanVePage />}
       {activePage === 'so-bao-vuot-doan' && <SoBaoVuotDoanPage canResolve={false} />}

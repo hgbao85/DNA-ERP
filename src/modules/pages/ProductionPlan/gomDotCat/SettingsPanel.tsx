@@ -12,10 +12,10 @@ import type { Workshop } from '../../../../types/workshop'
 import { LASER_TU_DONG_NOTE, MACHINE_LABEL, MACHINE_MODE_LABEL } from '../../../../utils/cutMachine'
 import { cutModesHelp } from '../gomDotCatUi'
 import { mutedBox, panelBox, statusLine, textBtn } from './gomDotCatStyles'
-import { HELP_LENGTH, HELP_MACHINE, HELP_WASTE, helpWorkshop, TU_DONG_NOTE } from './settingsHelp'
+import { HELP_LENGTH, HELP_MACHINE, HELP_WASTE, TU_DONG_NOTE } from './settingsHelp'
 import {
-  LengthField, MachineField, ModeField, WasteField, WorkshopField,
-  type LengthFieldProps, type MachineFieldProps, type ModeFieldProps, type WorkshopFieldProps,
+  LengthField, MachineField, ModeField, WasteField,
+  type LengthFieldProps, type MachineFieldProps, type ModeFieldProps,
 } from './SettingsFields'
 import StockLengthEditor, { LengthChangedLine, type StockLengthProps } from './StockLengthEditor'
 
@@ -24,7 +24,8 @@ export interface SettingsPanelProps {
   isMobile: boolean
   workshops: Workshop[]
   workshopId: string
-  onWorkshop: (id: string) => void
+  /** Luồng mới 08/12/2026: QLSX không chọn xưởng. MC Laser = tên Xưởng Phú An (tự gắn); null = MC Tự động, KHSX chọn xưởng sau. */
+  laserWorkshopName: string | null
   selectedWorkshop: Workshop | null
   /** Luật số cỡ đoạn/cây của xưởng đang chọn (nếu có). */
   workshopMaxSizes: number | undefined
@@ -74,7 +75,11 @@ function StatusLines({ p }: { p: Props }) {
   const ws = p.selectedWorkshop
   return (
     <>
-      {!p.workshopId && <div style={statusLine(amber)}>Chọn xưởng trước khi tính — lệnh tạo ra sẽ làm ở xưởng này.</div>}
+      <div style={statusLine('var(--text2)')}>
+        {p.laserWorkshopName
+          ? <>MC Laser chỉ có ở <b>{p.laserWorkshopName}</b> - phương án tính cho xưởng này, KHSX không phải chọn xưởng.</>
+          : <>Tính không theo xưởng. KHSX chọn xưởng sau khi tính, phần mềm tính lại theo xưởng đó (trừ đoạn tồn, cây lẻ của xưởng).</>}
+      </div>
       {p.forcedMachine && ws ? (
         <div style={statusLine(amber)}>
           {p.forcedMachine === 'laser_tu_dong'
@@ -95,12 +100,11 @@ function StatusLines({ p }: { p: Props }) {
   )
 }
 
-function HelpBox({ workshopHelp }: { workshopHelp: string }) {
+function HelpBox() {
   const rows: [string, string][] = [
     ['Hao hụt tối đa.', HELP_WASTE],
     ['Máy cắt.', HELP_MACHINE],
     ['Chế độ cắt.', cutModesHelp(' ')],
-    ['Xưởng cơ khí.', workshopHelp],
     ['Chiều dài cây sắt.', HELP_LENGTH],
   ]
   return (
@@ -113,10 +117,6 @@ function HelpBox({ workshopHelp }: { workshopHelp: string }) {
 }
 
 export default function SettingsPanel({ panelRef, ...p }: SettingsPanelProps) {
-  const helpWs = helpWorkshop(p.selectedWorkshop?.name, p.workshopMaxSizes)
-  const workshop: WorkshopFieldProps = {
-    workshops: p.workshops, value: p.workshopId, onChange: p.onWorkshop, highlight: !p.workshopId && p.selectedCount >= 1, help: helpWs,
-  }
   const machine: MachineFieldProps = {
     value: p.usedMachine, locked: p.forcedMachine != null, onChange: p.onMachine, help: HELP_MACHINE,
     defaultLabel: p.defaultMachine ? MACHINE_LABEL[p.defaultMachine] : null,
@@ -129,7 +129,6 @@ export default function SettingsPanel({ panelRef, ...p }: SettingsPanelProps) {
     <div ref={panelRef} style={panelBox('10px 14px 12px')}>
       <Header p={p} />
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 14px', alignItems: 'flex-start' }}>
-        <WorkshopField p={workshop} isMobile={p.isMobile} />
         <MachineField p={machine} isMobile={p.isMobile} />
         <ModeField p={mode} isMobile={p.isMobile} />
         <WasteField maxWastePct={p.maxWastePct} help={HELP_WASTE} isMobile={p.isMobile} />
@@ -137,7 +136,7 @@ export default function SettingsPanel({ panelRef, ...p }: SettingsPanelProps) {
       </div>
       <StatusLines p={p} />
       {p.machineParamsBody}
-      {p.helpOpen && <HelpBox workshopHelp={helpWs} />}
+      {p.helpOpen && <HelpBox />}
       {p.cutModeDetail}
       {p.lengthOpen && p.length.materials.length > 0 && <StockLengthEditor p={p.length} />}
     </div>

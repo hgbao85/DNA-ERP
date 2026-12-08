@@ -547,6 +547,8 @@ interface Props {
   mode?: 'qlsx' | 'khsx' | 'view'
   /** KHSX "Trả lại" phương án kèm lý do (lỗi ném ra hiện ngay dưới ô lý do). */
   onReturn?: (solve: CuttingBatchSolve, reason: string) => Promise<void>
+  /** Luồng mới 08/12/2026: KHSX chọn xưởng cho phương án chưa có xưởng (MC Tự động) - phần mềm tính lại theo xưởng đó. */
+  onRework?: (solve: CuttingBatchSolve, workshopId: string) => Promise<void>
 }
 
 /** Máy cắt đã dùng cho lượt tính: ưu tiên máy BE ghi trên từng loại sắt (đã quy đổi theo mặc định), rồi tới máy KHSX chọn. */
@@ -618,7 +620,7 @@ function summaryText(s: CuttingBatchSolve, workshops: { id: string; name: string
  */
 export default function CuttingSolvePanel({
   solves, expandedId, onToggle, creating, onCreateInvoice, onRecalc, onDiscard, onCancel, onGoChoose, isMobile, workshops, readOnly: readOnlyProp = false,
-  mode: modeProp, onReturn,
+  mode: modeProp, onReturn, onRework,
 }: Props) {
   const mode = modeProp ?? (readOnlyProp ? 'view' : 'qlsx')
   // readOnly = không có nút của người TÍNH (tính lại / xoá / huỷ / quay lại chỉnh) - KHSX và Giám đốc.
@@ -629,6 +631,23 @@ export default function CuttingSolvePanel({
   const [returnText, setReturnText] = useState('')
   const [returnBusy, setReturnBusy] = useState(false)
   const [returnError, setReturnError] = useState<string | null>(null)
+  // Xưởng KHSX đang chọn cho từng thẻ chưa có xưởng + thẻ đang gửi tính lại.
+  const [reworkWs, setReworkWs] = useState<Record<string, string>>({})
+  const [reworkBusy, setReworkBusy] = useState<string | null>(null)
+  const [reworkError, setReworkError] = useState<string | null>(null)
+  const submitRework = async (solve: CuttingBatchSolve) => {
+    const ws = reworkWs[solve.id]
+    if (!onRework || !ws) return
+    setReworkBusy(solve.id)
+    setReworkError(null)
+    try {
+      await onRework(solve, ws)
+    } catch (e) {
+      setReworkError(e instanceof Error ? e.message : 'Không tính lại được theo xưởng này')
+    } finally {
+      setReworkBusy(null)
+    }
+  }
   const submitReturn = async (solve: CuttingBatchSolve) => {
     if (!onReturn || !returnText.trim()) return
     setReturnBusy(true)
@@ -646,7 +665,7 @@ export default function CuttingSolvePanel({
   if (solves.length === 0) {
     return (
       <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '24px 16px', textAlign: 'center', fontSize: 13, color: 'var(--text2)' }}>
-        {mode === 'khsx' ? 'Chưa có phương án nào QLSX đã tính. QLSX tính xong thì phương án hiện ở đây để tạo lệnh sản xuất.' : readOnly ? 'Chưa có lượt tính nào.' : (<>
+        {mode === 'khsx' ? 'Chưa có phương án nào QLSX đã tính. QLSX tính xong thì phương án hiện ở đây để chọn xưởng và tạo lệnh sản xuất.' : readOnly ? 'Chưa có lượt tính nào.' : (<>
           Chưa có lượt tính nào. Sang tab{' '}
           <button onClick={onGoChoose} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--fg-e65100)', fontWeight: 600, fontSize: 13 }}>
             Chọn và tính
@@ -775,7 +794,9 @@ export default function CuttingSolvePanel({
                 {/* Gói 1: QLSX tính xong thì KHSX tạo lệnh - QLSX chỉ thấy trạng thái. */}
                 {ready && mode === 'qlsx' && (
                   <div style={{ padding: '11px 14px', borderTop: '1px solid var(--border)', fontSize: 12.5, color: 'var(--text2)' }}>
-                    Chờ KHSX tạo lệnh sản xuất từ phương án này. KHSX thấy chưa ổn sẽ “Trả lại” kèm lý do.
+                    {s.solverOptions?.workshopId
+                      ? 'Chờ KHSX tạo lệnh sản xuất từ phương án này. KHSX thấy chưa ổn sẽ “Trả lại” kèm lý do.'
+                      : 'Chờ KHSX chọn xưởng (phần mềm tính lại theo xưởng đó) rồi tạo lệnh. KHSX thấy chưa ổn sẽ “Trả lại” kèm lý do.'}
                   </div>
                 )}
 
@@ -831,11 +852,48 @@ export default function CuttingSolvePanel({
                   </div>
                 )}
 
+                {/* Luồng mới 08/12/2026: phương án MC Tự động chưa có xưởng - KHSX chọn xưởng, phần mềm tính lại theo xưởng đó
+                    (trừ đoạn tồn + cây lẻ của xưởng) rồi mới tạo lệnh. MC Laser thì đã tính cho Xưởng Phú An. */}
+                {ready && canCreate && !s.solverOptions?.workshopId && (
+                  <div style={{ padding: '11px 14px', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <span style={{ fontSize: 12.5, color: 'var(--text2)' }}>
+                      Phương án MC Tự động chưa có xưởng. Chọn xưởng làm lệnh này - phần mềm tính lại theo xưởng đó (trừ đoạn tồn, cây lẻ của xưởng) rồi mới tạo lệnh được.
+                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                      <label htmlFor={`rework-ws-${s.id}`} style={{ fontSize: 12.5, color: 'var(--text2)' }}>Xưởng cơ khí</label>
+                      <select
+                        id={`rework-ws-${s.id}`}
+                        value={reworkWs[s.id] ?? ''}
+                        onChange={(e) => setReworkWs((prev) => ({ ...prev, [s.id]: e.target.value }))}
+                        style={{ padding: '7px 9px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--surface)', color: 'var(--text)', minWidth: 160, flex: isMobile ? '1 1 auto' : '0 0 auto' }}
+                      >
+                        <option value="">— Chọn xưởng —</option>
+                        {(workshops ?? []).map((w) => <option key={w.id} value={String(w.id)}>{w.name}</option>)}
+                      </select>
+                      <button
+                        onClick={() => void submitRework(s)}
+                        disabled={!reworkWs[s.id] || reworkBusy !== null}
+                        style={{
+                          padding: '9px 18px', border: 'none', borderRadius: 'var(--radius)', fontSize: 13, fontWeight: 600, color: '#fff',
+                          background: 'var(--bg-2e7d32)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+                          width: isMobile ? '100%' : undefined,
+                          cursor: !reworkWs[s.id] || reworkBusy !== null ? 'not-allowed' : 'pointer',
+                          opacity: !reworkWs[s.id] || reworkBusy !== null ? 0.5 : 1,
+                        }}
+                      >
+                        {reworkBusy === s.id && <Loader2 size={14} className="spin" />}
+                        Tính lại theo xưởng
+                      </button>
+                    </div>
+                    {reworkError && reworkBusy === null && <div role="alert" style={{ fontSize: 12.5, color: 'var(--fg-b91c1c)' }}>{reworkError}</div>}
+                  </div>
+                )}
+
                 {/* Nút CHỈ hiện khi tạo được - không bày nút mờ gây thắc mắc "vì sao bấm không được". */}
-                {ready && canCreate && (
+                {ready && canCreate && !!s.solverOptions?.workshopId && (
                   <div style={{ padding: '11px 14px', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                     <span style={{ fontSize: 12, color: 'var(--text3)', flex: 1, minWidth: isMobile ? 0 : 240 }}>
-                      QLSX và Sếp sẽ duyệt đúng phương án này — bộ giải không chạy lại sau khi duyệt.
+                      Lệnh làm ở <b>{solveWorkshopName(s, workshops ?? []) ?? 'xưởng đã chọn'}</b>. Sếp sẽ duyệt đúng phương án này — bộ giải không chạy lại sau khi duyệt.
                     </span>
                     <button
                       onClick={() => onCreateInvoice(s)}

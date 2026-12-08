@@ -508,7 +508,7 @@ export function WorkshopMovePanel() {
                 <span style={{ fontSize: 12, color: 'var(--text2)' }}>{p.fromWarehouseName} → <b>{p.toWarehouseName}</b></span>
                 <div style={{ flex: 1 }} />
                 {p.recheckPending
-                  ? <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-b45309)' }}>Chờ QLSX kiểm lại phương án cắt</span>
+                  ? <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-b45309)' }}>Chờ KHSX kiểm lại phương án cắt</span>
                   : (
                     <button onClick={() => void create(p)} disabled={busy === key}
                       style={{ padding: '6px 14px', fontSize: 12, fontWeight: 600, border: 'none', borderRadius: 8, background: busy === key ? 'var(--surface2)' : 'var(--bg-2563eb)', color: busy === key ? 'var(--text3)' : '#fff', cursor: busy === key ? 'not-allowed' : 'pointer' }}>

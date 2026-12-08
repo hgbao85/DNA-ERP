@@ -40,7 +40,7 @@ import {
   type CuttingBatchFixOptions,
   previewCuttingBatch,
   requestCuttingBatchSolve,
-  assignCuttingBatchWorkshop,
+  reworkCuttingBatchSolve,
   returnCuttingBatchSolve,
   type CuttingBatchSolve,
   type CuttingBatchCandidate,
@@ -65,7 +65,6 @@ import { chipStatus, mergeVerified, type ChipStatus } from '../../../utils/merge
 import { DEFAULT_MERGE_MAX_SKUS, DEFAULT_MERGE_WINDOW_DAYS, steelNeedSpan } from '../../../utils/steelNeedWindow'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useConfirm } from '../../../hooks/useConfirm'
-import { useScopedWorkshop } from '../../../hooks/useScopedWorkshop'
 import type { CuttingRecheckItem } from '../../../services/production-invoices-api'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import CutModeDetail from './gomDotCat/CutModeDetail'
@@ -195,8 +194,9 @@ interface Props {
   /** 01/12/2026: Giám đốc chỉ xem - ẩn chọn SKU, cài đặt, nút tính; kết quả đã tính chỉ xem. */
   readOnly?: boolean
   /**
-   * Gói 1 đổi cách làm (anh Nhân 08/12/2026): 'qlsx' = QLSX tính cho xưởng mình (phân hệ Sản xuất); 'khsx' = KHSX chọn xưởng cho
-   * SKU, tạo lệnh từ phương án QLSX tính, "Trả lại" kèm lý do; 'view' = Giám đốc chỉ xem. Thiếu = suy từ readOnly như cũ.
+   * Gói 1 đổi cách làm (anh Nhân 08/12/2026, luồng mới cùng ngày): 'qlsx' = QLSX tính KHÔNG theo xưởng (mặc định MC Tự động; chọn MC
+   * Laser thì tự tính cho Xưởng Phú An); 'khsx' = KHSX chọn xưởng trên thẻ phương án (phần mềm tính lại theo xưởng đó), tạo lệnh,
+   * "Trả lại" kèm lý do, bấm "Đã kiểm" lệnh đổi xưởng; 'view' = Giám đốc chỉ xem. Thiếu = suy từ readOnly như cũ.
    */
   mode?: 'qlsx' | 'khsx' | 'view'
 }
@@ -206,7 +206,6 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   // readOnly = Giám đốc (không chọn gì); canCalc = QLSX (cài đặt, ô số bộ, nút Tính, tính lại / xoá / huỷ lượt).
   const readOnly = mode === 'view'
   const canCalc = mode === 'qlsx'
-  const { scopedWorkshopId, scopedWorkshopName } = useScopedWorkshop()
   const [data, setData] = useState<CuttingBatchCandidateList | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -226,7 +225,8 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   const [solving, setSolving] = useState(false)
   // 2 tab: "Chọn và tính" (việc thường ngày) | "Kết quả đã tính" (theo dõi + tạo lệnh). Tách đôi để
   // KHSX không phải cuộn qua bảng SKU + khối chế độ cắt mới thấy kết quả solver.
-  const [tab, setTab] = useState<'choose' | 'results'>('choose')
+  // KHSX chỉ làm việc ở tab phương án (luồng mới 08/12/2026: không còn chọn xưởng cho SKU trước khi tính).
+  const [tab, setTab] = useState<'choose' | 'results'>(mode === 'khsx' ? 'results' : 'choose')
   const [expandedSolveId, setExpandedSolveId] = useState<string | null>(null)
   const openedOnce = useRef(false)
   // "Hao hụt sắt mặc định tối đa (%)": mức chung của công ty, KHSX chỉ ĐỌC (2026-09-30, theo yêu cầu: ô này khoá;
@@ -238,18 +238,15 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   const [overrideOpen, setOverrideOpen] = useState(false)
   // Máy cắt KHSX chọn cho ĐÚNG đợt sắp tính. null = theo mặc định của hệ thống (Admin > Cấu hình hệ thống > Máy cắt).
   // Đứng độc lập với chế độ cắt ở trên: hai chế độ "Bình thường" / "Chấp nhận hao hụt cao hơn" áp cho cả hai máy.
-  const [machine, setMachine] = useState<SolverMachine | null>(null)
+  // Luồng mới 08/12/2026 (anh Nhân): QLSX ưu tiên MC Tự động cho cả 2 xưởng; trường hợp đặc biệt mới chọn MC Laser.
+  const [machine, setMachine] = useState<SolverMachine | null>(mode === 'qlsx' ? 'tu_dong' : null)
   // Xưởng cơ khí KHSX chọn cho đợt sắp tính (13/11/2026) - BẮT BUỘC, không tự chọn sẵn. '' = chưa chọn.
   const [workshops, setWorkshops] = useState<Workshop[]>([])
-  const [workshopId, setWorkshopId] = useState('')
-  // Gói 1 (câu 3 phụ): QLSX gắn 1 xưởng, chỉ tính cho xưởng đó - ô xưởng khoá theo tài khoản.
-  useEffect(() => {
-    if (canCalc && scopedWorkshopId) setWorkshopId(scopedWorkshopId)
-  }, [canCalc, scopedWorkshopId])
-  // KHSX chọn xưởng cho các SKU đang tick.
-  const [assignWs, setAssignWs] = useState('')
-  const [assigning, setAssigning] = useState(false)
-  const [assignNotice, setAssignNotice] = useState<string | null>(null)
+  // Luồng mới 08/12/2026: QLSX không chọn xưởng. Máy MC Laser (hoặc "theo mặc định" mà mặc định là Laser) = Xưởng Phú An (xưởng duy
+  // nhất có MC Laser), KHSX chỉ xem. MC Tự động = tính không theo xưởng, KHSX chọn xưởng trên thẻ phương án rồi phần mềm tính lại.
+  const machineChoice = machine ?? defaults?.solverMachine ?? null
+  const laserWorkshop = machineChoice && machineChoice !== 'tu_dong' ? (workshops.find((w) => w.code === 'PHU_AN') ?? null) : null
+  const workshopId = laserWorkshop ? String(laserWorkshop.id) : ''
   const selectedWorkshop = workshops.find((w) => String(w.id) === workshopId) ?? null
   // Máy cắt BẮT BUỘC theo xưởng (13/11/2026, Admin > Cấu hình hệ thống > Máy cắt): xưởng có khoá thì ô máy cắt khoá theo máy đó và mọi
   // chỗ dùng máy cho lượt tính (ước tính, chip, gửi BE, so khớp kết quả) dùng MÁY HIỆU LỰC này. Đổi sang xưởng không bắt buộc thì
@@ -526,35 +523,6 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
     )
   }
 
-  /** Gói 1 (câu 3a): KHSX chọn xưởng cho các SKU đang tick. Nháp của xưởng cũ có các SKU này thì BE tự huỷ + báo QLSX. */
-  const handleAssignWorkshop = async () => {
-    if (!assignWs || selected.size === 0) return
-    setAssigning(true)
-    setError(null)
-    setAssignNotice(null)
-    try {
-      const r = await assignCuttingBatchWorkshop([...selected], assignWs)
-      const wsName = workshops.find((w) => String(w.id) === assignWs)?.name ?? 'xưởng đã chọn'
-      setAssignNotice(
-        `Đã chọn ${wsName} cho ${r.updated} SKU - QLSX ${wsName} tính phương án cắt.` +
-          (r.cancelledDrafts > 0 ? ` ${r.cancelledDrafts} lượt tính của xưởng cũ có các SKU này đã tự huỷ, QLSX xưởng cũ đã nhận tin.` : ''),
-      )
-      setSelected(new Set())
-      load()
-      loadSolves()
-    } catch (e) {
-      setError(errMsg(e, 'Không chọn được xưởng cho các SKU này'))
-    } finally {
-      setAssigning(false)
-    }
-  }
-
-  /** Nhãn xưởng KHSX đã chọn cho SKU (gói 1) - chưa chọn thì nhãn vàng để KHSX biết QLSX chưa thấy SKU này. */
-  const workshopTag = (it: CuttingBatchCandidate) =>
-    it.workshopName
-      ? <span style={{ fontSize: 11, color: 'var(--text2)', whiteSpace: 'nowrap' }}>{it.workshopName}</span>
-      : <span style={{ fontSize: 10.5, fontWeight: 700, padding: '1px 6px', borderRadius: 20, background: 'var(--bg-fffbeb)', color: 'var(--fg-92400e)', whiteSpace: 'nowrap' }}>Chưa chọn xưởng</span>
-
   const toggle = (id: string) => {
     if (readOnly) return
     setSelected((prev) => {
@@ -667,7 +635,6 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
       setTimeout(() => (overrideBoxRef.current ?? cutModeRef.current)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60)
       return
     }
-    if (!workshopId) return // nút đã khoá + có dòng nhắc "Chọn xưởng trước khi tính"; chặn thêm phòng khi gọi bằng đường khác
     if (partialQty.error) {
       setError(partialQty.error)
       return
@@ -700,9 +667,8 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
     // Điền máy THỰC SỰ đã dùng (BE ghi trên từng loại sắt) chứ không để "theo mặc định": Admin có thể đã đổi máy mặc định từ lúc đó,
     // mà KHSX chỉ muốn đổi chế độ thì không được vô tình đổi cả máy. Các loại sắt khác máy nhau (không nên xảy ra) thì dùng máy KHSX đã chọn.
     const usedMachines = new Set((solve.lines ?? []).map((l) => l.machine).filter((m): m is SolverMachine => !!m))
-    setMachine(usedMachines.size === 1 ? [...usedMachines][0] : (o?.solverMachine ?? null))
-    // Khôi phục xưởng đã tính (lượt cũ chưa có xưởng -> để trống, phải chọn lại). QLSX luôn tính cho xưởng của mình.
-    setWorkshopId(scopedWorkshopId ?? (o?.workshopId ? String(o.workshopId) : ''))
+    // Lượt có xưởng (Phú An - MC Laser) mà dòng cắt lẫn 2 máy thì giữ MC Laser để tính lại vẫn cho Phú An.
+    setMachine(usedMachines.size === 1 ? [...usedMachines][0] : (o?.solverMachine ?? (o?.workshopId ? 'laser' : null)))
     // Điền lại ĐÚNG chế độ lượt đó đã dùng để KHSX chỉ việc đổi rồi Tính lại.
     setOverrideTouched(false)
     if (o?.solverMaxWastePctOverride != null) {
@@ -915,12 +881,12 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   )
   /** Nút "Tính phương án cắt". Khoá khi: đang gửi yêu cầu, đúng tổ hợp này ĐANG tính (bấm nữa chỉ bị
    *  BE chặn 409), hoặc chưa chọn SKU (đề nghị đặc cách thiếu thì chặn lúc bấm, kèm lỗi ngay chỗ cần điền). (Đang lưu ô hao hụt KHÔNG khoá nút: khoá giữa mousedown và mouseup làm mất click; handleSolve tự chờ lưu xong.) */
-  const solveDisabled = solving || currentCalculating || merging || selected.size === 0 || ruleReason !== null || !workshopId || !scopedWorkshopId
+  const solveDisabled = solving || currentCalculating || merging || selected.size === 0 || ruleReason !== null
   const solveButton = (
     <button
       onClick={handleSolve}
       disabled={solveDisabled}
-      title={ruleReason ?? (!workshopId ? 'Chọn xưởng trước khi tính' : undefined)}
+      title={ruleReason ?? undefined}
       style={{
         padding: '8px 16px', border: 'none', borderRadius: 'var(--radius)', fontSize: 13,
         fontWeight: 600, color: '#fff', background: 'var(--bg-2e7d32)',
@@ -953,10 +919,11 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   const settingsPanel = (
     <SettingsPanel
       panelRef={cutModeRef} isMobile={isMobile}
-      workshops={scopedWorkshopId ? workshops.filter((w) => String(w.id) === scopedWorkshopId) : workshops}
-      workshopId={workshopId} onWorkshop={setWorkshopId}
+      workshops={workshops}
+      workshopId={workshopId}
+      laserWorkshopName={laserWorkshop?.name ?? (machineChoice && machineChoice !== 'tu_dong' ? 'Xưởng Phú An' : null)}
       selectedWorkshop={selectedWorkshop} workshopMaxSizes={workshopMaxSizes} selectedCount={selected.size}
-      usedMachine={usedMachine} forcedMachine={forcedMachine} defaultMachine={defaults?.solverMachine} onMachine={setMachine}
+      usedMachine={machine} forcedMachine={null} defaultMachine={defaults?.solverMachine} onMachine={setMachine}
       maxWastePct={defaults?.solverMaxWastePercentage}
       modeText={cutMode === 'ACCEPT_OVER' ? 'Chấp nhận hao hụt cao hơn' : 'Bình thường'}
       modeOpen={showOverride} onToggleMode={() => setOverrideOpen((v) => !v)} overrideNeeded={overrideNeeded}
@@ -973,12 +940,12 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   // Chữ thanh dưới cùng (hàm thuần ở gomDotCatUi.ts): "2 SKU · Xưởng Phước An · MC Tự động · Bình thường" + MỘT cụm trạng thái.
   const barSummary = buildBarSummary({
     count: selected.size,
-    workshopName: selectedWorkshop?.name ?? null,
+    workshopName: laserWorkshop?.name ?? null,
     machineLabel: usedMachine ? MACHINE_MODE_LABEL[usedMachine] : (defaultMachineLabel ?? 'Máy mặc định'),
     cutMode,
   })
   const barStatus = buildBarStatus({
-    workshopChosen: !!workshopId,
+    workshopChosen: true,
     reasonMissing: overrideTouched && overrideInvalid,
     ruleBlocked: ruleReason !== null,
     overCount: fixOverCount,
@@ -998,9 +965,8 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
             {readOnly
               ? 'Giám đốc chỉ xem. Xem kết quả đã tính ở tab "Kết quả đã tính"; không tính lại được.'
               : mode === 'khsx'
-              ? 'Chọn xưởng cho SKU chờ lên lệnh - QLSX xưởng đó tính phương án cắt. Phương án QLSX tính xong hiện ở tab "Phương án chờ tạo lệnh" để tạo lệnh sản xuất hoặc trả lại.'
+              ? 'Phương án QLSX tính xong hiện ở đây. Phương án MC Tự động: chọn xưởng, phần mềm tính lại theo xưởng đó rồi tạo lệnh. Phương án MC Laser: làm ở Xưởng Phú An, tạo lệnh luôn. Chưa ổn thì trả lại QLSX.'
               : <>
-                {scopedWorkshopName && <><b>{scopedWorkshopName}</b> · </>}
                 Chọn các SKU muốn cắt chung một đợt để bớt số cây sắt phải mua. Chỉ gồm SKU{' '}
                 <b title="Sếp duyệt rồi thì đã chốt phương án cắt riêng, không gộp được nữa.">Sếp chưa duyệt</b>.
               </>}
@@ -1011,23 +977,12 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
         </button>
       </div>
 
-      {/* Gói 1 (câu 5a): lệnh đổi xưởng - QLSX xưởng mới kiểm lại phương án cắt. */}
-      {canCalc && <RecheckBanner items={recheck} isMobile={isMobile} ask={ask} onChanged={onRecheckChanged} />}
-      {canCalc && !scopedWorkshopId && (
-        <div role="alert" style={{ marginTop: 12, background: 'var(--bg-fee2e2)', border: '1px solid var(--fg-fca5a5)', color: 'var(--fg-991b1b)', borderRadius: 'var(--radius)', padding: '10px 12px', fontSize: 13 }}>
-          Tài khoản chưa gắn xưởng cơ khí nên chưa tính được. Nhờ Admin gắn xưởng cho tài khoản QLSX này.
-        </div>
-      )}
-      {assignNotice && (
-        <div role="status" style={{ marginTop: 12, background: 'var(--bg-e8f5e9)', border: '1px solid var(--fg-86efac)', color: 'var(--fg-166534)', borderRadius: 'var(--radius)', padding: '10px 12px', fontSize: 13 }}>
-          {assignNotice}
-        </div>
-      )}
-
+      {/* Lệnh đổi xưởng - KHSX kiểm lại phương án cắt (luồng mới 08/12/2026: trả về KHSX như trước gói 1). */}
+      {mode === 'khsx' && <RecheckBanner items={recheck} isMobile={isMobile} ask={ask} onChanged={onRecheckChanged} />}
       {/* 2 tab. Số trên tab kết quả = lượt đang có; chấm xanh = có lượt đã tính xong dùng được để tạo lệnh. */}
       <div style={{ display: 'flex', gap: 8, margin: '14px 0' }}>
         {([
-          { key: 'choose', label: mode === 'khsx' ? 'Chọn xưởng cho SKU' : 'Chọn và tính' },
+          ...(mode === 'khsx' ? [] : [{ key: 'choose', label: 'Chọn và tính' }] as const),
           { key: 'results', label: mode === 'khsx' ? 'Phương án chờ tạo lệnh' : 'Kết quả đã tính' },
         ] as const).map((t) => {
           const active = tab === t.key
@@ -1166,7 +1121,6 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
                       {it.mfgProductName && <div style={{ color: 'var(--text2)', marginTop: 2, wordBreak: 'break-word' }}>{it.mfgProductName}</div>}
                       <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 4, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                         <span>{it.salesOrderCode ?? it.productionInvoiceCode ?? '—'}{approvalLabel(it.prodApprovalStatus) && ` · ${approvalLabel(it.prodApprovalStatus)}`}</span>
-                        {mode !== 'qlsx' && workshopTag(it)}
                         <span>Hạn {fmtDate(it.deadline ?? it.deliveryDate ?? null)}{!it.deadline && it.deliveryDate && <span style={{ fontSize: 10, color: 'var(--text3)' }}> hạn giao</span>}</span>
                         {isSel && selected.size >= 2 && daysEarlyOf(it) > 0 && (
                           <span style={{ color: 'var(--fg-b45309)' }}>sớm {daysEarlyOf(it)} ngày</span>
@@ -1227,7 +1181,6 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
                         {approvalLabel(it.prodApprovalStatus) && (
                           <div style={{ fontSize: 11, color: 'var(--text3)' }}>{approvalLabel(it.prodApprovalStatus)}</div>
                         )}
-                        {mode !== 'qlsx' && <div style={{ marginTop: 2 }}>{workshopTag(it)}</div>}
                       </td>
                       <td style={TD}>
                         <b style={{ whiteSpace: 'nowrap', marginRight: 6 }}>{it.mfgProductCode}</b>
@@ -1312,32 +1265,6 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
           </div>
         </div>
       )}
-      {tab === 'choose' && mode === 'khsx' && selected.size >= 1 && (
-        <div style={{ position: 'sticky', bottom: 0, zIndex: 5, marginTop: 16, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: isMobile ? '8px 12px' : '10px 14px', boxShadow: '0 -4px 14px rgba(0,0,0,0.14)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <b style={{ fontSize: 13, color: 'var(--text)', flex: isMobile ? '1 1 100%' : '1 1 auto' }}>{selected.size} SKU đã chọn</b>
-            <label htmlFor="khsx-assign-ws" style={{ fontSize: 12.5, color: 'var(--text2)' }}>Xưởng cơ khí</label>
-            <select
-              id="khsx-assign-ws"
-              value={assignWs}
-              onChange={(e) => setAssignWs(e.target.value)}
-              style={{ padding: '7px 9px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--surface)', color: 'var(--text)', minWidth: 160, width: isMobile ? undefined : 'auto', flex: isMobile ? '1 1 auto' : '0 0 auto' }}
-            >
-              <option value="">— Chọn xưởng —</option>
-              {workshops.map((w) => <option key={w.id} value={String(w.id)}>{w.name}</option>)}
-            </select>
-            <button
-              onClick={() => void handleAssignWorkshop()}
-              disabled={!assignWs || assigning}
-              style={{ padding: '9px 18px', border: 'none', borderRadius: 'var(--radius)', fontSize: 13, fontWeight: 600, color: '#fff', background: 'var(--bg-2e7d32)', cursor: !assignWs || assigning ? 'not-allowed' : 'pointer', opacity: !assignWs || assigning ? 0.5 : 1, display: 'inline-flex', alignItems: 'center', gap: 7, width: isMobile ? '100%' : undefined, justifyContent: 'center' }}
-            >
-              {assigning && <Loader2 size={14} className="spin" />}
-              Chọn xưởng cho {selected.size} SKU
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Kết quả solver THẬT + theo dõi tiến độ. Mỗi lượt là 1 thẻ; thẻ mới nhất mở sẵn. */}
       {tab === 'results' && (
         <CuttingSolvePanel
@@ -1358,6 +1285,11 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
             await returnCuttingBatchSolve(sv.id, reason)
             loadSolves()
             load()
+          }}
+          onRework={async (sv, wsId) => {
+            const next = await reworkCuttingBatchSolve(sv.id, wsId)
+            setExpandedSolveId(next.id)
+            loadSolves()
           }}
         />
       )}
