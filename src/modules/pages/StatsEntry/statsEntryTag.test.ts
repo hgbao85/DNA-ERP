@@ -20,11 +20,14 @@ describe('statsEntryUrlForTag (quét tem ở /floor)', () => {
     expect(url).toBe('/?m=inbound_warehouse&p=nhap-san-luong&ws=T1')
   })
 
-  it('không chuyển: công nhân, không có mã tem, không dùng được Nhập sản lượng, Admin', () => {
+  it('Admin (kể cả chưa có statsStages) -> phân hệ Admin', () => {
+    expect(statsEntryUrlForTag(u({ role: 'ADMIN', statsStages: [] }), 'T1')).toBe('/?m=admin&p=nhap-san-luong&ws=T1')
+  })
+
+  it('không chuyển: công nhân, không có mã tem, không dùng được Nhập sản lượng', () => {
     expect(statsEntryUrlForTag(u({ mfgRole: 'HAN', isFloorWorker: true, statsStages: ['HAN'] }), 'T1')).toBeNull()
     expect(statsEntryUrlForTag(u({ mfgRole: 'THONG_KE', statsStages: ['HAN'] }), null)).toBeNull()
     expect(statsEntryUrlForTag(u({ role: 'WAREHOUSE_STAFF', statsStages: [] }), 'T1')).toBeNull()
-    expect(statsEntryUrlForTag(u({ role: 'ADMIN', statsStages: ['PHOI'] }), 'T1')).toBeNull()
     expect(statsEntryUrlForTag(null, 'T1')).toBeNull()
   })
 })

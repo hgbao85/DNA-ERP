@@ -185,7 +185,8 @@ export type MyOutputState = 'OPEN' | 'AWAITING_QC' | 'QC_DONE' | 'REMOVED'
 
 export interface BeMyOutputRow {
   id: string
-  kind: 'CUT' | 'STEP' | 'PIECE'
+  /** PIECE_STEP / MATERIAL_YIELD: thống kê nhập tay pat theo lệnh / mảnh vật tư TP / chân nhôm / chốt (12/2026). Loại lạ FE vẫn hiện chung. */
+  kind: 'CUT' | 'STEP' | 'PIECE' | 'PIECE_STEP' | 'MATERIAL_YIELD'
   createdAt: string
   piCode: string | null
   step: string | null
@@ -196,7 +197,11 @@ export interface BeMyOutputRow {
     qty: number
     segment: { cutLengthMm: number; materialCode: string } | null
     piece: { code: string; name: string } | null
+    /** MATERIAL_YIELD: vật tư ra (chân nhôm, pat, chốt). Optional: BE cũ chưa trả. */
+    material?: { code: string; name: string; unit: string } | null
   }[]
+  /** 'TON_CHUNG' = dòng chốt / pat nhập vào tồn chung (không theo lệnh). Optional: BE cũ chưa trả. */
+  pool?: 'TON_CHUNG' | null
   /** Số KCS đã chấm của cả đợt (P1). null = chưa chấm. Optional: BE cũ chưa trả. */
   kcs?: null | { failedQty: number; shortQty: number }
   /** Mã đợt KCS chấm ('CUT:<id>' / 'STEP:<id>' / 'BATCH:<id>', P1 19/11) - gom nhãn "KCS chấm cả đợt". null = chưa gom
@@ -337,11 +342,12 @@ export type BeMyStats = BeFloorStats & { doneByKind?: BeDoneByKind[] }
 
 /** Số đã làm của kỳ theo loại việc (đoạn và mảnh KHÔNG cộng chung). Thứ tự BE: Cắt, công đoạn phụ, mảnh Phôi / Hàn / Sơn; nhóm 0 đã bỏ. */
 export interface BeDoneByKind {
-  kind: 'CUT' | 'STEP' | 'PIECE'
+  kind: 'CUT' | 'STEP' | 'PIECE' | 'PIECE_STEP' | 'MATERIAL_YIELD'
   step: string | null
   stage: 'PHOI' | 'HAN' | 'SON' | null
   label: string
-  unit: 'đoạn' | 'mảnh'
+  /** 'đoạn' / 'mảnh' hoặc đơn vị vật tư ('cái', 'kg'...). */
+  unit: string
   qty: number
 }
 
@@ -403,6 +409,9 @@ export interface BeFloorWorker {
   /** Kho thành phẩm (mã + tên) của công nhân chuyền kiểm / đóng gói; null với tổ khác. */
   fgWarehouseCode?: string | null
   fgWarehouseName?: string | null
+  /** Xưởng của công nhân (tổ Phôi / Hàn / Sơn); null = chưa gắn xưởng. */
+  workshopId?: string | null
+  workshopName?: string | null
 }
 
 /** Ngăn số của tiến độ (BE floor-progress.util): reported = passed + awaiting + open = Σ min(Đã báo − Lỗi, Cần). */
@@ -883,9 +892,9 @@ export const floorAdmin = {
 
   workers: () => http.get<BeFloorWorker[]>('/floor/workers'),
   /** 09/12/2026: QLSX đặt mật khẩu ban đầu (tối thiểu 8 ký tự); công nhân đăng nhập ở trang đăng nhập chính. */
-  createWorker: (d: { username: string; firstName: string; lastName: string; stage: FloorAccountStage; password: string; fgWarehouseCode?: string }) =>
+  createWorker: (d: { username: string; firstName: string; lastName: string; stage: FloorAccountStage; password: string; fgWarehouseCode?: string; workshopId?: string }) =>
     http.post<BeFloorWorker>('/floor/workers', d),
-  updateWorker: (id: string, d: { firstName?: string; lastName?: string; stage?: FloorAccountStage; isActive?: boolean; fgWarehouseCode?: string }) =>
+  updateWorker: (id: string, d: { firstName?: string; lastName?: string; stage?: FloorAccountStage; isActive?: boolean; fgWarehouseCode?: string; workshopId?: string | null }) =>
     http.patch<BeFloorWorker>(`/floor/workers/${id}`, d),
   /** 09/12/2026: QLSX đặt mật khẩu mới cho công nhân (path cũ reset-pin, nay nhận body { password }). */
   resetWorkerPassword: (id: string, password: string) => http.post<BeFloorWorker>(`/floor/workers/${id}/reset-pin`, { password }),

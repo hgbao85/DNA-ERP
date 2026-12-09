@@ -1,14 +1,16 @@
 'use client'
 
-/** Tổ Hàn / Sơn: chọn mảnh rồi nhập số mảnh. */
+/** Tổ Hàn / Sơn: chọn mảnh rồi nhập số mảnh - bản của màn Nhập sản lượng (nút lưu ghi "Lưu cho <công nhân>"). */
 
 import { useState } from 'react'
-import type { BeScanPieceItem } from '../../../../services/floor-api'
-import { digits, fmtQty, handoverTiles, pieceAction, pieceConfirmRow, pieceMaxNow, receivedOverText, type HandoverTiles } from './scanModel'
-import { ActionBar, Banner, ConfirmSheet } from './ScanParts'
-import { card, cardFlush, divider, hint, numInput } from './scanUi'
+import type { BeScanPieceItem } from '../../../services/floor-api'
+import {
+  digits, fmtQty, handoverTiles, pieceAction, pieceConfirmRow, pieceMaxNow, receivedOverText, type HandoverTiles,
+} from '../Floor/scan/scanModel'
+import { ActionBar, Banner, ConfirmSheet } from '../Floor/scan/ScanParts'
+import { card, cardFlush, divider, hint, numInput } from '../Floor/scan/scanUi'
+import { withSaveName } from './entryFlowModel'
 
-/** Giao nhận giữa tổ (24/11/2026): 3 ô "Đã nhận / Đã làm / Còn" theo hàng kho đã giao qua phiếu + số còn theo kế hoạch. */
 function HandoverTilesBox({ t }: { t: HandoverTiles }) {
   const tiles: [string, number, string | undefined][] = [
     ['Đã nhận', t.received, undefined],
@@ -58,11 +60,11 @@ function PieceList({ items, pieceId, onPick }: { items: BeScanPieceItem[]; piece
   )
 }
 
-export default function PieceForm({ items, context, stageLabel, onSubmit }: {
+export default function EntryPieceForm({ items, context, stageLabel, workerName, onSubmit }: {
   items: BeScanPieceItem[]
-  /** "PI-2026-040 · GHE-J55" - hiện ở bảng xác nhận. */
   context: string
   stageLabel: string
+  workerName: string
   onSubmit: (pieceId: string, qty: number, summary: string) => Promise<boolean>
 }) {
   const [pieceId, setPieceId] = useState<string | null>(null)
@@ -78,13 +80,11 @@ export default function PieceForm({ items, context, stageLabel, onSubmit }: {
     setBusy(true)
     const ok = await onSubmit(piece.pieceId, n, `${n} ${piece.pieceName}`)
     setBusy(false)
-    setConfirming(false) // lỗi thì banner đỏ ở đầu trang, số vẫn còn nguyên để bấm lại
+    setConfirming(false)
     if (ok) setQty('')
   }
-  // Nhập nhiều hơn số còn báo được (maxNow của BE) thì BE chặn: khoá nút Lưu và nút xác nhận.
   const max = piece ? pieceMaxNow(piece) : 0
   const over = !!piece && n > max
-  // Mảnh có đan (bật pallet Sơn) chỉ báo qua quét tem pallet - khoá ô nhập ngay từ đầu (chạy thử 04/12).
   const palletOnly = !!piece?.palletOnly
   const tiles = piece ? handoverTiles(piece) : null
   const receivedOver = piece ? receivedOverText(piece, n) : null
@@ -94,7 +94,7 @@ export default function PieceForm({ items, context, stageLabel, onSubmit }: {
       {tiles && <HandoverTilesBox t={tiles} />}
       {receivedOver && <Banner tone="err">{receivedOver}</Banner>}
       <ActionBar
-        action={pieceAction({ busy, pieceName: piece?.pieceName ?? null, n, over, palletOnly })}
+        action={withSaveName(pieceAction({ busy, pieceName: piece?.pieceName ?? null, n, over, palletOnly }), workerName)}
         onClick={() => { if (piece && n && !over && !palletOnly) setConfirming(true) }}
         leading={piece && !palletOnly && (
           <input aria-label={`Số mảnh ${piece.pieceName}`} inputMode="numeric" value={qty} placeholder="0"

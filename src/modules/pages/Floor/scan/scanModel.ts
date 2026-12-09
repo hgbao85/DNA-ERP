@@ -333,6 +333,37 @@ export function groupByDay(rows: BeMyOutputRow[]): [string, BeMyOutputRow[]][] {
   return [...byDay.entries()]
 }
 
+/** Loại nhập tay mới (pat / mảnh vật tư TP / chân nhôm / chốt): đơn vị riêng, không cộng chung với đoạn / mảnh. Loại lạ cũng coi là mới. */
+export function isExtraOutputKind(kind: string): boolean {
+  return kind !== 'CUT' && kind !== 'STEP' && kind !== 'PIECE'
+}
+
+/** Các lần báo cộng được vào tổng đoạn / mảnh (bỏ loại mới: số của chúng nằm ở thẻ "Số đã làm"). */
+export function totalableRows(rows: BeMyOutputRow[]): BeMyOutputRow[] {
+  return rows.filter((r) => !isExtraOutputKind(r.kind))
+}
+
+type OutputLine = BeMyOutputRow['lines'][number]
+
+/** Tên ở đầu dòng: cỡ đoạn, hoặc tên vật tư / mảnh. */
+export function outputLineName(l: OutputLine): string {
+  if (l.segment) return `${fmtMm(l.segment.cutLengthMm)} mm`
+  return l.material?.name ?? l.piece?.name ?? 'Mảnh'
+}
+
+/** "12 đoạn" / "40 cái" / "5 mảnh". */
+export function outputLineQtyText(l: OutputLine): string {
+  const unit = l.segment ? 'đoạn' : (l.material?.unit?.trim() || 'mảnh')
+  return `${fmtQty(l.qty)} ${unit}`
+}
+
+/** Chữ nơi làm: máy, "Tồn chung" cho chốt / pat tồn chung, "báo trên máy tính" cho dòng cũ không gắn máy. */
+export function outputPlaceText(r: Pick<BeMyOutputRow, 'kind' | 'workstation' | 'pool'>): string {
+  if (r.workstation) return ` · ${r.workstation.code}`
+  if (r.pool === 'TON_CHUNG') return ' · Tồn chung'
+  return isExtraOutputKind(r.kind) ? '' : ' · báo trên máy tính'
+}
+
 /** Tên công việc của một lần báo: " · Cắt" / " · Uốn" / "". */
 export function outputKindText(r: Pick<BeMyOutputRow, 'kind' | 'step'>): string {
   if (r.kind === 'CUT') return ' · Cắt'
@@ -344,7 +375,7 @@ export function outputKindText(r: Pick<BeMyOutputRow, 'kind' | 'step'>): string 
 /** Câu hiện khi BE không trả `reason` mà `canReport = false`. */
 export const STATS_LOCKED_FALLBACK = 'Xưởng của bạn đã chuyển sang thống kê nhập sản lượng; công nhân chỉ xem số của mình.'
 /** Câu thay cho "Đây là số được tính cho bạn." ở xưởng bật: số KCS chấm chỉ tính theo tổ. */
-export const KCS_TEAM_ONLY_NOTE = 'Số kiểm xong (KCS) chỉ tính theo cả tổ, không tách riêng từng người.'
+export const KCS_TEAM_ONLY_NOTE = 'Số kiểm xong (KCS) tính theo cả tổ - xem ở báo cáo của tổ'
 export const KCS_OWN_NOTE = 'Đây là số được tính cho bạn.'
 
 /** Công nhân bị khoá báo khi BE trả `canReport = false`; chưa tải xong hoặc lỗi tải thì coi như chưa khoá (BE vẫn chặn ở route). */
@@ -368,6 +399,11 @@ export function lockedReasonText(reason: string | null | undefined): string {
 
 export function kcsCardNote(statsLocked: boolean): string {
   return statsLocked ? KCS_TEAM_ONLY_NOTE : KCS_OWN_NOTE
+}
+
+/** Danh sách "Sản lượng của tôi" trống: xưởng thống kê nhập thay thì nói "lần nhập cho bạn" (công nhân không tự báo). */
+export function emptyOutputText(statsLocked: boolean, periodLabel: string): string {
+  return statsLocked ? `Chưa có lần nhập nào cho bạn trong ${periodLabel}` : `Không có lần báo nào trong ${periodLabel}.`
 }
 
 /** "Cắt: 12 đoạn" - số đã làm theo từng loại việc; KHÔNG cộng gộp đoạn với mảnh. Rỗng khi BE cũ chưa trả hoặc chưa có số nào. */

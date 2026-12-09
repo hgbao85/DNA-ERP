@@ -4,7 +4,7 @@
  * ngữ cảnh máy và kết quả báo cùng hình với màn quét (`floor-api.ts`), chỉ khác: gọi theo id máy (không mã QR) và có `workerId`.
  */
 import { http } from './core/http'
-import type { BeScanContext, FloorStage, ScanReportInput } from './floor-api'
+import type { BeScanContext, BeScanMaterial, FloorStage, ScanReportInput } from './floor-api'
 import type { SolverMachine } from '../types/admin'
 
 export interface BeEntryWorkshop {
@@ -82,6 +82,17 @@ export function listEntryWorkstations(workshopId: string, stage: FloorStage) {
 
 export function listEntryWorkers(workshopId: string, stage: FloorStage) {
   return http.get<BeEntryWorker[]>(`/floor/entry/workers?${listQuery(workshopId, stage)}`)
+}
+
+/** Trạng thái nhận sắt của 1 loại sắt trong ngữ cảnh máy (BE thêm cạnh `hasReceivedSteel`; BE cũ chưa trả -> undefined). */
+export type BeEntryReceiveState = 'NOT_ISSUED' | 'TO_RECEIVE' | 'RECEIVED'
+
+/** Loại sắt trong ngữ cảnh máy kèm trạng thái nhận sắt (trường thêm, optional). */
+export type BeEntryScanMaterial = BeScanMaterial & { receiveState?: BeEntryReceiveState; toReceiveIssueIds?: string[] }
+
+/** Số công nhân đang hoạt động của tổ mà CHƯA gắn xưởng (để báo QLSX gắn xưởng khi danh sách công nhân trống). */
+export function getEntryUnassignedCount(stage: FloorStage) {
+  return http.get<{ count: number }>(`/floor/entry/workers/unassigned-count?stage=${enc(stage)}`)
 }
 
 export function listEntryRecent(workshopId: string, stage: FloorStage, limit = 20) {

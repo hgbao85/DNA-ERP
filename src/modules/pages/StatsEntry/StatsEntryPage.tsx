@@ -7,24 +7,26 @@
  * Tab "Nhập tay" (chỉ tổ Phôi): pat theo lệnh, chân nhôm, chốt - pat tồn chung.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '../../../context/AuthContext'
 import { useUrlParamValue } from '../../../hooks/useUrlState'
 import {
-  getEntryByToken, getEntryScope, listEntryRecent, listEntryWorkers, listEntryWorkstations, type BeEntryWorker,
+  getEntryByToken, getEntryScope, listEntryRecent, listEntryWorkers, listEntryWorkstations,
 } from '../../../services/floor-entry-api'
 import { describeError } from '../Floor/floorUi'
 import { Banner } from '../Floor/scan/ScanParts'
-import { card, chip, chipRow, column, fieldInput, hint, hintFaint, loadingText, pickChip, rowButton } from '../Floor/scan/scanUi'
+import { chip, chipRow, column, hint, loadingText } from '../Floor/scan/scanUi'
+import EntrySelector from './EntrySelector'
+import { keepWorkshop, RECENT_FIRST, RECENT_MORE } from './entryFlowModel'
 import MachineEntry from './MachineEntry'
 import ManualEntryTab from './ManualEntryTab'
 import RecentList from './RecentList'
 import SteelReceiveTab from './SteelReceiveTab'
 import { canReceiveSteel } from './steelReceiveModel'
 import {
-  changeSelection, defaultWorkshopId, EMPTY_SELECTION, ENTRY_STAGE_NAME, filterWorkers, machineKindText, noWorkshopText,
-  stageChoices, tagTarget, urlWithoutParam, workshopChoices, type EntrySelection, type EntryTabId, type SelectionField,
+  changeSelection, defaultWorkshopId, EMPTY_SELECTION, noWorkshopText, tagTarget, urlWithoutParam, userStageChoices, workshopChoices,
+  type EntrySelection, type EntryTabId, type SelectionField,
 } from './statsEntryModel'
 import { useEntryLoad } from './useEntryLoad'
 
@@ -52,141 +54,45 @@ function writeSaved(sel: EntrySelection) {
   try { window.sessionStorage.setItem(SEL_KEY, JSON.stringify(sel)) } catch { /* trình duyệt chặn: bỏ qua */ }
 }
 
-function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
-  return (
-    <section style={{ ...card, ...column(10) }}>
-      <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>{n}. {title}</h3>
-      {children}
-    </section>
-  )
-}
+type Choices = ReturnType<typeof workshopChoices>
 
-function WorkerPicker({ workers, selected, onPick, onClear }: {
-  workers: BeEntryWorker[]; selected: BeEntryWorker | null; onPick: (id: string) => void; onClear: () => void
+/** Tab "Nhập theo máy": đủ 4 bước chọn (Xưởng / Tổ / Máy / Công nhân) rồi lệnh, sản phẩm, số. */
+function MachineTab({ stages, choices, sel, set, onReceiveNow, onUserChange }: {
+  stages: ReturnType<typeof userStageChoices>; choices: Choices; sel: EntrySelection
+  set: (field: SelectionField, value: string | null) => void
+  onReceiveNow: (steelIssueId: string) => void; onUserChange: () => void
 }) {
-  const [query, setQuery] = useState('')
-  const shown = useMemo(() => filterWorkers(workers, query), [workers, query])
-  if (selected) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <span style={{ fontSize: 18, fontWeight: 700, overflowWrap: 'anywhere' }}><span aria-hidden>✓ </span>{selected.fullName}</span>
-        <button type="button" style={{ ...rowButton(false), padding: '0 16px' }} onClick={() => { setQuery(''); onClear() }}>Đổi người</button>
-      </div>
-    )
-  }
-  if (workers.length === 0) return <div style={hintFaint}>Tổ này ở xưởng này chưa có công nhân nào.</div>
-  return (
-    <>
-      <input type="search" aria-label="Tìm công nhân theo tên" placeholder="Gõ tên để tìm (không cần dấu)" value={query}
-        onChange={(e) => setQuery(e.target.value)} style={fieldInput} />
-      <div style={hint}>{shown.length === workers.length ? `${workers.length} công nhân` : `${shown.length} / ${workers.length} công nhân`}</div>
-      <div style={{ maxHeight: 280, overflowY: 'auto', ...column(6) }}>
-        {shown.map((w) => (
-          <button key={w.id} type="button" style={{ ...pickChip(false), width: '100%', justifyContent: 'flex-start', flexShrink: 0 }}
-            onClick={() => { setQuery(''); onPick(w.id) }}>
-            <span style={{ overflowWrap: 'anywhere' }}>{w.fullName}</span>
-          </button>
-        ))}
-        {shown.length === 0 && <div style={hintFaint}>Không thấy công nhân nào tên như vậy.</div>}
-      </div>
-    </>
-  )
-}
-
-function MachineTab({ stages, onUserChange }: { stages: ReturnType<typeof stageChoices>; onUserChange: () => void }) {
-  const scope = useEntryLoad('scope', () => getEntryScope())
-  const [picked, setPicked] = useState<EntrySelection>(readSaved)
-
-  const choices = useMemo(() => workshopChoices(scope.data?.workshops), [scope.data])
-  // Chỉ 1 xưởng bật / 1 tổ / 1 máy thì chọn sẵn (tính lúc vẽ, người dùng chọn khác thì theo người dùng).
-  const workshopId = picked.workshopId ?? defaultWorkshopId(choices)
-  const stage = picked.stage ?? (stages.length === 1 ? stages[0] : null)
-  const listKey = workshopId && stage ? `${workshopId}|${stage}` : null
-
-  const machines = useEntryLoad(listKey && `machines|${listKey}`, () => listEntryWorkstations(workshopId as string, stage!))
-  const workers = useEntryLoad(listKey && `workers|${listKey}`, () => listEntryWorkers(workshopId as string, stage!))
-  const recent = useEntryLoad(listKey && `recent|${listKey}`, () => listEntryRecent(workshopId as string, stage!, 20))
+  const enabledWorkshop = choices.find((c) => c.id === sel.workshopId)?.enabled ? sel.workshopId : null
+  const stage = sel.stage
+  const listKey = enabledWorkshop && stage ? `${enabledWorkshop}|${stage}` : null
+  const machines = useEntryLoad(listKey && `machines|${listKey}`, () => listEntryWorkstations(enabledWorkshop as string, stage!))
+  const workers = useEntryLoad(listKey && `workers|${listKey}`, () => listEntryWorkers(enabledWorkshop as string, stage!))
+  const recent = useEntryLoad(listKey && `recent|${listKey}`, () => listEntryRecent(enabledWorkshop as string, stage!, RECENT_FIRST + RECENT_MORE))
 
   const machineList = machines.data
-  const workstationId = picked.workstationId ?? (machineList && machineList.length === 1 ? machineList[0].id : null)
-  const sel: EntrySelection = { ...picked, workshopId, stage, workstationId }
-  const set = (field: SelectionField, value: string | null) => {
-    const next = changeSelection(sel, field, value)
-    writeSaved(next)
-    setPicked(next)
-    onUserChange()
-  }
-
+  // Chỉ 1 máy / điểm thì chọn sẵn (tính lúc vẽ, người dùng chọn khác thì theo người dùng).
+  const workstationId = sel.workstationId ?? (machineList && machineList.length === 1 ? machineList[0].id : null)
+  const full: EntrySelection = { ...sel, workstationId }
   const machine = machineList?.find((m) => m.id === workstationId) ?? null
   const worker = workers.data?.find((w) => w.id === sel.workerId) ?? null
-
-  if (scope.error) return <Banner tone="err">{scope.error}</Banner>
-  if (scope.loading || !scope.data) return <div style={loadingText}>Đang tải…</div>
   const blockText = noWorkshopText(choices)
+  const disabledPicked = !!sel.workshopId && !enabledWorkshop
 
   return (
-    <div style={column(16)}>
+    <div style={column(14)}>
       {blockText && <Banner tone="warn">{blockText}</Banner>}
+      {disabledPicked && !blockText && <Banner tone="warn">Xưởng này chưa bật nhập sản lượng thay công nhân. Chọn xưởng khác hoặc báo quản trị viên.</Banner>}
 
-      <Step n={1} title="Xưởng">
-        <div style={chipRow}>
-          {choices.map((c) => (
-            <button key={c.id} type="button" disabled={!c.enabled} aria-pressed={workshopId === c.id}
-              style={{ ...chip(workshopId === c.id), opacity: c.enabled ? 1 : 0.5, cursor: c.enabled ? 'pointer' : 'not-allowed' }}
-              title={c.enabled ? undefined : 'Xưởng này chưa bật nhập thay công nhân'}
-              onClick={() => set('workshopId', c.id)}>
-              {c.name}{c.note && <span style={{ fontWeight: 400 }}> · {c.note}</span>}
-            </button>
-          ))}
-        </div>
-      </Step>
-
-      {workshopId && (
-        <Step n={2} title="Tổ">
-          <div style={chipRow}>
-            {stages.map((s) => (
-              <button key={s} type="button" aria-pressed={stage === s} style={chip(stage === s)} onClick={() => set('stage', s)}>
-                {ENTRY_STAGE_NAME[s]}
-              </button>
-            ))}
-          </div>
-        </Step>
-      )}
-
-      {listKey && (
-        <Step n={3} title="Máy / điểm làm việc">
-          {machines.error && <Banner tone="err">{machines.error}</Banner>}
-          {machines.loading && <div style={loadingText}>Đang tải…</div>}
-          {machineList && machineList.length === 0 && <div style={hintFaint}>Tổ này chưa có máy / điểm nào đang bật ở xưởng này.</div>}
-          <div style={chipRow}>
-            {(machineList ?? []).map((m) => (
-              <button key={m.id} type="button" aria-pressed={workstationId === m.id} style={pickChip(workstationId === m.id)} onClick={() => set('workstationId', m.id)}>
-                <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-                  <span>{m.name}</span>
-                  <span style={{ fontSize: 12, fontWeight: 400, opacity: 0.85 }}>{machineKindText(m)}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </Step>
-      )}
-
-      {listKey && workstationId && (
-        <Step n={4} title="Công nhân đã làm">
-          {workers.error && <Banner tone="err">{workers.error}</Banner>}
-          {workers.loading && <div style={loadingText}>Đang tải…</div>}
-          {workers.data && (
-            <WorkerPicker workers={workers.data} selected={worker} onPick={(id) => set('workerId', id)} onClear={() => set('workerId', null)} />
-          )}
-        </Step>
-      )}
+      <EntrySelector mode="machine" choices={choices} allowDisabledWorkshop={false} stages={stages} sel={full}
+        machines={{ list: machineList, loading: machines.loading, error: machines.error }}
+        workers={{ list: workers.data, loading: workers.loading, error: workers.error }}
+        onSet={(f, v) => { set(f, v); onUserChange() }} />
 
       {machine && worker && (
-        <Step n={5} title="Lệnh, sản phẩm và số lượng">
-          <MachineEntry key={`${machine.id}|${worker.id}`} workstation={machine} worker={worker} sel={sel}
-            onPickPi={(id) => set('productionInvoiceId', id)} onPickOrder={(id) => set('productionOrderId', id)}
-            onSaved={() => { onUserChange(); void recent.reload() }} />
-        </Step>
+        <MachineEntry key={`${machine.id}|${worker.id}`} workstation={machine} worker={worker} sel={full}
+          onPickPi={(id) => set('productionInvoiceId', id)} onPickOrder={(id) => set('productionOrderId', id)}
+          onReceiveNow={onReceiveNow}
+          onSaved={() => { onUserChange(); void recent.reload() }} />
       )}
 
       {listKey && <RecentList rows={recent.data} loading={recent.loading} error={recent.error} />}
@@ -196,13 +102,31 @@ function MachineTab({ stages, onUserChange }: { stages: ReturnType<typeof stageC
 
 export default function StatsEntryPage() {
   const { user } = useAuth()
-  const stages = stageChoices(user?.statsStages)
+  const stages = userStageChoices(user)
   const [tab, setTab] = useState<Tab>('machine')
   const hasManual = stages.includes('PHOI')
   const hasSteel = canReceiveSteel(user)
   const hasMachine = stages.length > 0
   const available: Tab[] = [...(hasMachine ? (['machine'] as Tab[]) : []), ...(hasManual ? (['manual'] as Tab[]) : []), ...(hasSteel ? (['steel'] as Tab[]) : [])]
   const active: Tab = available.includes(tab) ? tab : (available[0] ?? 'machine')
+
+  // Lựa chọn xưởng + tổ (và máy, công nhân, lệnh, sản phẩm) dùng chung cho cả 3 tab; nhớ trong phiên trình duyệt.
+  const scope = useEntryLoad('scope', () => getEntryScope())
+  const [picked, setPicked] = useState<EntrySelection>(readSaved)
+  const choices = workshopChoices(scope.data?.workshops)
+  const soleWorkshop = choices.length === 1 ? choices[0].id : null
+  const valid = keepWorkshop(picked, choices.map((c) => c.id))
+  // Chỉ 1 xưởng bật (hoặc chỉ có 1 xưởng) / 1 tổ thì chọn sẵn (tính lúc vẽ, người dùng chọn khác thì theo người dùng).
+  const sel: EntrySelection = {
+    ...valid,
+    workshopId: valid.workshopId ?? defaultWorkshopId(choices) ?? soleWorkshop,
+    stage: valid.stage ?? (stages.length === 1 ? stages[0] : null),
+  }
+  const set = (field: SelectionField, value: string | null) => {
+    const next = changeSelection(sel, field, value)
+    writeSaved(next)
+    setPicked(next)
+  }
 
   // Quét tem QR bằng camera điện thoại: link `/?m=..&p=nhap-san-luong&ws=<mã tem>` -> tra tem, chọn sẵn xưởng / tổ / máy (hoặc xưởng nhận sắt).
   const router = useRouter()
@@ -211,10 +135,12 @@ export default function StatsEntryPage() {
   const [handledWs, setHandledWs] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [tagError, setTagError] = useState<string | null>(null)
-  const [steelWorkshopId, setSteelWorkshopId] = useState<string | null>(null)
+  const [steelIssueId, setSteelIssueId] = useState<string | null>(null)
   const startedWs = useRef<string | null>(null)
   const availableRef = useRef(available)
   useEffect(() => { availableRef.current = available })
+  const selRef = useRef(sel)
+  useEffect(() => { selRef.current = sel })
   const pendingTag = !!wsParam && handledWs !== wsParam
 
   useEffect(() => {
@@ -226,7 +152,10 @@ export default function StatsEntryPage() {
         if (t.tab === null) { setTagError(t.error); return }
         setTagError(null)
         setNotice(t.notice)
-        if (t.tab === 'machine') { writeSaved(t.selection); setSteelWorkshopId(null) } else setSteelWorkshopId(t.workshopId)
+        const next = t.tab === 'machine' ? t.selection : changeSelection(selRef.current, 'workshopId', t.workshopId)
+        writeSaved(next)
+        setPicked(next)
+        setSteelIssueId(null)
         setTab(t.tab)
       })
       .catch((e) => setTagError(describeError(e).text))
@@ -237,44 +166,59 @@ export default function StatsEntryPage() {
       })
   }, [wsParam, pathname, router])
   const clearNotice = () => setNotice(null)
+  const goTab = (t: Tab) => { setTab(t); setSteelIssueId(null); clearNotice() }
+  // "Nhận ngay" ở màn nhập theo máy: sang mục Nhận sắt của đúng xưởng đang chọn, lô đó chọn sẵn.
+  const receiveNow = (issueId: string) => { setSteelIssueId(issueId); setTab('steel'); clearNotice() }
 
   return (
     <div className="stats-entry-root floor-root" style={{ maxWidth: 720, margin: '0 auto', paddingBottom: 160 }}>
       <style>{BAR_FIX}</style>
       <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 4px' }}>Nhập sản lượng</h2>
-      <div style={{ ...hint, marginBottom: 16 }}>
+      <div style={{ ...hint, marginBottom: 12 }}>
         Nhập số thay công nhân. Chọn đúng công nhân đã làm trước khi lưu.
       </div>
 
-      {tagError && <div style={{ marginBottom: 16 }}><Banner tone="err">{tagError}</Banner></div>}
-      {notice && !pendingTag && <div style={{ marginBottom: 16 }}><Banner tone="info">{notice}</Banner></div>}
+      {tagError && <div style={{ marginBottom: 12 }}><Banner tone="err">{tagError}</Banner></div>}
+      {notice && !pendingTag && <div style={{ marginBottom: 12 }}><Banner tone="info">{notice}</Banner></div>}
 
       {pendingTag ? <div style={loadingText}>Đang mở theo tem…</div> : (<>
       {available.length > 1 && (
-        <div style={{ ...chipRow, marginBottom: 16 }} role="tablist">
+        <div style={{ ...chipRow, marginBottom: 12 }} role="tablist">
           {hasMachine && (
-            <button type="button" role="tab" aria-selected={active === 'machine'} style={chip(active === 'machine')} onClick={() => { setTab('machine'); clearNotice() }}>
+            <button type="button" role="tab" aria-selected={active === 'machine'} style={chip(active === 'machine')} onClick={() => goTab('machine')}>
               Nhập theo máy
             </button>
           )}
           {hasManual && (
-            <button type="button" role="tab" aria-selected={active === 'manual'} style={chip(active === 'manual')} onClick={() => { setTab('manual'); clearNotice() }}>
-              Nhập tay (pat, chân nhôm, tồn chung)
+            <button type="button" role="tab" aria-selected={active === 'manual'} style={chip(active === 'manual')} onClick={() => goTab('manual')}
+              title="Pat, mảnh vật tư thành phẩm, chân nhôm, chốt / pat tồn chung">
+              Nhập tay
             </button>
           )}
           {hasSteel && (
-            <button type="button" role="tab" aria-selected={active === 'steel'} style={chip(active === 'steel')} onClick={() => { setTab('steel'); clearNotice() }}>
+            <button type="button" role="tab" aria-selected={active === 'steel'} style={chip(active === 'steel')} onClick={() => goTab('steel')}>
               Nhận sắt
             </button>
           )}
         </div>
       )}
 
-      {available.length === 0
-        ? <Banner tone="warn">Tài khoản này chưa được giao tổ nào để nhập thay. Báo quản trị viên.</Banner>
-        : active === 'machine' ? <MachineTab stages={stages} onUserChange={clearNotice} />
-          : active === 'manual' ? <ManualEntryTab />
-            : <SteelReceiveTab initialWorkshopId={steelWorkshopId} onUserPick={clearNotice} />}
+      {available.length === 0 ? <Banner tone="warn">Tài khoản này chưa được giao tổ nào để nhập thay. Báo quản trị viên.</Banner>
+        : scope.error ? <Banner tone="err">{scope.error}</Banner>
+          : scope.loading || !scope.data ? <div style={loadingText}>Đang tải…</div>
+            : active === 'machine' ? (
+              <MachineTab stages={stages} choices={choices} sel={sel} set={set} onReceiveNow={receiveNow} onUserChange={clearNotice} />
+            ) : (
+              <div style={column(14)}>
+                {choices.length === 0 && <Banner tone="warn">Tài khoản này chưa được gắn xưởng nào để nhập. Báo quản trị viên.</Banner>}
+                <EntrySelector mode="workshop" choices={choices} allowDisabledWorkshop={active === 'steel'} stages={stages} sel={sel}
+                  machines={{ list: null, loading: false, error: null }} workers={{ list: null, loading: false, error: null }}
+                  onSet={(f, v) => { set(f, v); clearNotice() }} />
+                {active === 'manual'
+                  ? <ManualEntryTab workshopId={sel.workshopId} />
+                  : <SteelReceiveTab workshopId={sel.workshopId} highlightIssueId={steelIssueId} />}
+              </div>
+            )}
       </>)}
     </div>
   )

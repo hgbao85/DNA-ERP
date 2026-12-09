@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { BeEntryRecent, BeEntryWorkshop } from '../../../services/floor-entry-api'
 import {
   buildConfirmation, canUseStatsEntry, changeSelection, defaultWorkshopId, EMPTY_SELECTION, filterWorkers, foldText,
-  keepAfterSave, machineKindText, noWorkshopText, recentTime, savedText, stageChoices, summarizeRecent, workshopChoices,
+  keepAfterSave, machineKindText, noWorkshopText, recentTime, savedText, stageChoices, summarizeRecent, userStageChoices, workshopChoices,
   type EntrySelection,
 } from './statsEntryModel'
 
@@ -15,6 +15,10 @@ describe('canUseStatsEntry / stageChoices', () => {
     expect(canUseStatsEntry({ statsStages: [] })).toBe(false)
     expect(canUseStatsEntry({ statsStages: ['KCS'] })).toBe(false)
     expect(canUseStatsEntry({ statsStages: ['HAN'] })).toBe(true)
+    expect(canUseStatsEntry({ role: 'ADMIN', statsStages: [] })).toBe(true)
+    expect(canUseStatsEntry({ role: 'WAREHOUSE_STAFF', statsStages: [] })).toBe(false)
+    expect(userStageChoices({ role: 'ADMIN' })).toEqual(['PHOI', 'HAN', 'SON'])
+    expect(userStageChoices({ role: 'USER', statsStages: ['SON', 'HAN'] })).toEqual(['HAN', 'SON'])
   })
 
   it('tổ xếp Phôi, Hàn, Sơn; bỏ trùng và giá trị lạ', () => {

@@ -632,7 +632,9 @@ export const warehouseGroup: GuideGroup = {
         { text: 'Bấm "Kiểm" (mờ nếu Đã kiểm ≥ Hiện có) → nhập Số lượng đã kiểm (không vượt phần còn lại có thể kiểm). Kho đã được Admin bật "nhập thay công nhân": chọn thêm "Công nhân đã làm" (gõ tên không cần dấu để tìm) — không chọn thì không lưu được.', critical: false },
         'Nếu có lỗi: bấm "Thêm lỗi", nhập lý do, có thể đính kèm ảnh cho từng lỗi.',
         { text: 'Bấm "Xác nhận" (kho đã bật nhập thay thì nút tên là "Lưu"), khi đó hiện hộp "Kiểm lại trước khi lưu" ghi công nhân và số vừa nhập: đúng thì bấm "Đúng, lưu", sai thì sửa lại.', critical: false },
+        { text: 'Nhập nhanh nhiều mảnh: bấm "Nhập nhiều mảnh một lần" phía trên bảng, gõ số đạt cho từng mảnh (bỏ trống mảnh chưa kiểm), chọn công nhân một lần (kho bật nhập thay), rồi bấm "Lưu cho <tên công nhân>". Mỗi mảnh báo kết quả riêng. Mảnh có lỗi cần ghi thì vẫn dùng nút "Kiểm" ở bảng.', critical: false },
         'Làm theo nhóm (nhiều công nhân cùng làm): nhập tách số cho từng người, mỗi người một lần nhập. Cuối màn có khối "Lần nhập gần đây" ghi người làm và người nhập (nhập bởi) để đối chiếu.',
+        'Mạng chập chờn mà báo "Chưa rõ đã lưu chưa": xem cột Đã kiểm và "Lần nhập gần đây" trước, đừng nhập lại ngay kẻo ghi đôi.',
       ],
       result: 'Số đã kiểm cộng dồn cho mảnh này. Một sản phẩm chỉ "qua đủ Chuyền kiểm" khi TẤT CẢ các mảnh cấu thành đã đạt đủ số lượng kiểm tương ứng.',
       warnings: [
@@ -663,8 +665,9 @@ export const warehouseGroup: GuideGroup = {
       extraScreenshots: [{ src: '/guide-screens/wh-dong-goi-ds.png', caption: 'Màn danh sách: hai dòng cùng SKU khác màu dây/màu vải nệm phân biệt bằng nhãn cạnh mã SKU. Số liệu trong ảnh là dữ liệu mẫu.' }],
       steps: [
         'Xem Tổng thùng / Đã đóng gói / Còn lại cho từng sản phẩm.',
-        { text: 'Bấm "Đóng gói", nhập Số thùng đã đóng, bấm "Xác nhận". Kho đã được Admin bật "nhập thay công nhân" thì nút tên là "Lưu": chọn thêm "Công nhân đã làm" (gõ tên không cần dấu để tìm), rồi ở hộp "Kiểm lại trước khi lưu" bấm "Đúng, lưu".', critical: false },
+        { text: 'Bấm "Đóng gói", nhập Số thùng đã đóng, bấm "Xác nhận". Kho đã được Admin bật "nhập thay công nhân" thì nút tên là "Lưu cho <tên công nhân>": chọn thêm "Công nhân đã làm" (gõ tên không cần dấu để tìm), rồi ở hộp "Kiểm lại trước khi lưu" bấm "Đúng, lưu".', critical: false },
         'Làm theo nhóm: nhập tách số thùng cho từng người. Khối "Lần nhập gần đây" ghi người làm và người nhập (nhập bởi).',
+        'Mạng chập chờn mà báo "Chưa rõ đã lưu chưa": xem số "Đã đóng gói" và "Lần nhập gần đây" trước, đừng nhập lại ngay kẻo ghi đôi.',
       ],
       result: 'Số liệu tiến độ đóng thùng được cập nhật, phục vụ báo cáo — không làm thay đổi tồn kho chính thức.',
       warnings: [

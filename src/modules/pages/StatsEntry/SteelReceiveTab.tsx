@@ -6,21 +6,21 @@
  * nhận -> lưu.
  */
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import LenhCode from '../../../components/LenhCode'
-import {
-  getEntryScope, listEntrySteelToReceive, receiveEntrySteel, type BeEntrySteel,
-} from '../../../services/floor-entry-api'
+import { listEntrySteelToReceive, receiveEntrySteel, type BeEntrySteel } from '../../../services/floor-entry-api'
 import { describeError, ZERO_RECEIVE_MESSAGE } from '../Floor/floorUi'
 import { Banner } from '../Floor/scan/ScanParts'
-import { btn, card, chip, chipRow, column, hint, hintFaint, loadingText, numInput } from '../Floor/scan/scanUi'
-import { defaultSteelWorkshopId, digitsOnly, receiveConfirm, receiveCountOf } from './steelReceiveModel'
+import { btn, card, chip, column, hint, hintFaint, loadingText, numInput } from '../Floor/scan/scanUi'
+import { digitsOnly, receiveConfirm, receiveCountOf } from './steelReceiveModel'
 import { useEntryLoad } from './useEntryLoad'
 
 const fmtMm = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 
-function SteelRow({ issue, onReceive }: {
+function SteelRow({ issue, highlight, onReceive }: {
   issue: BeEntrySteel
+  /** Lô được chọn sẵn (bấm "Nhận ngay" từ màn Nhập theo máy): viền nổi, ô số cây được trỏ vào. */
+  highlight: boolean
   onReceive: (issue: BeEntrySteel, count: number) => Promise<string | null>
 }) {
   const [text, setText] = useState('')
@@ -28,6 +28,13 @@ function SteelRow({ issue, onReceive }: {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const lock = useRef(false)
+  const boxRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!highlight) return
+    boxRef.current?.scrollIntoView({ block: 'nearest' })
+    inputRef.current?.focus({ preventScroll: true })
+  }, [highlight])
   const { count, verdict } = receiveCountOf(text, issue.barCount)
   const zero = verdict.kind === 'zero'
   const view = count === null ? null : receiveConfirm(count, issue.barCount)
@@ -45,7 +52,7 @@ function SteelRow({ issue, onReceive }: {
   }
 
   return (
-    <div style={{ ...card, ...column(12) }}>
+    <div ref={boxRef} style={{ ...card, ...column(12), ...(highlight ? { border: '2px solid var(--blue)' } : null) }}>
       <div>
         <div style={{ fontSize: 18, fontWeight: 700, overflowWrap: 'anywhere' }}>{issue.materialName}</div>
         <div style={hint}>
@@ -56,7 +63,7 @@ function SteelRow({ issue, onReceive }: {
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <span style={{ fontSize: 15 }}>Đếm được</span>
-        <input aria-label={`Số cây ${issue.materialName} thực nhận`} inputMode="numeric" value={text}
+        <input ref={inputRef} aria-label={`Số cây ${issue.materialName} thực nhận`} inputMode="numeric" value={text}
           placeholder="?" style={numInput} disabled={busy}
           onChange={(e) => { setText(digitsOnly(e.target.value)); setConfirming(false); setError(null) }} />
         <span style={{ fontSize: 15, color: 'var(--text2)' }}>cây</span>
@@ -86,17 +93,13 @@ function SteelRow({ issue, onReceive }: {
   )
 }
 
-export default function SteelReceiveTab({ initialWorkshopId = null, onUserPick }: {
-  /** Xưởng chọn sẵn (quét tem Khu nhận sắt). */
-  initialWorkshopId?: string | null
-  onUserPick?: () => void
+export default function SteelReceiveTab({ workshopId, highlightIssueId = null }: {
+  /** Xưởng nhận sắt: lựa chọn xưởng dùng chung của màn (chọn ở dòng tóm tắt phía trên). */
+  workshopId: string | null
+  /** Lô chọn sẵn (từ "Nhận ngay"): xếp đầu danh sách, nổi bật. */
+  highlightIssueId?: string | null
 }) {
-  const scope = useEntryLoad('scope', () => getEntryScope())
-  const [picked, setPicked] = useState<string | null>(initialWorkshopId)
   const [done, setDone] = useState<string | null>(null)
-
-  const workshops = scope.data?.workshops ?? []
-  const workshopId = picked ?? defaultSteelWorkshopId(workshops)
   const list = useEntryLoad(workshopId && `steel|${workshopId}`, () => listEntrySteelToReceive(workshopId as string))
 
   const receive = async (issue: BeEntrySteel, count: number): Promise<string | null> => {
@@ -113,37 +116,19 @@ export default function SteelReceiveTab({ initialWorkshopId = null, onUserPick }
     return null
   }
 
-  if (scope.error) return <Banner tone="err">{scope.error}</Banner>
-  if (scope.loading || !scope.data) return <div style={loadingText}>Đang tải…</div>
+  if (!workshopId) return <div style={hintFaint}>Chọn xưởng nhận sắt ở trên.</div>
+  const rows = [...(list.data ?? [])].sort((a, b) => Number(b.steelIssueId === highlightIssueId) - Number(a.steelIssueId === highlightIssueId))
 
   return (
-    <div style={column(16)}>
-      {workshops.length === 0 && <Banner tone="warn">Tài khoản này chưa được gắn xưởng nào để nhập. Báo quản trị viên.</Banner>}
-
-      <section style={{ ...card, ...column(10) }}>
-        <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>1. Xưởng nhận sắt</h3>
-        <div style={chipRow}>
-          {workshops.map((w) => (
-            <button key={w.id} type="button" aria-pressed={workshopId === w.id} style={chip(workshopId === w.id)}
-              onClick={() => { setPicked(w.id); setDone(null); onUserPick?.() }}>
-              {w.name}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {workshopId && (
-        <section style={column(12)}>
-          <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>2. Lô sắt chờ nhận</h3>
-          {done && <Banner tone="ok">{done}</Banner>}
-          {list.error && <Banner tone="err">{list.error}</Banner>}
-          {list.loading && <div style={loadingText}>Đang tải…</div>}
-          {list.data && list.data.length === 0 && <div style={hintFaint}>Xưởng này không còn lô sắt nào chờ nhận.</div>}
-          {(list.data ?? []).map((it) => (
-            <SteelRow key={it.steelIssueId} issue={it} onReceive={receive} />
-          ))}
-        </section>
-      )}
-    </div>
+    <section style={column(12)}>
+      <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Lô sắt chờ nhận</h3>
+      {done && <Banner tone="ok">{done}</Banner>}
+      {list.error && <Banner tone="err">{list.error}</Banner>}
+      {list.loading && <div style={loadingText}>Đang tải…</div>}
+      {list.data && list.data.length === 0 && <div style={hintFaint}>Xưởng này không còn lô sắt nào chờ nhận.</div>}
+      {rows.map((it) => (
+        <SteelRow key={it.steelIssueId} issue={it} highlight={it.steelIssueId === highlightIssueId} onReceive={receive} />
+      ))}
+    </section>
   )
 }

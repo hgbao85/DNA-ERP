@@ -1,10 +1,38 @@
 import { describe, expect, it } from 'vitest'
 import {
   accountStageOptions, createWorkerError, editWorkerError, fgCodeForStage, fgWarehouseLine, needsFgWarehouse, passwordState,
-  workerPasswordError,
+  workerPasswordError, workerWorkshopChangeMessage, workshopFieldRule, workshopForCreate,
 } from './qlsxWorkerModel'
 
-const base = { firstName: 'An', username: 'phoi.an', password: 'abcdefgh', stage: 'PHOI' as const, fgWarehouseCode: '' }
+const base = { firstName: 'An', username: 'phoi.an', password: 'abcdefgh', stage: 'PHOI' as const, fgWarehouseCode: '', workshopId: 'x1' }
+
+describe('ô Xưởng của form tạo công nhân', () => {
+  it('QLSX gắn xưởng: chọn sẵn và khoá, không bắt chọn', () => {
+    expect(workshopFieldRule('PHOI', 'x1')).toEqual({ locked: true, required: false })
+    expect(createWorkerError({ ...base, workshopId: '', scopedWorkshopId: 'x1' })).toBeNull()
+  })
+  it('không gắn xưởng: bắt chọn với Phôi / Hàn / Sơn', () => {
+    for (const s of ['PHOI', 'HAN', 'SON'] as const) {
+      expect(workshopFieldRule(s, null)).toEqual({ locked: false, required: true })
+      expect(createWorkerError({ ...base, stage: s, workshopId: '' })).toBe('Chọn xưởng của công nhân')
+    }
+  })
+  it('không gắn xưởng: chuyền kiểm / đóng gói / KCS chuyền kiểm không bắt', () => {
+    for (const s of ['CHUYEN_KIEM', 'DONG_GOI', 'KCS_CHUYEN_KIEM'] as const) {
+      expect(workshopFieldRule(s, null).required).toBe(false)
+    }
+    expect(createWorkerError({ ...base, stage: 'KCS_CHUYEN_KIEM', workshopId: '' })).toBeNull()
+  })
+  it('chỉ gửi xưởng khi có chọn', () => {
+    expect(workshopForCreate('x1')).toEqual({ workshopId: 'x1' })
+    expect(workshopForCreate('')).toEqual({})
+  })
+  it('hộp hỏi đổi xưởng nhắc đăng xuất công nhân', () => {
+    const t = workerWorkshopChangeMessage('An', null, 'Phú An')
+    expect(t.message).toContain('chưa gắn xưởng → Phú An')
+    expect(t.message).toContain('đăng xuất công nhân này trên mọi máy')
+  })
+})
 
 describe('danh sách tổ', () => {
   it('Chuyền kiểm / Đóng gói luôn có, KCS chuyền kiểm chỉ khi bật công tắc quét', () => {

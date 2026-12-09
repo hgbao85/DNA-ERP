@@ -2,12 +2,16 @@
 
 /** "Lần nhập gần đây" của xưởng + tổ đang chọn: ai làm, ở đâu, nhập gì, ai nhập thay. */
 
+import { useState } from 'react'
 import type { BeEntryRecent } from '../../../services/floor-entry-api'
-import { card, column, divider, hint, rowBetween } from '../Floor/scan/scanUi'
+import { card, column, divider, hint, rowBetween, rowButton } from '../Floor/scan/scanUi'
+import { nextRecentCount, RECENT_FIRST, RECENT_MORE, sliceRecent } from './entryFlowModel'
 import { summarizeRecent } from './statsEntryModel'
 
 export default function RecentList({ rows, loading, error }: { rows: BeEntryRecent[] | null; loading: boolean; error: string | null }) {
-  const list = summarizeRecent(rows)
+  const [count, setCount] = useState(RECENT_FIRST)
+  const all = summarizeRecent(rows)
+  const { shown: list, hidden } = sliceRecent(all, count)
   return (
     <section aria-label="Lần nhập gần đây" style={column(8)}>
       <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Lần nhập gần đây</h3>
@@ -28,6 +32,11 @@ export default function RecentList({ rows, loading, error }: { rows: BeEntryRece
             </div>
           ))}
         </div>
+      )}
+      {hidden > 0 && (
+        <button type="button" style={{ ...rowButton(false), width: '100%' }} onClick={() => setCount(nextRecentCount(count))}>
+          Xem thêm {Math.min(hidden, RECENT_MORE)} lần
+        </button>
       )}
     </section>
   )
