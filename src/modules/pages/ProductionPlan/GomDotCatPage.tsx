@@ -58,7 +58,7 @@ import { MACHINE_LABEL, MACHINE_MODE_LABEL, persistableMachine } from '../../../
 import { fmtNum, fmtPercent } from '../../../utils/numberFormat'
 import {
   buildBarStatus, buildBarSummary, buildMachineParams, buildPartialQuantities, buildRuleReason, bundleSpecEntriesOf, collectMaterialsInTable,
-  DEFAULT_STOCK_LENGTH_MM, fmtBarMm, fmtDate, MAX_STOCK_LENGTH_MM, materialLabel, MIN_STOCK_LENGTH_MM,
+  DEFAULT_STOCK_LENGTH_MM, fmtBarMm, fmtDate, MAX_STOCK_LENGTH_MM, materialLabel, mergeSkuCount, MIN_STOCK_LENGTH_MM,
   resultsTabBadge, selectedFirst, splitFixMaterials, summarizeCodes, type CutModeKey,
 } from './gomDotCatUi'
 import { chipStatus, mergeVerified, type ChipStatus } from '../../../utils/mergeHints'
@@ -838,7 +838,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   // Gợi ý cách xử lý chỉ dùng khi đã về ĐÚNG đợt đang tick.
   const freshFix = fixOpts !== null && fixKey === selectedKey ? fixOpts : null
   const ruleReason = buildRuleReason({
-    beReason: freshFix?.ruleReason ?? null, selectedCount: selected.size, mergeMax, mergeWindow, span: selSpan,
+    beReason: freshFix?.ruleReason ?? null, selectedCount: mergeSkuCount(selectedItems), mergeMax, mergeWindow, span: selSpan,
   })
   const fixOverCount = splitFixMaterials(freshFix).over.length
   // Tiến độ kiểm: Y = tổng chip loại sắt trên bảng; X = số chip đã có kết quả (không còn "chưa kiểm").

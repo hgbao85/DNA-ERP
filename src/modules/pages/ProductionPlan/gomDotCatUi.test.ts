@@ -2,9 +2,17 @@ import { describe, expect, it } from 'vitest'
 import type { CuttingBatchFixMaterial, CuttingDefaults } from '../../../services/cutting-batch-api'
 import {
   bestFixKey, buildBarStatus, buildPartialQuantities, buildBarSummary, buildMachineParams, buildRuleReason, collectMaterialsInTable, cutModesHelp, fmtBarMm,
-  isBadStockLength, materialLabel, needDatesText, overThresholdText, pctColor, roundUp5cm, selectedFirst, splitFixMaterials,
+  isBadStockLength, materialLabel, mergeSkuCount, needDatesText, overThresholdText, pctColor, roundUp5cm, selectedFirst, splitFixMaterials,
   resultsTabBadge, solveHeaderState, stdLabelFor, summarizeCodes, workshopText,
 } from './gomDotCatUi'
+
+describe('mergeSkuCount (09/12/2026)', () => {
+  it('các phần cùng dòng đơn tính 1 SKU, dòng không có mã dòng đơn tính riêng', () => {
+    expect(mergeSkuCount([{ salesOrderItemId: '5' }, { salesOrderItemId: '5' }, { salesOrderItemId: '6' }])).toBe(2)
+    expect(mergeSkuCount([{ salesOrderItemId: null }, {}, { salesOrderItemId: '5' }])).toBe(3)
+    expect(mergeSkuCount([])).toBe(0)
+  })
+})
 
 describe('fmtBarMm', () => {
   it('làm tròn mm trước rồi ghi dạng "6.000 mm"', () => {

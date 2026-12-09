@@ -161,6 +161,8 @@ export interface CuttingBatchCandidate {
   wireMaterial?: MaterialChoice | null;
   cushionMaterial?: MaterialChoice | null;
   quantity: number;
+  /** Dòng đơn sinh ra SKU này: các phần chưa gom của cùng 1 dòng đơn tính 1 SKU trong luật gộp (09/12/2026). */
+  salesOrderItemId?: string | null;
   salesOrderCode: string | null;
   /** null = chưa được KHSX gom vào PI nào (2026-08-20 - PI không còn tự sinh lúc Sales tạo PO). */
   productionInvoiceCode: string | null;

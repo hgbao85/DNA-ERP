@@ -170,6 +170,17 @@ export function needDatesText(sortedDates: readonly string[]): string {
   return `· mốc cần sắt ${fmtDate(first)} → ${fmtDate(last)}`
 }
 
+/** Số SKU theo luật gộp (09/12/2026, khớp BE mergeSkuCount): các phần chưa gom của cùng 1 dòng đơn tính 1. */
+export function mergeSkuCount(items: { salesOrderItemId?: string | null }[]): number {
+  const keys = new Set<string>()
+  let loose = 0
+  for (const i of items) {
+    if (i.salesOrderItemId) keys.add(i.salesOrderItemId)
+    else loose++
+  }
+  return keys.size + loose
+}
+
 /**
  * Lý do KHÔNG gộp được đợt đang chọn (null = gộp được): ưu tiên câu BE trả (đúng đợt đang tick), rồi tới quá số SKU tối đa,
  * rồi mốc cần sắt cách nhau quá khung N ngày.
