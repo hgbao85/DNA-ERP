@@ -412,7 +412,7 @@ export const productionPlanGroup: GuideGroup = {
       preconditions: ['Lệnh sản xuất đã được tạo ở "Tối ưu cắt sắt" (số LSX nhập theo từng dòng SKU của lệnh).'],
       steps: [
         'Số LSX là số lệnh của nhà máy, có dạng TIỀN TỐ-SỐ, ví dụ MY-313, GP-176. Admin khai các tiền tố ở "Cấu hình hệ thống" > ô "Tiền tố số LSX" (cách nhau dấu phẩy, ví dụ MY, GP); để trống thì chấp nhận mọi tiền tố.',
-        { text: 'KHSX nhập số LSX ở ô "Số LSX" của từng dòng SKU trong chi tiết lệnh (hoặc ngay trong hộp "Gửi QLSX"), bấm "Lưu". Phải nhập trước khi gửi QLSX.', critical: true },
+        { text: 'KHSX nhập số LSX ở ô "Số LSX" của từng dòng SKU trong chi tiết lệnh (hoặc ngay trong hộp "Gửi Sếp duyệt"), bấm "Lưu". Phải nhập trước khi gửi Sếp.', critical: true },
         'Không được trùng: nếu số đã có ở lệnh khác, hệ thống báo lệnh đang dùng số đó — đổi sang số khác.',
         'Lệnh gộp hiện đủ các số, ví dụ "MY-313 + MY-314". Lệnh cũ chưa có số LSX vẫn hiện mã PI-2026-xxx; KHSX bổ sung số LSX ở "Tổng hợp lệnh SX" > mở chi tiết lệnh > ô "Số LSX" của từng dòng.',
         'Dòng đã được Sếp duyệt: KHSX chỉ điền được khi ô còn trống. Muốn đổi hoặc xoá số đã có thì nhờ Admin.',
