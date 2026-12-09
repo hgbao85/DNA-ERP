@@ -1,6 +1,6 @@
 /** Logic thuần của màn quét QR (chuỗi, trạng thái nút, sắp xếp, gom nhóm). Không đụng React. */
 import type {
-  BeMyOutputRow, BeScanContext, BeScanMaterial, BeScanOrder, BeScanPieceItem, BeScanSegment, BeStagePi, BeWorkstationBrief, MyOutputState,
+  BeDoneByKind, BeMyOutputRow, BeScanContext, BeScanMaterial, BeScanOrder, BeScanPieceItem, BeScanSegment, BeStagePi, BeWorkstationBrief, MyOutputState,
 } from '../../../../services/floor-api'
 import { MACHINE_LABEL } from '../../../../utils/cutMachine'
 import { dayKey, describeError, STAGE_LABEL, STEP_LABEL, type OutputTotal } from '../floorUi'
@@ -337,6 +337,62 @@ export function groupByDay(rows: BeMyOutputRow[]): [string, BeMyOutputRow[]][] {
 export function outputKindText(r: Pick<BeMyOutputRow, 'kind' | 'step'>): string {
   if (r.kind === 'CUT') return ' · Cắt'
   return r.step ? ` · ${STEP_LABEL[r.step] ?? r.step}` : ''
+}
+
+// ─── Gói 2 (08/12/2026): xưởng bật "thống kê nhập thay" - công nhân chỉ xem ─────────────────────────────────
+
+/** Câu hiện khi BE không trả `reason` mà `canReport = false`. */
+export const STATS_LOCKED_FALLBACK = 'Xưởng của bạn đã chuyển sang thống kê nhập sản lượng; công nhân chỉ xem số của mình.'
+/** Câu thay cho "Đây là số được tính cho bạn." ở xưởng bật: số KCS chấm chỉ tính theo tổ. */
+export const KCS_TEAM_ONLY_NOTE = 'Số kiểm xong (KCS) chỉ tính theo cả tổ, không tách riêng từng người.'
+export const KCS_OWN_NOTE = 'Đây là số được tính cho bạn.'
+
+/** Công nhân bị khoá báo khi BE trả `canReport = false`; chưa tải xong hoặc lỗi tải thì coi như chưa khoá (BE vẫn chặn ở route). */
+export function isStatsLocked(mode: { canReport: boolean } | null | undefined): boolean {
+  return mode != null && mode.canReport === false
+}
+
+/** Câu BE trả khi quét tem máy của xưởng đã chuyển sang thống kê nhập (403) - hiện như thông báo thường, không phải lỗi. */
+export function isStatsLockedMessage(text: string | null | undefined): boolean {
+  return !!text && text.includes('chuyển sang thống kê nhập')
+}
+
+/** Tem khu nhận sắt (BE trả `wsKind` ở `GET /floor/my-mode?ws=`): xưởng bật vẫn cho công nhân nhận sắt. */
+export function isSteelReceiveKind(wsKind: string | null | undefined): boolean {
+  return wsKind === 'STEEL_RECEIVE'
+}
+
+export function lockedReasonText(reason: string | null | undefined): string {
+  return reason && reason.trim() ? reason : STATS_LOCKED_FALLBACK
+}
+
+export function kcsCardNote(statsLocked: boolean): string {
+  return statsLocked ? KCS_TEAM_ONLY_NOTE : KCS_OWN_NOTE
+}
+
+/** "Cắt: 12 đoạn" - số đã làm theo từng loại việc; KHÔNG cộng gộp đoạn với mảnh. Rỗng khi BE cũ chưa trả hoặc chưa có số nào. */
+export function doneByKindLines(list: readonly Pick<BeDoneByKind, 'label' | 'unit' | 'qty'>[] | null | undefined): string[] {
+  return (list ?? []).filter((d) => d.qty > 0).map((d) => `${d.label}: ${fmtQty(d.qty)} ${d.unit}`)
+}
+
+/** Nhãn KCS của 1 lần báo: đợt cả tổ ghi "Tổ: ..." (số KCS là của cả tổ), đợt thường giữ "KCS chấm cả đợt: ...". */
+export function kcsRowLabel(kcs: BeMyOutputRow['kcs'], isTeam: boolean | undefined): string | null {
+  const base = kcsBatchLabel(kcs)
+  return base && isTeam ? base.replace(/^KCS chấm cả đợt:/, 'Tổ: KCS chấm') : base
+}
+
+/** "nhập bởi {tên}" khi người bấm lưu khác chính công nhân (thống kê nhập thay); cùng người hoặc không rõ thì null. */
+export function enteredByText(
+  r: Pick<BeMyOutputRow, 'enteredByName'> & { enteredById?: string | null },
+  selfName: string | null | undefined,
+  selfId?: string | number | null,
+): string | null {
+  // Có id người nhập thì so theo id (người làm của "Sản lượng của tôi" luôn là chính mình): trùng = công nhân tự báo.
+  if (r.enteredById != null && selfId != null) return String(r.enteredById) === String(selfId) ? null : `nhập bởi ${r.enteredByName?.trim() || 'người khác'}`
+  const by = r.enteredByName?.trim()
+  if (!by) return null
+  if (selfName && by.toLowerCase() === selfName.trim().toLowerCase()) return null
+  return `nhập bởi ${by}`
 }
 
 // ─── bảng xác nhận số đoạn ───────────────────────────────────────────────────

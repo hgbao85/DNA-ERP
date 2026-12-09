@@ -23,9 +23,12 @@
  * đang mở (`reloadNumbers`), đè lên số màn cha truyền xuống - xem chú thích trong VatTuTpDetail.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, Check, Clock, Plus, Send } from 'lucide-react'
 import * as api from '../../../services/api'
+import { useAuth } from '../../../context/AuthContext'
+import { listEntryWorkerChoices } from '../../../services/floor-api'
+import { getWorkshopIdOfOrder, getWorkshopIdOfPi, getWorkshops, type WorkshopWithStats } from '../../../services/workshops-api'
 import { useFetch } from '../../../hooks/useFetch'
 import { useRetrySafeKey } from '../../../hooks/useRetrySafeKey'
 import type { ProcessStep } from '../../../types/sku'
@@ -40,6 +43,97 @@ import {
 } from './phoiStyles'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
+import {
+  NO_WORKER_TEXT, filterWorkers, isWorkerRequiredError, resolveWorkshopId, workerIdToSend, workerLabel, workerPickError, workerPickMode,
+  type PickWorker, type WorkerPickMode,
+} from './workerPickModel'
+
+// ── Ô "Công nhân đã làm" (Gói 2, 08/12/2026) - dùng chung 3 màn nhập tay Phôi (VatTuTpDetail, ChanNhomDetail, TonChungBlock) ──
+// Xưởng bật "thống kê nhập thay" thì người nhập phải chọn công nhân đã làm (gửi `workerId`); xưởng tắt thì không hiện gì.
+
+export interface WorkerPick {
+  mode: WorkerPickMode
+  workerId: string
+  setWorkerId: (id: string) => void
+  workers: PickWorker[] | null
+  loadError: string | null
+  /** Câu chặn trước khi gửi (null = gửi được). */
+  check: () => string | null
+  /** Mã công nhân đưa vào body (undefined khi xưởng tắt). */
+  sendId: () => string | undefined
+  /** Gọi khi BE trả lỗi: câu "Chọn công nhân đã làm" thì mở ô chọn (màn chưa biết xưởng bật). */
+  onApiError: (e: unknown) => void
+}
+
+/**
+ * `workshopId`: xưởng Phôi đã biết (tồn chung: xưởng đang chọn; màn "Nhập sản lượng": xưởng đã chọn). Không truyền thì tự tìm
+ * theo `orderId` (lệnh SKU) hoặc `piId` (lệnh); PI chưa có xưởng = xưởng mặc định.
+ */
+export function useWorkerPick(p: { workshopId?: string | null; orderId?: string; piId?: string; disabled?: boolean }): WorkerPick {
+  const { user } = useAuth()
+  const { data: workshops } = useFetch<WorkshopWithStats[]>(() => getWorkshops().catch(() => [] as WorkshopWithStats[]), [])
+  const [looked, setLooked] = useState<string | null>(null)
+  const [workerId, setWorkerId] = useState('')
+  const [forced, setForced] = useState(false)
+  const [workers, setWorkers] = useState<PickWorker[] | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const { workshopId: given, orderId, piId, disabled } = p
+
+  useEffect(() => {
+    if (given !== undefined || disabled || (!orderId && !piId)) return
+    let alive = true
+    const job = orderId ? getWorkshopIdOfOrder(orderId) : getWorkshopIdOfPi(piId ?? '')
+    void job.then(id => { if (alive) setLooked(id) })
+    return () => { alive = false }
+  }, [given, orderId, piId, disabled])
+
+  const workshopId = resolveWorkshopId(given === undefined ? looked : given, workshops)
+  const mode: WorkerPickMode = disabled ? 'off' : workerPickMode({ workshops, workshopId, user, stage: 'PHOI', forced })
+
+  useEffect(() => {
+    if (mode !== 'pick' || !workshopId) return
+    let alive = true
+    listEntryWorkerChoices(workshopId, 'PHOI')
+      .then(list => { if (alive) { setWorkers(list); setLoadError(null) } })
+      .catch(e => { if (alive) setLoadError(errMsg(e, 'Không tải được danh sách công nhân')) })
+    return () => { alive = false }
+  }, [mode, workshopId])
+
+  return {
+    mode, workerId, setWorkerId, workers, loadError,
+    check: () => workerPickError(mode, workerId),
+    sendId: () => workerIdToSend(mode, workerId),
+    onApiError: (e: unknown) => { if (isWorkerRequiredError(errMsg(e, ''))) setForced(true) },
+  }
+}
+
+export function WorkerPicker({ pick }: { pick: WorkerPick }) {
+  const [query, setQuery] = useState('')
+  const shown = useMemo(() => filterWorkers(pick.workers ?? [], query, pick.workerId), [pick.workers, query, pick.workerId])
+  if (pick.mode === 'off') return null
+  if (pick.mode === 'blocked') {
+    return <div role="alert" style={{ marginBottom: 10, fontSize: 13, color: RED, fontWeight: 600 }}>{workerPickError('blocked', '')}</div>
+  }
+  const empty = pick.workers !== null && pick.workers.length === 0
+  return (
+    <div style={{ ...card, padding: '10px 12px', marginBottom: 12, overflowX: 'visible' }}>
+      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', marginBottom: 6 }}>Công nhân đã làm (bắt buộc)</div>
+      {pick.loadError && <div role="alert" style={{ fontSize: 12, color: RED }}>{pick.loadError}</div>}
+      {empty && <div style={{ fontSize: 12, color: AMBER }}>{NO_WORKER_TEXT}</div>}
+      {!pick.loadError && !empty && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Tìm tên công nhân…" aria-label="Tìm công nhân"
+            style={{ ...inp, width: 'auto', flex: '1 1 140px', minWidth: 0, textAlign: 'left' }} />
+          <select value={pick.workerId} onChange={e => pick.setWorkerId(e.target.value)} aria-label="Chọn công nhân đã làm"
+            style={{ ...inp, width: 'auto', flex: '2 1 180px', minWidth: 0, textAlign: 'left' }}>
+            <option value="">{pick.workers === null ? 'Đang tải…' : 'Chọn công nhân…'}</option>
+            {shown.map(w => <option key={w.id} value={w.id}>{workerLabel(w)}</option>)}
+          </select>
+        </div>
+      )}
+    </div>
+  )
+}
 
 export interface VatTuTpItem {
   orderId: string
@@ -126,10 +220,16 @@ export function chotNumbers(
 const SAVED_NOT_RELOADED = 'Đã lưu. Chưa tải được số mới - đừng lưu lại, quay ra rồi mở lại mảnh này để xem.'
 const SENT_NOT_RELOADED = 'Đã gửi KCS. Chưa tải được số mới - quay ra rồi mở lại mảnh này để xem.'
 
-export default function VatTuTpDetail({ item: parentItem, readOnly, onBack, onRefetch }: {
+export default function VatTuTpDetail({ item: parentItem, readOnly, onBack, onRefetch, entryMode = false, workshopId }: {
   item: VatTuTpItem; readOnly: boolean; onBack: () => void; onRefetch: () => void
+  /** Màn "Nhập sản lượng" (thống kê / Admin nhập thay): gọi họ /floor/entry/manual/* thay route cũ. */
+  entryMode?: boolean
+  /** Xưởng Phôi của lệnh nếu màn cha đã biết; không truyền thì tự tìm theo lệnh. */
+  workshopId?: string | null
 }) {
   const [subFilter, setSubFilter] = useState<string>(parentItem.processSteps.length > 0 ? parentItem.processSteps[0] : 'chot')
+  const pick = useWorkerPick({ workshopId, orderId: parentItem.orderId, disabled: readOnly })
+  const opts = useMemo(() => ({ entry: entryMode }), [entryMode])
 
   // Màn tự tải số của đúng lệnh này (16/11/2026). Trước đây số chỉ đến từ màn cha, mà màn cha tải lại CẢ danh
   // sách (kế hoạch mọi lệnh đang chạy + nhu cầu chân nhôm từng PI, hơn chục lượt gọi API cùng lúc) và không ai
@@ -209,7 +309,7 @@ export default function VatTuTpDetail({ item: parentItem, readOnly, onBack, onRe
       )}
 
       {item.processSteps.length === 0 ? (
-        <ChotPanel item={item} readOnly={readOnly} reloadNumbers={reloadNumbers} onRefetch={onRefetch} />
+        <ChotPanel item={item} readOnly={readOnly} reloadNumbers={reloadNumbers} onRefetch={onRefetch} pick={pick} opts={opts} />
       ) : (
         // key theo công đoạn: không có key thì React dùng lại 1 StepPanel cho mọi công đoạn -> số đang
         // gõ ở ô "Nhập đợt này" (vd Dập) còn nguyên khi chuyển sang công đoạn khác (Đục lỗ) và có thể
@@ -218,7 +318,7 @@ export default function VatTuTpDetail({ item: parentItem, readOnly, onBack, onRe
           key={subFilter}
           item={item} step={subFilter as ProcessStep}
           progress={stepItems.find(s => s.key === subFilter)?.progress ?? null}
-          readOnly={readOnly} reloadNumbers={reloadNumbers} onRefetch={onRefetch}
+          readOnly={readOnly} reloadNumbers={reloadNumbers} onRefetch={onRefetch} pick={pick} opts={opts}
         />
       )}
     </div>
@@ -264,9 +364,10 @@ function MobileQtyRow({ doneLabel, required, done, failed, remaining, readOnly, 
 // chế report-done/recheck riêng (StepBuDuPanel cũ đã xoá) - "Lỗi" (failedQty) giờ CỘNG DỒN LỊCH SỬ,
 // nút "Bù đủ" chỉ pre-fill ô "Nhập đợt này" (client-side, không gọi API) - Phôi làm thêm rồi Lưu
 // đợt/Gửi KCS như bình thường. ──────────────────────────────────────────────────────────────────
-function StepPanel({ item, step, progress, readOnly, reloadNumbers, onRefetch }: {
+function StepPanel({ item, step, progress, readOnly, reloadNumbers, onRefetch, pick, opts }: {
   item: VatTuTpItem; step: ProcessStep; progress: BePieceStepProgress | null
   readOnly: boolean; reloadNumbers: () => Promise<boolean>; onRefetch: () => void
+  pick: WorkerPick; opts: { entry: boolean }
 }) {
   const isMobile = useIsMobile()
   const { data: bundles, refetch: refetchBundles } = useFetch(
@@ -305,14 +406,16 @@ function StepPanel({ item, step, progress, readOnly, reloadNumbers, onRefetch }:
     if (running.current) return
     const q = Math.floor(Number(qty) || 0)
     if (q <= 0) { setErr(`Nhập số mảnh đã ${stepLabel.toLowerCase()}`); return }
+    const pickErr = pick.check()
+    if (pickErr) { setErr(pickErr); return }
     running.current = true
     setBusy(true); setErr(''); setNote('')
     try {
-      await api.recordPieceStepBatch(item.orderId, { stage: 'PHOI', pieceId: item.pieceId, step, qty: q })
+      await api.recordPieceStepBatch(item.orderId, { stage: 'PHOI', pieceId: item.pieceId, step, qty: q }, { ...opts, workerId: pick.sendId() })
       const reloaded = await afterWrite()
       setQty('')
       if (!reloaded) setNote(SAVED_NOT_RELOADED)
-    } catch (e) { setErr(errMsg(e, 'Không lưu được đợt - kiểm lại số liệu')) }
+    } catch (e) { pick.onApiError(e); setErr(errMsg(e, 'Không lưu được đợt - kiểm lại số liệu')) }
     finally { running.current = false; setBusy(false) }
   }
 
@@ -321,7 +424,7 @@ function StepPanel({ item, step, progress, readOnly, reloadNumbers, onRefetch }:
     running.current = true
     setSendBusy(true); setSendErr(''); setNote('')
     try {
-      await api.submitPieceStep(item.orderId, { pieceId: item.pieceId, step })
+      await api.submitPieceStep(item.orderId, { pieceId: item.pieceId, step }, opts)
       if (!(await afterWrite())) setNote(SENT_NOT_RELOADED)
     } catch (e) { setSendErr(errMsg(e, 'Không gửi được')) }
     finally { running.current = false; setSendBusy(false) }
@@ -336,6 +439,7 @@ function StepPanel({ item, step, progress, readOnly, reloadNumbers, onRefetch }:
 
   return (
     <div>
+      {!readOnly && <WorkerPicker pick={pick} />}
       {isMobile ? (
         <MobileQtyRow doneLabel={'Đã ' + stepLabel.toLowerCase()} required={required} done={done} failed={failed} remaining={remaining} readOnly={readOnly} qty={qty} setQty={setQty} />
       ) : (
@@ -379,8 +483,8 @@ function StepPanel({ item, step, progress, readOnly, reloadNumbers, onRefetch }:
       )}
       {!readOnly && (
         <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
-          <button onClick={submit} disabled={locked}
-            style={{ ...smallBtn, background: ACCENT, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: locked ? 'not-allowed' : 'pointer', opacity: locked ? 0.7 : 1 }}>
+          <button onClick={submit} disabled={locked || !!pick.check()}
+            style={{ ...smallBtn, background: ACCENT, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: locked || pick.check() ? 'not-allowed' : 'pointer', opacity: locked || pick.check() ? 0.6 : 1 }}>
             <Plus size={13} /> {busy ? '...' : 'Lưu đợt'}
           </button>
           {readyToSend > 0 && (
@@ -391,6 +495,7 @@ function StepPanel({ item, step, progress, readOnly, reloadNumbers, onRefetch }:
           )}
         </div>
       )}
+      {!readOnly && pick.check() && <div role="status" style={{ marginTop: 8, fontSize: 12, color: AMBER, fontWeight: 600 }}>{pick.check()}</div>}
       {err && <div style={{ marginTop: 8, fontSize: 12, color: RED }}>{err}</div>}
       {sendErr && <div style={{ marginTop: 8, fontSize: 12, color: RED }}>{sendErr}</div>}
       {note && <div style={{ marginTop: 8, fontSize: 12, color: AMBER }}>{note}</div>}
@@ -464,8 +569,9 @@ function PieceStepBundleHistoryCard({ bundle, orderIndex, review }: {
 // KHÔNG còn cơ chế report-done/recheck riêng (BuDuPanel cũ đã xoá) - "Lỗi" (Σ QcReview.failedQty
 // của mọi ProductionBatch thuộc đúng mảnh này) giờ CỘNG DỒN LỊCH SỬ, nút "Bù đủ" chỉ pre-fill ô
 // nhập số lượng (client-side, không gọi API) - Phôi làm thêm rồi "Lưu đợt"/"Gửi KCS" bình thường.
-function ChotPanel({ item, readOnly, reloadNumbers, onRefetch }: {
+function ChotPanel({ item, readOnly, reloadNumbers, onRefetch, pick, opts }: {
   item: VatTuTpItem; readOnly: boolean; reloadNumbers: () => Promise<boolean>; onRefetch: () => void
+  pick: WorkerPick; opts: { entry: boolean }
 }) {
   const isMobile = useIsMobile()
   const { data: batches, refetch: refetchBatches } = useFetch(
@@ -518,17 +624,21 @@ function ChotPanel({ item, readOnly, reloadNumbers, onRefetch }: {
     if (running.current) return
     const q = Math.floor(Number(qty) || 0)
     if (q <= 0) { setErr('Nhập số mảnh đã hoàn thiện'); return }
+    const pickErr = pick.check()
+    if (pickErr) { setErr(pickErr); return }
     running.current = true
     setBusy(true); setErr(''); setNote('')
     const payload = { stage: 'PHOI' as const, pieceId: item.pieceId, qty: q }
+    const workerId = pick.sendId()
     try {
-      const res = await api.recordProductionBatch(item.orderId, payload, retryKey.take([item.orderId, payload]))
+      // Mã gửi lại gắn cả công nhân: đổi người thì là lần nhập khác (BE trả 422 nếu cùng mã mà khác người).
+      const res = await api.recordProductionBatch(item.orderId, payload, retryKey.take([item.orderId, payload, workerId ?? '']), { ...opts, workerId })
       retryKey.settle()
       const reloaded = await afterWrite()
       setQty('')
       if (!reloaded) setNote(SAVED_NOT_RELOADED)
       if (res?.overPlanWarning) alert(res.overPlanWarning)
-    } catch (e) { retryKey.settle(e); setErr(errMsg(e, 'Không lưu được đợt - kiểm lại số liệu')) }
+    } catch (e) { retryKey.settle(e); pick.onApiError(e); setErr(errMsg(e, 'Không lưu được đợt - kiểm lại số liệu')) }
     finally { running.current = false; setBusy(false) }
   }
 
@@ -537,7 +647,7 @@ function ChotPanel({ item, readOnly, reloadNumbers, onRefetch }: {
     running.current = true
     setSendBusy(true); setSendErr(''); setNote('')
     try {
-      await api.finishProductionBatch(openBatch.id)
+      await api.finishProductionBatch(openBatch.id, opts)
       if (!(await afterWrite())) setNote(SENT_NOT_RELOADED)
     } catch (e) { setSendErr(errMsg(e, 'Không gửi được')) }
     finally { running.current = false; setSendBusy(false) }
@@ -545,6 +655,7 @@ function ChotPanel({ item, readOnly, reloadNumbers, onRefetch }: {
 
   return (
     <div>
+      {!readOnly && <WorkerPicker pick={pick} />}
       {isMobile ? (
         <MobileQtyRow doneLabel="Đã báo" required={required} done={done} failed={failed} remaining={remaining} readOnly={readOnly} qty={qty} setQty={setQty} />
       ) : (
@@ -588,8 +699,8 @@ function ChotPanel({ item, readOnly, reloadNumbers, onRefetch }: {
       )}
       {!readOnly && (
         <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
-          <button onClick={submit} disabled={locked}
-            style={{ ...smallBtn, background: ACCENT, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: locked ? 'not-allowed' : 'pointer', opacity: locked ? 0.7 : 1 }}>
+          <button onClick={submit} disabled={locked || !!pick.check()}
+            style={{ ...smallBtn, background: ACCENT, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: locked || pick.check() ? 'not-allowed' : 'pointer', opacity: locked || pick.check() ? 0.6 : 1 }}>
             <Plus size={13} /> {busy ? '...' : 'Lưu đợt'}
           </button>
           {/* Cần cả lô OPEN trong danh sách lô (id để gửi) - số đã về trước thì nút hiện khi danh sách về. */}
@@ -601,6 +712,7 @@ function ChotPanel({ item, readOnly, reloadNumbers, onRefetch }: {
           )}
         </div>
       )}
+      {!readOnly && pick.check() && <div role="status" style={{ marginTop: 8, fontSize: 12, color: AMBER, fontWeight: 600 }}>{pick.check()}</div>}
       {err && <div style={{ marginTop: 8, fontSize: 12, color: RED }}>{err}</div>}
       {sendErr && <div style={{ marginTop: 8, fontSize: 12, color: RED }}>{sendErr}</div>}
       {note && <div style={{ marginTop: 8, fontSize: 12, color: AMBER }}>{note}</div>}

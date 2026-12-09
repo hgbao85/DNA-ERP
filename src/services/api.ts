@@ -90,7 +90,7 @@
 export * from '../lib/mock/services';
 export { getUsers, createUser, updateUser, deleteUser, resetUserPassword, setUserActive, getBuyerMaterials, transferBuyerMaterials } from './users-api';
 export type { BuyerMaterials } from './users-api';
-export { loginUser, getProfile, logoutUser, setupWorkerPin, getPinStatus, PIN_SETUP_REQUIRED } from './auth-api';
+export { loginUser, getProfile, logoutUser, changePassword } from './auth-api';
 export { getMaterials, createMaterial, updateMaterial, bulkUpdateMaterialWaste, deleteMaterial, getMaterialSuppliers, createMaterialSupplier, updateMaterialSupplier, deleteMaterialSupplier } from './materials-api';
 export { getMaterialGroups, createMaterialGroup, updateMaterialGroup, deleteMaterialGroup } from './material-groups-api';
 export { getMaterialYieldRecipes, createMaterialYieldRecipe, updateMaterialYieldRecipe, deleteMaterialYieldRecipe } from './material-yield-recipes-api';

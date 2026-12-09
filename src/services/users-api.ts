@@ -50,8 +50,13 @@ export async function createUser(data: Record<string, unknown>): Promise<SystemU
 }
 
 export async function updateUser(id: number | string, data: Record<string, unknown>): Promise<SystemUser> {
-  const roleId = await getRoleMap();
   const { firstName, lastName } = splitName(String(data.name ?? ''));
+  // Tài khoản công nhân (vai FLOOR_WORKER): form chung CHỈ sửa thông tin thường. Không gửi vai trò (roleIds: [] sẽ xoá vai công nhân)
+  // và không gửi thuộc tính sản xuất (tổ / kho / xưởng) - tổ đổi ở Sản lượng xưởng > Công nhân, xưởng + tổ nhập thay ở nút riêng.
+  if (data.isFloorWorker === true) {
+    return mapBeToFe(await http.patch<BeUserProfile>(`/users/${id}`, { firstName, lastName, isActive: data.isActive }));
+  }
+  const roleId = await getRoleMap();
   // PATCH thông tin + roleIds (thay thế toàn bộ). Không gửi password ở đây (giữ nguyên).
   let user = await http.patch<BeUserProfile>(`/users/${id}`, {
     firstName,
@@ -63,6 +68,21 @@ export async function updateUser(id: number | string, data: Record<string, unkno
     user = await http.patch<BeUserProfile>(`/users/${id}/mfg-attributes`, mfgAttrsPayload(data));
   }
   return mapBeToFe(user);
+}
+
+/** Tổ được nhập thay (chỉ 3 tổ này; BE trả 400 "Chỉ chọn tổ Phôi, Hàn, Sơn" với giá trị khác). */
+export type StatsStage = 'PHOI' | 'HAN' | 'SON';
+
+/**
+ * Gói 2: Admin gán "Tổ được nhập thay" cho tài khoản bất kỳ và (chỉ với công nhân xưởng) gán / bỏ xưởng. PATCH có chủ đích CHỈ gửi 2
+ * trường này - không đi qua updateUser (vốn gửi cả vai trò và thuộc tính sản xuất, sửa công nhân qua đó sẽ đổi vai trò).
+ * `workshopId`: id xưởng; null = bỏ gắn xưởng; bỏ trống = không đụng.
+ */
+export async function setUserStatsAccess(
+  id: number | string,
+  data: { statsStages?: StatsStage[]; workshopId?: string | null },
+): Promise<SystemUser> {
+  return mapBeToFe(await http.patch<BeUserProfile>(`/users/${id}`, data));
 }
 
 export async function deleteUser(id: number | string): Promise<{ id: number | string }> {

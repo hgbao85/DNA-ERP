@@ -5,6 +5,7 @@ import {
   needPiAction, noPiText, PALLET_ONLY_REASON, pickablePis, soleStagePi, opCaption, pieceAction, pieceConfirmRow, pieceMaxNow, reportTitle, rowBadges, segmentAction, segmentConfirmRows,
   segmentLeft, segmentLeftText, segmentLines, segmentMaxNow, segmentOverMax, segmentPlanText, segmentSummary, showMoreToggle, splitByReceived,
   STATE_LABEL, totalsText, workerPendingText,
+  doneByKindLines, enteredByText, isStatsLockedMessage, isSteelReceiveKind, kcsRowLabel, isStatsLocked, kcsCardNote, lockedReasonText, STATS_LOCKED_FALLBACK,
 } from './scanModel'
 
 const ctx = (p: Partial<BeScanContext>): BeScanContext => ({
@@ -297,5 +298,80 @@ describe('sản lượng của tôi', () => {
     const row = (id: string, createdAt: string) => ({ id, createdAt }) as BeMyOutputRow
     const g = groupByDay([row('1', '2026-11-14T08:00:00'), row('2', '2026-11-14T09:00:00'), row('3', '2026-11-13T09:00:00')])
     expect(g.map(([, l]) => l.map((r) => r.id))).toEqual([['1', '2'], ['3']])
+  })
+})
+
+describe('xưởng bật thống kê nhập thay (Gói 2)', () => {
+  it('chỉ khoá khi BE trả canReport = false; chưa tải hoặc lỗi thì chưa khoá', () => {
+    expect(isStatsLocked({ canReport: false })).toBe(true)
+    expect(isStatsLocked({ canReport: true })).toBe(false)
+    expect(isStatsLocked(null)).toBe(false)
+    expect(isStatsLocked(undefined)).toBe(false)
+  })
+
+  it('câu lý do: lấy của BE, thiếu thì câu mặc định', () => {
+    expect(lockedReasonText('Xưởng A đã chuyển sang thống kê')).toBe('Xưởng A đã chuyển sang thống kê')
+    expect(lockedReasonText(null)).toBe(STATS_LOCKED_FALLBACK)
+    expect(lockedReasonText('  ')).toBe(STATS_LOCKED_FALLBACK)
+  })
+
+  it('xưởng bật bỏ câu "Đây là số được tính cho bạn", ghi KCS chỉ tính theo tổ', () => {
+    expect(kcsCardNote(false)).toBe('Đây là số được tính cho bạn.')
+    expect(kcsCardNote(true)).not.toContain('tính cho bạn')
+    expect(kcsCardNote(true)).toContain('theo cả tổ')
+  })
+
+  it('số đã làm theo loại việc, không gộp đoạn với mảnh; nhóm 0 và BE cũ thì rỗng', () => {
+    expect(doneByKindLines([
+      { label: 'Cắt', unit: 'đoạn', qty: 12 },
+      { label: 'Uốn', unit: 'đoạn', qty: 6 },
+      { label: 'Mảnh Hàn', unit: 'mảnh', qty: 8 },
+    ])).toEqual(['Cắt: 12 đoạn', 'Uốn: 6 đoạn', 'Mảnh Hàn: 8 mảnh'])
+    expect(doneByKindLines([{ label: 'Cắt', unit: 'đoạn', qty: 0 }])).toEqual([])
+    expect(doneByKindLines(undefined)).toEqual([])
+    expect(doneByKindLines(null)).toEqual([])
+  })
+
+  it('đợt cả tổ: nhãn KCS ghi là của tổ; đợt thường giữ như cũ', () => {
+    const kcs = { failedQty: 2, shortQty: 1 }
+    expect(kcsRowLabel(kcs, true)).toBe('Tổ: KCS chấm thiếu 1 · lỗi 2')
+    expect(kcsRowLabel(kcs, false)).toBe('KCS chấm cả đợt: thiếu 1 · lỗi 2')
+    expect(kcsRowLabel(null, true)).toBeNull()
+  })
+
+  it('"nhập bởi" chỉ hiện khi người nhập khác người làm', () => {
+    expect(enteredByText({ enteredByName: 'Thống kê Hòa' }, 'Nguyễn Văn A')).toBe('nhập bởi Thống kê Hòa')
+    expect(enteredByText({ enteredByName: 'Nguyễn Văn A' }, 'nguyễn văn a')).toBeNull()
+    expect(enteredByText({ enteredByName: null }, 'Nguyễn Văn A')).toBeNull()
+    expect(enteredByText({}, 'Nguyễn Văn A')).toBeNull()
+    expect(enteredByText({ enteredByName: 'Thống kê Hòa' }, null)).toBe('nhập bởi Thống kê Hòa')
+  })
+})
+
+describe('câu chặn xưởng bật (403) không phải lỗi đỏ', () => {
+  it('nhận ra câu BE "đã chuyển sang thống kê nhập sản lượng"', () => {
+    expect(isStatsLockedMessage('Xưởng A đã chuyển sang thống kê nhập sản lượng; công nhân chỉ xem số của mình')).toBe(true)
+    expect(isStatsLockedMessage('Mất mạng. Kiểm tra lại Wi-Fi rồi thử lại.')).toBe(false)
+    expect(isStatsLockedMessage(null)).toBe(false)
+  })
+})
+
+describe('"nhập bởi" so theo id người nhập (Sản lượng của tôi)', () => {
+  it('cùng id = công nhân tự báo, không ghi dù tên khác cách viết', () => {
+    expect(enteredByText({ enteredByName: 'An Nguyễn', enteredById: 'u1' }, 'Nguyễn An', 'u1')).toBeNull()
+    expect(enteredByText({ enteredByName: 'An Nguyễn', enteredById: 'u1' }, 'Nguyễn An', 7 as number)).toBe('nhập bởi An Nguyễn')
+  })
+  it('khác id thì ghi người nhập; chưa có id thì so tên như cũ', () => {
+    expect(enteredByText({ enteredByName: 'Hòa', enteredById: 'u2' }, 'Nguyễn An', 'u1')).toBe('nhập bởi Hòa')
+    expect(enteredByText({ enteredByName: 'Nguyễn An' }, 'nguyễn an', 'u1')).toBeNull()
+  })
+})
+
+describe('tem khu nhận sắt không bị khoá (K11)', () => {
+  it('chỉ wsKind STEEL_RECEIVE được mở thẳng; tem máy, không rõ hoặc BE cũ thì không', () => {
+    expect(isSteelReceiveKind('STEEL_RECEIVE')).toBe(true)
+    expect(isSteelReceiveKind('CUT')).toBe(false)
+    expect(isSteelReceiveKind(null)).toBe(false)
+    expect(isSteelReceiveKind(undefined)).toBe(false)
   })
 })

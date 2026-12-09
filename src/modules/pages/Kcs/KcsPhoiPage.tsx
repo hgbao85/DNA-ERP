@@ -63,7 +63,7 @@ import { ClipboardCheck, Check, Clock, ChevronLeft, ChevronRight, AlertTriangle,
 import { useFetch } from '../../../hooks/useFetch'
 import * as api from '../../../services/api'
 import type { BeSteelIssue, BeQcReview, BeCutBundle, BeStepBundle, BePiOrderSummary, QcReviewResult } from '../../../services/steel-issues-api'
-import type { BeReviewCutBundle, BeReviewStepGroup } from '../../../services/floor-api'
+import type { BeReviewCutBundle, BeReviewReport, BeReviewStepGroup } from '../../../services/floor-api'
 import { closeCutBundle, closeStepGroup, getKcsFloorReview, isKcsFloorForbidden } from '../../../services/kcs-floor-api'
 import type { BeDefectReason } from '../../../services/defect-reasons-api'
 import type { ProcessStep } from '../../../types/sku'
@@ -80,8 +80,8 @@ import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
 import {
   MSG_ACTUAL_CLAMPED, MSG_FORBIDDEN, buildSegmentsPayload, calcRow, clampActual, hasBlockingError, isPiStopped,
-  pickRowState, reviewOutcome, sumRows, totalsText,
-  type KcsRowState, type StoppedPi,
+  closeStepGroupBody, closedTeamLookup, ownerText, pickRowState, reportWhoLines, reviewOutcome, stepGroupWorkerKey, sumRows, totalsText,
+  type ClosedTeamHit, type ClosedTeamLookup, type KcsRowState, type StoppedPi,
 } from './kcsReviewModel'
 
 const ACCENT = 'var(--fg-e65100)'
@@ -113,10 +113,10 @@ interface PiAgg {
 }
 /** 1 đợt cắt kèm lô nhận cha (để hiện materialName/barLengthMm - bundle tự nó không có tên vật tư). */
 /** orderCancelled: câu 4 (24/11/2026) - SKU đã huỷ, KCS vẫn chấm nốt (không xám theo lệnh dừng). */
-interface CutRow { kind: 'cut'; bundle: BeCutBundle; issue: BeSteelIssue; orderCancelled?: boolean }
+interface CutRow { kind: 'cut'; bundle: BeCutBundle; issue: BeSteelIssue; orderCancelled?: boolean; team?: ClosedTeamHit }
 /** 1 đợt gửi KCS công đoạn PHỤ (2026-09-08, PI-wide) - StepBundle tự mang đủ
  *  productionInvoiceId/materialName, không cần cutBundle/issue cha nữa. */
-interface StepRow { kind: 'step'; stepBundle: BeStepBundle; orderCancelled?: boolean }
+interface StepRow { kind: 'step'; stepBundle: BeStepBundle; orderCancelled?: boolean; team?: ClosedTeamHit }
 /** P1 (18/11/2026): đợt cắt ĐANG MỞ (công nhân vừa báo, chưa chốt) - từ GET /floor/review. Bấm Chấm thì chốt rồi chấm. */
 interface OpenCutRow { kind: 'openCut'; r: BeReviewCutBundle; piId: string }
 /** P1: nhóm công đoạn phụ ĐANG MỞ (các dòng chưa gom, theo người + SKU) - từ GET /floor/review. */
@@ -152,8 +152,8 @@ function idOf(x: Row): string {
     case 'cut': return x.bundle.id
     case 'step': return x.stepBundle.id
     case 'openCut': return x.r.cutBundleId
-    // Nhóm mở chưa có id riêng: ghép khoá chốt (PI + vật tư + công đoạn + SKU + người).
-    default: return `${x.piId}:${x.r.material.materialId}:${x.r.step}:${x.r.order?.productionOrderId ?? 'null'}:${x.r.workerId ?? 'null'}`
+    // Nhóm mở chưa có id riêng: ghép khoá chốt (PI + vật tư + công đoạn + SKU + người; đợt cả tổ khác "chưa biết người").
+    default: return `${x.piId}:${x.r.material.materialId}:${x.r.step}:${x.r.order?.productionOrderId ?? 'null'}:${stepGroupWorkerKey(x.r)}`
   }
 }
 function statusOf(x: Row): RowStatus {
@@ -187,13 +187,28 @@ function stepKeyOf(x: Row): 'CAT' | ProcessStep {
     default: return x.r.step as ProcessStep
   }
 }
+/** Đợt CẢ TỔ đã chốt (ghép từ `closedTeam` của GET /floor/review theo id đợt); đợt riêng / quá 30 ngày / BE cũ thì rỗng và thẻ giữ như cũ. */
+function closedExtra(x: CutRow | StepRow): { isTeam?: boolean; reports?: BeReviewReport[] } {
+  return x.team ?? {}
+}
 /** Người báo: đợt cắt có sổ nhiều người; nhóm mở có 1 người; đợt công đoạn đã chốt không có. */
 function reporterTextOf(x: Row): string | null {
   switch (x.kind) {
-    case 'cut': return x.bundle.reportedByNames?.length ? x.bundle.reportedByNames.join(', ') : null
-    case 'openCut': return x.r.openedByName
-    case 'openStep': return x.r.workerName
+    case 'cut': return closedExtra(x).isTeam ? ownerText({ isTeam: true }) : x.bundle.reportedByNames?.length ? x.bundle.reportedByNames.join(', ') : null
+    case 'step': return closedExtra(x).isTeam ? ownerText({ isTeam: true }) : null
+    case 'openCut': return ownerText(x.r)
+    case 'openStep': return ownerText(x.r)
     default: return null
+  }
+}
+/** Gói 2: từng lần nhập của đợt đang mở (người làm + "nhập bởi") - chỉ khi đợt do thống kê nhập thay; công nhân tự báo thì rỗng. */
+function reportLinesOf(x: Row): string[] {
+  const time = (iso: string) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+  switch (x.kind) {
+    case 'openCut': case 'openStep': return reportWhoLines(x.r.reports, x.r.isTeam, time)
+    // Đợt đã chốt / đã chấm: BE trả `reports` + `isTeam` trên chính đợt (Gói 2); BE cũ không trả thì rỗng.
+    case 'cut': case 'step': return reportWhoLines(closedExtra(x).reports, closedExtra(x).isTeam, time)
+    default: return []
   }
 }
 
@@ -212,7 +227,7 @@ function stateOf(x: Row, stoppedPis: readonly StoppedPi[] | undefined): KcsRowSt
 
 function buildPiRows(
   issues: BeSteelIssue[], bundles: BeCutBundle[], stepBundles: BeStepBundle[],
-  openCuts: BeReviewCutBundle[], openSteps: BeReviewStepGroup[], stoppedPis: readonly StoppedPi[] | undefined,
+  openCuts: BeReviewCutBundle[], openSteps: BeReviewStepGroup[], stoppedPis: readonly StoppedPi[] | undefined, closedTeam: ClosedTeamLookup,
   cancelledOrderIds: readonly string[] = [],
 ): PiAgg[] {
   // Câu 4 (nghiệp vụ 24/11/2026, đảo cách ẩn 23/11): KCS chấm nốt đợt của SKU đã huỷ - hàng đạt vào kho công đoạn.
@@ -235,11 +250,11 @@ function buildPiRows(
   // Chỉ đợt liên quan KCS (đang mở / đã chốt trở lên) - đợt còn CUTTING hoặc công đoạn phụ chưa gửi chưa liên quan.
   const cutRows: Row[] = bundles
     .filter((b) => b.status === 'AWAITING_QC' || b.status === 'QC_PASSED')
-    .map((b): Omit<CutRow, 'issue'> & { issue: BeSteelIssue | undefined } => ({ kind: 'cut', bundle: b, issue: issueById.get(b.steelIssueId), orderCancelled: isCancelled(b.productionOrderId) }))
+    .map((b): Omit<CutRow, 'issue'> & { issue: BeSteelIssue | undefined } => ({ kind: 'cut', bundle: b, issue: issueById.get(b.steelIssueId), orderCancelled: isCancelled(b.productionOrderId), team: closedTeam.cut(b.id) }))
     .filter((x): x is CutRow => x.issue != null)
   const stepRows: Row[] = stepBundles
     .filter((sb) => sb.status === 'AWAITING_QC' || sb.status === 'QC_PASSED')
-    .map((sb) => ({ kind: 'step' as const, stepBundle: sb, orderCancelled: isCancelled(sb.productionOrderId) }))
+    .map((sb) => ({ kind: 'step' as const, stepBundle: sb, orderCancelled: isCancelled(sb.productionOrderId), team: closedTeam.step(sb.id) }))
   const openCutRows: Row[] = openCuts
     .filter((r) => r.pi != null)
     .map((r) => ({ kind: 'openCut' as const, r, piId: r.pi!.productionInvoiceId }))
@@ -326,7 +341,7 @@ function KcsSatSection() {
   const notice = forbidden ? MSG_FORBIDDEN : floorReviewError ? `Không tải được các đợt đang mở - ${floorReviewError}` : ''
 
   const piRows = useMemo(
-    () => buildPiRows(issues ?? [], allBundles ?? [], allStepBundles ?? [], review?.cutBundles ?? [], review?.stepGroups ?? [], review?.stoppedPis, review?.cancelledOrderIds),
+    () => buildPiRows(issues ?? [], allBundles ?? [], allStepBundles ?? [], review?.cutBundles ?? [], review?.stepGroups ?? [], review?.stoppedPis, closedTeamLookup(review?.closedTeam), review?.cancelledOrderIds),
     [issues, allBundles, allStepBundles, review],
   )
 
@@ -489,10 +504,8 @@ function PiDetail({ pi, reviews, stoppedPis, notice, onBack, onRefetch }: {
         const b = await closeCutBundle(x.r.cutBundleId)
         setTarget({ x, kind: 'CAT', id: b.id, segments: b.segments })
       } else {
-        const b = await closeStepGroup({
-          productionInvoiceId: x.piId, materialId: x.r.material.materialId, step: x.r.step,
-          productionOrderId: x.r.order?.productionOrderId ?? null, workerId: x.r.workerId,
-        })
+        // Đợt "Cả tổ" gửi isTeam: true, không gửi workerId (BE gom theo lệnh + sắt + công đoạn + SKU + cả tổ).
+        const b = await closeStepGroup(closeStepGroupBody(x.r, x.piId))
         setTarget({ x, kind: 'STEP', id: b.id, segments: b.segments })
       }
       onRefetch()
@@ -582,6 +595,7 @@ function PiDetail({ pi, reviews, stoppedPis, notice, onBack, onRefetch }: {
               { label: timeOf(x).label, value: new Date(timeOf(x).at).toLocaleString('vi-VN') },
               { label: 'Đợt', value: segText(x) },
               ...(reporterTextOf(x) ? [{ label: 'Người báo', value: reporterTextOf(x) as string }] : []),
+              ...(reportLinesOf(x).length > 0 ? [{ label: 'Từng lần nhập', value: <span style={{ whiteSpace: 'pre-line' }}>{reportLinesOf(x).join('\n')}</span> }] : []),
             ],
             footer: statusOf(x) !== 'QC_PASSED' ? reviewBtn(x) : undefined,
           }
@@ -614,6 +628,9 @@ function PiDetail({ pi, reviews, stoppedPis, notice, onBack, onRefetch }: {
                     {reporterTextOf(x) && (
                       <div style={{ fontSize: 11, marginTop: 2 }}>Người báo: {reporterTextOf(x)}</div>
                     )}
+                    {reportLinesOf(x).map((line, i) => (
+                      <div key={i} style={{ fontSize: 11, marginTop: 2 }}>{line}</div>
+                    ))}
                   </td>
                   <td style={{ ...td, color: 'var(--text3)' }}>{timeText(x)}</td>
                   <td style={{ ...td, textAlign: 'center' }}>{statusBadge(x)}</td>
@@ -634,6 +651,7 @@ function PiDetail({ pi, reviews, stoppedPis, notice, onBack, onRefetch }: {
           kind={target.kind} id={target.id} materialName={materialNameOf(target.x)} skuLabel={skuLabelOf(target.x)} segments={target.segments}
           onReview={(id, data) => target.kind === 'CAT' ? api.reviewCutBundleQc(id, data) : api.reviewStepBundleQc(id, data)}
           onSaved={onRefetch}
+          reportLines={reportLinesOf(target.x)}
           onClose={() => setTarget(null)}
         />
       )}
@@ -655,8 +673,10 @@ type SegIn = { segmentSpecId: string; cutLengthMm: number; qty: number }
 type SegInput = { actual: string; failed: string; rework: string; scrap: string }
 const EMPTY_INPUT: SegInput = { actual: '', failed: '', rework: '', scrap: '' }
 
-function QcReviewModal({ kind, id, materialName, skuLabel, segments, onReview, onSaved, onClose }: {
+function QcReviewModal({ kind, id, materialName, skuLabel, segments, onReview, onSaved, onClose, reportLines = [] }: {
   kind: 'CAT' | 'STEP'; id: string; materialName: string; skuLabel: string
+  /** Từng lần nhập của đợt do thống kê nhập thay ("giờ · người làm · nhập bởi …"); rỗng = công nhân tự báo. */
+  reportLines?: string[]
   segments: SegIn[]
   onReview: (id: string, data: {
     segments: ReturnType<typeof buildSegmentsPayload>
@@ -748,6 +768,11 @@ function QcReviewModal({ kind, id, materialName, skuLabel, segments, onReview, o
           <div style={{ minWidth: 0 }}>
             <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, wordBreak: 'break-word' }}>Chấm — {materialName}</h3>
             <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginTop: 4, wordBreak: 'break-word' }}>SKU: {skuLabel}</div>
+            {reportLines.length > 0 && (
+              <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 4 }}>
+                {reportLines.map((l, i) => <div key={i} style={{ wordBreak: 'break-word' }}>{l}</div>)}
+              </div>
+            )}
           </div>
           <button onClick={onClose} style={{ padding: 4, background: 'transparent', border: 'none', cursor: 'pointer', display: 'inline-flex' }}><X size={18} /></button>
         </div>

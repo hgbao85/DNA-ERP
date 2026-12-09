@@ -1,6 +1,6 @@
 'use client'
 
-/** Dòng thông báo: số lượng làm xong nay báo bằng quét mã QR tại máy, màn này chỉ để xem. */
+/** Dòng thông báo: số lượng làm xong nay do người thống kê nhập ở mục Nhập sản lượng, màn này chỉ để xem. */
 export default function LegacyReportNotice({ children }: { children: React.ReactNode }) {
   return (
     <div role="note" style={{

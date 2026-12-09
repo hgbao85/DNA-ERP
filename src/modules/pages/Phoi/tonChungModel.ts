@@ -73,6 +73,11 @@ export function buildReportBody(recipeId: string, step: ProcessStep, qty: number
   return { recipeId, step, qty, ...(workshopId ? { workshopId } : {}) }
 }
 
+/** Xưởng tồn chung đang chọn (để biết xưởng đó bật nhập thay chưa): xưởng của tài khoản, rồi xưởng đã chọn; '' = chưa biết. */
+export function activeWorkshopId(userWorkshopId: string | null | undefined, picked: string): string {
+  return userWorkshopId || picked || ''
+}
+
 /** Body gửi KCS tồn chung. */
 export function buildSubmitBody(recipeId: string, step: ProcessStep, workshopId?: string) {
   return { recipeId, step, ...(workshopId ? { workshopId } : {}) }

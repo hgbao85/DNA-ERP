@@ -25,6 +25,7 @@ interface NormalizableUser {
   isWeavingCoordinator?: boolean;
   workshopId?: string | number | null;
   workshopName?: string | null;
+  statsStages?: string[];
 }
 
 /**
@@ -54,5 +55,7 @@ export function normalizeUser(raw: NormalizableUser): User {
     isWeavingCoordinator: !!raw.isWeavingCoordinator || roles.includes('WEAVING_COORDINATOR'),
     workshopId: raw.workshopId != null ? String(raw.workshopId) : null,
     workshopName: raw.workshopName ?? null,
+    // Gói 2 (08/12/2026): tổ được nhập thay - thiếu thì [] (menu "Nhập sản lượng" không hiện).
+    statsStages: Array.isArray(raw.statsStages) ? raw.statsStages : [],
   };
 }

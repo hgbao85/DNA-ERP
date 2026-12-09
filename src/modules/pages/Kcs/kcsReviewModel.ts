@@ -6,7 +6,7 @@
  * 2) Hộp chấm: Đã báo / Thực có / Lỗi (Cắt) / Làm lại + Bỏ (công đoạn phụ) / Không đạt (mảnh, pat, chân nhôm) -> số thiếu,
  *    kiểm số liệu (không kẹp im lặng) và dựng body gửi BE.
  */
-import type { BeReviewBlockedReason } from '../../../services/floor-api'
+import type { BeClosedTeam, BeReviewBlockedReason, BeReviewReport } from '../../../services/floor-api'
 import type { QcReviewSegmentInput } from '../../../services/steel-issues-api'
 
 // ── Chữ người dùng thấy (bảng chữ chung hợp đồng v2, mục 16) ─────────────────────────────────────────────────────
@@ -271,4 +271,124 @@ export function closeGroupBody(g: {
   return isTonChungGroup(g) && g.warehouseId
     ? { warehouseId: g.warehouseId, recipeId: g.recipeId, step: g.step }
     : { productionInvoiceId: g.productionInvoiceId ?? undefined, recipeId: g.recipeId, step: g.step }
+}
+
+// ── Gói 2 (08/12/2026): đợt "Cả tổ" của thống kê nhập thay ─────────────────────────────────────────────────────────
+
+/** Nhãn thay tên 1 người ở đợt do thống kê nhập thay (BE cũng trả `ownerName = "Cả tổ"`). */
+export const TEAM_LABEL = 'Cả tổ'
+
+/** Tên hiện ở cột "Người báo" của đợt đang mở: đợt cả tổ luôn là "Cả tổ" (không phải tên tài khoản nhập). */
+export function ownerText(g: {
+  isTeam?: boolean | null
+  ownerName?: string | null
+  workerName?: string | null
+  openedByName?: string | null
+}): string | null {
+  if (g.isTeam) return TEAM_LABEL
+  return g.ownerName ?? g.workerName ?? g.openedByName ?? null
+}
+
+/** Phần khoá nhóm công đoạn phụ: đợt cả tổ khác đợt "chưa biết người" (cả hai đều workerId = null). */
+export function stepGroupWorkerKey(g: { isTeam?: boolean | null; workerId: string | null }): string {
+  return g.isTeam ? 'team' : (g.workerId ?? 'null')
+}
+
+/** Chỗ trống khi không rõ tên người (không để chữ "null" lên màn). */
+export const NO_NAME = '—'
+
+/** Tên chủ đợt luôn là chữ: đợt cả tổ "Cả tổ", đợt thường tên người mở / người làm, thiếu hết thì gạch. */
+export function reviewOwnerName(g: Parameters<typeof ownerText>[0]): string {
+  return ownerText(g) ?? NO_NAME
+}
+
+/** Chốt nhóm công đoạn phụ: đợt cả tổ gửi `isTeam: true` và KHÔNG gửi `workerId`; đợt thường gửi `workerId` như cũ. */
+export function closeStepGroupBody(
+  g: { isTeam?: boolean | null; workerId: string | null; material: { materialId: string }; step: string; order?: { productionOrderId: string } | null },
+  productionInvoiceId: string,
+): {
+  productionInvoiceId: string; materialId: string; step: string; productionOrderId: string | null; workerId?: string | null; isTeam?: boolean
+} {
+  const base = { productionInvoiceId, materialId: g.material.materialId, step: g.step, productionOrderId: g.order?.productionOrderId ?? null }
+  return g.isTeam ? { ...base, isTeam: true } : { ...base, workerId: g.workerId }
+}
+
+/** Người LÀM của 1 lần nhập (không phải tài khoản nhập); BE cũ chưa trả `workerName` thì lấy `reportedByName`; thiếu hết thì gạch. */
+export function reportWorkerName(rep: { workerName?: string | null; reportedByName?: string | null }): string {
+  return (rep.workerName ?? rep.reportedByName ?? '').trim() || NO_NAME
+}
+
+/** "nhập bởi {tên}" khi người bấm lưu khác người làm (thống kê nhập thay); công nhân tự báo hoặc BE cũ chưa trả thì null. */
+export function reportEnteredByText(rep: { workerName?: string | null; reportedByName?: string | null; enteredByName?: string | null }): string | null {
+  const by = (rep.enteredByName ?? '').trim()
+  if (!by) return null
+  const worker = reportWorkerName(rep)
+  return worker !== NO_NAME && worker.toLowerCase() === by.toLowerCase() ? null : `nhập bởi ${by}`
+}
+
+/** "Nguyễn A" hoặc "Nguyễn A · nhập bởi Hòa"; null = không có thông tin gì. */
+export function reportWhoText(rep: { workerName?: string | null; reportedByName?: string | null; enteredByName?: string | null }): string | null {
+  const worker = reportWorkerName(rep)
+  const by = reportEnteredByText(rep)
+  if (worker === NO_NAME) return by
+  return by ? `${worker} · ${by}` : worker
+}
+
+/**
+ * Từng lần nhập của 1 đợt, hiện dưới ô "Người báo" khi đợt do thống kê nhập thay (cả tổ, hoặc có lần người nhập khác người làm).
+ * Đợt công nhân tự báo như cũ thì không hiện (trả mảng rỗng). Bỏ lần đã hủy. `timeText` đổi giờ ISO thành chữ.
+ */
+export function reportWhoLines(
+  reports: readonly ReportWho[] | null | undefined,
+  isTeam: boolean | null | undefined,
+  timeText: (iso: string) => string,
+): string[] {
+  return proxyReports(reports, isTeam).flatMap((r) => {
+    const who = reportWhoText(r)
+    return who ? [`${timeText(r.createdAt)} · ${who}`] : []
+  })
+}
+
+export interface ReportWho {
+  createdAt: string
+  workerName?: string | null
+  reportedByName?: string | null
+  enteredByName?: string | null
+  reversed?: unknown
+}
+
+/** Các lần nhập còn hiệu lực của đợt do thống kê nhập thay (đợt cả tổ, hoặc có lần người nhập khác người làm); rỗng nếu công nhân tự báo. */
+export function proxyReports<T extends ReportWho>(reports: readonly T[] | null | undefined, isTeam: boolean | null | undefined): T[] {
+  const live = (reports ?? []).filter((r) => !r.reversed)
+  const proxy = !!isTeam || live.some((r) => reportEnteredByText(r) !== null)
+  return proxy ? live : []
+}
+
+// ── Gói 2: ghép đợt cả tổ ĐÃ CHỐT (`closedTeam` của GET /floor/review) vào thẻ đợt đọc từ danh sách cũ ─────────────────
+
+/** Phần của đợt cả tổ đã chốt dùng cho thẻ + hộp Chấm. */
+export interface ClosedTeamHit {
+  isTeam: true
+  ownerName: string
+  reports: BeReviewReport[]
+}
+
+export interface ClosedTeamLookup {
+  cut: (id: string | null | undefined) => ClosedTeamHit | undefined
+  step: (id: string | null | undefined) => ClosedTeamHit | undefined
+  batch: (id: string | null | undefined) => ClosedTeamHit | undefined
+}
+
+/** Tra đợt cắt / nhóm công đoạn phụ / lô mảnh đã chốt theo id. Không có trong `closedTeam` (đợt riêng, quá 30 ngày, BE cũ) thì trả undefined: thẻ giữ như cũ. */
+export function closedTeamLookup(ct: BeClosedTeam | null | undefined): ClosedTeamLookup {
+  const index = <T extends ClosedTeamHit>(list: readonly T[] | undefined, idOf: (x: T) => string) => {
+    const m = new Map<string, ClosedTeamHit>()
+    for (const x of list ?? []) m.set(idOf(x), { isTeam: true, ownerName: x.ownerName || TEAM_LABEL, reports: x.reports ?? [] })
+    return (id: string | null | undefined) => (id == null ? undefined : m.get(String(id)))
+  }
+  return {
+    cut: index(ct?.cutBundles, (x) => x.cutBundleId),
+    step: index(ct?.stepBundles, (x) => x.stepBundleId),
+    batch: index(ct?.pieceBatches, (x) => x.productionBatchId),
+  }
 }

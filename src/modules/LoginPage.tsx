@@ -7,6 +7,7 @@ import { ApiError } from '../services/core/apiError';
 import { useRouter } from 'next/navigation';
 import { Shield, Mail, Lock, Ship, ArrowRight, BookOpen } from 'lucide-react';
 import { useIsCompact, useIsMobile } from '../hooks/useMediaQuery';
+import { safeNextPath } from '../utils/safeNextPath';
 
 /** Đổi lỗi đăng nhập thành câu tiếng Việt lời thường (test tay 09/11 điểm 1 + 28): máy chủ trả
  *  "Invalid credentials" / "ThrottlerException: Too Many Requests" bằng tiếng Anh. */
@@ -15,8 +16,8 @@ function describeLoginError(err: unknown): string {
   const status = err instanceof ApiError ? err.statusCode : undefined;
   if (status === 0) return 'Không kết nối được máy chủ, kiểm tra mạng rồi thử lại';
   if (status === 429 || /too many requests|throttler/i.test(raw)) return 'Đăng nhập quá nhiều lần. Đợi khoảng 1 phút rồi thử lại.';
-  // Câu tiếng Việt của máy chủ giữ nguyên TRƯỚC khi xét 401: tài khoản công nhân sai PIN / bị khoá tạm cũng
-  // trả 401 nhưng kèm câu riêng ("Sai PIN - còn 2 lần thử…", "…khoá tạm…") - không được đè thành "sai mật khẩu".
+  // Câu tiếng Việt của máy chủ giữ nguyên TRƯỚC khi xét 401: tài khoản công nhân sai mật khẩu / bị khoá tạm cũng
+  // trả 401 nhưng kèm câu riêng ("Sai mật khẩu - còn 2 lần thử…", "…khoá tạm…") - không được đè thành "sai mật khẩu".
   if (/[À-ỹ]/.test(raw) && !/database error/i.test(raw)) return raw;
   if (status === 401 || /invalid credentials|unauthorized/i.test(raw) || !raw) return 'Tên đăng nhập hoặc mật khẩu không đúng';
   if (/database error/i.test(raw)) return 'Hệ thống đang lỗi kết nối, thử lại sau';
@@ -76,7 +77,7 @@ export default function LoginPage() {
     try {
       const data = await loginUser({ username, password });
       login(data.accessToken, data.user as unknown as User);
-      router.push('/');
+      router.push(safeNextPath(new URLSearchParams(window.location.search).get('next')));
     } catch (err: unknown) {
       console.error('Đăng nhập thất bại:', err);
       // Máy chủ lỗi kết nối DB trả câu tiếng Anh kỹ thuật ("Database error") - đổi sang lời thường.

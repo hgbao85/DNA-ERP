@@ -5,7 +5,7 @@ import { useFetch } from '../../../hooks/useFetch'
 import * as api from '../../../services/api'
 import type { BePackagingProgress } from '../../../services/packaging-api'
 import { usePoInfoFloorGate } from '../../../hooks/usePoInfoFloorGate'
-import { productionOrderRowKey } from '../../../services/production-invoice-item'
+import { productionOrderRowKey, resolveProductionInvoiceRef } from '../../../services/production-invoice-item'
 import { format } from 'date-fns'
 import { ChevronLeft, X } from 'lucide-react'
 import type { Sku } from '../../../types/sku'
@@ -19,6 +19,8 @@ import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
 import { useCkDgEnabled } from '../../../hooks/useCkDgEnabled'
 import { DgReconcilePanel } from './CkDgKhoPanels'
+import { FgConfirmDialog, FgRecentList, FgWorkerPicker, useFgWorkers } from './fgEntry/FgEntryParts'
+import { fgWorkerBlockReason, fgWorkerIdToSend } from './fgEntry/fgEntryModel'
 
 
 type KhoPageProps = {
@@ -62,6 +64,15 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
   const [popupQty, setPopupQty]     = useState('')
   const [saving, setSaving]         = useState(false)
   const [saveError, setSaveError]   = useState('')
+  // Kho bật "nhập thay công nhân": chọn công nhân đã làm + hộp xác nhận trước khi lưu (09/12/2026).
+  const [workerId, setWorkerId]     = useState('')
+  const [confirming, setConfirming] = useState(false)
+  const [recentKey, setRecentKey]   = useState(0)
+  const { data: itemRef } = useFetch(
+    () => (selectedPf ? resolveProductionInvoiceRef(selectedPf) : Promise.resolve(null)),
+    [productionOrderRowKey(selectedPf)],
+  )
+  const fg = useFgWorkers(itemRef, 'PACKAGING', popupOpen && !readOnly)
 
   // QLSX phải bấm "Bắt đầu" cho ÍT NHẤT 1 SKU trong PI trước khi kho ghi nhận đóng gói cho BẤT KỲ
   // SKU nào cùng PI đó (2026-08-31) - cùng quy tắc/gate ở KhoXuatDanPage/ProductionInvoicesService.
@@ -92,18 +103,26 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
     }
   }, [active, filterExportOrderId])
 
-  const openPopup = () => { setPopupQty(''); setSaveError(''); setPopupOpen(true) }
+  const openPopup = () => { setPopupQty(''); setSaveError(''); setWorkerId(''); setConfirming(false); setPopupOpen(true) }
 
-  const handleConfirm = async () => {
-    if (!selectedPf) return
+  const handleConfirm = () => {
+    if (!canConfirm) return
+    if (fg.mode === 'pick') { setSaveError(''); setConfirming(true); return }
+    void doSave()
+  }
+
+  const doSave = async () => {
+    if (!selectedPf || saving) return
     const qty = Math.max(0, Number(popupQty) || 0)
     if (qty <= 0) return
 
     setSaving(true)
     setSaveError('')
     try {
-      await api.recordPackaging(selectedPf, { boxesPacked: qty })
+      await api.recordPackaging(selectedPf, { boxesPacked: qty, workerId: fgWorkerIdToSend(fg.mode, workerId) })
       setPopupOpen(false)
+      setConfirming(false)
+      setRecentKey(k => k + 1)
       await refetchProgress()
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Không lưu được số lượng đóng gói')
@@ -117,7 +136,9 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
   const remainingToPack = progress?.remainingQty ?? 0
   const popupQtyNum = Number(popupQty)
   const overRemaining = !!popupQty && popupQtyNum > remainingToPack
-  const canConfirm = !!popupQty && popupQtyNum > 0 && !overRemaining && !saving
+  const workerBlock = fgWorkerBlockReason(fg.mode, 'PACKAGING', fg.workers.length, workerId)
+  const canConfirm = !!popupQty && popupQtyNum > 0 && !overRemaining && !saving && !workerBlock
+  const selectedWorkerName = fg.workers.find(w => w.id === workerId)?.name ?? ''
 
   // ── Detail view ───────────────────────────────────────────────────────────────
   if (selectedPf) {
@@ -210,7 +231,7 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
             onClick={e => { if (e.target === e.currentTarget && !saving) setPopupOpen(false) }}
             style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
-            <div style={{ background: 'var(--surface)', borderRadius: 14, width: 380, boxShadow: '0 8px 40px rgba(0,0,0,.2)' }}>
+            <div style={{ background: 'var(--surface)', borderRadius: 14, width: 'min(380px, calc(100vw - 32px))', boxShadow: '0 8px 40px rgba(0,0,0,.2)' }}>
               <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div style={{ fontSize: 15, fontWeight: 700 }}>Nhập số lượng đã đóng</div>
                 <button onClick={() => !saving && setPopupOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, display: 'flex' }}>
@@ -219,6 +240,7 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
               </div>
 
               <div style={{ padding: '16px 18px' }}>
+                <FgWorkerPicker kind="PACKAGING" mode={fg.mode} workers={fg.workers} workerId={workerId} onChange={setWorkerId} />
                 <label style={lbl}>Số thùng đã đóng * <span style={{ fontWeight: 400, color: 'var(--text3)' }}>(còn lại {remainingToPack})</span></label>
                 <input
                   type="number" min={1} max={remainingToPack}
@@ -234,7 +256,8 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
                     Vượt quá số lượng còn lại cần đóng gói ({remainingToPack})
                   </div>
                 )}
-                {saveError && <div style={{ color: 'var(--fg-c62828)', fontSize: 12, marginTop: 12 }}>{saveError}</div>}
+                {saveError && !confirming && <div style={{ color: 'var(--fg-c62828)', fontSize: 12, marginTop: 12 }}>{saveError}</div>}
+                {workerBlock && !!popupQty && <div style={{ color: 'var(--text3)', fontSize: 12, marginTop: 10 }}>{workerBlock}</div>}
               </div>
 
               <div style={{ padding: '12px 18px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
@@ -247,11 +270,21 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
                   onClick={handleConfirm}
                   disabled={!canConfirm}
                   style={{ padding: '7px 18px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, background: canConfirm ? 'var(--bg-e65100)' : 'var(--surface2)', color: canConfirm ? '#fff' : 'var(--text3)', cursor: canConfirm ? 'pointer' : 'not-allowed' }}
-                >{saving ? 'Đang lưu...' : 'Xác nhận'}</button>
+                >{saving ? 'Đang lưu...' : fg.mode === 'pick' ? 'Lưu' : 'Xác nhận'}</button>
               </div>
             </div>
           </div>
         )}
+
+        {confirming && popupOpen && selectedPf && (
+          <FgConfirmDialog
+            input={{ workerName: selectedWorkerName, piCode: poInfoFor(selectedPf)?.piCode ?? '', sku: selectedPf.mfgProduct?.factoryCode ?? '', qty: popupQtyNum, unit: 'thùng' }}
+            busy={saving} error={saveError}
+            onConfirm={() => { void doSave() }} onBack={() => { setConfirming(false); setSaveError('') }}
+          />
+        )}
+
+        {!readOnly && <FgRecentList kind="PACKAGING" reloadKey={recentKey} />}
       </div>
     )
   }
@@ -327,6 +360,8 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
           </div>
         </div>
       )}
+
+      {!readOnly && <FgRecentList kind="PACKAGING" reloadKey={recentKey} />}
     </div>
   )
 }

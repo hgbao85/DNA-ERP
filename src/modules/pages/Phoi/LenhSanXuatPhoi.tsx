@@ -862,7 +862,7 @@ function MaterialGroupDetail({
       </div>
 
       <LegacyReportNotice>
-        Báo cắt và công đoạn phụ làm bằng quét mã QR tại máy. KCS tự chấm; báo sai số thì KCS sửa bằng &quot;Thực có&quot; lúc chấm.
+        Người thống kê nhập số cắt và công đoạn phụ ở mục Nhập sản lượng; KCS chấm theo đợt cả tổ; báo sai số thì KCS sửa bằng &quot;Thực có&quot; lúc chấm.
       </LegacyReportNotice>
 
       {/* Chọn SKU áp dụng cho MỌI công đoạn của Phôi (Cắt lẫn Uốn/Dập/...) - mỗi đợt ghi là của đúng 1 SKU. */}
@@ -900,7 +900,7 @@ function MaterialGroupDetail({
               ))}
               {bundlesSorted.length === 0 && (
                 <div style={{ ...card, padding: 20, textAlign: 'center', color: 'var(--text3)', fontSize: 13 }}>
-                  {targetIssue ? 'Chưa có đợt cắt nào.' : 'Chưa có sắt - kho chưa xác nhận phiếu xuất (lô xuất trước 07/12 thì nhận bằng mã QR "Khu nhận sắt").'}
+                  {targetIssue ? 'Chưa có đợt cắt nào.' : 'Chưa có sắt - kho chưa xác nhận phiếu xuất (lô xuất trước 07/12 thì người thống kê xác nhận ở Nhập sản lượng › Nhận sắt).'}
                 </div>
               )}
             </div>
@@ -1066,7 +1066,7 @@ function NewCutBundleForm({ progress, orders, selOrderId, onOpenCuttingGuide }: 
   orders: BePiOrderSummary[]; selOrderId: string | null
   onOpenCuttingGuide?: () => void
 }) {
-  // Từ đợt QR: chỉ XEM. Báo cắt làm bằng quét mã QR tại máy (xem LegacyReportNotice ở MaterialGroupDetail).
+  // Từ đợt QR: chỉ XEM. Báo cắt do người thống kê nhập ở Nhập sản lượng (xem LegacyReportNotice ở MaterialGroupDetail).
   const selOrder = orders.find(o => o.productionOrderId === selOrderId) ?? null
   const segments = segmentsForOrder(progress?.segments ?? [], selOrderId)
   const unassignedDone = (progress?.segments ?? []).reduce((t, s) => t + (s.byOrder.find(x => x.productionOrderId === null)?.done ?? 0), 0)

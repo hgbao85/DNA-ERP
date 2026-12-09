@@ -4,17 +4,19 @@
 
 import { useEffect, useState } from 'react'
 import LenhCode from '../../../../components/LenhCode'
-import { getMyOutput, getMyStats, type BeFloorStats, type BeMyOutputRow } from '../../../../services/floor-api'
+import { useAuth } from '../../../../context/AuthContext'
+import { getMyOutput, getMyStats, type BeMyOutputRow, type BeMyStats } from '../../../../services/floor-api'
 import { fmtRate, OP_UNIT, opTitle, outputRangeDays, passRate, pendingText, totalsByOp } from '../floorStats'
 import { outputTotals, RANGE_LABEL, rangeBounds, type OutputRange } from '../floorUi'
 import {
-  errText, fmtMm, fmtQty, groupByDay, kcsBatchLabel, kcsLabelRowIds, MAX_OUTPUT_ROWS, opCaption, outputKindText, STATE_LABEL, totalsText, workerPendingText,
+  doneByKindLines, enteredByText, errText, fmtMm, fmtQty, groupByDay, kcsCardNote, kcsLabelRowIds, kcsRowLabel, MAX_OUTPUT_ROWS, opCaption,
+  outputKindText, STATE_LABEL, totalsText, workerPendingText,
 } from './scanModel'
 import { Banner } from './ScanParts'
 import { card, cardFlush, chip, chipRow, divider, hint, label, loadingText, pill, rowBetween, tabColumn } from './scanUi'
 
 type OutputResult = { range: OutputRange; rows: BeMyOutputRow[] | null; err: string | null }
-type KcsResult = { range: OutputRange; data: BeFloorStats | null }
+type KcsResult = { range: OutputRange; data: BeMyStats | null }
 
 /** Đổi khoảng thời gian thì tải lại; kết quả gắn với khoảng đã hỏi nên kết quả cũ (trả về muộn) không đè lên. */
 function useMyOutput(range: OutputRange) {
@@ -43,13 +45,26 @@ function useMyOutput(range: OutputRange) {
   }
 }
 
-function KcsCard({ kcs, periodLabel }: { kcs: KcsResult | null; periodLabel: string }) {
+/** Gói 2: số ĐÃ LÀM (tính lương) của kỳ theo người làm - chỉ hiện ở xưởng thống kê nhập thay (BE trả 1 con số cho mọi loại việc). */
+function DoneCard({ lines, periodLabel }: { lines: string[]; periodLabel: string }) {
+  return (
+    <section aria-label="Số đã làm" style={card}>
+      <div style={label}>Số đã làm · {periodLabel}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 18, fontWeight: 700 }}>
+        {lines.map((l) => <div key={l}>{l}</div>)}
+      </div>
+      <div style={hint}>Số thống kê nhập cho bạn, dùng để tính lương. Lần nào thống kê hủy sẽ không tính.</div>
+    </section>
+  )
+}
+
+function KcsCard({ kcs, periodLabel, statsLocked }: { kcs: KcsResult | null; periodLabel: string; statsLocked: boolean }) {
   const totals = kcs?.data ? totalsByOp(kcs.data.rows) : []
   const wait = kcs?.data ? workerPendingText(pendingText(kcs.data.pending)) : ''
   return (
     <section aria-label="Số đã kiểm xong" style={card}>
       <div style={label}>Đã kiểm xong · {periodLabel}</div>
-      <div style={{ ...hint, marginBottom: 8 }}>Đây là số được tính cho bạn.</div>
+      <div style={{ ...hint, marginBottom: 8 }}>{kcsCardNote(statsLocked)}</div>
       {!kcs ? (
         <div style={loadingText}>Đang tải…</div>
       ) : !kcs.data ? (
@@ -72,23 +87,26 @@ function KcsCard({ kcs, periodLabel }: { kcs: KcsResult | null; periodLabel: str
   )
 }
 
-function OutputItem({ r, index, showKcs }: { r: BeMyOutputRow; index: number; showKcs: boolean }) {
+function OutputItem({ r, index, showKcs, selfName, selfId }: { r: BeMyOutputRow; index: number; showKcs: boolean; selfName: string | null; selfId: string | number | null }) {
   const st = STATE_LABEL[r.state]
-  const kcsText = r.reversed || !showKcs ? null : kcsBatchLabel(r.kcs)
+  const kcsText = r.reversed || !showKcs ? null : kcsRowLabel(r.kcs, r.isTeam)
+  const enteredBy = enteredByText(r, selfName, selfId)
   const lineStyle = {
     display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 16, fontWeight: 600,
     textDecoration: r.reversed ? 'line-through' : 'none', color: r.reversed ? 'var(--floor-hint)' : 'var(--text)',
   } as const
   return (
     <div style={{ padding: '12px 16px', ...divider(index) }}>
-      <div style={{ ...rowBetween, gap: 8 }}>
-        <div style={hint}>
+      {/* Khổ hẹp: nhãn trạng thái xuống hàng, không đè chữ của dòng. */}
+      <div style={{ ...rowBetween, gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ ...hint, flex: '1 1 160px', minWidth: 0, overflowWrap: 'anywhere' }}>
           <b style={{ fontSize: 16, color: 'var(--text)' }}>
             {new Date(r.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
           </b>
           {r.piCode ? <> · <LenhCode piCode={r.piCode} /></> : null}
           {outputKindText(r)}
           {r.workstation ? ` · ${r.workstation.code}` : ' · báo trên máy tính'}
+          {enteredBy ? ` · ${enteredBy}` : ''}
         </div>
         {!r.reversed && (
           <span style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: 6, minWidth: 0 }}>
@@ -117,7 +135,7 @@ function OutputItem({ r, index, showKcs }: { r: BeMyOutputRow; index: number; sh
   )
 }
 
-function DayGroup({ list, kcsIds }: { list: BeMyOutputRow[]; kcsIds: Set<string> }) {
+function DayGroup({ list, kcsIds, selfName, selfId }: { list: BeMyOutputRow[]; kcsIds: Set<string>; selfName: string | null; selfId: string | number | null }) {
   const totals = outputTotals(list)
   return (
     <div>
@@ -127,12 +145,12 @@ function DayGroup({ list, kcsIds }: { list: BeMyOutputRow[]; kcsIds: Set<string>
         </div>
         {totals.length > 0 && <div style={{ fontSize: 14, fontWeight: 600, textAlign: 'right' }}>{totalsText(totals)}</div>}
       </div>
-      <div style={cardFlush}>{list.map((r, i) => <OutputItem key={r.id} r={r} index={i} showKcs={kcsIds.has(r.id)} />)}</div>
+      <div style={cardFlush}>{list.map((r, i) => <OutputItem key={r.id} r={r} index={i} showKcs={kcsIds.has(r.id)} selfName={selfName} selfId={selfId} />)}</div>
     </div>
   )
 }
 
-function ReportedList({ rows, periodLabel }: { rows: BeMyOutputRow[]; periodLabel: string }) {
+function ReportedList({ rows, periodLabel, selfName, selfId }: { rows: BeMyOutputRow[]; periodLabel: string; selfName: string | null; selfId: string | number | null }) {
   const totals = outputTotals(rows)
   const kcsIds = kcsLabelRowIds(rows)
   return (
@@ -148,22 +166,24 @@ function ReportedList({ rows, periodLabel }: { rows: BeMyOutputRow[]; periodLabe
           <div style={{ ...hint, flexBasis: '100%' }}>{rows.filter((r) => !r.reversed).length} lần báo trong {periodLabel}</div>
         </div>
       )}
-      {groupByDay(rows).map(([k, list]) => <DayGroup key={k} list={list} kcsIds={kcsIds} />)}
+      {groupByDay(rows).map(([k, list]) => <DayGroup key={k} list={list} kcsIds={kcsIds} selfName={selfName} selfId={selfId} />)}
       {rows.length >= MAX_OUTPUT_ROWS && <div style={hint}>Chỉ hiện {MAX_OUTPUT_ROWS} lần báo gần nhất trong khoảng này.</div>}
     </>
   )
 }
 
-export default function MyOutputTab() {
+export default function MyOutputTab({ statsLocked = false }: { statsLocked?: boolean }) {
+  const { user } = useAuth()
   const [range, setRange] = useState<OutputRange>('7d')
   const { cur, kcsNow } = useMyOutput(range)
   const periodLabel = rangeBounds(range).label
+  const doneLines = statsLocked ? doneByKindLines(kcsNow?.data?.doneByKind) : []
 
   let body: React.ReactNode
   if (!cur) body = <div style={loadingText}>Đang tải…</div>
   else if (cur.err) body = <Banner tone="err">{cur.err}</Banner>
   else if (!cur.rows?.length) body = <Banner tone="info">Không có lần báo nào trong {periodLabel}.</Banner>
-  else body = <ReportedList rows={cur.rows} periodLabel={periodLabel} />
+  else body = <ReportedList rows={cur.rows} periodLabel={periodLabel} selfName={user?.name ?? null} selfId={user?.id ?? null} />
 
   return (
     <div style={tabColumn}>
@@ -174,9 +194,12 @@ export default function MyOutputTab() {
           </button>
         ))}
       </div>
-      <KcsCard kcs={kcsNow} periodLabel={periodLabel} />
+      {doneLines.length > 0 && <DoneCard lines={doneLines} periodLabel={periodLabel} />}
+      <KcsCard kcs={kcsNow} periodLabel={periodLabel} statsLocked={statsLocked} />
       <div style={hint}>
-        Dưới đây là số bạn <b>đã báo</b> trong {periodLabel}. Số được tính là số đã kiểm xong ở trên. Lần nào quản lý hủy sẽ có ghi lý do.
+        {statsLocked
+          ? <>Dưới đây là các lần thống kê <b>đã nhập cho bạn</b> trong {periodLabel}. Lần nào hủy sẽ có ghi lý do.</>
+          : <>Dưới đây là số bạn <b>đã báo</b> trong {periodLabel}. Số được tính là số đã kiểm xong ở trên. Lần nào quản lý hủy sẽ có ghi lý do.</>}
       </div>
       {body}
     </div>

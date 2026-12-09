@@ -29,6 +29,7 @@ import {
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
+import { WorkerPicker, useWorkerPick, type WorkerPick } from './VatTuTpDetail'
 
 export interface ChanNhomRecipeItem {
   productionInvoiceId: string
@@ -45,10 +46,15 @@ export interface ChanNhomRecipeItem {
   processSteps: ProcessStep[]
 }
 
-export default function ChanNhomDetail({ item, readOnly, onBack, onRefetch }: {
+export default function ChanNhomDetail({ item, readOnly, onBack, onRefetch, entryMode = false, workshopId }: {
   item: ChanNhomRecipeItem; readOnly: boolean; onBack: () => void; onRefetch: () => void
+  /** Màn "Nhập sản lượng" (thống kê / Admin nhập thay): gọi họ /floor/entry/manual/* thay route cũ. */
+  entryMode?: boolean
+  /** Xưởng Phôi của lệnh nếu màn cha đã biết; không truyền thì tự tìm theo lệnh. */
+  workshopId?: string | null
 }) {
   const [subFilter, setSubFilter] = useState<string>(item.processSteps[0] ?? '')
+  const pick = useWorkerPick({ workshopId, piId: item.productionInvoiceId, disabled: readOnly })
 
   const { data: issues, refetch: refetchTopIssues } = useFetch(
     () => api.getMaterialYieldRecipeIssuesForInvoice(item.productionInvoiceId), [item.productionInvoiceId],
@@ -103,7 +109,7 @@ export default function ChanNhomDetail({ item, readOnly, onBack, onRefetch }: {
           <StepPanel
             key={subFilter}
             item={item} step={subFilter as ProcessStep}
-            readOnly={readOnly} onRefetch={onRefetch}
+            readOnly={readOnly} onRefetch={onRefetch} pick={pick} entryMode={entryMode}
           />
         </>
       )}
@@ -145,8 +151,8 @@ function MobileQtyRow({ doneLabel, required, done, failed, remaining, readOnly, 
 // của CẢ PI (không phải 1 mảnh), và "Đã làm"/"Lỗi"/"Còn lại" tự tính từ lịch sử bundle thay vì đọc
 // BePieceStepProgress có sẵn (BE chưa có progress tổng hợp riêng cho recipe, chỉ có bundle list thô -
 // xem ghi chú tại findBundlesForInvoice()). ─────────────────────────────────────────────────────
-function StepPanel({ item, step, readOnly, onRefetch }: {
-  item: ChanNhomRecipeItem; step: ProcessStep; readOnly: boolean; onRefetch: () => void
+function StepPanel({ item, step, readOnly, onRefetch, pick, entryMode }: {
+  item: ChanNhomRecipeItem; step: ProcessStep; readOnly: boolean; onRefetch: () => void; pick: WorkerPick; entryMode: boolean
 }) {
   const isMobile = useIsMobile()
   const { data: bundles, refetch: refetchBundles } = useFetch(
@@ -181,13 +187,15 @@ function StepPanel({ item, step, readOnly, onRefetch }: {
   const submit = async () => {
     const q = Math.floor(Number(qty) || 0)
     if (q <= 0) { setErr(`Nhập số lượng đã ${stepLabel.toLowerCase()}`); return }
+    const pickErr = pick.check()
+    if (pickErr) { setErr(pickErr); return }
     setBusy(true); setErr('')
     try {
-      await api.recordMaterialYieldStepBatch(item.productionInvoiceId, { recipeId: item.recipeId, step, qty: q })
+      await api.recordMaterialYieldStepBatch(item.productionInvoiceId, { recipeId: item.recipeId, step, qty: q }, { entry: entryMode, workerId: pick.sendId() })
       setQty('')
-      await api.submitMaterialYieldStep(item.productionInvoiceId, { recipeId: item.recipeId, step })
+      await api.submitMaterialYieldStep(item.productionInvoiceId, { recipeId: item.recipeId, step }, { entry: entryMode })
       refetchAll()
-    } catch (e) { setErr(errMsg(e, 'Không lưu được đợt - kiểm lại số liệu')) }
+    } catch (e) { pick.onApiError(e); setErr(errMsg(e, 'Không lưu được đợt - kiểm lại số liệu')) }
     finally { setBusy(false) }
   }
 
@@ -198,6 +206,7 @@ function StepPanel({ item, step, readOnly, onRefetch }: {
 
   return (
     <div>
+      {!readOnly && <WorkerPicker pick={pick} />}
       {isMobile ? (
         <MobileQtyRow doneLabel={'Đã ' + stepLabel.toLowerCase()} required={required} done={done} failed={failed} remaining={remaining} readOnly={readOnly} qty={qty} setQty={setQty} />
       ) : (
@@ -241,12 +250,13 @@ function StepPanel({ item, step, readOnly, onRefetch }: {
       )}
       {!readOnly && (
         <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
-          <button onClick={submit} disabled={busy}
-            style={{ ...smallBtn, background: ACCENT, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: busy ? 'not-allowed' : 'pointer' }}>
+          <button onClick={submit} disabled={busy || !!pick.check()}
+            style={{ ...smallBtn, background: ACCENT, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: busy || pick.check() ? 'not-allowed' : 'pointer', opacity: pick.check() ? 0.6 : 1 }}>
             <Send size={13} /> {busy ? '...' : 'Báo & gửi KCS'}
           </button>
         </div>
       )}
+      {!readOnly && pick.check() && <div role="status" style={{ marginTop: 8, fontSize: 12, color: AMBER, fontWeight: 600 }}>{pick.check()}</div>}
       {err && <div style={{ marginTop: 8, fontSize: 12, color: RED }}>{err}</div>}
 
       <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px dashed var(--border)' }}>

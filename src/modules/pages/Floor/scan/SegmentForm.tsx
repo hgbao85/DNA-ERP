@@ -53,7 +53,7 @@ function SegmentRows({ segments, kind, qty, blocked, onQty }: {
   )
 }
 
-const WAIT_HELP = 'Quét mã ở khu nhận sắt để nhận sắt trước, rồi mới báo cắt.'
+const WAIT_HELP = 'Người thống kê xác nhận nhận sắt ở mục Nhập sản lượng › Nhận sắt trước, rồi mới nhập số cắt.'
 
 /** Chọn loại sắt đã nhận; loại chưa nhận gom vào 1 dòng bấm mở (khỏi đẩy ô nhập số xuống dưới nếp gập). */
 function MaterialChooser({ usable, waiting, current, onPick }: {
@@ -90,15 +90,17 @@ function MaterialChooser({ usable, waiting, current, onPick }: {
   )
 }
 
-export default function SegmentForm({ materials, orderId, kindLabel, context, onSubmit }: {
+export default function SegmentForm({ materials, orderId, kindLabel, context, onSubmit, initialMaterialId }: {
   materials: BeScanMaterial[]; orderId: string; kindLabel: string
+  /** Loại sắt chọn sẵn (thống kê bấm 1 dòng "Việc của máy"); không có trong sản phẩm này thì bỏ qua. */
+  initialMaterialId?: string | null
   /** "PI-2026-040 · GHE-J55" - hiện ở bảng xác nhận để công nhân biết đang lưu cho lệnh / SKU nào. */
   context: string
   onSubmit: (materialId: string, segments: { segmentSpecId: string; qty: number }[], summary: string) => Promise<boolean>
 }) {
   const openScanner = useOpenScanner()
   const forSku = useMemo(() => materialsForSku(materials, orderId), [materials, orderId])
-  const [materialId, setMaterialId] = useState<string | null>(null)
+  const [materialId, setMaterialId] = useState<string | null>(initialMaterialId ?? null)
   const [qty, setQty] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)

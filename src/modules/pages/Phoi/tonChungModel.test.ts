@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  buildReportBody, buildSubmitBody, isNegativeStock, needsWorkshopPick, parseReportQty, remainingNeed, summaryLine,
+  activeWorkshopId, buildReportBody, buildSubmitBody, isNegativeStock, needsWorkshopPick, parseReportQty, remainingNeed, summaryLine,
   withoutTonChung, workshopParam, type TonChungRecipe, type TonChungSummaryRow,
 } from './tonChungModel'
 
@@ -90,5 +90,10 @@ describe('xưởng của lần báo (AC15, K4)', () => {
     expect(buildSubmitBody('r1', 'CAT' as never)).toEqual({ recipeId: 'r1', step: 'CAT' })
     expect(buildSubmitBody('r1', 'CAT' as never, 'w2')).toEqual({ recipeId: 'r1', step: 'CAT', workshopId: 'w2' })
     expect('productionInvoiceId' in buildReportBody('r1', 'CAT' as never, 10)).toBe(false)
+  })
+  it('xưởng đang chọn: xưởng của tài khoản trước, rồi xưởng đã chọn, rồi rỗng', () => {
+    expect(activeWorkshopId('w1', 'w2')).toBe('w1')
+    expect(activeWorkshopId(null, 'w2')).toBe('w2')
+    expect(activeWorkshopId(undefined, '')).toBe('')
   })
 })

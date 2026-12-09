@@ -254,13 +254,34 @@ export interface BePieceStepBundle {
   submittedById: string;
 }
 
+/**
+ * Gói 2 (08/12/2026) - nhập tay Phôi có chọn công nhân. `entry: true` = màn "Nhập sản lượng" (thống kê / Admin): gọi họ
+ * `/floor/entry/manual/*` thay route cũ. `workerId` = công nhân đã làm (xưởng bật thì BE bắt buộc, xưởng tắt BE bỏ qua).
+ * Route "gửi KCS" / "kết thúc" không nhận `workerId` (BE chỉ đổi đường dẫn).
+ */
+export interface ManualEntryOpts {
+  entry?: boolean;
+  workerId?: string | null;
+}
+
+/** Đường dẫn route nhập tay: họ `/floor/entry/manual` khi `entry`, ngược lại route cũ. */
+export function manualPath(opts: ManualEntryOpts | undefined, oldPath: string): string {
+  return opts?.entry ? `/floor/entry/manual${oldPath}` : oldPath;
+}
+
+/** Gắn `workerId` vào body khi có chọn. */
+export function withWorker<T extends object>(body: T, opts: ManualEntryOpts | undefined): T & { workerId?: string } {
+  return opts?.workerId ? { ...body, workerId: opts.workerId } : body;
+}
+
 /** Phôi gom mọi PieceStepBatch CHƯA gửi (pieceStepBundleId NULL) của (piece, step) thành 1 đợt
  *  gửi KCS - service tự tính qty, không cần truyền. */
 export async function submitPieceStep(
   productionOrderId: string,
   data: { pieceId: string; step: ProcessStep },
+  opts?: ManualEntryOpts,
 ): Promise<BePieceStepBundle> {
-  return http.post<BePieceStepBundle>(`/production-orders/${productionOrderId}/piece-step-bundles`, data);
+  return http.post<BePieceStepBundle>(manualPath(opts, `/production-orders/${productionOrderId}/piece-step-bundles`), data);
 }
 
 /** Phôi xem lại bundle CỦA CHÍNH order này (mọi status) - trạng thái theo công đoạn + khối "Các đợt
@@ -402,18 +423,19 @@ export async function recordProductionBatch(
   data: { stage: ProductionBatchStage; pieceId: string; qty: number },
   /** Giữ qua các lần bấm lại khi mất phản hồi (useRetrySafeKey) - BE không cộng 2 lần (2026-10-12). */
   idempotencyKey?: string,
+  opts?: ManualEntryOpts,
 ): Promise<{ overPlanWarning?: string | null }> {
   // overPlanWarning: báo vượt nhu cầu (không chặn) - màn gọi hiện cảnh báo sau khi đã lưu
   return http.post<{ overPlanWarning?: string | null }>(
-    `/production-orders/${productionOrderId}/production-batches/record`,
-    data,
+    manualPath(opts, `/production-orders/${productionOrderId}/production-batches/record`),
+    withWorker(data, opts),
     idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined,
   )
 }
 
 /** "Gửi KCS" ChotPanel - đóng ProductionBatch đang OPEN, chuyển AWAITING_QC (mirror finishCutBundle()). */
-export async function finishProductionBatch(productionBatchId: string): Promise<void> {
-  await http.post(`/production-batches/${productionBatchId}/finish`, {})
+export async function finishProductionBatch(productionBatchId: string, opts?: ManualEntryOpts): Promise<void> {
+  await http.post(manualPath(opts, `/production-batches/${productionBatchId}/finish`), {})
 }
 
 /** Phôi báo "vừa {step} xong N mảnh" cho vật tư thành phẩm có PieceMaterialYield.processSteps -
@@ -421,10 +443,11 @@ export async function finishProductionBatch(productionBatchId: string): Promise<
 export async function recordPieceStepBatch(
   productionOrderId: string,
   data: { stage: ProductionBatchStage; pieceId: string; step: ProcessStep; qty: number },
+  opts?: ManualEntryOpts,
 ): Promise<void> {
   await http.post(
-    `/production-orders/${productionOrderId}/piece-step-batches`,
-    data,
+    manualPath(opts, `/production-orders/${productionOrderId}/piece-step-batches`),
+    withWorker(data, opts),
     withIdempotencyKey(),
   );
 }

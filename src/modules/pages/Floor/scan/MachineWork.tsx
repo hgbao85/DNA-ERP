@@ -32,8 +32,10 @@ function Summary({ work }: { work: Work }) {
   )
 }
 
-export default function MachineWork({ work, selectedPiId, onPick }: {
-  work: Work; selectedPiId: string | null; onPick: (piId: string) => void
+export default function MachineWork({ work, selectedPiId, onPick, pickText, pickedText }: {
+  work: Work; selectedPiId: string | null; onPick: (piId: string, materialId: string) => void
+  /** Chữ nút của từng dòng (mặc định của màn quét). */
+  pickText?: string; pickedText?: string
 }) {
   // Dòng còn việc trước (thứ tự cắt), dòng đã xong xuống cuối: việc máy rảnh tự kéo về nằm cuối danh sách chia.
   const sorted = openRowsFirst(sortMachineRows(work.rows))
@@ -53,7 +55,8 @@ export default function MachineWork({ work, selectedPiId, onPick }: {
           <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column' }}>
             {visible.map((r, i) => (
               <MachineWorkRow key={r.id} row={r} index={i} lenhText={lenhOf(r.piCode)} done={isRowDone(r)}
-                picked={!!selectedPiId && r.productionInvoiceId === selectedPiId} onPick={onPick} />
+                picked={!!selectedPiId && r.productionInvoiceId === selectedPiId} onPick={onPick}
+                pickText={pickText} pickedText={pickedText} />
             ))}
           </ol>
         </>

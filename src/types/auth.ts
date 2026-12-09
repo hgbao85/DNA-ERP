@@ -34,6 +34,8 @@ export interface BeUserProfile {
   /** QLSX theo xưởng (2026-11-12): xưởng phụ trách; null = không giới hạn. Thiếu (BE cũ) coi như null. */
   workshopId?: string | null;
   workshopName?: string | null;
+  /** Gói 2 (08/12/2026): tổ được nhập sản lượng thay công nhân (thống kê). Thiếu (BE cũ) coi như []. */
+  statsStages?: string[];
 }
 
 /** Response của POST /auth/login và POST /auth/refresh — AuthTokensDto ở BE. */
