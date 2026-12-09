@@ -334,18 +334,26 @@ export async function sendPiToQlsx(piId: number | string, itemIds?: string[], wo
 
 /**
  * Luồng mới 08/12/2026 (anh Nhân): bỏ bước QLSX duyệt lệnh - KHSX chọn kho thành phẩm rồi gửi THẲNG Sếp. Xưởng đã chốt theo phương án
- * cắt; `workshopId` chỉ cần cho lệnh cũ chưa có xưởng. Nhận cả SKU còn kẹt "Chờ QLSX" (gửi theo luồng cũ).
+ * cắt; `workshopId` chỉ cần cho lệnh cũ chưa có xưởng. Nhận cả SKU còn kẹt "Chờ QLSX" (gửi theo luồng cũ). `itemIds` = chỉ gửi các
+ * SKU này (SKU khác kho thành phẩm gửi theo từng nhóm kho); bỏ trống = mọi SKU gửi được.
  */
 export async function sendPiToBossByPlanner(
   piId: number | string,
   warehouse: { code: string; name: string },
   workshopId?: string,
+  itemIds?: string[],
 ) {
   return http.post<BeProductionInvoice>(`/production-invoices/${piId}/khsx-send-to-boss-batch`, {
     warehouseCode: warehouse.code,
     warehouseName: warehouse.name,
     ...(workshopId ? { workshopId } : {}),
+    ...(itemIds ? { itemIds } : {}),
   });
+}
+
+/** Luồng mới 08/12/2026: KHSX trả lệnh CHƯA gửi Sếp về "Tối ưu cắt sắt" (lệnh bị xoá, SKU về chưa gom kèm lý do). */
+export async function returnPiByPlanner(piId: number | string, reason: string) {
+  return http.post<{ movedItemIds: string[] }>(`/production-invoices/${piId}/khsx-return`, { reason });
 }
 
 /** Phần A – Đợt 2: `workshopId` (xưởng cơ khí) BẮT BUỘC - BE thiếu thì 400 "phiên bản cũ, tải lại trang". */

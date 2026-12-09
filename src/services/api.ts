@@ -120,7 +120,7 @@ export {
 export {
   getProductionInvoices, getProductionInvoice, updateProductionInvoiceItem, recomputeNonSteelPurchase,
   updateProductionInvoiceItemsDeadlines,
-  sendItemToQlsx, sendItemToBoss, sendPiToQlsx, sendPiToBoss, sendPiToBossByPlanner,
+  sendItemToQlsx, sendItemToBoss, sendPiToQlsx, sendPiToBoss, sendPiToBossByPlanner, returnPiByPlanner,
   approveItemByBoss, rejectProdItem, rejectProdItemByQlsx, rejectPiByQlsx,
   approveBatchByBoss, rejectBatchByBoss,
   getCuttingRecheckPending, confirmCuttingRecheck,

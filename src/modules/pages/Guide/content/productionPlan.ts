@@ -348,14 +348,15 @@ export const productionPlanGroup: GuideGroup = {
         'Vào menu "Lệnh sản xuất mới" (tiêu đề trang là "Tạo lệnh sản xuất"), mở một lệnh trong danh sách (SKU được nhóm theo đơn hàng gốc; lệnh gộp có nhãn "ĐỢT GỘP").',
         'Bấm "Sửa thời hạn" để đặt hạn cho từng SKU: Hạn giao hàng, Mua vật tư khung cơ khí và đan, Khung cơ khí, Đan, Mua vật tư còn lại, Đóng gói; bấm thêm nút "Phôi/Hàn/Sơn" để mở 3 ô hạn con nếu cần. Bấm "Lưu".',
         { text: 'Nhập số LSX cho từng dòng SKU (ô "Số LSX": chọn tiền tố rồi gõ số, ví dụ MY-313, bấm "Lưu") — bắt buộc trước khi gửi Sếp, xem bài "Số LSX và xưởng cơ khí".', critical: true },
-        { text: 'Bấm "Gửi Sếp" → trong hộp "Gửi Sếp duyệt" chọn "Kho thành phẩm (cả lệnh)" (đặt sẵn kho chính), kiểm ô "Xưởng cơ khí (cả lệnh)" (xưởng theo phương án cắt, khoá; lệnh cũ chưa có xưởng thì chọn) → xem lại danh sách SKU rồi xác nhận "Gửi Sếp (N SKU)".', critical: true },
+        { text: 'Bấm "Gửi Sếp" → trong hộp "Gửi Sếp duyệt" chọn kho thành phẩm ở ô "Kho TP" của từng dòng SKU (đặt sẵn kho chính; lệnh nhiều SKU có thêm ô "áp nhanh cho tất cả SKU"), kiểm ô "Xưởng cơ khí (cả lệnh)" (xưởng theo phương án cắt, khoá; lệnh cũ chưa có xưởng thì chọn) → xem lại danh sách SKU rồi xác nhận "Gửi Sếp (N SKU)".', critical: true },
+        'Lệnh chưa gửi Sếp mà không dùng được nữa (VD gửi Sếp bị chặn vì tồn kho đổi từ lúc tính cắt nháp, hoặc tạo nhầm tổ hợp SKU): bấm "Trả lệnh về", nhập lý do → lệnh bị xoá, SKU quay về "Tối ưu cắt sắt" để QLSX tính lại (số LSX đã nhập vẫn giữ). Lệnh đã gửi Sếp thì không trả về được - để Sếp từ chối.',
       ],
       result: 'Lệnh chuyển sang chờ Giám đốc duyệt.',
       statuses: [
         { name: 'Chờ QLSX xử lý', meaning: 'Lệnh gửi theo cách cũ (trước 08/12/2026) còn kẹt ở QLSX - KHSX bấm "Gửi Sếp" để gửi thẳng.' },
         { name: 'Chờ sếp duyệt', meaning: 'Đã gửi lên Giám đốc.' },
         { name: 'Đang sản xuất', meaning: 'Giám đốc đã duyệt, lệnh đã mở tại xưởng.' },
-        { name: 'Bị từ chối', meaning: 'Bị Giám đốc trả lại kèm lý do — SKU quay về "Tối ưu cắt sắt".' },
+        { name: 'Bị từ chối', meaning: 'Bị Giám đốc từ chối hoặc KHSX bấm "Trả lệnh về" kèm lý do — SKU quay về "Tối ưu cắt sắt".' },
         { name: 'Lỗi tính phương án cắt', meaning: 'Chỉ gặp ở lệnh cũ tính phương án sau khi duyệt mà bị lỗi — báo Admin dùng nút "Tính lại".' },
       ],
       warnings: [
@@ -368,6 +369,7 @@ export const productionPlanGroup: GuideGroup = {
       ],
       commonErrors: [
         { issue: '"... không còn SKU nào ở trạng thái gửi được (chưa gửi / bị QLSX trả lại)"', cause: 'Mọi SKU trong lệnh đã được gửi và đang chờ xử lý ở bước sau, không còn gì để gửi thêm.', fix: 'Kiểm tra lại trạng thái lệnh — có thể đã gửi thành công trước đó rồi.' },
+        { issue: '"Tồn kho đã thay đổi từ lúc tính cắt nháp - ..." khi bấm Gửi Sếp', cause: 'Cây lẻ / đoạn tồn mà phương án cắt định dùng đã bị lệnh khác (Sếp duyệt trước) lấy mất.', fix: 'Bấm "Trả lệnh về" kèm lý do để QLSX tính lại nháp với tồn mới, rồi tạo lệnh lại.' },
       ],
       tags: ['lệnh sản xuất', 'thời hạn', 'production invoice', 'pi', 'gửi sếp', 'kho thành phẩm'],
       sourceRefs: ['src/modules/pages/ProductionPlan/LenhSXPage.tsx'],
