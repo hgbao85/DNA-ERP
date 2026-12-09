@@ -32,7 +32,7 @@ export const FLOOR_TABS: { id: Tab; label: string }[] = [
 
 /** Câu mô tả đầu màn (không còn "hủy lần báo sai" / "xếp lệnh"). */
 export const FLOOR_PAGE_NOTE =
-  'Công nhân quét mã tại máy và tự báo số, KCS tự chấm. Bạn chia sắt cho máy cắt, xem báo cáo, quản lý máy và công nhân; sản lượng theo lệnh xem ở Xem các tổ.'
+  'Người thống kê nhập sản lượng ở mục Nhập sản lượng, KCS chấm theo đợt cả tổ. Bạn chia sắt cho máy cắt, xem báo cáo, quản lý máy và công nhân; sản lượng theo lệnh xem ở Xem các tổ.'
 /** Phần chữ của câu mô tả trước chữ "Xem các tổ" (chữ này là liên kết mở trang xem-cac-to). */
 export const FLOOR_PAGE_NOTE_HEAD = FLOOR_PAGE_NOTE.slice(0, FLOOR_PAGE_NOTE.indexOf('Xem các tổ'))
 

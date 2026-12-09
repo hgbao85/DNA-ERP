@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import FloorStoppedBanner from '../../../components/FloorStoppedBanner'
 import { useCloseNavOnNotification } from '../../../hooks/useCloseNavOnNotification'
-import { LogOut, Grid, Boxes, Warehouse, ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, Box, BarChart3, MapPin, Share2, History, ArrowLeftRight, PenLine, PackageCheck, Menu, X, Scissors, LayoutGrid, Layers } from 'lucide-react'
+import { LogOut, Grid, Boxes, Warehouse, ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, Box, BarChart3, MapPin, Share2, History, ArrowLeftRight, PenLine, PackageCheck, Menu, X, Scissors, LayoutGrid, Layers, ClipboardList } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
 import { useIsCompact, useIsMobile } from '../../../hooks/useMediaQuery'
 import { useUrlState } from '../../../hooks/useUrlState'
@@ -27,6 +27,8 @@ import WarehouseXuatPage from './WarehouseXuatPage'
 import PhanPhoiNoiBoPage from './PhanPhoiNoiBoPage'
 import KhoPhoiPage from '../Phoi/KhoPhoiPage'
 import KiemKeManhPage from './KiemKeManhPage'
+import StatsEntryPage from '../StatsEntry/StatsEntryPage'
+import { canUseStatsEntry } from '../StatsEntry/statsEntryModel'
 import KhoXuatDanPage from './KhoXuatDanPage'
 import KhoVatTuKemDanPage from './KhoVatTuKemDanPage'
 import KhoNhapDanPage from './KhoNhapDanPage'
@@ -81,7 +83,7 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
   // vào nhánh generic bên dưới (mất tab "Tổng hợp vật tư", lộ nhầm tab đặc thù vat-tu-tp).
   const canSeePacking = scope === null || isThanhPhamScope(scope) || isFamilyScope(scope, 'vat-tu-tp') || isFamilyScope(scope, 'phoi-son-han')
 
-  type TabId = 'materials' | 'warehouses' | 'nhap-kho' | 'xuat-kho' | 'chuyen-tu-do' | 'lich-su-kho' | 'xuat-sat' | 'chuyen-kiem' | 'dong-goi' | 'xuat-dan' | 'nhap-dan' | 'diem-dan' | 'vat-tu-van-phong' | 'vat-tu-can-ve' | 'ton-doan' | 'ton-manh' | 'vi-tri-kho'
+  type TabId = 'materials' | 'warehouses' | 'nhap-kho' | 'xuat-kho' | 'chuyen-tu-do' | 'lich-su-kho' | 'xuat-sat' | 'chuyen-kiem' | 'dong-goi' | 'xuat-dan' | 'nhap-dan' | 'diem-dan' | 'vat-tu-van-phong' | 'vat-tu-can-ve' | 'ton-doan' | 'ton-manh' | 'vi-tri-kho' | 'nhap-san-luong'
   // Vị trí kho Thành phẩm (25/11/2026, VI_TRI_KHO_ENABLED): tab chỉ hiện cho thủ kho Thành phẩm khi BE bật công tắc.
   const viTriKho = useViTriKhoEnabled() === true && isThanhPhamScope(scope)
   // Tồn đoạn + kiểm kê đoạn: kho Phôi luôn có; kho Hàn chỉ khi BE bật giao nhận giữa tổ (đoạn giao sang kho Hàn bằng phiếu).
@@ -138,7 +140,7 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
 
   // bao-bi-tp: 5 tab cố định (tổng hợp vật tư, nhập/xuất, chuyền kiểm, đóng gói)
   // Scoped khác: ẩn materials.
-  const TABS = (() => {
+  const baseTabs = (() => {
     if (isFamilyScope(scope, 'vat-tu-tp'))    return ALL_TABS.filter(t => ['materials','nhap-kho','xuat-kho','chuyen-tu-do','lich-su-kho','xuat-dan','diem-dan','vat-tu-van-phong','vat-tu-can-ve'].includes(t.id))
     // Phôi Sơn Hàn không được dùng "Chuyển kho tự do" (2026-09-15, quyết định nghiệp vụ) - họ chỉ
     // xuất sắt cho SX qua "Phân phối nội bộ" (xuat-sat), không tự ý chuyển vật tư đi kho khác.
@@ -151,6 +153,12 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
     // 01/12/2026: Giám đốc thuần không có kho -> không có phiếu xuất nào để xem: bỏ tab "Xuất theo đơn hàng".
     return ALL_TABS.filter(t => t.id !== 'nhap-dan' && t.id !== 'diem-dan' && !(viewOnlyDirector && t.id === 'xuat-kho'))
   })()
+
+  // Gói 2 (08/12/2026): tài khoản có statsStages (thủ kho được giao nhập sản lượng thay công nhân) thêm mục "Nhập sản lượng".
+  const canStatsEntry = canUseStatsEntry(user)
+  const TABS: typeof ALL_TABS = canStatsEntry
+    ? [...baseTabs, { id: 'nhap-san-luong' as TabId, label: 'Nhập sản lượng', icon: <ClipboardList size={16} /> }]
+    : baseTabs
 
   const defaultTab: TabId = isFamilyScope(scope, 'vat-tu-tp') || isFamilyScope(scope, 'phoi-son-han') || isThanhPhamScope(scope) ? 'materials' : scope ? 'warehouses' : 'materials'
   // `p` trong query string - cho NotificationCenter mở đúng tab (vd PURCHASE_PROPOSAL_ITEM_RECEIVED
@@ -350,6 +358,7 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
         {tab === 'nhap-dan'   && isThanhPhamScope(scope) && <KhoNhapDanPage warehouseScope={scope} />}
         {tab === 'diem-dan'   && isFamilyScope(scope, 'vat-tu-tp')   && <QuanLyDiemDanPage />}
         {tab === 'vat-tu-can-ve' && <VatTuCanVePage />}
+        {tab === 'nhap-san-luong' && canStatsEntry && <StatsEntryPage />}
         {tab === 'vat-tu-van-phong' && (scope
           ? <OfficeSuppliesPage warehouseCode={scope} />
           : <>

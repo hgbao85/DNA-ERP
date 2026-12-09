@@ -75,7 +75,7 @@ export const journeyGroup: GuideGroup = {
         'Bấm icon chuông (cạnh tên bạn ở cuối thanh menu; trên điện thoại nằm ở thanh trên cùng) để mở danh sách thông báo — có 2 tab "Cần xử lý" và "Tất cả". Tab "Cần xử lý" gồm việc đang chờ bạn làm (còn đó cho tới khi xong, dù đã đọc) và cảnh báo mức Cảnh báo / Khẩn chưa đọc (đọc xong thì cảnh báo rời tab này, vẫn xem được ở "Tất cả").',
         'Bấm vào một thông báo: hệ thống mở đúng phân hệ, đúng tab và làm nổi bật đúng dòng cần xử lý.',
         'Một số việc mua hàng (nhu cầu giảm dưới số đã ký, số mua bị đặt lại, lệnh đổi xưởng nên đổi nơi nhận hàng) việc "giữ phương án cắt cũ" và "lượt tính cắt sắt bị ngắt" (máy chủ khởi động lại giữa lúc tính) có thêm nút "Đã xử lý": hệ thống tự đóng khi việc xong trong phần mềm (sửa số mua, Giám đốc ký lại, nhận đủ, duyệt phương án mới, huỷ lệnh); việc làm bên ngoài (gọi nhà cung cấp, quyết định giữ nguyên) thì bấm nút này để đóng thông báo cho mọi người cùng nhận.',
-        'Số đỏ cạnh một mục menu (ví dụ "Nhập kho", "Lệnh mua vật tư", "Duyệt SKU", "Xử lý lệnh sản xuất", "Xác nhận nhận sắt", KCS Phôi/Hàn/Sơn) = số việc đang chờ bạn ở mục đó. Riêng "Xác nhận nhận sắt" đếm Sắt La / thanh nhôm chờ xác nhận, không đếm sắt cây (sắt cây nhận bằng mã QR).',
+        'Số đỏ cạnh một mục menu (ví dụ "Nhập kho", "Lệnh mua vật tư", "Duyệt SKU", "Xử lý lệnh sản xuất", "Xác nhận nhận sắt", KCS Phôi/Hàn/Sơn) = số việc đang chờ bạn ở mục đó. Riêng "Xác nhận nhận sắt" đếm Sắt La / thanh nhôm chờ xác nhận, không đếm sắt cây (sắt cây do thủ kho xác nhận phiếu xuất có chữ ký là đã nhận; lô cũ nhận ở "Nhập sản lượng" > "Nhận sắt").',
         'Bấm "Xem tất cả" để mở trang "Thông báo của tôi": tìm theo tiêu đề/nội dung, lọc theo loại (Cần xử lý / Kết quả / Cảnh báo / Thông tin / Thông báo chung) và theo đã đọc/chưa đọc.',
         'Bấm "Đọc tất cả" để đánh dấu đã đọc toàn bộ.',
       ],
@@ -306,7 +306,7 @@ export const journeyGroup: GuideGroup = {
       purpose: 'Các trường hợp ngoại lệ lặp lại nhiều lần trong hệ thống — biết trước để không bối rối khi gặp.',
       steps: [
         'Từ chối ở bất kỳ cổng duyệt nào (định mức, lệnh sản xuất, gộp đợt cắt...): hồ sơ quay lại đúng người phụ trách kèm lý do, dữ liệu đã nhập không mất.',
-        'Lỗi chất lượng (KCS) chỉ ghi hai kết quả Đạt / Không đạt (kèm nguyên nhân). Phần không đạt KHÔNG tự sinh lô làm lại — công nhân báo bù bằng quét mã QR, KCS tự chấm đợt đó (Vật tư TP thì tài khoản Phôi báo bù ở "Lệnh sản xuất", nút "Bù đủ").',
+        'Lỗi chất lượng (KCS) chỉ ghi hai kết quả Đạt / Không đạt (kèm nguyên nhân). Phần không đạt KHÔNG tự sinh lô làm lại — tổ báo bù (người thống kê nhập ở "Nhập sản lượng"), KCS tự chấm đợt đó (Vật tư TP thì tài khoản Phôi báo bù ở "Lệnh sản xuất", nút "Bù đủ").',
         'Nhận thiếu vẫn được ghi nhận — cả khi nhận hàng mua về lẫn khi nhận sắt xuống xưởng, không bắt buộc khớp tuyệt đối. Riêng vật tư hàn / sơn và sắt cây (từ 07/12/2026) không có bước nhận ở xưởng: thủ kho xuất phiếu có chữ ký người nhận là coi như đã nhận, người ký chịu trách nhiệm nếu thiếu.',
         'Gộp đợt cắt sắt (nhiều sản phẩm dùng chung loại sắt) và tính lại phương án cắt chỉ thực hiện được TRƯỚC khi Giám đốc duyệt lệnh sản xuất.',
         'QLSX hoặc Giám đốc từ chối lệnh sản xuất = lệnh bị XOÁ, SKU quay về màn "Tối ưu cắt sắt" để KHSX tính và tạo lệnh lại từ đầu.',

@@ -76,6 +76,8 @@ export interface User {
   /** QLSX theo xưởng (2026-11-12): xưởng phụ trách (chỉ QLSX); null/thiếu = không giới hạn. */
   workshopId?: string | null;
   workshopName?: string | null;
+  /** Gói 2 (08/12/2026): tổ (PHOI / HAN / SON) mà tài khoản được nhập sản lượng thay công nhân; thiếu / [] = không có màn "Nhập sản lượng". */
+  statsStages?: string[];
 }
 
 interface AuthContextType {

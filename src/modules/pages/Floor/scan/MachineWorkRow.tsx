@@ -18,9 +18,12 @@ const BADGE_STYLE: Record<RowBadgeTone, React.CSSProperties> = {
 
 const line: React.CSSProperties = { fontSize: 15 }
 
-export default function MachineWorkRow({ row: r, index, lenhText, picked, done, onPick }: {
+export default function MachineWorkRow({ row: r, index, lenhText, picked, done, onPick, pickText, pickedText }: {
   row: BeCutAllocationRow; index: number; lenhText: ReactNode
-  picked: boolean; done: boolean; onPick: (piId: string) => void
+  /** Trả thêm loại sắt của dòng (màn Nhập sản lượng chọn sẵn loại sắt; màn quét bỏ qua). */
+  picked: boolean; done: boolean; onPick: (piId: string, materialId: string) => void
+  /** Chữ nút (mặc định của màn quét). Thống kê: "Nhập cho lệnh này". */
+  pickText?: string; pickedText?: string
 }) {
   const steps = rowStepLabels(r)
   const names = pieceNamesOf(r.segments)
@@ -33,7 +36,7 @@ export default function MachineWorkRow({ row: r, index, lenhText, picked, done, 
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
           <b style={{ fontSize: 16 }}>{lenhText}</b>
           {rowBadges({ picked, done, isBundle: r.isBundle }).map((b) => (
-            <span key={b.tone} style={BADGE_STYLE[b.tone]}>{b.text}</span>
+            <span key={b.tone} style={BADGE_STYLE[b.tone]}>{b.tone === 'pick' && pickedText ? 'Đang nhập' : b.text}</span>
           ))}
         </div>
         <div style={line}>{r.materialLabel}</div>
@@ -51,9 +54,9 @@ export default function MachineWorkRow({ row: r, index, lenhText, picked, done, 
         {names.length > 0 && <div style={hint}>Chi tiết ra: {names.join(', ')}</div>}
         {waste && <div style={hint}>Dư mỗi cây: <span style={nowrap}>{waste}</span></div>}
         {!done && (
-          <button type="button" aria-pressed={picked} onClick={() => onPick(r.productionInvoiceId)}
+          <button type="button" aria-pressed={picked} onClick={() => onPick(r.productionInvoiceId, r.materialId)}
             style={{ ...rowButton(picked), marginTop: 4 }}>
-            {picked ? PICKED_ROW_TEXT : 'Báo cho lệnh này'}
+            {picked ? (pickedText ?? PICKED_ROW_TEXT) : (pickText ?? 'Báo cho lệnh này')}
           </button>
         )}
       </div>

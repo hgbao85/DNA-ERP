@@ -18,17 +18,22 @@ import { PROCESS_STEP_LABELS } from '../../../constants/processSteps'
 import type { ProcessStep } from '../../../types/sku'
 import { errMsg } from '../../../utils/errors'
 import { ACCENT, GREEN, RED, AMBER, card, smallBtn, inp, subFilterBtn } from './phoiStyles'
+import { WorkerPicker, useWorkerPick, type WorkerPick } from './VatTuTpDetail'
 import {
-  NEGATIVE_STOCK_TEXT, canLoadSummary, isNegativeStock, parseReportQty, stepsOf, summaryLine, workshopParam,
+  NEGATIVE_STOCK_TEXT, activeWorkshopId, canLoadSummary, isNegativeStock, parseReportQty, stepsOf, summaryLine, workshopParam,
   buildReportBody, buildSubmitBody, type TonChungRecipe,
 } from './tonChungModel'
 
 const PICK_KEY = 'tonChung.workshopId'
 
-export default function TonChungBlock({ readOnly, recipeById, onChanged }: {
+export default function TonChungBlock({ readOnly, recipeById, onChanged, entryMode = false, workshopId: givenWorkshopId }: {
   readOnly: boolean
   recipeById: ReadonlyMap<string, TonChungRecipe>
   onChanged?: () => void
+  /** Màn "Nhập sản lượng" (thống kê / Admin nhập thay): gọi họ /floor/entry/manual/* thay route cũ. */
+  entryMode?: boolean
+  /** Xưởng đã chọn ở màn cha (màn "Nhập sản lượng"); không truyền thì theo xưởng của tài khoản / ô chọn xưởng ở khối này. */
+  workshopId?: string | null
 }) {
   const { user } = useAuth()
   const [picked, setPicked] = useState('')
@@ -40,8 +45,8 @@ export default function TonChungBlock({ readOnly, recipeById, onChanged }: {
     setPicked(id)
     try { window.localStorage.setItem(PICK_KEY, id) } catch { /* bỏ qua */ }
   }
-  const workshopId = workshopParam(user?.workshopId, picked)
-  const ready = canLoadSummary(user?.workshopId, picked)
+  const workshopId = workshopParam(user?.workshopId, givenWorkshopId ?? picked)
+  const ready = canLoadSummary(user?.workshopId, givenWorkshopId ?? picked)
   // Chưa biết xưởng thì KHÔNG gọi BE (BE trả 400 "Chọn xưởng để xem tồn chung").
   const { data, error, refetch } = useFetch(
     () => (ready ? getSharedPoolSummary(workshopId) : Promise.resolve<BeSharedPoolSummaryRow[]>([])),
@@ -50,9 +55,14 @@ export default function TonChungBlock({ readOnly, recipeById, onChanged }: {
   const { data: workshops } = useFetch(getWorkshops, [])
   useRealtimeRefetch(['qc-reviews', 'production-batches', 'material-yield-recipes', 'stock'], () => { void refetch() })
 
-  const needPick = !user?.workshopId && (workshops?.length ?? 0) > 0
+  const needPick = !user?.workshopId && !givenWorkshopId && (workshops?.length ?? 0) > 0
   const rows = data ?? []
-  if (!needPick && !error && rows.length === 0) return null
+  // Xưởng đang chọn bật "thống kê nhập thay" thì phải chọn công nhân đã làm (xưởng tắt: như cũ, không hiện ô).
+  const workerPick = useWorkerPick({ workshopId: givenWorkshopId ?? (activeWorkshopId(user?.workshopId, picked) || null), disabled: readOnly })
+  // Màn "Nhập sản lượng": xưởng đang chọn chưa bật thống kê nhập thay thì không cho báo, nói rõ lý do.
+  const curWorkshop = (workshops ?? []).find(w => String(w.id) === (givenWorkshopId ?? activeWorkshopId(user?.workshopId, picked)))
+  const entryOff = entryMode && !!curWorkshop && !curWorkshop.statsEntryEnabled
+  if (!needPick && !error && rows.length === 0 && !(entryMode && ready)) return null
 
   return (
     <div style={{ marginBottom: 20 }}>
@@ -71,11 +81,16 @@ export default function TonChungBlock({ readOnly, recipeById, onChanged }: {
       )}
       {needPick && !ready && <div style={{ fontSize: 12, color: 'var(--text3)' }}>Chọn xưởng để xem tồn chung.</div>}
       {error && <div role="alert" style={{ fontSize: 12, color: RED }}>{error}</div>}
+      {entryOff && <div role="status" style={{ fontSize: 13, color: AMBER, fontWeight: 600, marginBottom: 8 }}>{curWorkshop?.name} chưa bật thống kê nhập thay</div>}
+      {entryMode && ready && !error && rows.length === 0 && (
+        <div style={{ fontSize: 12, color: 'var(--text3)' }}>Xưởng này chưa có công thức nào báo theo tồn chung (bật &quot;Theo tồn chung&quot; ở định mức vật tư thành phẩm).</div>
+      )}
+      {!readOnly && !entryOff && ready && rows.length > 0 && <WorkerPicker pick={workerPick} />}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {rows.map(row => (
           <TonChungCard
             key={`${row.workshopId}:${row.recipeId}`} row={row} recipe={recipeById.get(row.recipeId) ?? null}
-            readOnly={readOnly} workshopId={workshopId}
+            readOnly={readOnly || entryOff} workshopId={workshopId} pick={workerPick} entryMode={entryMode}
             onChanged={() => { void refetch(); onChanged?.() }}
           />
         ))}
@@ -84,8 +99,9 @@ export default function TonChungBlock({ readOnly, recipeById, onChanged }: {
   )
 }
 
-function TonChungCard({ row, recipe, readOnly, workshopId, onChanged }: {
-  row: BeSharedPoolSummaryRow; recipe: TonChungRecipe | null; readOnly: boolean; workshopId?: string; onChanged: () => void
+function TonChungCard({ row, recipe, readOnly, workshopId, pick, entryMode, onChanged }: {
+  row: BeSharedPoolSummaryRow; recipe: TonChungRecipe | null; readOnly: boolean; workshopId?: string
+  pick: WorkerPick; entryMode: boolean; onChanged: () => void
 }) {
   const steps = stepsOf(row, recipe)
   const [step, setStep] = useState<ProcessStep | ''>(steps[0]?.step ?? '')
@@ -99,13 +115,15 @@ function TonChungCard({ row, recipe, readOnly, workshopId, onChanged }: {
     if (busy || !step) return
     const q = parseReportQty(qty)
     if (q == null) { setErr('Nhập số lượng đã làm (số nguyên từ 1)'); return }
+    const pickErr = pick.check()
+    if (pickErr) { setErr(pickErr); return }
     setBusy(true); setErr('')
     try {
-      await recordSharedPoolStepBatch(buildReportBody(row.recipeId, step, q, workshopId))
+      await recordSharedPoolStepBatch(buildReportBody(row.recipeId, step, q, workshopId), { entry: entryMode, workerId: pick.sendId() })
       setQty('')
-      await submitSharedPoolStep(buildSubmitBody(row.recipeId, step, workshopId))
+      await submitSharedPoolStep(buildSubmitBody(row.recipeId, step, workshopId), { entry: entryMode })
       onChanged()
-    } catch (e) { setErr(errMsg(e, 'Không lưu được đợt - kiểm lại số liệu')) }
+    } catch (e) { pick.onApiError(e); setErr(errMsg(e, 'Không lưu được đợt - kiểm lại số liệu')) }
     finally { setBusy(false) }
   }
 
@@ -143,12 +161,13 @@ function TonChungCard({ row, recipe, readOnly, workshopId, onChanged }: {
               <input type="number" min={1} step={1} placeholder="Số lượng" aria-label="Số lượng đã làm" value={qty}
                 onChange={e => setQty(e.target.value)} style={{ ...inp, width: 100 }} />
               <span style={{ fontSize: 12, color: 'var(--text3)' }}>{row.unit}</span>
-              <button onClick={() => void submit()} disabled={busy}
-                style={{ ...smallBtn, background: ACCENT, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: busy ? 'not-allowed' : 'pointer' }}>
+              <button onClick={() => void submit()} disabled={busy || !!pick.check()}
+                style={{ ...smallBtn, background: ACCENT, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: busy || pick.check() ? 'not-allowed' : 'pointer', opacity: pick.check() ? 0.6 : 1 }}>
                 <Send size={13} /> {busy ? '...' : 'Báo & gửi KCS'}
               </button>
             </div>
           )}
+          {!readOnly && pick.check() && <div role="status" style={{ marginTop: 8, fontSize: 12, color: AMBER, fontWeight: 600 }}>{pick.check()}</div>}
           {err && <div role="alert" style={{ marginTop: 8, fontSize: 12, color: RED }}>{err}</div>}
         </>
       )}

@@ -43,7 +43,7 @@ import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { useLenhCodeLookup } from '../../../components/LenhCode'
-import { MSG_FORBIDDEN, isPiStopped, pickRowState, sumPendingQty } from './kcsReviewModel'
+import { MSG_FORBIDDEN, closedTeamLookup, isPiStopped, ownerText, pickRowState, proxyReports, reportWhoText, sumPendingQty } from './kcsReviewModel'
 
 /** Đích của 1 dòng KCS - "chốt cuối" (ProductionBatch) hoặc "theo công đoạn" (PieceStepBundle,
  *  2026-09-07) - cần phân biệt để gọi ĐÚNG API duyệt (2 nhánh QcReview khác nhau, xem
@@ -90,6 +90,7 @@ export default function KcsStagePage({ cfg, stage, showPieceSteps }: {
     ...(batches ?? []).map(b => b.piCode), ...(bundles ?? []).map(b => b.piCode),
     ...(review?.pieceBatches ?? []).map(b => b.pi?.code), ...(review?.pieceStepGroups ?? []).map(g => g.pi?.code),
   ])
+  const closedTeam = useMemo(() => closedTeamLookup(review?.closedTeam), [review?.closedTeam])
   const rows = useMemo(() => {
     // Lô có thể có NHIỀU review qua các lần duyệt/bù đủ (mỗi lần bù đủ = 1 lô MỚI, mỗi lô ứng
     // ĐÚNG 1 review) - Σ failedQty của mọi lô thuộc cùng PO/mảnh mới là số "Lỗi" lịch sử hiển thị.
@@ -153,14 +154,20 @@ export default function KcsStagePage({ cfg, stage, showPieceSteps }: {
       // ── Dòng ĐANG MỞ ─────────────────────────────────────────────────────────────
       const openBatchLines: KcsLine[] = openBatches.map(ob => {
         const st = pickRowState({ phase: 'OPEN', blockedReason: ob.blockedReason })
+        // Gói 2: đợt do thống kê nhập thay ghi "Cả tổ" thay tên 1 người; mỗi lần nhập hiện người làm + "nhập bởi" khi khác người.
+        const owner = ownerText({ isTeam: ob.isTeam, ownerName: ob.ownerName, openedByName: ob.openedByName })
         const history: AuditLogEntry[] = [{
           id: `${ob.productionBatchId}-rep`, entityType: 'kcs-lo', entityId: ob.productionBatchId, action: 'kcs.reported',
-          actorName: ob.openedByName ?? `Tổ ${cfg.label}`, at: ob.openedAt, note: `Báo ${ob.reportedQty} ${cfg.unit} · ${ob.piece.name}`,
-        }]
+          actorName: owner ?? `Tổ ${cfg.label}`, at: ob.openedAt, note: `Báo ${ob.reportedQty} ${cfg.unit} · ${ob.piece.name}`,
+        }, ...proxyReports(ob.reports, ob.isTeam).map((rep): AuditLogEntry => ({
+          id: `${ob.productionBatchId}-rep-${rep.floorReportId}`, entityType: 'kcs-lo', entityId: ob.productionBatchId, action: 'kcs.reported',
+          actorName: reportWhoText(rep) ?? `Tổ ${cfg.label}`, at: rep.createdAt,
+          note: `Nhập ${rep.lines.reduce((s, l) => s + l.qty, 0)} ${cfg.unit} · ${ob.piece.name}`,
+        }))]
         const ref: LineTarget = { kind: 'batch', id: ob.productionBatchId }
         return {
           id: seq++, focusKey: focusKey('PRODUCTION_BATCH', ob.productionBatchId), itemName: ob.piece.name,
-          spec: ob.openedByName ? `${ob.piece.code} · ${ob.openedByName}` : ob.piece.code,
+          spec: owner ? `${ob.piece.code} · ${owner}` : ob.piece.code,
           needQty: ob.reportedQty, doneQty: 0, pendingQty: ob.reportedQty, approvedQty: 0, failedQty: 0,
           lastInputAt: ob.openedAt, history,
           open: true, blockedMessage: st.message, ref, timeLabel: 'Báo lúc', timeAt: ob.waitingSince,
@@ -196,12 +203,20 @@ export default function KcsStagePage({ cfg, stage, showPieceSteps }: {
         const doneNote = rv?.reason
           ? `Duyệt: ${b.reportedQty} đạt · ${b.pieceName} · lý do không đạt: ${rv.reason}`
           : `Duyệt: ${b.reportedQty} đạt · ${b.pieceName}`
+        // Gói 2: lô cả tổ sau khi chốt vẫn ghi "Cả tổ" và liệt kê từng lần nhập (người làm + nhập bởi).
+        const team = closedTeam.batch(b.id)
+        const owner = team ? ownerText({ isTeam: true }) : null
+        const repLines: AuditLogEntry[] = proxyReports(team?.reports, team?.isTeam).map((rep): AuditLogEntry => ({
+          id: `${b.id}-rep-${rep.floorReportId}`, entityType: 'kcs-lo', entityId: b.id, action: 'kcs.reported',
+          actorName: reportWhoText(rep) ?? `Tổ ${cfg.label}`, at: rep.createdAt,
+          note: `Nhập ${rep.lines.reduce((s, l) => s + l.qty, 0)} ${cfg.unit} · ${b.pieceName}`,
+        }))
         const history: AuditLogEntry[] = pending
           ? [{
             id: `${b.id}-rep`, entityType: 'kcs-lo', entityId: b.id, action: 'kcs.reported',
-            actorName: `Tổ ${cfg.label}`, at: b.reportedAt, note: `Báo ${b.reportedQty} ${cfg.unit} · ${b.pieceName}`,
-          }]
-          : [{
+            actorName: owner ?? `Tổ ${cfg.label}`, at: b.reportedAt, note: `Báo ${b.reportedQty} ${cfg.unit} · ${b.pieceName}`,
+          }, ...repLines]
+          : [...repLines, {
             id: `${b.id}-done`, entityType: 'kcs-lo', entityId: b.id, action: 'kcs.approved',
             actorName: 'KCS', at: b.reportedAt, note: doneNote, photoUrl: rv?.photoUrl ?? undefined,
             // qcReviewId (2026-09-11 lần 2) - CHỈ có tác dụng khi có photoUrl (xem
@@ -210,7 +225,7 @@ export default function KcsStagePage({ cfg, stage, showPieceSteps }: {
             qcReviewId: rv?.id,
           }]
         return {
-          id: lineId, focusKey: focusKey('PRODUCTION_BATCH', b.id), itemName: b.pieceName, spec: b.pieceCode,
+          id: lineId, focusKey: focusKey('PRODUCTION_BATCH', b.id), itemName: b.pieceName, spec: owner ? `${b.pieceCode} · ${owner}` : b.pieceCode,
           needQty: b.reportedQty, doneQty: 0,
           pendingQty: pending ? b.reportedQty : 0,
           approvedQty: pending ? 0 : b.reportedQty,

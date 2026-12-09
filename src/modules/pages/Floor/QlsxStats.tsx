@@ -21,7 +21,7 @@ import LoadingState from '../../../components/LoadingState'
 import {
   bucketLabel, byLabelFor, byWorkerFor, canStepForward, filterByWorker, fmtQty, fmtRate, initialPeriod, isPeriodValid,
   labelIndexes, niceTicks, OP_ORDER, OP_UNIT, opTitle, passRate, pendingText, periodLabel, pickOp, resolvePeriod, seriesFor,
-  statsFileName, stepPeriod, todayVn, totalsByOp, NO_WORKER, WORKER_ALL, workerOptions,
+  statsFileName, stepPeriod, todayVn, totalsByOp, NO_WORKER, TEAM_KEY, TEAM_NAME, WORKER_ALL, workerOptions,
   type Period, type PeriodMode, type SeriesPoint, type Tally, type WorkerOption,
 } from './floorStats'
 import { buildStatsWorkbook } from './floorStatsExport'
@@ -199,6 +199,14 @@ function TallyTable({ title, firstCol, rows, hint, onPick }: {
 // ─── màn chính ───────────────────────────────────────────────────────────────
 
 type Result = { key: string; data: BeFloorStats | null; err: string | null }
+
+/** Chú thích dưới bảng "theo công nhân": giải thích "Chưa rõ người" và "Cả tổ" nếu có trong bảng. */
+function workerHint(workers: { key: string; name: string }[]): string | undefined {
+  const parts: string[] = []
+  if (workers.some((w) => w.key === '')) parts.push(`“${NO_WORKER}”: đợt báo trước khi có QR, hoặc đợt công đoạn phụ gom nhiều người.`)
+  if (workers.some((w) => w.key === TEAM_KEY)) parts.push(`“${TEAM_NAME}”: số do thống kê nhập thay cho cả tổ, không tách theo từng người.`)
+  return parts.length > 0 ? parts.join(' ') : undefined
+}
 
 export default function QlsxStats() {
   const today = todayVn()
@@ -434,7 +442,7 @@ export default function QlsxStats() {
                 title={`${opTitle(op)} · theo công nhân`} firstCol="Công nhân"
                 rows={workers.map((w) => ({ key: w.key, name: w.name, passed: w.passed, failed: w.failed }))}
                 onPick={byOneWorker ? undefined : (k, name) => setWorker({ key: k, name })}
-                hint={workers.some((w) => w.name === NO_WORKER) ? `“${NO_WORKER}”: đợt báo trước khi có QR, hoặc đợt công đoạn phụ gom nhiều người.` : undefined}
+                hint={workerHint(workers)}
               />
               <TallyTable
                 title={`${opTitle(op)} · theo ${OP_UNIT[op] === 'đoạn' ? 'cỡ đoạn' : 'mảnh'}`} firstCol={OP_UNIT[op] === 'đoạn' ? 'Cỡ đoạn · loại sắt' : 'Mảnh'}

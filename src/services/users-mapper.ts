@@ -34,7 +34,10 @@ function toFeRole(roles: string[]): SystemUser['role'] {
   return 'WAREHOUSE_STAFF';
 }
 
-export function mapBeToFe(u: BeUserProfile): SystemUser {
+/** Gói 2: BE trả thêm `statsStages` ở mọi tài khoản (tổ được nhập thay); kiểu BeUserProfile dùng chung nên khai tại đây. */
+type BeUserWithStats = BeUserProfile & { statsStages?: string[] };
+
+export function mapBeToFe(u: BeUserWithStats): SystemUser {
   return {
     // BE dùng UUID (string); SystemUser.id là number — cast để tương thích key/consumer cũ.
     id: u.id as unknown as number,
@@ -53,6 +56,8 @@ export function mapBeToFe(u: BeUserProfile): SystemUser {
     isWeavingCoordinator: u.roles.includes('WEAVING_COORDINATOR'),
     workshopId: u.workshopId ?? null,
     workshopName: u.workshopName ?? null,
+    isFloorWorker: u.roles.includes('FLOOR_WORKER'),
+    statsStages: u.statsStages ?? [],
     isActive: u.isActive,
     createdAt: u.createdAt,
     updatedAt: u.updatedAt,

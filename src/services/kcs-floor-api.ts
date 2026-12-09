@@ -46,13 +46,17 @@ export function closeCutBundle(cutBundleId: string) {
   return http.post<BeCutBundle>(`/floor/kcs/cut-bundles/${encodeURIComponent(cutBundleId)}/close`)
 }
 
-/** Chốt nhóm công đoạn phụ (chỉ các dòng đã gán SKU thật). `step` khác CAT; productionOrderId / workerId null = dữ liệu cũ. */
+/**
+ * Chốt nhóm công đoạn phụ (chỉ các dòng đã gán SKU thật). `step` khác CAT; productionOrderId / workerId null = dữ liệu cũ.
+ * Gói 2: nhóm "Cả tổ" (thống kê nhập thay) gửi `isTeam: true` và KHÔNG gửi `workerId`.
+ */
 export function closeStepGroup(g: {
   productionInvoiceId: string
   materialId: string
   step: string
   productionOrderId: string | null
-  workerId: string | null
+  workerId?: string | null
+  isTeam?: boolean
 }) {
   return http.post<BeStepBundle>('/floor/kcs/step-groups/close', g)
 }
