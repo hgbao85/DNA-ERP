@@ -103,6 +103,10 @@ export interface DeadlineEntryCheck {
   changes: DeadlineFieldChange[];
   errors: string[];
   warnings: string[];
+  /** Chỉ đường file Kế hoạch SX: dòng Sếp đã duyệt (đổi thẳng theo file đã ký, Câu 9). */
+  approved?: boolean;
+  /** Chỉ đường file Kế hoạch SX: số ngày mốc sản xuất cuối trễ sau hạn giao (Câu 5); vắng = không trễ. */
+  lateDays?: number;
 }
 
 /** Kết quả 1 lần lưu (form "Sửa thời hạn" hoặc Xác nhận Excel). */
@@ -161,6 +165,62 @@ export interface DeadlineImportPreview {
   commitPayload: { fileName: string; items: DeadlineEntryInput[] };
 }
 
+// ─── File Kế hoạch SX của KHSX (`/deadline-plan/plan-file`, 09/12/2026) ─────────────────────────────
+// Nhân trả lời 9 câu (docs/cau-hoi-tai-file-ke-hoach-sx-2026-12-09.docx): phần mềm đọc thẳng file Kế hoạch SX Nhân ký, CHỈ đổi ngày mốc;
+// trễ hạn giao chỉ cảnh báo (Câu 5); lệnh Sếp đã duyệt cũng đổi thẳng, Sếp nhận thông báo (Câu 9).
+
+/** Nội dung file do FE đọc (planFileReader.ts): mỗi sheet là lưới chữ theo dòng, ô ngày thật của Excel đổi thành 'dd/mm/yyyy'. */
+export interface PlanFileInput {
+  fileName: string;
+  sheets: { name: string; rows: string[][] }[];
+}
+
+export interface PlanFileMismatch {
+  field: string;
+  file: string;
+  erp: string;
+}
+
+export interface PlanFileItemResult extends DeadlineEntryCheck {
+  /** Số LSX của dòng SKU trên phần mềm. */
+  lsxCode: string;
+}
+
+/** APPLY có dòng SKU đổi · NO_CHANGE ngày trùng · ERROR lỗi · NOT_FOUND không thấy lệnh · NO_DATES dòng không có ngày. */
+export type PlanFileRowKind = 'APPLY' | 'NO_CHANGE' | 'ERROR' | 'NOT_FOUND' | 'NO_DATES';
+
+export interface PlanFileRow {
+  sheet: string;
+  rowNumber: number;
+  lenh: string;
+  kind: PlanFileRowKind;
+  items: PlanFileItemResult[];
+  errors: string[];
+  notes: string[];
+  mismatches: PlanFileMismatch[];
+  fileDates: DeadlineValues;
+  lateDays: number | null;
+}
+
+export interface PlanFilePreview {
+  fileName: string;
+  sheets: { name: string; dataRows: number; note: string | null }[];
+  counts: {
+    rows: number;
+    apply: number;
+    noChange: number;
+    error: number;
+    notFound: number;
+    noDates: number;
+    wood: number;
+    late: number;
+    skuApply: number;
+  };
+  woodLenh: string[];
+  rows: PlanFileRow[];
+  commitPayload: { fileName: string; items: DeadlineEntryInput[] };
+}
+
 /** Q9-4 (Sếp chọn B 06/11): true = Sếp được bỏ chọn từng yêu cầu trong lô; false = chỉ Duyệt / Từ chối cả lô (đúng v8). */
 export const DEADLINE_PARTIAL_APPROVAL = true;
 
@@ -210,4 +270,21 @@ export async function previewDeadlinePlan(file: File): Promise<DeadlineImportPre
 /** Xác nhận: gửi lại đúng `commitPayload` của bản xem trước. */
 export async function commitDeadlinePlan(payload: DeadlineImportPreview['commitPayload']): Promise<DeadlineSaveResult> {
   return http.post<DeadlineSaveResult>('/deadline-plan/commit', payload, withIdempotencyKey());
+}
+
+/**
+ * File Kế hoạch SX: gửi lưới chữ FE đã đọc dưới dạng file JSON trong multipart (thân JSON thường bị giới hạn 100 KB, file 3 tháng đã gần mức
+ * đó). BE chưa ghi gì.
+ */
+export async function previewPlanFile(input: PlanFileInput): Promise<PlanFilePreview> {
+  const form = new FormData();
+  form.append('file', new Blob([JSON.stringify(input)], { type: 'application/json' }), 'ke-hoach-sx.json');
+  return http.post<PlanFilePreview>('/deadline-plan/plan-file/preview', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+}
+
+/** File Kế hoạch SX - xác nhận: gửi lại đúng `commitPayload` (BE kiểm lại hết, gửi lại an toàn). */
+export async function commitPlanFile(payload: PlanFilePreview['commitPayload']): Promise<DeadlineSaveResult> {
+  return http.post<DeadlineSaveResult>('/deadline-plan/plan-file/commit', payload);
 }
