@@ -15,9 +15,17 @@ import { resolveDefaultModule } from '../../../utils/resolveDefaultModule'
 export const ENTRY_STAGES: FloorStage[] = ['PHOI', 'HAN', 'SON']
 export const ENTRY_STAGE_NAME: Record<FloorStage, string> = { PHOI: 'Phôi', HAN: 'Hàn', SON: 'Sơn' }
 
-/** Tài khoản có `statsStages` khác rỗng thì có mục "Nhập sản lượng" trong phân hệ sẵn có (Admin dùng ở đợt 2). */
-export function canUseStatsEntry(user: { statsStages?: readonly string[] | null } | null | undefined): boolean {
-  return stageChoices(user?.statsStages).length > 0
+type StatsUserLike = { role?: string | null; statsStages?: readonly string[] | null } | null | undefined
+
+/** Admin luôn có mục "Nhập sản lượng" (BE cho Admin nhập mọi tổ); tài khoản khác cần `statsStages` khác rỗng. */
+export function canUseStatsEntry(user: StatsUserLike): boolean {
+  return userStageChoices(user).length > 0
+}
+
+/** Tổ nhập được của tài khoản: Admin cả Phôi / Hàn / Sơn; tài khoản khác chỉ các tổ trong `statsStages`. */
+export function userStageChoices(user: StatsUserLike): FloorStage[] {
+  if (user?.role === 'ADMIN') return [...ENTRY_STAGES]
+  return stageChoices(user?.statsStages)
 }
 
 /** Tổ chọn được: chỉ Phôi / Hàn / Sơn, đúng thứ tự, bỏ trùng và giá trị lạ. */
@@ -235,7 +243,7 @@ export const STATS_ENTRY_PAGE = 'nhap-san-luong'
 export function statsEntryUrlForTag(user: User | null | undefined, ws: string | null | undefined): string | null {
   if (!ws || !user || user.isFloorWorker || !canUseStatsEntry(user)) return null
   const m = resolveDefaultModule(user)
-  if (m !== 'production' && m !== 'inbound_warehouse') return null
+  if (m !== 'production' && m !== 'inbound_warehouse' && m !== 'admin') return null
   return `/?m=${m}&p=${STATS_ENTRY_PAGE}&ws=${encodeURIComponent(ws)}`
 }
 

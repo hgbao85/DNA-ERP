@@ -1,21 +1,25 @@
 'use client'
 
-/** Tổ Phôi: nhập số đoạn theo từng cỡ của loại sắt đã chọn. */
+/**
+ * Nhập số đoạn theo từng cỡ của loại sắt đã chọn (tổ Phôi, máy cắt / công đoạn phụ) - bản của màn Nhập sản lượng.
+ * Khác form của màn quét: nút lưu ghi "Lưu cho <công nhân>"; loại sắt chưa nhận có câu theo trạng thái kho (chưa xuất / chờ
+ * nhận) và nút "Nhận ngay" khi đã có lô chờ nhận.
+ */
 
 import { useMemo, useState } from 'react'
-import type { BeScanMaterial } from '../../../../services/floor-api'
+import type { BeEntryScanMaterial } from '../../../services/floor-entry-api'
 import {
   anySegmentOverMax, digits, fmtMm, materialsForSku, segmentAction, segmentConfirmRows, segmentLeft, segmentLeftText, segmentLines,
   segmentMaxNow, segmentPlanText, segmentSummary, splitByReceived, type ScanMaterial,
-} from './scanModel'
-import { ActionBar, Banner, ConfirmSheet } from './ScanParts'
-import { btn, cardFlush, chip, chipRow, divider, hint, label, numInput } from './scanUi'
-import { useOpenScanner } from './scannerContext'
+} from '../Floor/scan/scanModel'
+import { ActionBar, Banner, ConfirmSheet } from '../Floor/scan/ScanParts'
+import { btn, cardFlush, chip, chipRow, divider, hint, label, numInput } from '../Floor/scan/scanUi'
+import { steelBlock, steelWaitingLine, withSaveName } from './entryFlowModel'
 
 function LeftText({ s, kind }: { s: ScanMaterial['segments'][number]; kind: string }) {
   const left = segmentLeft(s)
   const strong = { fontSize: 16 } as const
-  const plan = segmentPlanText(s) // 01/12/2026: "theo phương án 21" (chữ thường) khi có đoạn dư theo phương án
+  const plan = segmentPlanText(s)
   return (
     <div style={hint}>
       Đã {kind.toLowerCase()} {s.done}/{s.required}
@@ -53,11 +57,9 @@ function SegmentRows({ segments, kind, qty, blocked, onQty }: {
   )
 }
 
-const WAIT_HELP = 'Người thống kê xác nhận nhận sắt ở mục Nhập sản lượng › Nhận sắt trước, rồi mới nhập số cắt.'
-
-/** Chọn loại sắt đã nhận; loại chưa nhận gom vào 1 dòng bấm mở (khỏi đẩy ô nhập số xuống dưới nếp gập). */
+/** Chọn loại sắt đã nhận; loại chưa nhận gom vào 1 dòng bấm mở. */
 function MaterialChooser({ usable, waiting, current, onPick }: {
-  usable: ScanMaterial[]; waiting: ScanMaterial[]; current: ScanMaterial; onPick: (id: string) => void
+  usable: ScanMaterial[]; waiting: BeEntryScanMaterial[]; current: ScanMaterial; onPick: (id: string) => void
 }) {
   const [showWaiting, setShowWaiting] = useState(false)
   return (
@@ -83,22 +85,27 @@ function MaterialChooser({ usable, waiting, current, onPick }: {
             style={{ ...chip(false), fontSize: 14, color: 'var(--floor-hint)' }}>
             {waiting.length} loại sắt chưa nhận <span aria-hidden>{showWaiting ? '▴' : '▾'}</span>
           </button>
-          {showWaiting && <div style={{ ...hint, marginTop: 8 }}>{waiting.map((m) => m.materialName).join(', ')}. {WAIT_HELP}</div>}
+          {showWaiting && (
+            <div style={{ ...hint, marginTop: 8 }}>
+              {waiting.map((m) => <div key={m.materialId}>{steelWaitingLine(m)}</div>)}
+            </div>
+          )}
         </div>
       )}
     </>
   )
 }
 
-export default function SegmentForm({ materials, orderId, kindLabel, context, onSubmit, initialMaterialId }: {
-  materials: BeScanMaterial[]; orderId: string; kindLabel: string
-  /** Loại sắt chọn sẵn (thống kê bấm 1 dòng "Việc của máy"); không có trong sản phẩm này thì bỏ qua. */
+export default function EntrySegmentForm({ materials, orderId, kindLabel, context, workerName, onSubmit, onReceiveNow, initialMaterialId }: {
+  materials: BeEntryScanMaterial[]; orderId: string; kindLabel: string
+  /** Loại sắt chọn sẵn (bấm 1 dòng "Việc của máy"); không có trong sản phẩm này thì bỏ qua. */
   initialMaterialId?: string | null
-  /** "PI-2026-040 · GHE-J55" - hiện ở bảng xác nhận để công nhân biết đang lưu cho lệnh / SKU nào. */
   context: string
+  workerName: string
   onSubmit: (materialId: string, segments: { segmentSpecId: string; qty: number }[], summary: string) => Promise<boolean>
+  /** Bấm "Nhận ngay": chuyển sang mục Nhận sắt, chọn sẵn lô. */
+  onReceiveNow: (steelIssueId: string) => void
 }) {
-  const openScanner = useOpenScanner()
   const forSku = useMemo(() => materialsForSku(materials, orderId), [materials, orderId])
   const [materialId, setMaterialId] = useState<string | null>(initialMaterialId ?? null)
   const [qty, setQty] = useState<Record<string, string>>({})
@@ -109,9 +116,12 @@ export default function SegmentForm({ materials, orderId, kindLabel, context, on
 
   if (!current) return <Banner tone="info">Sản phẩm này không có đoạn nào cần {kindLabel.toLowerCase()}.</Banner>
 
+  // `materialsForSku` giữ nguyên các trường thêm của BE (receiveState, toReceiveIssueIds) vì chép bằng `...m`.
+  const extra = (m: ScanMaterial) => m as BeEntryScanMaterial
   const lines = segmentLines(current.segments, qty)
   const total = lines.reduce((t, x) => t + x.n, 0)
   const blocked = needsReceived && !current.hasReceivedSteel
+  const block = blocked ? steelBlock(extra(current)) : null
   const confirmRows = segmentConfirmRows(lines)
   const over = anySegmentOverMax(lines)
 
@@ -121,20 +131,21 @@ export default function SegmentForm({ materials, orderId, kindLabel, context, on
     const segments = lines.map((x) => ({ segmentSpecId: x.s.segmentSpecId, qty: x.n }))
     const ok = await onSubmit(current.materialId, segments, segmentSummary(lines))
     setBusy(false)
-    setConfirming(false) // lỗi thì banner đỏ ở đầu trang, số vẫn còn nguyên để bấm lại
+    setConfirming(false)
     if (ok) setQty({})
   }
 
   return (
     <>
-      <MaterialChooser usable={usable} waiting={waiting} current={current} onPick={(id) => { setMaterialId(id); setQty({}) }} />
-      {blocked && <Banner tone="warn">Loại sắt này chưa nhận. {WAIT_HELP}</Banner>}
-      {blocked && openScanner && (
-        <button type="button" onClick={openScanner} style={btn(false)}>Quét tem khu nhận sắt</button>
+      <MaterialChooser usable={usable} waiting={waiting.map(extra)} current={current}
+        onPick={(id) => { setMaterialId(id); setQty({}) }} />
+      {block && <Banner tone="warn">{block.text}</Banner>}
+      {block?.receiveIssueId && (
+        <button type="button" onClick={() => onReceiveNow(block.receiveIssueId as string)} style={btn(true)}>Nhận ngay</button>
       )}
       <SegmentRows segments={current.segments} kind={kindLabel} qty={qty} blocked={blocked}
         onQty={(id, v) => setQty((q) => ({ ...q, [id]: v }))} />
-      <ActionBar action={segmentAction({ busy, total, blocked, over })}
+      <ActionBar action={withSaveName(segmentAction({ busy, total, blocked, over }), workerName)}
         onClick={() => { if (lines.length && !blocked && !over) setConfirming(true) }} />
       {confirming && (
         <ConfirmSheet

@@ -7,34 +7,47 @@
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { useLenhCodeLookup } from '../../../components/LenhCode'
 import { useRetrySafeKey } from '../../../hooks/useRetrySafeKey'
 import { ApiError } from '../../../services/core/apiError'
+import { useLenhCodeLookup } from '../../../components/LenhCode'
 import type { BeScanContext, BeScanPi, ScanReportInput } from '../../../services/floor-api'
 import {
-  getEntryContext, postEntryReport, type BeEntryWorker, type BeEntryWorkstation, type EntryReportInput,
+  getEntryContext, postEntryReport, type BeEntryScanMaterial, type BeEntryWorker, type BeEntryWorkstation, type EntryReportInput,
 } from '../../../services/floor-entry-api'
 import { describeError, hhmm } from '../Floor/floorUi'
-import MachineWork from '../Floor/scan/MachineWork'
-import { PiPicker, SkuPicker } from '../Floor/scan/Pickers'
-import PieceForm from '../Floor/scan/PieceForm'
-import SegmentForm from '../Floor/scan/SegmentForm'
 import {
-  defaultScanOrder, hasPickablePi, noPiText, orderReportable, reportTitle, soleStagePi, STAGE_LABEL, STEP_LABEL, workstationSubtitle,
+  hasPickablePi, noPiText, orderReportable, pickablePis, soleStagePi, STAGE_LABEL, STEP_LABEL,
 } from '../Floor/scan/scanModel'
+import { isRowDone } from '../Floor/cutAllocationModel'
 import { Banner } from '../Floor/scan/ScanParts'
 import { column, hint, hintFaint, loadingText } from '../Floor/scan/scanUi'
+import EntryMachineWork from './EntryMachineWork'
+import { EntryPiPicker, EntrySkuPicker } from './EntryPickers'
+import EntryPieceForm from './EntryPieceForm'
+import EntrySegmentForm from './EntrySegmentForm'
+import {
+  isPiPaused, nextPisToTry, pickDefaultOrder, PAUSED_LABEL, piBlockedLabel, pisCoveredByRows, type PausedSet,
+} from './entryFlowModel'
+import { usePausedPis } from './usePausedPis'
 import { buildConfirmation, savedText, type EntrySelection } from './statsEntryModel'
 import { useEntryLoad } from './useEntryLoad'
 
 type Flash = { tone: 'ok' | 'err' | 'warn'; text: string; alert?: boolean }
 
+/** Ngữ cảnh máy + các lệnh đã biết là chưa làm được (mã lệnh -> "Tạm dừng" / "Chưa cho làm"). */
+interface Loaded { ctx: BeScanContext; blocked: Record<string, string> }
+
 /**
  * Tải ngữ cảnh máy. Cùng cách màn quét: sau khi lưu, hỏi lại KHÔNG kèm lệnh trước (lệnh vừa báo đủ số có thể đã ẩn, kèm lệnh
  * BE trả 409), rồi mới kèm lệnh nếu vẫn còn trong danh sách; lệnh đang chọn bị từ chối (4xx) thì tải lại không kèm lệnh;
  * Hàn / Sơn chỉ có 1 lệnh làm được thì chọn sẵn.
+ * Chưa ai chọn lệnh mà lệnh BE chọn sẵn đang tạm dừng / chưa cho làm: thử vài lệnh kế tiếp, lấy lệnh làm được đầu tiên
+ * (lệnh đã thử mà không làm được được ghi vào `known` để xếp cuối, xám).
  */
-async function loadContext(workstationId: string, workerId: string, piId: string | null, afterSave: boolean): Promise<BeScanContext> {
+async function loadContext(
+  workstationId: string, workerId: string, piId: string | null, afterSave: boolean, known: Record<string, string>,
+  paused: PausedSet,
+): Promise<Loaded> {
   const ask = (pi?: string | null) => getEntryContext(workstationId, { productionInvoiceId: pi, workerId })
   let c: BeScanContext
   try {
@@ -52,30 +65,51 @@ async function loadContext(workstationId: string, workerId: string, piId: string
   }
   const sole = !c.pi ? soleStagePi(c) : null
   if (sole) c = await ask(sole.productionInvoiceId)
-  return c
+  const note = (x: BeScanContext) => {
+    if (!x.pi) return true
+    const label = isPiPaused(paused, x.pi.productionInvoiceId, x.pi.code) ? PAUSED_LABEL : piBlockedLabel(x.pi.orders)
+    if (label) known[x.pi.productionInvoiceId] = label
+    else delete known[x.pi.productionInvoiceId]
+    return !label
+  }
+  if (!note(c) && !piId && !afterSave) {
+    const all = pickablePis(c)
+    const tried = [c.pi?.productionInvoiceId ?? '', ...all.filter((p) => isPiPaused(paused, p.productionInvoiceId, p.code)).map((p) => p.productionInvoiceId)]
+    for (const id of nextPisToTry(all, tried)) {
+      try {
+        const next = await ask(id)
+        if (note(next)) { c = next; break }
+      } catch { /* lệnh này không mở được: bỏ qua, thử lệnh khác */ }
+    }
+  }
+  return { ctx: c, blocked: { ...known } }
 }
 
 /**
  * Form nhập số của lệnh + SKU đang chọn. Mỗi SKU 1 form (key theo SKU + loại sắt chọn sẵn) nên đổi SKU / bấm dòng khác của
  * "Việc của máy" thì số nhập về trống.
  */
-function EntryForms({ ctx, pi, orderId, worker, onSend, onPickOrder, pickedMaterialId }: {
+function EntryForms({ ctx, pi, orderId, worker, onSend, onPickOrder, pickedMaterialId, onReceiveNow, showLenh }: {
+  /** Chỉ có 1 lệnh (không có ô chọn lệnh): ghi tên lệnh ngay trên sản phẩm. */
+  showLenh: boolean
   ctx: BeScanContext; pi: BeScanPi; orderId: string | null; worker: BeEntryWorker
   onSend: (payload: ScanReportInput, summary: string) => Promise<boolean>
   onPickOrder: (id: string) => void
   /** Loại sắt của dòng "Việc của máy" vừa bấm (máy cắt) - form đoạn chọn sẵn. */
   pickedMaterialId: string | null
+  onReceiveNow: (steelIssueId: string) => void
 }) {
   const w = ctx.workstation
   const lenhOf = useLenhCodeLookup([pi.code])
-  const order = defaultScanOrder(pi.orders, orderId)
+  const order = pickDefaultOrder(pi.orders, orderId)
   const base = (o: NonNullable<typeof order>) => ({ productionInvoiceId: pi.productionInvoiceId, productionOrderId: o.productionOrderId })
   const context = order
     ? buildConfirmation({ workerName: worker.fullName, workstationName: w.name, lsxCode: lenhOf(pi.code), skuCode: order.sku }).context
     : ''
   return (
     <>
-      <SkuPicker orders={pi.orders} value={order?.productionOrderId ?? null} onChange={onPickOrder} />
+      {showLenh && <div style={hint}>Lệnh <b style={{ color: 'var(--text)' }}>{lenhOf(pi.code)}</b></div>}
+      <EntrySkuPicker orders={pi.orders} value={order?.productionOrderId ?? null} onChange={onPickOrder} />
       {order && !orderReportable(order) && (
         <Banner tone="warn">Sản phẩm này quản lý chưa cho làm (hoặc đang tạm dừng). Chưa nhập được.</Banner>
       )}
@@ -83,20 +117,22 @@ function EntryForms({ ctx, pi, orderId, worker, onSend, onPickOrder, pickedMater
         <Banner tone="info">Sản phẩm này đã huỷ - quản lý cho cắt tiếp phần sắt đã nhận. Chỉ nhập trong số &quot;còn báo được&quot; bên dưới.</Banner>
       )}
       {order && (w.kind === 'PIECE' ? (
-        <PieceForm key={order.productionOrderId} items={pi.piecePlans?.[order.productionOrderId]?.items ?? []}
-          context={context} stageLabel={STAGE_LABEL[w.stage].toLowerCase()}
+        <EntryPieceForm key={order.productionOrderId} items={pi.piecePlans?.[order.productionOrderId]?.items ?? []}
+          context={context} stageLabel={STAGE_LABEL[w.stage].toLowerCase()} workerName={worker.fullName}
           onSubmit={(pieceId, qty, summary) => onSend({ ...base(order), pieceId, qty }, summary)} />
       ) : (
-        <SegmentForm key={`${order.productionOrderId}:${pickedMaterialId ?? ''}`} materials={pi.materials ?? []}
-          orderId={order.productionOrderId} initialMaterialId={pickedMaterialId}
+        <EntrySegmentForm key={`${order.productionOrderId}:${pickedMaterialId ?? ''}`}
+          materials={(pi.materials ?? []) as BeEntryScanMaterial[]}
+          orderId={order.productionOrderId} initialMaterialId={pickedMaterialId} workerName={worker.fullName}
           kindLabel={w.kind === 'CUT' ? 'Cắt' : STEP_LABEL[w.processStep ?? ''] ?? 'Làm'} context={context}
+          onReceiveNow={onReceiveNow}
           onSubmit={(materialId, segments, summary) => onSend({ ...base(order), materialId, segments }, summary)} />
       ))}
     </>
   )
 }
 
-export default function MachineEntry({ workstation, worker, sel, onPickPi, onPickOrder, onSaved }: {
+export default function MachineEntry({ workstation, worker, sel, onPickPi, onPickOrder, onSaved, onReceiveNow }: {
   workstation: BeEntryWorkstation
   worker: BeEntryWorker
   sel: EntrySelection
@@ -104,18 +140,23 @@ export default function MachineEntry({ workstation, worker, sel, onPickPi, onPic
   onPickOrder: (id: string) => void
   /** Gọi sau mỗi lần lưu thành công (làm mới "Lần nhập gần đây"). */
   onSaved: () => void
+  /** "Nhận ngay" ở câu loại sắt chưa nhận: mở mục Nhận sắt, chọn sẵn lô. */
+  onReceiveNow: (steelIssueId: string) => void
 }) {
   const reqPi = sel.productionInvoiceId
   const livePi = useRef<string | null>(null)
-  const { data: ctx, error: loadErr, loading, reload } = useEntryLoad<BeScanContext>(
-    `${workstation.id}|${worker.id}|${reqPi ?? ''}`,
-    (afterSave) => loadContext(workstation.id, worker.id, afterSave ? (livePi.current ?? reqPi) : reqPi, afterSave),
+  const known = useRef<Record<string, string>>({})
+  const { paused, ready } = usePausedPis()
+  const { data, error: loadErr, loading, reload } = useEntryLoad<Loaded>(
+    ready ? `${workstation.id}|${worker.id}|${reqPi ?? ''}` : null,
+    (afterSave) => loadContext(workstation.id, worker.id, afterSave ? (livePi.current ?? reqPi) : reqPi, afterSave, known.current, paused),
   )
+  const ctx = data?.ctx ?? null
   useEffect(() => { livePi.current = ctx?.pi?.productionInvoiceId ?? null }, [ctx])
 
   const [flash, setFlash] = useState<Flash | null>(null)
   const flashRef = useRef<HTMLDivElement>(null)
-  // "Việc của máy" (09/12): loại sắt của dòng vừa bấm. Đổi lệnh bằng ô chọn lệnh thì bỏ chọn sẵn (form tự chọn như cũ).
+  // "Việc của máy": loại sắt của dòng vừa bấm. Đổi lệnh bằng ô chọn lệnh thì bỏ chọn sẵn (form tự chọn như cũ).
   const [pickedMaterialId, setPickedMaterialId] = useState<string | null>(null)
   const pickRow = (piId: string, materialId: string) => {
     setPickedMaterialId(materialId)
@@ -150,29 +191,32 @@ export default function MachineEntry({ workstation, worker, sel, onPickPi, onPic
   }
 
   if (loadErr) return <Banner tone="err">{loadErr}</Banner>
-  if (loading || !ctx) return <div style={loadingText}>Đang tải…</div>
+  if (loading || !data || !ctx) return <div style={loadingText}>Đang tải…</div>
   const w = ctx.workstation
+  const blockedAll: Record<string, string> = { ...data.blocked }
+  for (const p of pickablePis(ctx)) if (isPiPaused(paused, p.productionInvoiceId, p.code)) blockedAll[p.productionInvoiceId] = PAUSED_LABEL
+  const pickable = pickablePis(ctx)
+  const rows = w.kind === 'CUT' ? (ctx.machineWork?.rows ?? []) : []
+  // Máy cắt: mọi lệnh làm được đã có dòng "Việc của máy" chưa xong -> bấm dòng là chọn lệnh, khỏi hiện thêm ô chọn lệnh.
+  const covered = rows.length > 0 && pisCoveredByRows(pickable, new Set(rows.filter((r) => !isRowDone(r)).map((r) => r.productionInvoiceId)))
   return (
-    <div style={column(16)}>
-      <div>
-        <h3 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>{reportTitle(w)}</h3>
-        <div style={hint}>{workstationSubtitle(w)}</div>
-        <div style={hint}>Nhập cho <b style={{ color: 'var(--text)' }}>{worker.fullName}</b></div>
-      </div>
+    <div style={column(14)}>
       {flash && (
         <div ref={flashRef} style={{ scrollMarginTop: 120 }}>
           <Banner tone={flash.tone} alert={flash.alert}>{flash.text}</Banner>
         </div>
       )}
-      {/* Máy cắt: kế hoạch QLSX chia cho máy (thứ tự cắt, còn bao nhiêu cây). Bấm 1 dòng -> chọn sẵn lệnh + loại sắt. */}
       {w.kind === 'CUT' && ctx.machineWork && (
-        <MachineWork work={ctx.machineWork} selectedPiId={ctx.pi?.productionInvoiceId ?? null} onPick={pickRow}
-          pickText="Nhập cho lệnh này" pickedText="Đang nhập lệnh này · nhập số ở dưới" />
+        <EntryMachineWork work={ctx.machineWork} selectedPiId={ctx.pi?.productionInvoiceId ?? null}
+          pickedMaterialId={pickedMaterialId} paused={paused} onPick={pickRow} />
       )}
-      <PiPicker ctx={ctx} selectedPi={ctx.pi?.productionInvoiceId ?? null} onSelect={pickPi} />
+      {!covered && (pickable.length > 1 || (pickable.length === 1 && !ctx.pi)) && (
+        <EntryPiPicker ctx={ctx} selectedPi={ctx.pi?.productionInvoiceId ?? null} blocked={blockedAll} onSelect={pickPi} />
+      )}
       {ctx.pi
         ? <EntryForms ctx={ctx} pi={ctx.pi} orderId={sel.productionOrderId} worker={worker} onSend={send}
-            onPickOrder={onPickOrder} pickedMaterialId={pickedMaterialId} />
+            onPickOrder={onPickOrder} pickedMaterialId={pickedMaterialId} onReceiveNow={onReceiveNow}
+            showLenh={covered || pickable.length <= 1} />
         : hasPickablePi(ctx)
           ? <div style={hintFaint}>Chọn lệnh để nhập.</div>
           : <Banner tone="info">{noPiText(w.stage)}</Banner>}

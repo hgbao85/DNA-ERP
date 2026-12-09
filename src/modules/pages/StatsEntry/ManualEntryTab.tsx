@@ -10,7 +10,7 @@ import { useMemo, useState } from 'react'
 import LenhCode from '../../../components/LenhCode'
 import * as api from '../../../services/api'
 import { Banner } from '../Floor/scan/ScanParts'
-import { chipRow, column, hint, label, loadingText, pickChip } from '../Floor/scan/scanUi'
+import { chipRow, column, hint, hintFaint, label, loadingText, pickChip } from '../Floor/scan/scanUi'
 import ChanNhomDetail from '../Phoi/ChanNhomDetail'
 import TonChungBlock from '../Phoi/TonChungBlock'
 import type { TonChungRecipe } from '../Phoi/tonChungModel'
@@ -20,7 +20,10 @@ import { useEntryLoad } from './useEntryLoad'
 
 const NO_RECIPES: ReadonlyMap<string, TonChungRecipe> = new Map()
 
-export default function ManualEntryTab() {
+export default function ManualEntryTab({ workshopId }: {
+  /** Xưởng Phôi đã chọn (lựa chọn dùng chung của màn) - chân nhôm, chốt, pat tồn chung nhập cho xưởng này. */
+  workshopId: string | null
+}) {
   const { data, error, loading, reload } = useEntryLoad('manual', async () => {
     const [orders, recipes] = await Promise.all([api.listProductionOrdersForStage(), api.getMaterialYieldRecipes()])
     const piIds = [...new Set(orders.map((o) => o.productionInvoiceId))]
@@ -54,7 +57,9 @@ export default function ManualEntryTab() {
         Pat, mảnh vật tư thành phẩm, chân nhôm và chốt - pat dùng chung. Chọn lệnh rồi chọn mục cần nhập; lúc lưu nhớ chọn công nhân đã làm.
       </div>
 
-      <TonChungBlock readOnly={false} entryMode recipeById={data?.recipeById ?? NO_RECIPES} onChanged={refetch} />
+      {workshopId
+        ? <TonChungBlock key={workshopId} readOnly={false} entryMode workshopId={workshopId} recipeById={data?.recipeById ?? NO_RECIPES} onChanged={refetch} />
+        : <div style={hintFaint}>Chọn xưởng ở trên để nhập pat, chân nhôm, chốt tồn chung.</div>}
 
       {error && <Banner tone="err">{error}</Banner>}
       {loading && <div style={loadingText}>Đang tải…</div>}

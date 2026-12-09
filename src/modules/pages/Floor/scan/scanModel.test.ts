@@ -5,7 +5,7 @@ import {
   needPiAction, noPiText, PALLET_ONLY_REASON, pickablePis, soleStagePi, opCaption, pieceAction, pieceConfirmRow, pieceMaxNow, reportTitle, rowBadges, segmentAction, segmentConfirmRows,
   segmentLeft, segmentLeftText, segmentLines, segmentMaxNow, segmentOverMax, segmentPlanText, segmentSummary, showMoreToggle, splitByReceived,
   STATE_LABEL, totalsText, workerPendingText,
-  doneByKindLines, enteredByText, isStatsLockedMessage, isSteelReceiveKind, kcsRowLabel, isStatsLocked, kcsCardNote, lockedReasonText, STATS_LOCKED_FALLBACK,
+  doneByKindLines, emptyOutputText, enteredByText, isStatsLockedMessage, isSteelReceiveKind, kcsRowLabel, isStatsLocked, kcsCardNote, lockedReasonText, STATS_LOCKED_FALLBACK,
 } from './scanModel'
 
 const ctx = (p: Partial<BeScanContext>): BeScanContext => ({
@@ -318,7 +318,9 @@ describe('xưởng bật thống kê nhập thay (Gói 2)', () => {
   it('xưởng bật bỏ câu "Đây là số được tính cho bạn", ghi KCS chỉ tính theo tổ', () => {
     expect(kcsCardNote(false)).toBe('Đây là số được tính cho bạn.')
     expect(kcsCardNote(true)).not.toContain('tính cho bạn')
-    expect(kcsCardNote(true)).toContain('theo cả tổ')
+    expect(kcsCardNote(true)).toBe('Số kiểm xong (KCS) tính theo cả tổ - xem ở báo cáo của tổ')
+    expect(emptyOutputText(true, '7 ngày qua')).toBe('Chưa có lần nhập nào cho bạn trong 7 ngày qua')
+    expect(emptyOutputText(false, '7 ngày qua')).toBe('Không có lần báo nào trong 7 ngày qua.')
   })
 
   it('số đã làm theo loại việc, không gộp đoạn với mảnh; nhóm 0 và BE cũ thì rỗng', () => {

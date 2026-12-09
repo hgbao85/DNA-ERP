@@ -33,12 +33,19 @@ export function qrDataUrl(text: string, width = 360): Promise<string> {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c)
 
 export function kindCaption(w: Pick<BeWorkstation, 'kind' | 'processStep'>): string {
-  if (w.kind === 'CUT') return 'BÁO SỐ ĐOẠN CẮT'
-  if (w.kind === 'STEP') return `BÁO ${(STEP[w.processStep ?? ''] ?? 'CÔNG ĐOẠN').toUpperCase()}`
+  if (w.kind === 'CUT') return 'NHẬP SỐ ĐOẠN CẮT'
+  if (w.kind === 'STEP') return `NHẬP ${(STEP[w.processStep ?? ''] ?? 'CÔNG ĐOẠN').toUpperCase()}`
   if (w.kind === 'STEEL_RECEIVE') return 'XÁC NHẬN NHẬN SẮT'
-  if (w.kind === 'TRANSFER_CHECK') return 'BÁO CHUYỀN KIỂM'
-  if (w.kind === 'PACKING') return 'BÁO ĐÓNG GÓI'
-  return 'BÁO SỐ MẢNH'
+  if (w.kind === 'TRANSFER_CHECK') return 'NHẬP CHUYỀN KIỂM'
+  if (w.kind === 'PACKING') return 'NHẬP ĐÓNG GÓI'
+  return 'NHẬP SỐ MẢNH'
+}
+
+/** Câu hướng dẫn cuối tem: người thống kê quét (công nhân không quét). */
+export function temHowText(w: Pick<BeWorkstation, 'kind'>): string {
+  return w.kind === 'STEEL_RECEIVE'
+    ? 'Người thống kê: quét mã để mở mục Nhận sắt.'
+    : 'Người thống kê: quét mã bằng camera điện thoại, đăng nhập rồi nhập số cho công nhân.'
 }
 
 /** Dòng loại máy cắt + xưởng trên tem (13/11/2026); không có gì để ghi thì bỏ dòng. */
@@ -60,7 +67,7 @@ export async function printTems(list: BeWorkstation[], origin: string = window.l
       <img src="${img}" alt="">
       <div class="code">${esc(w.code)}</div>
       ${temMachineLine(w)}
-      <div class="how">Mở camera điện thoại, quét mã, đăng nhập bằng tên + PIN của bạn rồi nhập số.</div>
+      <div class="how">${esc(temHowText(w))}</div>
     </section>`
   }))
   const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Tem QR máy</title><style>

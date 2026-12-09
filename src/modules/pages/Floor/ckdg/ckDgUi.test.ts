@@ -18,8 +18,8 @@ describe('điểm chuyền kiểm / khu đóng gói (QLSX "Máy & tem QR")', () 
     expect(kindWithMachine(ws({ kind: 'PACKING', stage: 'DONG_GOI' }))).toBe('Khu đóng gói')
   })
   it('chữ trên tem', () => {
-    expect(kindCaption(ws({}))).toBe('BÁO CHUYỀN KIỂM')
-    expect(kindCaption(ws({ kind: 'PACKING' }))).toBe('BÁO ĐÓNG GÓI')
+    expect(kindCaption(ws({}))).toBe('NHẬP CHUYỀN KIỂM')
+    expect(kindCaption(ws({ kind: 'PACKING' }))).toBe('NHẬP ĐÓNG GÓI')
   })
   it('không cảnh báo "chưa gán xưởng" cho điểm của kho Thành phẩm', () => {
     expect(countNonCutUnassigned([ws({}), ws({ kind: 'PACKING', stage: 'DONG_GOI' })])).toBe(0)

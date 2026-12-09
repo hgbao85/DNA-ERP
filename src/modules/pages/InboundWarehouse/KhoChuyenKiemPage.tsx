@@ -19,9 +19,11 @@ import MobileListCards from '../../../components/MobileListCards'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
 import { useCkDgEnabled } from '../../../hooks/useCkDgEnabled'
-import { CkMonitorPanel } from './CkDgKhoPanels'
+import { CkMonitorPanel, FoldPanel } from './CkDgKhoPanels'
 import { FgConfirmDialog, FgRecentList, FgWorkerPicker, useFgWorkers } from './fgEntry/FgEntryParts'
 import { fgWorkerBlockReason, fgWorkerIdToSend } from './fgEntry/fgEntryModel'
+import { fgSaveLabel, isUnknownOutcome, UNKNOWN_SAVED_TEXT } from './fgEntry/fgBatchModel'
+import FgBatchEntry from './fgEntry/FgBatchEntry'
 
 interface LoiEntry { id: number; lyDo: string; file: File | null }
 
@@ -104,27 +106,27 @@ type KhoPageProps = {
   readOnly?: boolean
   filterExportOrderId?: string
   warehouseScope?: string | null
-  /** CK_DG_QR bật: bảng theo lệnh chỉ để xem, đặt dưới màn theo dõi / đối chiếu. */
-  monitorMode?: boolean
 }
 
 /**
- * 24/11/2026 (CK_DG_QR): bật công tắc thì tab Chuyền kiểm của kho Thành phẩm không còn nhập tay - chỉ theo dõi đợt công nhân báo + KCS chuyền kiểm chấm (CkMonitorPanel),
- * bảng cũ theo lệnh vẫn hiện bên dưới ở chế độ chỉ xem. Tắt công tắc: y như cũ. Chờ hỏi công tắc thì hiện đang tải (không nháy form nhập tay).
+ * 09/12/2026: màn luôn ở chế độ NHẬP (thủ kho thành phẩm nhập thay công nhân, công nhân không còn quét tem báo).
+ * Cờ quét QR bật thì bảng theo dõi đợt quét / KCS chuyền kiểm vẫn có, nhưng là khối phụ gập sẵn ở dưới, không chặn nhập.
  */
 export default function KhoChuyenKiemPage(props: KhoPageProps = {}) {
   const ckDg = useCkDgEnabled()
-  if (ckDg === null) return <LoadingState />
-  if (!ckDg) return <KhoChuyenKiemManual {...props} />
   return (
     <>
-      <CkMonitorPanel warehouseScope={props.warehouseScope} />
-      <KhoChuyenKiemManual {...props} readOnly monitorMode />
+      <KhoChuyenKiemManual {...props} />
+      {ckDg === true && (
+        <FoldPanel title="Theo dõi đợt quét QR và KCS chuyền kiểm">
+          <CkMonitorPanel warehouseScope={props.warehouseScope} />
+        </FoldPanel>
+      )}
     </>
   )
 }
 
-function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseScope, monitorMode = false }: KhoPageProps = {}) {
+function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseScope }: KhoPageProps = {}) {
   // Điện thoại: danh sách PI/PO dạng thẻ (MobileListCards) thay bảng 4-5 cột chiều rộng cố định.
   const isMobile = useIsMobile()
   const { data: skus = [], isLoading, error: skusError, refetch: refetchSkus } = useFetch(() => api.getSkus(), [])
@@ -161,6 +163,8 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
   const [workerId, setWorkerId]           = useState('')
   const [confirming, setConfirming]       = useState(false)
   const [recentKey, setRecentKey]         = useState(0)
+  // Lỗi mạng / 5xx: không rõ đã lưu chưa - BE không chống trùng nên không cho bấm lại ngay.
+  const [unknownNote, setUnknownNote]     = useState('')
   const fg = useFgWorkers(itemRef, 'TRANSFER_CHECK', !!checkingPiece && !readOnly)
 
   // QLSX phải bấm "Bắt đầu" cho ÍT NHẤT 1 SKU trong PI trước khi kho ghi nhận chuyền kiểm cho BẤT
@@ -201,6 +205,7 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
     setPopupQty('')
     setLoiEntries([{ id: Date.now(), lyDo: '', file: null }])
     setSaveError('')
+    setUnknownNote('')
     setWorkerId('')
     setConfirming(false)
   }
@@ -222,6 +227,7 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
 
     setSaving(true)
     setSaveError('')
+    setUnknownNote('')
     try {
       // Ảnh lỗi upload thật lên Cloudinary trước khi ghi kết quả kiểm - cùng pattern với
       // AdminEntityPage (upload lúc Lưu, không phải lúc chọn file).
@@ -241,7 +247,22 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
       setRecentKey(k => k + 1)
       await refetchPieces()
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : 'Không lưu được kết quả kiểm')
+      if (isUnknownOutcome(e)) {
+        const before = checkingPiece.checkedQty
+        const pieceId = checkingPiece.pieceId
+        setCheckingPiece(null)
+        setConfirming(false)
+        setRecentKey(k => k + 1)
+        let saved = false
+        try {
+          const fresh = await api.getTransferCheckPieces(selectedPf)
+          saved = (fresh.find(p => p.pieceId === pieceId)?.checkedQty ?? before) - before === qty
+        } catch { /* không tải lại được: coi là chưa rõ */ }
+        if (!saved) setUnknownNote(`${checkingPiece.pieceName}: ${UNKNOWN_SAVED_TEXT}`)
+        await refetchPieces()
+      } else {
+        setSaveError(e instanceof Error ? e.message : 'Không lưu được kết quả kiểm')
+      }
     } finally {
       setSaving(false)
     }
@@ -287,6 +308,13 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
             </div>
           </div>
         </div>
+
+        {unknownNote && <div role="alert" style={{ marginBottom: 12, padding: '8px 12px', borderRadius: 8, border: '1px solid var(--fg-d97706)', fontSize: 13, fontWeight: 600, color: 'var(--fg-d97706)' }}>{unknownNote}</div>}
+
+        {!readOnly && (
+          <FgBatchEntry sku={selectedPf} itemRef={itemRef} pieces={pieces}
+            onSaved={async () => { setRecentKey(k => k + 1); await refetchPieces() }} />
+        )}
 
         {/* Detail table */}
         {piecesLoading ? <LoadingState /> : (
@@ -455,7 +483,7 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
                   onClick={handleConfirm}
                   disabled={!canConfirm}
                   style={{ padding: '7px 18px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, background: canConfirm ? 'var(--bg-e65100)' : 'var(--surface2)', color: canConfirm ? '#fff' : 'var(--text3)', cursor: canConfirm ? 'pointer' : 'not-allowed' }}
-                >{saving ? 'Đang lưu...' : fg.mode === 'pick' ? 'Lưu' : 'Xác nhận'}</button>
+                >{saving ? 'Đang lưu...' : fgSaveLabel(fg.mode, selectedWorkerName)}</button>
               </div>
             </div>
           </div>
@@ -479,9 +507,9 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
   // SKU nên chỉ tải khi bấm vào xem chi tiết, tránh N lần gọi API cho mỗi dòng trong danh sách.
   return (
     <div>
-      <h2 style={{ ...pageTitle, margin: 0 }}>{monitorMode ? 'Theo lệnh' : 'Chuyền kiểm'}</h2>
+      <h2 style={{ ...pageTitle, margin: 0 }}>Chuyền kiểm</h2>
       <p style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
-        {monitorMode ? 'Nhấn vào dòng để xem từng mảnh: Hiện có, đã qua chuyền kiểm, lỗi (chỉ xem) - mảnh còn Hiện có lớn hơn Đã kiểm là chưa kiểm hết' : readOnly ? 'Nhấn vào dòng để xem chi tiết mảnh (chỉ xem)' : 'Nhấn vào dòng để xem chi tiết mảnh và nhập kết quả kiểm'}
+        {readOnly ? 'Nhấn vào dòng để xem chi tiết mảnh (chỉ xem)' : 'Nhấn vào dòng để xem chi tiết mảnh và nhập kết quả kiểm'}
       </p>
       <OtherWarehouseLenhNote scope={warehouseScope} rows={otherWarehouseRows} />
 

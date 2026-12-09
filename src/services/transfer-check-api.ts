@@ -66,15 +66,16 @@ export async function getTransferCheckPiecesBatch(
 export async function recordTransferCheck(
   pf: Sku,
   data: { pieceId: string; checkedQty: number; note?: string; defects?: TransferCheckDefectInput[]; workerId?: string },
+  idempotencyKey?: string,
 ): Promise<BeTransferCheckPiece> {
   const ref = await resolveProductionInvoiceRef(pf);
   if (!ref) {
     throw new Error('SKU chưa gắn Lệnh sản xuất (PI) hoặc chưa được Sếp duyệt - chưa có gì để kiểm');
   }
-  return http.post<BeTransferCheckPiece>(
-    `/production-invoices/${ref.productionInvoiceId}/items/${ref.itemId}/transfer-check`,
-    data,
-  );
+  const url = `/production-invoices/${ref.productionInvoiceId}/items/${ref.itemId}/transfer-check`;
+  return idempotencyKey
+    ? http.post<BeTransferCheckPiece>(url, data, { headers: { 'Idempotency-Key': idempotencyKey } })
+    : http.post<BeTransferCheckPiece>(url, data);
 }
 
 // ── Admin "Quản lý tệp đính kèm" (2026-09-11) - xem changelog audit-upload-file ────────────────

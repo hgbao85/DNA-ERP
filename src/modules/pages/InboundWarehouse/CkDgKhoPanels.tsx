@@ -66,9 +66,8 @@ export function CkMonitorPanel({ warehouseScope }: { warehouseScope?: string | n
   const t = monitorTotals(rows)
   return (
     <div style={{ marginBottom: 'var(--space-6)' }}>
-      <h2 style={{ ...pageTitle, margin: 0 }}>Chuyền kiểm</h2>
       <p style={{ ...pageSubtitle, marginBottom: 'var(--space-4)' }}>
-        Công nhân chuyền kiểm tự báo bằng quét tem, KCS chuyền kiểm chấm - màn này chỉ để theo dõi. Số chỉ tính “đã qua chuyền kiểm” khi KCS chấm đạt.
+        Các đợt công nhân đã báo bằng quét tem và kết quả KCS chuyền kiểm chấm. Số chỉ tính “đã qua chuyền kiểm” khi KCS chấm đạt.
       </p>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 10 }}>
         {([['AWAITING_KCS', 'Chờ KCS'], ['KCS_DONE', 'Đã chấm'], ['ALL', 'Tất cả']] as const).map(([k, label]) => (
@@ -161,9 +160,8 @@ export function DgReconcilePanel({ warehouseScope, readOnly = false }: { warehou
   return (
     <div style={{ marginBottom: 'var(--space-6)' }}>
       <CancelModal report={cancelling} onClose={() => setCancelling(null)} onDone={() => { setCancelling(null); void refetch() }} />
-      <h2 style={{ ...pageTitle, margin: 0 }}>Đóng gói</h2>
       <p style={{ ...pageSubtitle, marginBottom: 'var(--space-4)' }}>
-        Công nhân đóng gói tự báo bằng quét tem, số tính luôn (chỉ đóng được số bộ đã qua KCS chuyền kiểm). Đối chiếu với thực tế, báo sai thì huỷ có lý do.
+        Các lần công nhân đã báo đóng gói bằng quét tem, số tính luôn. Đối chiếu với thực tế, báo sai thì huỷ có lý do.
       </p>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 10 }}>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm lệnh, SKU, người báo…" style={searchInput} aria-label="Tìm lần báo đóng gói" />
@@ -207,5 +205,19 @@ export function DgReconcilePanel({ warehouseScope, readOnly = false }: { warehou
         </div>
       )}
     </div>
+  )
+}
+
+/** Khối phụ gập sẵn (bấm để mở), không chiếm màn đầu. */
+export function FoldPanel({ title, children }: { title: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <section style={{ marginTop: 'var(--space-6)' }}>
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
+        style={{ padding: '8px 14px', fontSize: 13, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface2)', color: 'var(--text)', cursor: 'pointer', maxWidth: '100%', textAlign: 'left' }}>
+        {open ? 'Ẩn: ' : 'Xem: '}{title}
+      </button>
+      {open && <div style={{ marginTop: 12 }}>{children}</div>}
+    </section>
   )
 }
