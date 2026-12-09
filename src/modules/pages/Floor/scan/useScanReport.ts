@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  getScanContext, postScanReport, receiveSteelByScan, type BeScanContext, type BeSteelToReceive,
+  getMyMode, getScanContext, postScanReport, receiveSteelByScan, type BeMyMode, type BeScanContext, type BeSteelToReceive,
 } from '../../../../services/floor-api'
 import { useRetrySafeKey } from '../../../../hooks/useRetrySafeKey'
 import { ApiError } from '../../../../services/core/apiError'
@@ -13,7 +13,28 @@ import { errText, soleStagePi } from './scanModel'
 
 export type Flash = { tone: 'ok' | 'err' | 'warn'; text: string; alert?: boolean }
 
-export function useScanReport(ws: string) {
+/**
+ * Gói 2 (08/12/2026): `GET /floor/my-mode` - xưởng của công nhân đã bật thống kê nhập thay thì `canReport = false`, công nhân chỉ xem.
+ * null = chưa tải xong hoặc lỗi tải (coi như chưa khoá; BE vẫn chặn ở route báo và trả câu "đã chuyển sang thống kê nhập").
+ * Chỉ gọi cho tài khoản tổ Phôi / Hàn / Sơn (route này chỉ nhận 3 tổ đó).
+ */
+export function useMyMode(userId: string | number | null, ws: string | null = null): { mode: BeMyMode | null; ready: boolean } {
+  // Kết quả gắn với tài khoản + tem đã hỏi: đổi tài khoản hoặc quét tem khác thì kết quả cũ không dùng lại (BE trả `wsKind` theo tem).
+  const [result, setResult] = useState<{ userId: string | number; ws: string | null; mode: BeMyMode | null } | null>(null)
+  useEffect(() => {
+    if (userId == null) return
+    let alive = true
+    getMyMode(ws)
+      .then((m) => { if (alive) setResult({ userId, ws, mode: m }) })
+      .catch(() => { if (alive) setResult({ userId, ws, mode: null }) }) // lỗi tải: coi như chưa khoá
+    return () => { alive = false }
+  }, [userId, ws])
+  const mine = userId != null && result?.userId === userId && result.ws === ws
+  return { mode: mine ? result.mode : null, ready: userId == null || mine }
+}
+
+/** `enabled = false`: chưa tải máy (xưởng bật thống kê nhập thay thì không gọi `GET /floor/scan/:token` khi chưa cần - BE trả 403). */
+export function useScanReport(ws: string, enabled = true) {
   const [ctx, setCtx] = useState<BeScanContext | null>(null)
   const [loadErr, setLoadErr] = useState<string | null>(null)
   const [selectedPi, setSelectedPi] = useState<string | null>(null)
@@ -53,7 +74,7 @@ export function useScanReport(ws: string) {
 
   // Tải dữ liệu máy khi mở màn (đồng bộ với BE) - setState chỉ xảy ra sau khi request trả về.
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { void load() }, [load])
+  useEffect(() => { if (enabled) void load() }, [load, enabled])
 
   // Banner kết quả nằm đầu trang; công nhân bấm Lưu ở thanh dưới khi đang kéo xuống thì không thấy -> cuộn tới.
   useEffect(() => { flashRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [flash])

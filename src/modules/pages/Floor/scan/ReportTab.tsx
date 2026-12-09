@@ -10,7 +10,7 @@ import { PiPicker, SkuPicker } from './Pickers'
 import PieceForm from './PieceForm'
 import SegmentForm from './SegmentForm'
 import {
-  defaultScanOrder, hasPickablePi, needPiAction, noPiText, orderReportable, reportTitle, STAGE_LABEL, STEP_LABEL, workstationSubtitle,
+  defaultScanOrder, hasPickablePi, isStatsLockedMessage, needPiAction, noPiText, orderReportable, reportTitle, STAGE_LABEL, STEP_LABEL, workstationSubtitle,
 } from './scanModel'
 import { ActionBar, Banner } from './ScanParts'
 import { column, hintFaint, loadingText, tabColumn } from './scanUi'
@@ -62,22 +62,34 @@ function ChoosePi({ ctx, r, reportRef }: { ctx: BeScanContext; r: Report } & Ref
   )
 }
 
-function ReportBody({ ctx, r, reportRef }: { ctx: BeScanContext; r: Report } & RefProp) {
+function ReportBody({ ctx, r, reportRef, lockReason }: { ctx: BeScanContext; r: Report; lockReason?: string | null } & RefProp) {
   const w = ctx.workstation
   if (w.kind === 'STEEL_RECEIVE') {
     const list = ctx.steelToReceive ?? []
     if (list.length === 0) return <Banner tone="info">Chưa có sắt nào chờ bạn nhận.</Banner>
     return <>{list.map((iss) => <SteelReceiveRow key={iss.steelIssueId} issue={iss} onReceive={r.receive} />)}</>
   }
+  // Xưởng bật thống kê nhập thay: công nhân không báo được - ẩn form, hiện câu lý do (khu nhận sắt ở trên vẫn dùng được).
+  if (lockReason) return <Banner tone="warn">{lockReason}</Banner>
   if (ctx.pi) return <ReportForms ctx={ctx} pi={ctx.pi} orderId={r.orderId} r={r} reportRef={reportRef} />
   if (hasPickablePi(ctx)) return <ChoosePi ctx={ctx} r={r} reportRef={reportRef} />
   return <Banner tone="info">{noPiText(w.stage)}</Banner>
 }
 
-export default function ReportTab({ ws }: { ws: string }) {
-  const { flashRef, reportRef, ...r } = useScanReport(ws)
+export default function ReportTab({ ws, lockReason = null }: { ws: string; lockReason?: string | null }) {
+  // Tem máy của xưởng bật thống kê nhập thay: không gọi máy chủ lấy ngữ cảnh máy (sẽ bị 403). Tem khu nhận sắt không bị khoá
+  // (FloorScanApp không truyền lockReason cho tem đó) nên tải như cũ.
+  const idle = !!lockReason
+  const { flashRef, reportRef, ...r } = useScanReport(ws, !idle)
   const { ctx, loadErr, flash } = r
-  if (loadErr) return <div style={{ marginTop: 16 }}><Banner tone="err">{loadErr}</Banner></div>
+  if (idle) {
+    return (
+      <div style={{ ...tabColumn, marginTop: 16 }}>
+        <Banner tone="warn">{lockReason}</Banner>
+      </div>
+    )
+  }
+  if (loadErr) return <div style={{ marginTop: 16 }}><Banner tone={isStatsLockedMessage(loadErr) ? 'warn' : 'err'}>{loadErr}</Banner></div>
   if (!ctx) return <div style={{ marginTop: 24, ...loadingText }}>Đang tải…</div>
   const w = ctx.workstation
   return (
@@ -86,7 +98,7 @@ export default function ReportTab({ ws }: { ws: string }) {
         <h2 style={{ fontSize: 22, fontWeight: 700 }}>{reportTitle(w)}</h2>
         <div style={{ fontSize: 14, color: 'var(--text2)' }} title={`Mã máy ${w.code}`}>{workstationSubtitle(w)}</div>
       </div>
-      {w.kind === 'CUT' && ctx.machineWork && (
+      {w.kind === 'CUT' && ctx.machineWork && !lockReason && (
         <MachineWork work={ctx.machineWork}
           selectedPiId={r.selectedPi ?? ctx.pi?.productionInvoiceId ?? null} onPick={r.pickPi} />
       )}
@@ -95,7 +107,7 @@ export default function ReportTab({ ws }: { ws: string }) {
           <Banner tone={flash.tone} alert={flash.alert}>{flash.text}</Banner>
         </div>
       )}
-      <ReportBody ctx={ctx} r={r} reportRef={reportRef} />
+      <ReportBody ctx={ctx} r={r} reportRef={reportRef} lockReason={lockReason} />
     </div>
   )
 }

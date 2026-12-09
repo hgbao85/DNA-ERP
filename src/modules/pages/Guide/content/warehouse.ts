@@ -400,7 +400,7 @@ export const warehouseGroup: GuideGroup = {
         { text: 'Bấm "Thêm vào phiếu", rồi sang tab "Phiếu xuất" tạo phiếu, in, ký, tải ảnh và xác nhận xuất (xem bài "Phiếu xuất").', critical: true },
         { text: 'Có khối "Sắt tổ cắt trả về - chờ xác nhận" (QLSX ngưng cắt SKU đã huỷ, tổ cắt trả cây về): đếm số cây thực nhận, nhập vào "Đếm được" rồi bấm "Xác nhận" - lúc đó cây mới vào tồn kho Phôi đúng chiều dài. Đếm được nhiều hơn số QLSX ghi thì không xác nhận được - báo QLSX ghi lại.', critical: true },
       ],
-      result: 'Khi phiếu xuất được xác nhận, tồn kho sắt bị trừ theo đúng cỡ chiều dài cây; tổ Phôi coi như đã nhận đủ số cây và cắt được ngay (từ 07/12/2026 không quét "Khu nhận sắt" nữa; người ký nhận trên phiếu chịu trách nhiệm nếu thiếu); Sắt La và thanh nhôm cũng vậy. Các lần đã xuất hiện ở bảng lịch sử bên dưới (Thời gian / Vật tư / Dài / Số cây / Trạng thái).',
+      result: 'Khi phiếu xuất được xác nhận, tồn kho sắt bị trừ theo đúng cỡ chiều dài cây; tổ Phôi coi như đã nhận đủ số cây và cắt được ngay (từ 07/12/2026 không phải nhận thêm ở "Nhập sản lượng" nữa; người ký nhận trên phiếu chịu trách nhiệm nếu thiếu); Sắt La và thanh nhôm cũng vậy. Các lần đã xuất hiện ở bảng lịch sử bên dưới (Thời gian / Vật tư / Dài / Số cây / Trạng thái).',
       warnings: [
         'Khi máy cắt rảnh tự kéo lệnh kế tiếp mà sắt của lệnh còn giữ trong kho, thủ kho kho Phôi của xưởng làm lệnh nhận thông báo "Xuất sắt lệnh … xuống Phôi ngay" (liệt kê loại sắt và số cây chưa xuất). Thông báo liệt kê mọi loại sắt của lệnh còn chưa xuất; xuất đủ số cần thì thông báo tự đóng ở lượt kiểm kế tiếp (chậm nhất khoảng 10 phút). QLSX chia máy cắt bằng tay chỉ gửi thông báo này khi nhắc nền đang bật; lượt nhắc nền cũng tự báo lại những lệnh đã chia mà chưa có thông báo. Lệnh vừa đổi xưởng mà sắt còn ở kho xưởng cũ thì máy chưa kéo: thủ kho kho cũ lập phiếu chuyển trước, kho xưởng mới nhận xong máy mới kéo.',
         'Cột "Cần" lấy từ phương án cắt đã duyệt (số cây thực sự cần), KHÔNG phải suy trực tiếp từ định mức (công thức sản xuất).',
@@ -629,15 +629,17 @@ export const warehouseGroup: GuideGroup = {
       extraScreenshots: [{ src: '/guide-screens/wh-chuyen-kiem-ds.png', caption: 'Màn danh sách: hai dòng cùng SKU khác màu dây/màu vải nệm phân biệt bằng nhãn cạnh mã SKU. Số liệu trong ảnh là dữ liệu mẫu.' }],
       steps: [
         'Xem bảng: Tổng cần / Hiện có / Đã kiểm / Lỗi cho từng mảnh.',
-        { text: 'Bấm "Kiểm" (mờ nếu Đã kiểm ≥ Hiện có) → nhập Số mảnh đạt (không vượt phần còn lại có thể kiểm).', critical: false },
+        { text: 'Bấm "Kiểm" (mờ nếu Đã kiểm ≥ Hiện có) → nhập Số mảnh đạt (không vượt phần còn lại có thể kiểm). Kho đã được Admin bật "nhập thay công nhân": chọn thêm "Công nhân đã làm" (gõ tên không cần dấu để tìm) — không chọn thì không lưu được.', critical: false },
         'Từ 08/12/2026 thủ kho chỉ nhập số đạt. Mảnh lỗi do KCS chuyền kiểm ghi ở màn riêng (số lỗi tách riêng, đã cộng vào cột "Lỗi"); mảnh sửa tại chỗ hoặc làm lại xong quay về thì nhập đạt như mảnh thường.',
-        { text: 'Bấm "Xác nhận".', critical: false },
+        { text: 'Bấm "Xác nhận" (kho đã bật nhập thay thì nút tên là "Lưu"), khi đó hiện hộp "Kiểm lại trước khi lưu" ghi công nhân và số vừa nhập: đúng thì bấm "Đúng, lưu", sai thì sửa lại.', critical: false },
+        'Làm theo nhóm (nhiều công nhân cùng làm): nhập tách số cho từng người, mỗi người một lần nhập. Cuối màn có khối "Lần nhập gần đây" ghi người làm và người nhập (nhập bởi) để đối chiếu.',
       ],
       result: 'Số đã kiểm cộng dồn cho mảnh này. Một sản phẩm chỉ "qua đủ Chuyền kiểm" khi TẤT CẢ các mảnh cấu thành đã đạt đủ số lượng kiểm tương ứng.',
       warnings: [
         'Số kiểm tối đa còn lại = Hiện có − Đã kiểm, và không được vượt Tổng cần − Đã kiểm — nhập vượt sẽ bị chặn cả trên giao diện lẫn khi gửi lên máy chủ.',
         'Việc chặn vượt ở máy chủ là kiểu "đọc rồi mới ghi" chứ không khoá cứng — 2 người kiểm cùng một mảnh cùng lúc có thể vượt vài đơn vị trong trường hợp hiếm.',
         'Hai dòng cùng một SKU nhưng khác màu dây/màu vải nệm hiện thành hai dòng riêng, kèm nhãn màu cạnh mã SKU — chọn đúng dòng để kiểm.',
+        'Kho chưa được Admin bật "nhập thay công nhân" thì nhập như cũ, không phải chọn công nhân. Kho bật rồi thì công nhân chuyền kiểm không tự nhập: thủ kho nhập số thay họ.',
       ],
       commonErrors: [
         { issue: '"Vượt quá số lượng còn lại có thể kiểm"', cause: 'Nhập số kiểm vượt phần Hiện có − Đã kiểm.', fix: 'Kiểm tra lại số liệu, nhập không vượt phần còn lại.' },
@@ -661,13 +663,15 @@ export const warehouseGroup: GuideGroup = {
       extraScreenshots: [{ src: '/guide-screens/wh-dong-goi-ds.png', caption: 'Màn danh sách: hai dòng cùng SKU khác màu dây/màu vải nệm phân biệt bằng nhãn cạnh mã SKU. Số liệu trong ảnh là dữ liệu mẫu.' }],
       steps: [
         'Xem Tổng thùng / Đã đóng gói / Còn lại cho từng sản phẩm.',
-        { text: 'Bấm "Đóng gói", nhập Số thùng đã đóng, bấm "Xác nhận".', critical: false },
+        { text: 'Bấm "Đóng gói", nhập Số thùng đã đóng, bấm "Xác nhận". Kho đã được Admin bật "nhập thay công nhân" thì nút tên là "Lưu": chọn thêm "Công nhân đã làm" (gõ tên không cần dấu để tìm), rồi ở hộp "Kiểm lại trước khi lưu" bấm "Đúng, lưu".', critical: false },
+        'Làm theo nhóm: nhập tách số thùng cho từng người. Khối "Lần nhập gần đây" ghi người làm và người nhập (nhập bởi).',
       ],
       result: 'Số liệu tiến độ đóng thùng được cập nhật, phục vụ báo cáo — không làm thay đổi tồn kho chính thức.',
       warnings: [
         'Không bắt buộc phải chờ Chuyền kiểm xong hết mới được đếm thùng — đây là lựa chọn có chủ đích, không phải thiếu sót.',
         'Đừng nhầm màn này với nút "Xác nhận" ở "Xuất theo đơn hàng > Xuất vật tư đóng gói" — đó mới là bước thật sự ghi hàng "về" kho thành phẩm trên sổ sách.',
         'Hai dòng cùng một SKU nhưng khác màu dây/màu vải nệm hiện thành hai dòng riêng, kèm nhãn màu cạnh mã SKU — chọn đúng dòng để ghi số thùng.',
+        'Kho chưa bật "nhập thay công nhân" thì nhập như cũ, không phải chọn công nhân.',
       ],
       commonErrors: [
         { issue: '"Vượt quá số lượng còn lại cần đóng gói"', cause: 'Số thùng nhập vượt phần còn lại của lệnh sản xuất.', fix: 'Kiểm tra lại số đã đóng trước đó.' },

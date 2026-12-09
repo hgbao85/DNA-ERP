@@ -43,7 +43,7 @@ export async function getPackagingBatch(
 
 export async function recordPackaging(
   pf: Sku,
-  data: { boxesPacked: number; note?: string },
+  data: { boxesPacked: number; note?: string; workerId?: string },
 ): Promise<BePackagingProgress> {
   const ref = await resolveProductionInvoiceRef(pf);
   if (!ref) {

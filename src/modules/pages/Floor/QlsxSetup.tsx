@@ -2,7 +2,7 @@
 
 /**
  * "Thiết lập" của màn QLSX "Sản lượng xưởng" (2026-10-13): (1) máy / điểm làm việc + mã QR in tem, (2) tài khoản công
- * nhân (username + PIN 6 số, không email). Xem changelog BE changelog-2026-10-08-ke-hoach-tem-qr-bo-sat-phoi.md mục 22-24.
+ * nhân (username + mật khẩu do QLSX đặt, không email). Xem changelog BE changelog-2026-10-08-ke-hoach-tem-qr-bo-sat-phoi.md mục 22-24.
  */
 
 import { useEffect, useState } from 'react'
@@ -28,11 +28,14 @@ import LoadErrorState from '../../../components/LoadErrorState'
 import { btn, card, countNonCutUnassigned, input, isCutUnassigned, isWorkshopUnassigned, KIND_LABEL, kindWithMachine, Notice, Pill, STAGE_LABEL, STEP_LABEL, summarizeCutMachines, td, th, UNASSIGNED_DEFAULT_WORKSHOP_TITLE, UNASSIGNED_WORKSHOP_TITLE } from './qlsxUi'
 import { isLocalOrigin, kindCaption, printTems, qrDataUrl, workstationLink } from './qrPrint'
 import { codeValue, cutTypeChangeMessage, offMessage, workshopChangeMessage } from './workstationConfirm'
+import {
+  accountStageOptions, createWorkerError, editWorkerError, fgCodeForStage, fgWarehouseLine, needsFgWarehouse, passwordState,
+  workerPasswordError,
+} from './qlsxWorkerModel'
 
 const STAGES: FloorStage[] = ['PHOI', 'HAN', 'SON']
 // 24/11/2026 (CK_DG_QR): chỉ hiện khi BE bật công tắc.
 const CK_DG_WS_STAGES: WorkstationStage[] = ['CHUYEN_KIEM', 'DONG_GOI']
-const CK_DG_ACCOUNT_STAGES: FloorAccountStage[] = ['CHUYEN_KIEM', 'DONG_GOI', 'KCS_CHUYEN_KIEM']
 /** Loại điểm làm được của từng tổ (khớp CHECK workstations_stage_chk của BE). */
 const kindsOf = (s: WorkstationStage): WorkstationKind[] =>
   s === 'PHOI' ? ['CUT', 'STEP', 'PIECE', 'STEEL_RECEIVE']
@@ -444,63 +447,156 @@ function Workstations() {
 }
 
 // ─── Công nhân ───────────────────────────────────────────────────────────────
-// QLSX KHÔNG đặt và KHÔNG biết PIN: tạo tài khoản xong công nhân tự đặt PIN ở lần đăng nhập đầu (trong 72 giờ). Lý do: số báo
-// là bằng chứng ai làm bao nhiêu (có thể liên quan lương) - nếu QLSX biết PIN thì không còn chứng minh được người báo là ai.
+// 09/12/2026 (bỏ quét QR): QLSX đặt mật khẩu cho công nhân; công nhân đăng nhập web ở trang đăng nhập chính và chỉ xem
+// "Sản lượng của tôi". Tổ Chuyền kiểm / Đóng gói gắn với 1 kho thành phẩm (thủ kho nhập thay, chọn đúng tên công nhân).
 
-function pinPill(w: BeFloorWorker) {
-  if (w.pinState === 'PENDING') return <Pill tone="amber">Chờ tự đặt PIN</Pill>
-  if (w.pinState === 'EXPIRED') return <Pill tone="red">Quá hạn đặt PIN</Pill>
-  if (w.pinState === 'ADMIN_SET') return <span title="PIN này do QLSX đặt nên QLSX biết. Bấm “Cho đặt lại PIN” để công nhân tự đặt PIN riêng."><Pill tone="amber">PIN do QLSX đặt</Pill></span>
-  return <Pill tone="green">Đã đặt PIN</Pill>
+function passwordPill(w: BeFloorWorker) {
+  const st = passwordState(w.pinState)
+  return <Pill tone={st.tone}>{st.text}</Pill>
 }
 
-function AddWorker({ onDone, onCancel }: { onDone: (w: BeFloorWorker) => void; onCancel: () => void }) {
+const fieldLab = (t: string) => <span style={{ fontSize: 12, color: 'var(--text2)', fontWeight: 600 }}>{t}</span>
+
+/** Danh sách kho thành phẩm chọn cho công nhân: đang dùng, không ảo. */
+const loadFgWarehouses = () => getWarehouses().then((l) => l.filter((x) => x.kind === 'THANH_PHAM' && x.isActive && !x.isVirtual))
+
+function FgWarehouseSelect({ value, onChange, warehouses }: { value: string; onChange: (v: string) => void; warehouses: BeWarehouse[] }) {
+  return (
+    <label style={{ display: 'grid', gap: 4 }}>{fieldLab('Kho thành phẩm')}
+      <select style={input} value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">— Chọn kho —</option>
+        {warehouses.map((x) => <option key={x.id} value={x.code}>{x.name}</option>)}
+      </select>
+    </label>
+  )
+}
+
+function AddWorker({ fgWarehouses, onDone, onCancel }: { fgWarehouses: BeWarehouse[]; onDone: (w: BeFloorWorker) => void; onCancel: () => void }) {
   const [lastName, setLastName] = useState('')
   const [firstName, setFirstName] = useState('')
   const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
   const [stage, setStage] = useState<FloorAccountStage>('PHOI')
+  const [fgCode, setFgCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const valid = firstName.trim() && username.trim().length >= 3
-  // 24/11/2026 (CK_DG_QR): thêm tổ Chuyền kiểm / Đóng gói / KCS chuyền kiểm khi BE bật công tắc.
+  // Chuyền kiểm / Đóng gói luôn có; KCS chuyền kiểm chỉ khi BE bật công tắc quét (đợt sau).
   const ckDg = useCkDgEnabled() === true
-  const stages: FloorAccountStage[] = ckDg ? [...STAGES, ...CK_DG_ACCOUNT_STAGES] : STAGES
+  const stages = accountStageOptions(ckDg)
+  const problem = createWorkerError({ firstName, username, password, stage, fgWarehouseCode: fgCode })
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!valid) return
+    if (problem) { setErr(problem); return }
     setBusy(true); setErr(null)
     try {
-      onDone(await floorAdmin.createWorker({ username: username.trim(), firstName: firstName.trim(), lastName: lastName.trim(), stage }))
+      onDone(await floorAdmin.createWorker({
+        username: username.trim(), firstName: firstName.trim(), lastName: lastName.trim(), stage, password, ...fgCodeForStage(stage, fgCode),
+      }))
     } catch (e2) { setErr(errMsg(e2)); setBusy(false) }
   }
-  const lab = (t: string) => <span style={{ fontSize: 12, color: 'var(--text2)', fontWeight: 600 }}>{t}</span>
   return (
     <form onSubmit={submit} style={{ ...card, display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
-      <label style={{ display: 'grid', gap: 4 }}>{lab('Họ')}<input style={input} value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Nguyễn Văn" /></label>
-      <label style={{ display: 'grid', gap: 4 }}>{lab('Tên')}<input style={input} value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="An" /></label>
-      <label style={{ display: 'grid', gap: 4 }}>{lab('Tên đăng nhập')}
+      <label style={{ display: 'grid', gap: 4 }}>{fieldLab('Họ')}<input style={input} value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Nguyễn Văn" /></label>
+      <label style={{ display: 'grid', gap: 4 }}>{fieldLab('Tên')}<input style={input} value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="An" /></label>
+      <label style={{ display: 'grid', gap: 4 }}>{fieldLab('Tên đăng nhập')}
         <input style={input} value={username} autoCapitalize="none" onChange={(e) => setUsername(e.target.value.replace(/[^a-zA-Z0-9_.-]/g, ''))} placeholder="phoi.an" /></label>
-      <label style={{ display: 'grid', gap: 4 }}>{lab('Tổ')}
+      <label style={{ display: 'grid', gap: 4 }}>{fieldLab('Mật khẩu')}
+        <input style={input} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Tối thiểu 8 ký tự" /></label>
+      <label style={{ display: 'grid', gap: 4 }}>{fieldLab('Tổ')}
         <select style={input} value={stage} onChange={(e) => setStage(e.target.value as FloorAccountStage)}>
           {stages.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></label>
+      {needsFgWarehouse(stage) && <FgWarehouseSelect value={fgCode} onChange={setFgCode} warehouses={fgWarehouses} />}
       <div style={{ gridColumn: '1 / -1', fontSize: 12, color: 'var(--text3)' }}>
-        Không cần đặt PIN: công nhân tự đặt PIN riêng ở lần đăng nhập đầu tiên.
+        Công nhân đăng nhập ở trang đăng nhập chính bằng tên đăng nhập và mật khẩu này, rồi xem sản lượng của mình. Nhớ báo mật khẩu cho công nhân.
+        {needsFgWarehouse(stage) && ' Công nhân chuyền kiểm / đóng gói thuộc kho thành phẩm đã chọn: chỉ thủ kho kho đó mới chọn được tên công nhân khi nhập số.'}
       </div>
       <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <button type="submit" disabled={!valid || busy} style={btn('primary', !valid || busy)}>Tạo tài khoản</button>
+        <button type="submit" disabled={!!problem || busy} style={btn('primary', !!problem || busy)}>Tạo tài khoản</button>
         <button type="button" onClick={onCancel} style={btn('secondary')}>Hủy</button>
-        {err && <Notice tone="err">{err}</Notice>}
+        {err ? <Notice tone="err">{err}</Notice> : problem && (firstName || username || password) ? <span style={{ fontSize: 12, color: 'var(--text3)' }}>{problem}</span> : null}
       </div>
     </form>
   )
 }
 
+/** Sửa tổ / kho thành phẩm của công nhân đã có. */
+function EditWorkerModal({ w, fgWarehouses, onClose, onDone }: { w: BeFloorWorker; fgWarehouses: BeWarehouse[]; onClose: () => void; onDone: () => void }) {
+  const ckDg = useCkDgEnabled() === true
+  const stages = accountStageOptions(ckDg || w.stage === 'KCS_CHUYEN_KIEM')
+  const [stage, setStage] = useState<FloorAccountStage>(w.stage ?? 'PHOI')
+  const [fgCode, setFgCode] = useState(w.fgWarehouseCode ?? '')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const problem = editWorkerError({ stage, fgWarehouseCode: fgCode })
+  const save = async () => {
+    if (problem) { setErr(problem); return }
+    setBusy(true); setErr(null)
+    try {
+      await floorAdmin.updateWorker(w.id, { stage, ...fgCodeForStage(stage, fgCode) })
+      onDone()
+    } catch (e) { setErr(errMsg(e)); setBusy(false) }
+  }
+  return (
+    <Modal open onClose={busy ? undefined : onClose}>
+      <div style={{ display: 'grid', gap: 12 }}>
+        <div style={{ fontSize: 16, fontWeight: 700 }}>Sửa tổ · {w.fullName ?? w.username}</div>
+        <label style={{ display: 'grid', gap: 4 }}>{fieldLab('Tổ')}
+          <select style={input} value={stage} onChange={(e) => setStage(e.target.value as FloorAccountStage)}>
+            {stages.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></label>
+        {needsFgWarehouse(stage) && <FgWarehouseSelect value={fgCode} onChange={setFgCode} warehouses={fgWarehouses} />}
+        {err && <Notice tone="err">{err}</Notice>}
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+          <button type="button" style={btn('secondary')} disabled={busy} onClick={onClose}>Hủy</button>
+          <button type="button" style={btn('primary', busy || !!problem)} disabled={busy || !!problem} onClick={() => void save()}>Lưu</button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+/** QLSX đặt lại mật khẩu cho công nhân (POST /floor/workers/:id/reset-pin, body { password }). */
+function ResetPasswordModal({ w, onClose, onDone }: { w: BeFloorWorker; onClose: () => void; onDone: () => void }) {
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const problem = workerPasswordError(password)
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (problem) { setErr(problem); return }
+    setBusy(true); setErr(null)
+    try {
+      await floorAdmin.resetWorkerPassword(w.id, password)
+      onDone()
+    } catch (e2) { setErr(errMsg(e2)); setBusy(false) }
+  }
+  return (
+    <Modal open onClose={busy ? undefined : onClose}>
+      <form onSubmit={save} style={{ display: 'grid', gap: 12 }}>
+        <div style={{ fontSize: 16, fontWeight: 700 }}>Đặt lại mật khẩu · {w.fullName ?? w.username}</div>
+        <div style={{ fontSize: 13, color: 'var(--text2)' }}>
+          Công nhân bị đăng xuất khỏi mọi máy và đăng nhập lại bằng mật khẩu mới. Nhớ báo mật khẩu mới cho công nhân.
+        </div>
+        <label style={{ display: 'grid', gap: 4 }}>{fieldLab('Mật khẩu mới')}
+          <input style={input} type="password" autoComplete="new-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Tối thiểu 8 ký tự" /></label>
+        {err && <Notice tone="err">{err}</Notice>}
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+          <button type="button" style={btn('secondary')} disabled={busy} onClick={onClose}>Hủy</button>
+          <button type="submit" style={btn('primary', busy || !!problem)} disabled={busy || !!problem}>Đặt mật khẩu</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
 function Workers() {
   const { data, isLoading, error, refetch } = useFetch<BeFloorWorker[]>(() => floorAdmin.workers(), [])
+  const fgWh = useFetch<BeWarehouse[]>(() => loadFgWarehouses(), [])
   const { ask, confirmModal } = useConfirm()
   const [adding, setAdding] = useState(false)
   const [created, setCreated] = useState<BeFloorWorker | null>(null)
+  const [editing, setEditing] = useState<BeFloorWorker | null>(null)
+  const [resetting, setResetting] = useState<BeFloorWorker | null>(null)
   const list = data ?? []
 
   const toggle = (w: BeFloorWorker) => {
@@ -511,14 +607,9 @@ function Workers() {
       confirmLabel: lock ? 'Khoá' : 'Mở khoá', danger: lock,
     }, async () => { await floorAdmin.updateWorker(w.id, { isActive: !w.isActive }); void refetch() })
   }
-  const resetPin = (w: BeFloorWorker) => ask({
-    title: 'Cho đặt lại PIN',
-    message: `Xoá PIN hiện tại của ${w.fullName ?? w.username}?\nCông nhân bị đăng xuất khỏi mọi máy; lần đăng nhập tới sẽ tự đặt PIN mới (trong 72 giờ). Bạn không biết PIN mới.`,
-    confirmLabel: 'Cho đặt lại PIN', danger: true,
-  }, async () => { await floorAdmin.resetWorkerPin(w.id); void refetch() })
   const unlock = (w: BeFloorWorker) => ask({
     title: 'Mở khoá tạm',
-    message: `${w.fullName ?? w.username} đang bị khoá tạm vì nhập sai PIN quá 5 lần. Mở khoá ngay?`,
+    message: `${w.fullName ?? w.username} đang bị khoá tạm vì nhập sai mật khẩu quá 5 lần. Mở khoá ngay?`,
     confirmLabel: 'Mở khoá',
   }, async () => { await floorAdmin.unlockWorker(w.id); void refetch() })
 
@@ -528,25 +619,24 @@ function Workers() {
   const who = (w: BeFloorWorker) => (
     <>
       <b>{w.fullName ?? '—'}</b>
-      <div style={{ fontSize: 12, color: 'var(--text2)' }}>{w.username} · tổ {w.stage ? STAGE_LABEL[w.stage] : '—'}</div>
+      <div style={{ fontSize: 12, color: 'var(--text2)', overflowWrap: 'anywhere' }}>{w.username} · tổ {w.stage ? STAGE_LABEL[w.stage] : '—'}</div>
+      {fgWarehouseLine(w) && <div style={{ fontSize: 12, color: 'var(--text2)', overflowWrap: 'anywhere' }}>{fgWarehouseLine(w)}</div>}
     </>
   )
   const status = (w: BeFloorWorker) => (
     <>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-        {w.isActive ? pinPill(w) : <Pill tone="gray">Đã khoá</Pill>}
+        {w.isActive ? passwordPill(w) : <Pill tone="gray">Đã khoá</Pill>}
         {w.lockedUntil && <Pill tone="red">Khoá tạm đến {new Date(w.lockedUntil).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</Pill>}
       </div>
-      {w.pinState === 'PENDING' && w.pinClaimExpiresAt && (
-        <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 2 }}>hạn đặt PIN {new Date(w.pinClaimExpiresAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</div>
-      )}
     </>
   )
   // Nút tự xuống dòng khi hẹp - trước đây nowrap làm cột này tràn khỏi bảng ở khung ~670px.
   const actions = (w: BeFloorWorker) => (
     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: isMobile ? 'flex-start' : 'flex-end' }}>
       {w.lockedUntil && <button type="button" style={btn('secondary')} onClick={() => unlock(w)}>Mở khoá tạm</button>}
-      <button type="button" style={btn('secondary')} onClick={() => resetPin(w)}><KeyRound size={14} /> Cho đặt lại PIN</button>
+      <button type="button" style={btn('secondary')} onClick={() => setEditing(w)}><Pencil size={14} /> Sửa tổ</button>
+      <button type="button" style={btn('secondary')} onClick={() => setResetting(w)}><KeyRound size={14} /> Đặt lại mật khẩu</button>
       <button type="button" style={btn(w.isActive ? 'danger' : 'secondary')} onClick={() => toggle(w)}>{w.isActive ? 'Khoá' : 'Mở khoá'}</button>
     </div>
   )
@@ -557,24 +647,23 @@ function Workers() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 15, fontWeight: 700 }}>Tài khoản công nhân</div>
-          <div style={{ fontSize: 12, color: 'var(--text3)' }}>Mỗi người 1 tài khoản riêng và tự đặt PIN riêng - để biết chắc ai báo.</div>
+          <div style={{ fontSize: 12, color: 'var(--text3)' }}>Mỗi người 1 tài khoản riêng, QLSX đặt mật khẩu. Công nhân đăng nhập web để xem sản lượng của mình.</div>
         </div>
         <button type="button" onClick={() => { setAdding(true); setCreated(null) }} style={btn('primary')}><Plus size={14} /> Thêm công nhân</button>
       </div>
       {created && (
         <Notice tone="ok">
-          Đã tạo <b>{created.username}</b>. Bảo công nhân mở link quét tem và nhập tên đăng nhập <b>{created.username}</b>: màn hình sẽ tự
-          báo tài khoản chưa có PIN và cho tự chọn PIN 6 số (nhập 2 lần để xác nhận; còn hiệu lực 72 giờ). Bạn không biết và không cần biết PIN.
+          Đã tạo <b>{created.username}</b>. Báo tên đăng nhập và mật khẩu cho công nhân: công nhân đăng nhập ở trang đăng nhập chính của hệ thống.
         </Notice>
       )}
-      {adding && <AddWorker onCancel={() => setAdding(false)} onDone={(w) => { setAdding(false); setCreated(w); void refetch() }} />}
+      {adding && <AddWorker fgWarehouses={fgWh.data ?? []} onCancel={() => setAdding(false)} onDone={(w) => { setAdding(false); setCreated(w); void refetch() }} />}
       {isLoading ? <LoadingState /> : error ? <LoadErrorState error={error} onRetry={() => void refetch()} /> : list.length === 0 ? (
         <div style={{ ...card, textAlign: 'center', color: 'var(--text3)', padding: 28 }}>Chưa có tài khoản công nhân nào.</div>
       ) : isMobile ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {list.map((w) => (
             <div key={w.id} style={{ ...card, display: 'flex', flexDirection: 'column', gap: 8, opacity: w.isActive ? 1 : 0.6 }}>
-              <div>{who(w)}</div>
+              <div style={{ minWidth: 0 }}>{who(w)}</div>
               <div>{status(w)}</div>
               {actions(w)}
             </div>
@@ -598,6 +687,8 @@ function Workers() {
           </table>
         </div>
       )}
+      {editing && <EditWorkerModal w={editing} fgWarehouses={fgWh.data ?? []} onClose={() => setEditing(null)} onDone={() => { setEditing(null); void refetch() }} />}
+      {resetting && <ResetPasswordModal w={resetting} onClose={() => setResetting(null)} onDone={() => { setResetting(null); void refetch() }} />}
     </section>
   )
 }

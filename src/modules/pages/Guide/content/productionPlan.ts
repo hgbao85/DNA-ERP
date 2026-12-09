@@ -107,7 +107,7 @@ export const productionPlanGroup: GuideGroup = {
         'Một đoạn chỉ được tính khi đã qua ĐỦ công đoạn theo định mức (cắt, rồi uốn, dập, tán, nhấn… nếu có) và đã được KCS chấm đạt. Phần Phôi đã báo mà KCS chưa chấm nằm ở cột "Chưa qua KCS" — chưa tính vào mảnh đồng bộ. Tiến độ từng công đoạn xem ở tab "Theo lệnh".',
         'Chỉ để theo dõi: không chặn tổ Hàn báo sản lượng. "Hàn vượt Phôi" nghĩa là Hàn đã báo nhiều hơn số Phôi đồng bộ ước tính — kiểm tra lại số báo của 2 tổ.',
         'Mảnh hiện "—" là mảnh chưa có định mức Phôi hoặc chưa tải được tiến độ Phôi. Lệnh nhiều SKU có đợt cắt cũ chưa gắn SKU thì phần đó chưa được tính (bảng có ghi chú).',
-        'Màn "Lệnh sản xuất" của tổ Hàn (chỉ xem) ghi dưới mỗi mảnh "Phôi sẵn để hàn: N cái (ước tính)" = mảnh Phôi đã đồng bộ trừ số đã hàn; mở 1 mảnh thì thấy thêm loại sắt đang thiếu nhất và công đoạn đang nghẽn. Chỉ để nhắc: công nhân vẫn báo được bình thường bằng quét mã QR.',
+        'Màn "Lệnh sản xuất" của tổ Hàn (chỉ xem) ghi dưới mỗi mảnh "Phôi sẵn để hàn: N cái (ước tính)" = mảnh Phôi đã đồng bộ trừ số đã hàn; mở 1 mảnh thì thấy thêm loại sắt đang thiếu nhất và công đoạn đang nghẽn. Chỉ để nhắc: người thống kê vẫn nhập số bình thường ở "Nhập sản lượng".',
       ],
       tags: ['đồng bộ', 'đồng bộ mảnh', 'phôi', 'hàn', 'thực có', 'nghẽn', 'tiến độ'],
       sourceRefs: [
@@ -421,7 +421,7 @@ export const productionPlanGroup: GuideGroup = {
         'Lệnh đã gửi Sếp hoặc đã duyệt từ trước khi có tính năng này được gán sẵn Xưởng Phú An.',
         { text: 'Đổi xưởng: CHỈ KHSX bấm "Đổi xưởng". "Lệnh sản xuất mới" > tab "Đang lập" (lệnh chờ QLSX / chờ Sếp) hoặc tab "Đang chạy" (lệnh đã duyệt) > mở lệnh > "Đổi xưởng" (cạnh "Sửa thời hạn"). Lệnh đã duyệt cũng đổi được ở "Tổng hợp lệnh SX" > chi tiết lệnh > "Đổi xưởng". Chọn xưởng mới, nhập lý do, xác nhận. Sếp, KHSX và QLSX các xưởng liên quan nhận thông báo (trừ người bấm); người bấm nhận nhắc kiểm lại phương án cắt / đặt lại mốc nếu có.', critical: true },
         'QLSX không đổi xưởng. Lệnh cần sang xưởng khác thì báo KHSX đổi xưởng.',
-        'Đổi xưởng xong, lệnh chuyển theo xưởng mới: bảng "Chia máy cắt" và công nhân Hàn của xưởng mới thấy lệnh khi đủ điều kiện (SKU đã Bắt đầu, đã có mảnh Phôi đạt KCS); xưởng cũ không còn thấy. Tổ Sơn theo nơi sơn của xưởng mới: Phước An không có tổ Sơn nên lệnh Phước An (khung Hàn đạt KCS) sơn ở Phú An - đổi giữa Phú An và Phước An thì Sơn vẫn ở Phú An.',
+        'Đổi xưởng xong, lệnh chuyển theo xưởng mới: bảng "Chia máy cắt" và người thống kê Hàn của xưởng mới thấy lệnh khi đủ điều kiện (SKU đã Bắt đầu, đã có mảnh Phôi đạt KCS); xưởng cũ không còn thấy. Tổ Sơn theo nơi sơn của xưởng mới: Phước An không có tổ Sơn nên lệnh Phước An (khung Hàn đạt KCS) sơn ở Phú An - đổi giữa Phú An và Phước An thì Sơn vẫn ở Phú An.',
         'Lệnh còn phiếu chuyển hàng chưa nhận thì hộp đổi xưởng hiện khung cam "Lệnh còn N phiếu chuyển hàng chưa nhận" kèm danh sách phiếu (kho gửi → kho nhận). Khung này chỉ cảnh báo, vẫn đổi xưởng được; sau đó thủ kho của kho gửi xử lý từng phiếu theo hàng thật: hàng chưa rời kho thì huỷ phiếu; hàng đang trên đường tới xưởng mới thì đổi nơi nhận sang kho xưởng mới; hàng đã tới kho nhận thì kho nhận nhận hàng rồi lập phiếu chuyển tiếp.',
       ],
       result: 'Mỗi dòng SKU có số LSX riêng, mỗi lệnh có đúng 1 xưởng cơ khí; mọi màn hiện số LSX và tìm được theo số LSX.',

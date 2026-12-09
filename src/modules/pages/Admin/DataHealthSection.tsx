@@ -28,11 +28,14 @@ function formatDateTime(iso: string): string {
   return `${p(d.getHours())}:${p(d.getMinutes())} ${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`
 }
 
+// Mã tổ máy chủ trả thô -> chữ người dùng.
+const CELL_TEXT: Record<string, string> = { CHUYEN_KIEM: 'Chuyền kiểm', DONG_GOI: 'Đóng gói' }
+
 function formatCell(v: string | number | boolean | null | undefined): string {
   if (v === null || v === undefined || v === '') return '—'
   if (typeof v === 'number') return v.toLocaleString('vi-VN')
   if (typeof v === 'boolean') return v ? 'Có' : 'Không'
-  return v
+  return CELL_TEXT[v] ?? v
 }
 
 const chip = (color: string, bg: string): CSSProperties => ({
@@ -146,7 +149,7 @@ export default function DataHealthSection() {
         </button>
       </div>
       <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 10 }}>
-        Hệ thống tự kiểm tồn kho, hàng đang giữ, mốc thời gian và người mua phụ trách vật tư mỗi ngày 1 lần (chỉ đọc, không sửa gì). Có dòng bất thường mới hoặc phép kiểm bị lỗi thì Admin nhận thông báo.
+        Hệ thống tự kiểm tồn kho, hàng đang giữ, mốc thời gian, người mua phụ trách vật tư, công nhân và máy chưa gắn xưởng mỗi ngày 1 lần (chỉ đọc, không sửa gì). Có dòng bất thường mới hoặc phép kiểm bị lỗi thì Admin nhận thông báo.
       </div>
 
       {isLoading && !current ? (

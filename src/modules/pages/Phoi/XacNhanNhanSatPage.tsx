@@ -189,7 +189,7 @@ function XacNhanTab({ lines, yieldIssues, recipeIssues, reviews, readOnly, refet
   return (
     <div>
       <div style={{ color: 'var(--text3)', fontSize: 13, marginBottom: 16 }}>
-        Từ 07/12, sắt cây, Sắt La và thanh nhôm: thủ kho xác nhận phiếu xuất có chữ ký là coi như đã nhận, người ký chịu trách nhiệm nếu thiếu. Màn này chỉ còn các đợt Sắt La / thanh nhôm xuất trước 07/12 chưa nhận (sắt cây cũ nhận bằng mã QR &quot;Khu nhận sắt&quot;). Báo cắt làm bằng quét mã QR tại máy.
+        Từ 07/12, sắt cây, Sắt La và thanh nhôm: thủ kho xác nhận phiếu xuất có chữ ký là coi như đã nhận, người ký chịu trách nhiệm nếu thiếu. Màn này chỉ còn các đợt Sắt La / thanh nhôm xuất trước 07/12 chưa nhận (sắt cây cũ do người thống kê xác nhận ở Nhập sản lượng › Nhận sắt). Báo cắt do người thống kê nhập ở Nhập sản lượng.
         {/* Đếm riêng: Sắt La / thanh nhôm là việc của màn này; sắt cây chỉ để biết (nhận ở khu nhận sắt bằng QR). */}
         {(choNhanYield + choNhanRecipe) > 0 && <> · <b style={{ color: 'var(--fg-e65100)' }}>{choNhanYield + choNhanRecipe}</b> đợt Sắt La / thanh nhôm chờ bạn xác nhận.</>}
         {choNhan > 0 && <> · {choNhan} lô sắt cây chờ nhận ở khu nhận sắt.</>}
@@ -198,7 +198,7 @@ function XacNhanTab({ lines, yieldIssues, recipeIssues, reviews, readOnly, refet
       {traVe > 0 && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', marginBottom: 14, borderRadius: 10, background: 'var(--red-bg, var(--bg-fef2f2))', color: 'var(--fg-b91c1c)', fontSize: 13 }}>
           <RotateCcw size={16} />
-          <span><b>{traVe}</b> đợt KCS trả về cần <b>cắt lại</b> · tổng <b>{traVeCay}</b> cây — công nhân báo bằng quét mã QR.</span>
+          <span><b>{traVe}</b> đợt KCS trả về cần <b>cắt lại</b> · tổng <b>{traVeCay}</b> cây — người thống kê nhập ở mục Nhập sản lượng.</span>
         </div>
       )}
 
@@ -232,7 +232,7 @@ function XacNhanTab({ lines, yieldIssues, recipeIssues, reviews, readOnly, refet
                     <td style={{ ...td, color: 'var(--text3)' }}>{new Date(l.issuedAt).toLocaleString('vi-VN')}</td>
                     <td style={{ ...td, textAlign: 'center' }}>
                       {l.status === 'ISSUED' ? (
-                        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-e65100)' }}>Nhận bằng mã QR &quot;Khu nhận sắt&quot;</span>
+                        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-e65100)' }}>Người thống kê xác nhận ở Nhập sản lượng › Nhận sắt</span>
                       ) : l.status === 'RECEIVED' ? (
                         <span style={{ fontSize: 12, color: 'var(--text3)' }}>đã nhận · chờ cắt</span>
                       ) : l.status === 'IN_PROCESS' ? (

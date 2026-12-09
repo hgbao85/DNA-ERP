@@ -29,6 +29,16 @@ const STAGE_NAME = { PHOI: 'Phôi', HAN: 'Hàn', SON: 'Sơn' } as const
 /** "Cắt (đoạn)" / "Hàn (mảnh)". */
 export const opTitle = (op: StatOp) => `${OP_LABEL[op]} (${OP_UNIT[op]})`
 export const NO_WORKER = 'Chưa rõ người'
+/** Gói 2: đợt do thống kê nhập thay cho cả tổ (BE: workerId null + isTeam true, tên "Cả tổ") - KHÔNG xếp dưới tên tài khoản nhập. */
+export const TEAM_NAME = 'Cả tổ'
+/** Khoá lọc của "Cả tổ" (khác "" = chưa rõ người và khác id công nhân thật). */
+export const TEAM_KEY = 'team'
+
+type WorkerLike = { workerId: string | null; workerName?: string | null; isTeam?: boolean }
+/** Khoá nhóm / lọc: "Cả tổ" riêng, công nhân thật theo id, chưa rõ người = "". */
+export const workerKeyOf = (x: Pick<WorkerLike, 'workerId' | 'isTeam'>): string => (x.isTeam ? TEAM_KEY : (x.workerId ?? ''))
+/** Tên hiện: "Cả tổ" / tên công nhân / "Chưa rõ người". */
+export const workerNameOf = (x: WorkerLike): string => (x.isTeam ? TEAM_NAME : x.workerId ? (x.workerName ?? x.workerId) : NO_WORKER)
 
 // ─── kỳ báo cáo (giờ VN) ─────────────────────────────────────────────────────
 
@@ -219,8 +229,8 @@ export function byWorkerFor(rows: BeStatRow[], op: StatOp): WorkerTotal[] {
   const m = new Map<string, WorkerTotal>()
   for (const r of rows) {
     if (r.op !== op) continue
-    const key = r.workerId ?? ''
-    const cur = m.get(key) ?? { key, name: r.workerId ? (r.workerName ?? r.workerId) : NO_WORKER, passed: 0, failed: 0 }
+    const key = workerKeyOf(r)
+    const cur = m.get(key) ?? { key, name: workerNameOf(r), passed: 0, failed: 0 }
     cur.passed += r.passed
     cur.failed += r.failed
     m.set(key, cur)
@@ -267,17 +277,19 @@ export interface WorkerOption { key: string; name: string }
 export function workerOptions(rows: BeStatRow[], pending: BeStatPending[]): WorkerOption[] {
   const m = new Map<string, string>()
   for (const x of [...rows, ...pending]) {
-    const key = x.workerId ?? ''
-    if (!m.has(key)) m.set(key, x.workerId ? (x.workerName ?? x.workerId) : NO_WORKER)
+    const key = workerKeyOf(x)
+    if (!m.has(key)) m.set(key, workerNameOf(x))
   }
+  // Người thật xếp theo tên, rồi "Cả tổ", rồi "Chưa rõ người" ở cuối.
+  const tail = (k: string) => (k === '' ? 2 : k === TEAM_KEY ? 1 : 0)
   return [...m.entries()]
     .map(([key, name]) => ({ key, name }))
-    .sort((a, b) => (a.key === '' ? 1 : b.key === '' ? -1 : a.name.localeCompare(b.name, 'vi')))
+    .sort((a, b) => tail(a.key) - tail(b.key) || a.name.localeCompare(b.name, 'vi'))
 }
 
 /** Giữ lại số của 1 công nhân (hoặc tất cả). Dùng chung cho dòng đã duyệt và dòng đang chờ. */
-export function filterByWorker<T extends { workerId: string | null }>(items: T[], key: string): T[] {
-  return key === WORKER_ALL ? items : items.filter((i) => (i.workerId ?? '') === key)
+export function filterByWorker<T extends { workerId: string | null; isTeam?: boolean }>(items: T[], key: string): T[] {
+  return key === WORKER_ALL ? items : items.filter((i) => workerKeyOf(i) === key)
 }
 
 /** Dạng không dấu, gạch nối - cho tên file: "Nguyễn Văn An" → "Nguyen-Van-An". */
@@ -339,7 +351,7 @@ export function detailAoa(rows: BeStatRow[]): Cell[][] {
   return [
     ['Kỳ', 'Tổ', 'Loại việc', 'Công nhân', 'Cỡ đoạn / mảnh', 'Đơn vị', 'Đạt', 'Lỗi'],
     ...rows.map((r) => [
-      r.bucket, STAGE_NAME[OP_STAGE[r.op]], OP_LABEL[r.op], r.workerName ?? NO_WORKER, r.label, OP_UNIT[r.op], r.passed, r.failed,
+      r.bucket, STAGE_NAME[OP_STAGE[r.op]], OP_LABEL[r.op], workerNameOf(r), r.label, OP_UNIT[r.op], r.passed, r.failed,
     ]),
   ]
 }

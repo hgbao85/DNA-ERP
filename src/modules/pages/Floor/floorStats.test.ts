@@ -287,3 +287,41 @@ describe('bảng cho Excel', () => {
     expect(statsFileName('2026-10-01', '2026-10-15')).toBe('Bao-cao-san-luong_2026-10-01_2026-10-15.xlsx')
   })
 })
+
+describe('đợt "Cả tổ" của thống kê nhập thay (Gói 2)', () => {
+  const rows = [
+    row({ workerId: 'u1', workerName: 'Nguyễn An', passed: 20 }),
+    // BE: đợt cả tổ là workerId null + isTeam, tên "Cả tổ" - KHÔNG phải tên tài khoản nhập.
+    row({ workerId: null, workerName: 'Cả tổ', isTeam: true, passed: 15, failed: 1 }),
+    row({ workerId: null, workerName: null, passed: 4 }),
+  ]
+
+  it('byWorkerFor: "Cả tổ" là dòng riêng, tách khỏi "Chưa rõ người"', () => {
+    expect(byWorkerFor(rows, 'CAT').map((x) => [x.key, x.name, x.passed, x.failed])).toEqual([
+      ['u1', 'Nguyễn An', 20, 0],
+      ['team', 'Cả tổ', 15, 1],
+      ['', 'Chưa rõ người', 4, 0],
+    ])
+  })
+
+  it('workerOptions: người thật theo tên, rồi "Cả tổ", "Chưa rõ người" ở cuối', () => {
+    expect(workerOptions(rows, [])).toEqual([
+      { key: 'u1', name: 'Nguyễn An' },
+      { key: 'team', name: 'Cả tổ' },
+      { key: '', name: 'Chưa rõ người' },
+    ])
+  })
+
+  it('filterByWorker: lọc "team" chỉ còn đợt cả tổ; lọc "" không lẫn đợt cả tổ', () => {
+    expect(filterByWorker(rows, 'team').map((r) => r.passed)).toEqual([15])
+    expect(filterByWorker(rows, '').map((r) => r.passed)).toEqual([4])
+    const pending = [{ op: 'CAT' as const, workerId: null, workerName: 'Cả tổ', isTeam: true, notSent: 3, awaitingQc: 0 }]
+    expect(filterByWorker(pending, 'team')).toHaveLength(1)
+  })
+
+  it('Excel chi tiết ghi "Cả tổ" ở cột công nhân', () => {
+    const aoa = detailAoa(rows)
+    expect(aoa[2][3]).toBe('Cả tổ')
+    expect(aoa[3][3]).toBe('Chưa rõ người')
+  })
+})

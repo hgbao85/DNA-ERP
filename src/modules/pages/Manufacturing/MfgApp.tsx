@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import FloorStoppedBanner from '../../../components/FloorStoppedBanner'
 import { useCloseNavOnNotification } from '../../../hooks/useCloseNavOnNotification'
-import { QrCode, ClipboardList, Settings, LogOut, Grid, Package, Boxes, Warehouse, ClipboardCheck, Box, CalendarClock, Wrench, Flame, SprayCan, Check, Frame, Layers, Play, Ruler, Menu, X, AlertTriangle, Eye, Scissors, CalendarDays, ArrowLeftRight } from 'lucide-react'
+import { QrCode, ClipboardList, Settings, LogOut, Grid, Package, Boxes, Warehouse, ClipboardCheck, Box, CalendarClock, Wrench, Flame, SprayCan, Check, Frame, Layers, Play, Ruler, Menu, X, AlertTriangle, Eye, Scissors, CalendarDays, ArrowLeftRight, PencilLine } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
 import { useIsCompact, useIsMobile } from '../../../hooks/useMediaQuery'
 import { useUrlState } from '../../../hooks/useUrlState'
@@ -39,6 +39,8 @@ import QlsxFloorPage from '../Floor/QlsxFloorPage'
 import QlsxKcsPhoiStats from '../Floor/QlsxKcsPhoiStats'
 import StageDailyPage from '../Floor/StageDailyPage'
 import PieceSyncView from './PieceSyncView'
+import StatsEntryPage from '../StatsEntry/StatsEntryPage'
+import { canUseStatsEntry } from '../StatsEntry/statsEntryModel'
 import { floorTabForUrl, qlsxTabForUrl, teamViewForUrl } from '../Floor/qlsxUi'
 import { pickAllowedTab } from './pickAllowedTab'
 
@@ -50,7 +52,7 @@ type TabId =
   | 'weaving-points' | 'sku-list'
   | 'materials' | 'warehouses' | 'setup'
   | 'kcs-phoi' | 'kcs-han' | 'kcs-son' | 'loi-kcs-phoi'
-  | 'san-luong-xuong' | 'so-bao-vuot-doan' | 'xem-cac-to' | 'sat-sku-huy' | 'tien-do-theo-ngay' | 'dong-bo-phoi-han'
+  | 'san-luong-xuong' | 'so-bao-vuot-doan' | 'xem-cac-to' | 'sat-sku-huy' | 'tien-do-theo-ngay' | 'dong-bo-phoi-han' | 'nhap-san-luong'
   | 'toi-uu-cat-sat'
 
 const TAB_VALUES: TabId[] = [
@@ -59,7 +61,7 @@ const TAB_VALUES: TabId[] = [
   'weaving-points', 'sku-list',
   'materials', 'warehouses', 'setup',
   'kcs-phoi', 'kcs-han', 'kcs-son', 'loi-kcs-phoi', 'san-luong-xuong', 'so-bao-vuot-doan', 'xem-cac-to', 'sat-sku-huy', 'tien-do-theo-ngay',
-  'dong-bo-phoi-han', 'toi-uu-cat-sat',
+  'dong-bo-phoi-han', 'nhap-san-luong', 'toi-uu-cat-sat',
 ]
 const isTabId = (v: string | null): v is TabId => !!v && (TAB_VALUES as string[]).includes(v)
 
@@ -133,6 +135,8 @@ export default function MfgApp({ onBack }: MfgAppProps) {
   const isKcs = user?.mfgRole === 'KCS'
   const isSpecRole = !!user?.mfgRole && SPEC_ROLES.includes(user.mfgRole as typeof SPEC_ROLES[number])
   const canSeeWarehouses = isDirector || isWarehouse || isProdMgr
+  // Gói 2 (08/12/2026): tài khoản có statsStages nhập sản lượng thay công nhân - mục riêng trong phân hệ sẵn có của họ.
+  const canStatsEntry = canUseStatsEntry(user)
 
   // Readable if-else chain thay cho ternary lồng 6 cấp
   let initialTab: TabId = 'lenh-sx'
@@ -192,7 +196,7 @@ export default function MfgApp({ onBack }: MfgAppProps) {
     ...(isDirector ? [{ id: 'ke-hoach' as TabId, label: 'Kế hoạch SX', icon: <CalendarClock size={16} /> }] : []),
     ...(isProdMgr ? [{ id: 'ke-hoach' as TabId, label: 'Tổng hợp lệnh SX', icon: <CalendarClock size={16} /> }] : []),
     ...(isProdMgr ? [{ id: 'lenh-sx' as TabId, label: 'Xử lý lệnh sản xuất', icon: <Play size={16} /> }] : []),
-    // Gói 1 đổi cách làm (anh Nhân 08/12/2026, câu 1a): QLSX tính phương án cắt cho xưởng mình; KHSX tạo lệnh từ đó.
+    // Gói 1 đổi cách làm (anh Nhân 08/12/2026, câu 1a): QLSX tính phương án cắt (luồng mới: không theo xưởng); KHSX chọn xưởng + tạo lệnh từ đó.
     ...(isProdMgr ? [{ id: 'toi-uu-cat-sat' as TabId, label: 'Tối ưu cắt sắt', icon: <Layers size={16} /> }] : []),
     ...(isProdMgr ? [{ id: 'san-luong-xuong' as TabId, label: 'Sản lượng xưởng', icon: <QrCode size={16} /> }] : []),
     // Tồn đoạn theo lệnh (13/11/2026): Hàn / Sơn báo vượt không chặn, QLSX đóng từng dòng có lý do; Giám đốc xem.
@@ -225,6 +229,7 @@ export default function MfgApp({ onBack }: MfgAppProps) {
     ...(canSeeWarehouses ? [{ id: 'materials' as TabId, label: 'Tổng hợp vật tư', icon: <Boxes size={16} /> }] : []),
     ...(canSeeWarehouses ? [{ id: 'warehouses' as TabId, label: 'Tổng hợp kho', icon: <Warehouse size={16} /> }] : []),
     ...(isSpecRole ? [{ id: 'setup' as TabId, label: 'Quản lý định mức', icon: <Settings size={16} /> }] : []),
+    ...(canStatsEntry ? [{ id: 'nhap-san-luong' as TabId, label: 'Nhập sản lượng', icon: <PencilLine size={16} /> }] : []),
   ]
 
   // Link đòi tab mà vai này không có (vd ?p=lenh-sx với Thủ kho): rơi về tab mặc định của vai, không hiện màn trắng.
@@ -396,6 +401,7 @@ export default function MfgApp({ onBack }: MfgAppProps) {
         {tab === 'sku-list' && isProdMgr && <SKUListPage readOnly />}
         {tab === 'materials' && canSeeWarehouses && <MfgAllMaterialsPage />}
         {tab === 'warehouses' && canSeeWarehouses && <MfgWarehousesPage />}
+        {tab === 'nhap-san-luong' && canStatsEntry && <StatsEntryPage />}
         {tab === 'setup' && user?.mfgRole === 'SPEC_STEEL' && setupSubTab === 'vat-tu' && <MaterialYieldRecipesPage canManageActive={false} />}
         {tab === 'setup' && user?.mfgRole === 'SPEC_STEEL' && setupSubTab !== 'vat-tu' && <SpecSteelPage subTab={setupSubTab as 'dinh-muc' | 'catalog'} />}
         {tab === 'setup' && user?.mfgRole === 'SPEC_ACCESSORY' && <SpecDetailQuotaPage subTab={setupSubTab as 'dinh-muc' | 'catalog'} onSubTabChange={setSetupSubTab} />}

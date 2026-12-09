@@ -22,7 +22,8 @@ export function Banner({ tone, alert, children }: { tone: 'ok' | 'err' | 'warn' 
 
 export function StickyBar({ children }: { children: ReactNode }) {
   return (
-    <div style={{
+    // className cố định (Gói 2): màn Nhập sản lượng của thống kê dời thanh này khỏi menu trái ở màn rộng.
+    <div className="scan-sticky-bar" style={{
       position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20,
       background: 'var(--surface)', borderTop: '1px solid var(--border)',
       padding: '12px 16px calc(12px + env(safe-area-inset-bottom))',

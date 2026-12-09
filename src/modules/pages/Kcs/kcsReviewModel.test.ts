@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   MSG_CHUA_GAN_SKU, MSG_LENH_DUNG, buildFlatPayload, buildSegmentsPayload, calcRow, clampActual, doneText,
-  hasBlockingError, isPiStopped, parseQty, pickRowState, reviewOutcome, sumPendingQty, sumRows, totalsText,
+  hasBlockingError, isPiStopped, ownerText, parseQty, pickRowState, reportWhoLines, reportWhoText, reviewOutcome, closeStepGroupBody, reviewOwnerName, reportWorkerName, reportEnteredByText,
+  closedTeamLookup, stepGroupWorkerKey, sumPendingQty, sumRows, totalsText,
 } from './kcsReviewModel'
 
 describe('sumPendingQty (tiêu đề nhóm khi lệnh dừng)', () => {
@@ -194,5 +195,109 @@ describe('reviewOutcome', () => {
   })
   it('rỗng -> toàn 0', () => {
     expect(reviewOutcome([])).toEqual({ failed: 0, short: 0, scrap: 0, rework: 0 })
+  })
+})
+
+describe('đợt "Cả tổ" (Gói 2)', () => {
+  it('đợt cả tổ hiện "Cả tổ", không phải tên người nhập', () => {
+    expect(ownerText({ isTeam: true, ownerName: 'Thống kê Hòa', openedByName: 'Thống kê Hòa' })).toBe('Cả tổ')
+    expect(ownerText({ isTeam: false, ownerName: 'Nguyễn A' })).toBe('Nguyễn A')
+    expect(ownerText({ workerName: 'Trần B' })).toBe('Trần B')
+    expect(ownerText({ openedByName: 'Lê C' })).toBe('Lê C')
+    expect(ownerText({})).toBeNull()
+  })
+
+  it('khoá nhóm: cả tổ khác "chưa biết người"', () => {
+    expect(stepGroupWorkerKey({ isTeam: true, workerId: null })).toBe('team')
+    expect(stepGroupWorkerKey({ isTeam: false, workerId: null })).toBe('null')
+    expect(stepGroupWorkerKey({ workerId: '7' })).toBe('7')
+  })
+
+  const group = { workerId: null, material: { materialId: '2' }, step: 'UON', order: { productionOrderId: '3' } }
+  const base = { productionInvoiceId: '1', materialId: '2', step: 'UON', productionOrderId: '3' }
+  it('chốt nhóm cả tổ gửi isTeam: true và không có workerId', () => {
+    const body = closeStepGroupBody({ ...group, isTeam: true }, '1')
+    expect(body).toEqual({ ...base, isTeam: true })
+    expect('workerId' in body).toBe(false)
+  })
+  it('chốt nhóm thường vẫn gửi workerId, không có isTeam; đợt cũ chưa gắn SKU gửi productionOrderId null', () => {
+    const body = closeStepGroupBody({ ...group, isTeam: false, workerId: '9' }, '1')
+    expect(body).toEqual({ ...base, workerId: '9' })
+    expect('isTeam' in body).toBe(false)
+    expect(closeStepGroupBody({ ...group, order: null }, '1')).toEqual({ ...base, productionOrderId: null, workerId: null })
+  })
+
+  it('tên chủ đợt luôn là chữ, thiếu hết thì gạch', () => {
+    expect(reviewOwnerName({ isTeam: true, openedByName: 'TK gộp' })).toBe('Cả tổ')
+    expect(reviewOwnerName({ openedByName: 'Nguyễn A' })).toBe('Nguyễn A')
+    expect(reviewOwnerName({})).toBe('—')
+  })
+  it('người làm và "nhập bởi" tách riêng', () => {
+    expect(reportWorkerName({ workerName: 'A', reportedByName: 'B' })).toBe('A')
+    expect(reportWorkerName({ reportedByName: 'B' })).toBe('B')
+    expect(reportWorkerName({})).toBe('—')
+    expect(reportEnteredByText({ workerName: 'A', enteredByName: 'Hòa' })).toBe('nhập bởi Hòa')
+    expect(reportEnteredByText({ workerName: 'Nguyễn A', enteredByName: 'nguyễn a' })).toBeNull()
+    expect(reportEnteredByText({ workerName: 'A', enteredByName: '  ' })).toBeNull()
+    expect(reportEnteredByText({ workerName: 'A' })).toBeNull()
+  })
+
+  it('người làm + "nhập bởi" chỉ khi khác nhau', () => {
+    expect(reportWhoText({ workerName: 'A', enteredByName: 'Hòa' })).toBe('A · nhập bởi Hòa')
+    expect(reportWhoText({ workerName: 'A', enteredByName: 'A' })).toBe('A')
+    expect(reportWhoText({ reportedByName: 'A' })).toBe('A')
+    expect(reportWhoText({ enteredByName: 'Hòa' })).toBe('nhập bởi Hòa')
+    expect(reportWhoText({})).toBeNull()
+  })
+
+  const t = (iso: string) => iso.slice(11, 16)
+  it('từng lần nhập hiện khi đợt cả tổ hoặc có người nhập thay', () => {
+    const reps = [
+      { createdAt: '2026-12-08T08:05:00', workerName: 'A', enteredByName: 'Hòa' },
+      { createdAt: '2026-12-08T09:10:00', workerName: 'B', enteredByName: 'Hòa' },
+    ]
+    expect(reportWhoLines(reps, true, t)).toEqual(['08:05 · A · nhập bởi Hòa', '09:10 · B · nhập bởi Hòa'])
+    expect(reportWhoLines(reps, false, t)).toHaveLength(2)
+  })
+  it('công nhân tự báo như cũ thì không thêm dòng; lần đã hủy bị bỏ', () => {
+    const own = [{ createdAt: '2026-12-08T08:05:00', workerName: 'A', enteredByName: 'A' }]
+    expect(reportWhoLines(own, false, t)).toEqual([])
+    expect(reportWhoLines(undefined, true, t)).toEqual([])
+    const withReversed = [
+      { createdAt: '2026-12-08T08:05:00', workerName: 'A', enteredByName: 'Hòa', reversed: { reason: 'sai' } },
+      { createdAt: '2026-12-08T09:10:00', workerName: 'B', enteredByName: 'Hòa' },
+    ]
+    expect(reportWhoLines(withReversed, true, t)).toEqual(['09:10 · B · nhập bởi Hòa'])
+  })
+})
+
+describe('ghép đợt cả tổ đã chốt (closedTeam)', () => {
+  const rep = (id: string) => ({ floorReportId: id, createdAt: '2026-12-08T08:05:00', workerName: 'A', enteredByName: 'Hòa', reportedByName: 'A', workstation: null, lines: [], reversed: null })
+  const base = { pi: null, order: null, isTeam: true as const, ownerName: 'Cả tổ' }
+  const ct = {
+    cutBundles: [{ ...base, cutBundleId: '10', status: 'AWAITING_QC' as const, reports: [rep('1')] }],
+    stepBundles: [{ ...base, stepBundleId: '20', status: 'QC_PASSED' as const, reports: [rep('2'), rep('3')] }],
+    pieceBatches: [{ ...base, productionBatchId: '30', stage: 'HAN' as const, status: 'QC_DONE' as const, reports: [rep('4')] }],
+  }
+
+  it('tra theo id từng loại đợt', () => {
+    const look = closedTeamLookup(ct)
+    expect(look.cut('10')?.reports).toHaveLength(1)
+    expect(look.step('20')?.reports).toHaveLength(2)
+    expect(look.batch('30')?.ownerName).toBe('Cả tổ')
+  })
+  it('id không có (đợt riêng, quá 30 ngày) hoặc khác loại thì không ghép', () => {
+    const look = closedTeamLookup(ct)
+    expect(look.cut('99')).toBeUndefined()
+    expect(look.cut('20')).toBeUndefined()
+    expect(look.batch(null)).toBeUndefined()
+  })
+  it('BE cũ không trả closedTeam thì không ghép gì', () => {
+    expect(closedTeamLookup(undefined).cut('10')).toBeUndefined()
+    expect(closedTeamLookup(null).batch('30')).toBeUndefined()
+  })
+  it('lần nhập ghép được đưa thẳng vào danh sách "giờ · người làm · nhập bởi"', () => {
+    const hit = closedTeamLookup(ct).step('20')
+    expect(reportWhoLines(hit?.reports, hit?.isTeam, (iso) => iso.slice(11, 16))).toEqual(['08:05 · A · nhập bởi Hòa', '08:05 · A · nhập bởi Hòa'])
   })
 })

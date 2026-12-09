@@ -8,6 +8,7 @@
 import { http, withIdempotencyKey } from './core/http';
 import { getAllPages } from './core/getAllPages';
 import type { ProcessStep } from '../types/sku';
+import { manualPath, withWorker, type ManualEntryOpts } from './production-batches-api';
 
 // ── Nhu cầu sản xuất theo PI (MaterialYieldRecipesService.getProductionDemand) ───────────────────
 
@@ -102,10 +103,11 @@ export interface BeMaterialYieldStepBundle {
 export async function recordMaterialYieldStepBatch(
   productionInvoiceId: string,
   data: { recipeId: string; step: ProcessStep; qty: number },
+  opts?: ManualEntryOpts,
 ): Promise<void> {
   await http.post(
-    `/production-invoices/${productionInvoiceId}/material-yield-step-batches`,
-    data,
+    manualPath(opts, `/production-invoices/${productionInvoiceId}/material-yield-step-batches`),
+    withWorker(data, opts),
     withIdempotencyKey(),
   );
 }
@@ -114,9 +116,10 @@ export async function recordMaterialYieldStepBatch(
 export async function submitMaterialYieldStep(
   productionInvoiceId: string,
   data: { recipeId: string; step: ProcessStep },
+  opts?: ManualEntryOpts,
 ): Promise<BeMaterialYieldStepBundle> {
   return http.post<BeMaterialYieldStepBundle>(
-    `/production-invoices/${productionInvoiceId}/material-yield-step-bundles`,
+    manualPath(opts, `/production-invoices/${productionInvoiceId}/material-yield-step-bundles`),
     data,
   );
 }
@@ -205,8 +208,12 @@ export async function recordSharedPoolStepBatch(data: {
   step: ProcessStep;
   qty: number;
   workshopId?: string;
-}): Promise<void> {
-  await http.post('/material-yield-recipes/shared-pool/step-batches', data, withIdempotencyKey());
+}, opts?: ManualEntryOpts): Promise<void> {
+  await http.post(
+    manualPath(opts, '/material-yield-recipes/shared-pool/step-batches'),
+    withWorker(data, opts),
+    withIdempotencyKey(),
+  );
 }
 
 /** Gửi KCS các lần báo chưa gom của (xưởng, công thức, công đoạn). */
@@ -214,6 +221,6 @@ export async function submitSharedPoolStep(data: {
   recipeId: string;
   step: ProcessStep;
   workshopId?: string;
-}): Promise<BeMaterialYieldStepBundle> {
-  return http.post<BeMaterialYieldStepBundle>('/material-yield-recipes/shared-pool/step-bundles', data);
+}, opts?: ManualEntryOpts): Promise<BeMaterialYieldStepBundle> {
+  return http.post<BeMaterialYieldStepBundle>(manualPath(opts, '/material-yield-recipes/shared-pool/step-bundles'), data);
 }

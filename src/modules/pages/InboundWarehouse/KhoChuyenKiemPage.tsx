@@ -20,6 +20,8 @@ import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
 import { useCkDgEnabled } from '../../../hooks/useCkDgEnabled'
 import { CkMonitorPanel } from './CkDgKhoPanels'
+import { FgConfirmDialog, FgRecentList, FgWorkerPicker, useFgWorkers } from './fgEntry/FgEntryParts'
+import { fgWorkerBlockReason, fgWorkerIdToSend } from './fgEntry/fgEntryModel'
 
 
 /**
@@ -153,6 +155,11 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
   const [popupQty, setPopupQty]           = useState('')
   const [saving, setSaving]               = useState(false)
   const [saveError, setSaveError]         = useState('')
+  // Kho bật "nhập thay công nhân": chọn công nhân đã làm + hộp xác nhận trước khi lưu (09/12/2026).
+  const [workerId, setWorkerId]           = useState('')
+  const [confirming, setConfirming]       = useState(false)
+  const [recentKey, setRecentKey]         = useState(0)
+  const fg = useFgWorkers(itemRef, 'TRANSFER_CHECK', !!checkingPiece && !readOnly)
 
   // QLSX phải bấm "Bắt đầu" cho ÍT NHẤT 1 SKU trong PI trước khi kho ghi nhận chuyền kiểm cho BẤT
   // KỲ SKU nào cùng PI đó (2026-08-31) - cùng quy tắc/gate ở KhoXuatDanPage/ProductionInvoicesService.
@@ -191,11 +198,19 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
     setCheckingPiece(piece)
     setPopupQty('')
     setSaveError('')
+    setWorkerId('')
+    setConfirming(false)
   }
 
 
-  const handleConfirm = async () => {
-    if (!checkingPiece || !selectedPf) return
+  const handleConfirm = () => {
+    if (!canConfirm) return
+    if (fg.mode === 'pick') { setSaveError(''); setConfirming(true); return }
+    void doSave()
+  }
+
+  const doSave = async () => {
+    if (!checkingPiece || !selectedPf || saving) return
     const qty      = Math.max(0, Number(popupQty) || 0)
     if (qty <= 0) return
 
@@ -205,8 +220,11 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
       await api.recordTransferCheck(selectedPf, {
         pieceId: checkingPiece.pieceId,
         checkedQty: qty,
+        workerId: fgWorkerIdToSend(fg.mode, workerId),
       })
       setCheckingPiece(null)
+      setConfirming(false)
+      setRecentKey(k => k + 1)
       await refetchPieces()
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Không lưu được kết quả kiểm')
@@ -223,7 +241,9 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
     : 0
   const popupQtyNum = Number(popupQty)
   const overRemaining = !!popupQty && popupQtyNum > remainingToCheck
-  const canConfirm = !!popupQty && popupQtyNum > 0 && !overRemaining && !saving
+  const workerBlock = fgWorkerBlockReason(fg.mode, 'TRANSFER_CHECK', fg.workers.length, workerId)
+  const canConfirm = !!popupQty && popupQtyNum > 0 && !overRemaining && !saving && !workerBlock
+  const selectedWorkerName = fg.workers.find(w => w.id === workerId)?.name ?? ''
 
   // ── Detail view ───────────────────────────────────────────────────────────────
   if (selectedPf) {
@@ -340,7 +360,7 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
             onClick={e => { if (e.target === e.currentTarget && !saving) setCheckingPiece(null) }}
             style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
-            <div style={{ background: 'var(--surface)', borderRadius: 14, width: 480, maxHeight: '85vh', overflow: 'auto', boxShadow: '0 8px 40px rgba(0,0,0,.2)' }}>
+            <div style={{ background: 'var(--surface)', borderRadius: 14, width: 'min(480px, calc(100vw - 32px))', maxHeight: '85vh', overflow: 'auto', boxShadow: '0 8px 40px rgba(0,0,0,.2)' }}>
               <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div style={{ fontSize: 15, fontWeight: 700 }}>Nhập kết quả kiểm - {checkingPiece.pieceName}</div>
                 <button onClick={() => !saving && setCheckingPiece(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, display: 'flex' }}>
@@ -349,6 +369,7 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
               </div>
 
               <div style={{ padding: '16px 18px' }}>
+                <FgWorkerPicker kind="TRANSFER_CHECK" mode={fg.mode} workers={fg.workers} workerId={workerId} onChange={setWorkerId} />
                 <label style={lbl}>Số mảnh đạt * <span style={{ fontWeight: 400, color: 'var(--text3)' }}>(còn lại {remainingToCheck})</span></label>
                 <input
                   type="number" min={1} max={remainingToCheck}
@@ -369,7 +390,8 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
                   Chỉ nhập số mảnh <b>đạt</b>. Mảnh lỗi do KCS chuyền kiểm ghi ở màn riêng; mảnh sửa tại chỗ hoặc làm lại xong quay về thì nhập đạt như mảnh thường.
                 </div>
 
-                {saveError && <div style={{ color: 'var(--fg-c62828)', fontSize: 12, marginTop: 12 }}>{saveError}</div>}
+                {saveError && !confirming && <div style={{ color: 'var(--fg-c62828)', fontSize: 12, marginTop: 12 }}>{saveError}</div>}
+                {workerBlock && !!popupQty && <div style={{ color: 'var(--text3)', fontSize: 12, marginTop: 10 }}>{workerBlock}</div>}
               </div>
 
               <div style={{ padding: '12px 18px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
@@ -382,11 +404,21 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
                   onClick={handleConfirm}
                   disabled={!canConfirm}
                   style={{ padding: '7px 18px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, background: canConfirm ? 'var(--bg-e65100)' : 'var(--surface2)', color: canConfirm ? '#fff' : 'var(--text3)', cursor: canConfirm ? 'pointer' : 'not-allowed' }}
-                >{saving ? 'Đang lưu...' : 'Xác nhận'}</button>
+                >{saving ? 'Đang lưu...' : fg.mode === 'pick' ? 'Lưu' : 'Xác nhận'}</button>
               </div>
             </div>
           </div>
         )}
+
+        {confirming && checkingPiece && selectedPf && (
+          <FgConfirmDialog
+            input={{ workerName: selectedWorkerName, piCode: poInfoFor(selectedPf)?.piCode ?? '', sku: selectedPf.mfgProduct?.factoryCode ?? '', pieceName: checkingPiece.pieceName, qty: popupQtyNum, unit: 'mảnh' }}
+            busy={saving} error={saveError}
+            onConfirm={() => { void doSave() }} onBack={() => { setConfirming(false); setSaveError('') }}
+          />
+        )}
+
+        {!readOnly && <FgRecentList kind="TRANSFER_CHECK" reloadKey={recentKey} />}
       </div>
     )
   }
@@ -461,6 +493,8 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
           </div>
         </div>
       )}
+
+      {!readOnly && <FgRecentList kind="TRANSFER_CHECK" reloadKey={recentKey} />}
     </div>
   )
 }

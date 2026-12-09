@@ -17,6 +17,9 @@ export interface BeWarehouse {
   kind?: string | null;
   /** Đợt 7 - xưởng sở hữu (chỉ kho Phôi/Hàn), null = dùng chung. */
   workshopId?: string | null;
+  /** 09/12/2026 - công tắc "nhập thay công nhân chuyền kiểm / đóng gói" (chỉ kho THANH_PHAM). BE cũ chưa trả = coi như tắt. */
+  statsEntryEnabled?: boolean;
+  statsEntryChangedAt?: string | null;
 }
 
 export async function getWarehouses(): Promise<BeWarehouse[]> {
@@ -30,4 +33,9 @@ export async function createWarehouse(data: { code: string; name: string; isVirt
 export async function deleteWarehouse(id: string): Promise<{ id: string }> {
   await http.del(`/warehouses/${id}`);
   return { id };
+}
+
+/** Admin bật / tắt công tắc nhập thay của 1 kho thành phẩm (`PATCH /warehouses/:id/stats-entry`); trả kho sau khi đổi. */
+export async function setWarehouseStatsEntry(id: string, enabled: boolean): Promise<BeWarehouse> {
+  return http.patch<BeWarehouse>(`/warehouses/${encodeURIComponent(id)}/stats-entry`, { enabled });
 }

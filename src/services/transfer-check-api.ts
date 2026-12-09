@@ -65,7 +65,7 @@ export async function getTransferCheckPiecesBatch(
 
 export async function recordTransferCheck(
   pf: Sku,
-  data: { pieceId: string; checkedQty: number; note?: string; defects?: TransferCheckDefectInput[] },
+  data: { pieceId: string; checkedQty: number; note?: string; defects?: TransferCheckDefectInput[]; workerId?: string },
 ): Promise<BeTransferCheckPiece> {
   const ref = await resolveProductionInvoiceRef(pf);
   if (!ref) {

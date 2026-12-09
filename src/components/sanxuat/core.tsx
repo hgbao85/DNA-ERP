@@ -595,7 +595,7 @@ export function VatTuDetailBoard({ lines, cfg, readOnly, title, subtitle, banner
       title={title}
       subtitle={<>{subtitle}<div style={{ marginTop: 2 }}>{manualInput
         ? (readOnly
-          ? <>Xem số <b>{cfg.unit} đã {cfg.verb}</b> theo từng {itemLabelLC}. Công nhân báo bằng quét mã QR tại máy.</>
+          ? <>Xem số <b>{cfg.unit} đã {cfg.verb}</b> theo từng {itemLabelLC}. Người thống kê nhập số ở mục Nhập sản lượng; KCS chấm theo đợt cả tổ.</>
           : onRecord
           ? <>Nhập số <b>{cfg.unit} đã {cfg.verb}</b> theo từng {itemLabelLC} → <b>Lưu đợt</b> rồi <b>Gửi KCS</b>; chỉ SL KCS đạt mới tính tiến độ.</>
           : <>Nhập số <b>{cfg.unit} đã {cfg.verb}</b> theo từng {itemLabelLC} — hệ thống tự lưu mốc thời gian.</>)
