@@ -167,7 +167,7 @@ export interface DeadlineImportPreview {
 
 // ─── File Kế hoạch SX của KHSX (`/deadline-plan/plan-file`, 09/12/2026) ─────────────────────────────
 // Nhân trả lời 9 câu (docs/cau-hoi-tai-file-ke-hoach-sx-2026-12-09.docx): phần mềm đọc thẳng file Kế hoạch SX Nhân ký, CHỈ đổi ngày mốc;
-// trễ hạn giao chỉ cảnh báo (Câu 5); lệnh Sếp đã duyệt cũng đổi thẳng, Sếp nhận thông báo (Câu 9).
+// trễ hạn giao chỉ cảnh báo (Câu 5); lệnh Sếp đã duyệt cũng đổi thẳng, Sếp nhận thông báo (Câu 9). Sếp đồng ý Câu 5 + 9 ngày 09/12/2026.
 
 /** Nội dung file do FE đọc (planFileReader.ts): mỗi sheet là lưới chữ theo dòng, ô ngày thật của Excel đổi thành 'dd/mm/yyyy'. */
 export interface PlanFileInput {
