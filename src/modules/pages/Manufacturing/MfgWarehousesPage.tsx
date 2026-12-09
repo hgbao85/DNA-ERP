@@ -15,6 +15,7 @@ import {
 } from './mfgWarehousesModel'
 import AdjustReasonModal from '../../../components/AdjustReasonModal'
 import WarehouseLedgerHistory from '../../../components/WarehouseLedgerHistory'
+import WarehouseStatsEntryToggle from './WarehouseStatsEntryToggle'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
@@ -36,6 +37,10 @@ interface WhRow {
   isVirtual: boolean
   /** Xưởng sở hữu kho (Phôi/Hàn/Sơn); null/thiếu = kho dùng chung. */
   workshopId?: string | null
+  /** Loại kho (THANH_PHAM...) và công tắc nhập thay công nhân của kho thành phẩm. */
+  kind?: string | null
+  isActive?: boolean
+  statsEntryEnabled?: boolean
 }
 interface MaterialRow {
   id: number
@@ -215,13 +220,17 @@ export default function MfgWarehousesPage({ groupKey }: { groupKey?: string | nu
           // Đếm theo vật tư (1 vật tư có thể ra nhiều dòng theo chiều dài / quy cách). Trước 02/12 thẻ ghi "Tồn N"
           // = cộng số lượng mọi dòng, lẫn kg / cái / cây / cuộn nên con số không có nghĩa.
           const stats = thongKeTheKho(itemsOf(wh))
+          // Công tắc nhập thay công nhân chuyền kiểm / đóng gói: chỉ Admin, chỉ kho thành phẩm thật (không ảo).
+          const showStatsToggle = isAdmin && wh.kind === 'THANH_PHAM' && !wh.isVirtual && wh.isActive !== false
           return (
-            <WhCard
-              key={wh.code}
-              wh={wh}
-              stats={stats}
-              onOpen={() => setOpenId(wh.code)}
-            />
+            <div key={wh.code} style={{ minWidth: 0 }}>
+              <WhCard
+                wh={wh}
+                stats={stats}
+                onOpen={() => setOpenId(wh.code)}
+              />
+              {showStatsToggle && <WarehouseStatsEntryToggle wh={wh} onChanged={() => { void refetchWarehouses() }} />}
+            </div>
           )
         })}
       </div>
@@ -390,7 +399,7 @@ function WhCard({ wh, stats, onOpen }: { wh: WhRow; stats: ReturnType<typeof tho
     <button
       onClick={onOpen}
       style={{
-        textAlign: 'left', cursor: 'pointer', padding: 16, borderRadius: 'var(--radius)',
+        textAlign: 'left', cursor: 'pointer', padding: 16, width: '100%', boxSizing: 'border-box', borderRadius: 'var(--radius)',
         border: '1px solid var(--border)',
         background: 'var(--surface)',
         transition: 'box-shadow .1s',

@@ -83,8 +83,8 @@ export const adminGroup: GuideGroup = {
         { text: 'Nếu Vai trò là Nhân viên: chọn "Loại nhân viên", rồi chọn ô kèm theo của loại đó.', critical: true },
         'Bấm "Lưu".',
         'Tài khoản thống kê (người nhập sản lượng thay công nhân): ở cột "Chức năng" của dòng tài khoản bấm "Nhập thay", tick "Tổ được nhập thay" (Phôi / Hàn / Sơn...). Tài khoản có ít nhất 1 tổ sẽ thấy mục "Nhập sản lượng"; bỏ hết tổ thì không còn nhập thay. Mọi xưởng đều dùng cách này, không còn nút bật / tắt theo xưởng.',
-        'Tài khoản công nhân xưởng: chỉ cần gắn xưởng của công nhân (công nhân chưa gắn xưởng thì không hiện trong danh sách chọn khi nhập thay). Công nhân đăng nhập bằng tên đăng nhập và mật khẩu, không quét mã, không tự báo, chỉ xem "Sản lượng của tôi".',
-        'Chuyền kiểm / Đóng gói: ở đầu trang Người dùng có khối "Nhập thay công nhân chuyền kiểm / đóng gói theo kho thành phẩm" — mỗi kho thành phẩm có nút "Bật" / "Tắt" (có hộp xác nhận nói rõ hệ quả). Kho bật thì thủ kho kho đó phải chọn "Công nhân đã làm" mỗi lần nhập chuyền kiểm / đóng gói. Chỉ bật khi QLSX đã tạo đủ tài khoản công nhân cho kho đó (tổ Chuyền kiểm / Đóng gói gắn "Kho thành phẩm").',
+        'Tài khoản công nhân xưởng: dòng công nhân có nút "Xưởng" ở cột "Chức năng" (tài khoản thường mới có nút "Nhập thay"). Bấm "Xưởng" để gắn xưởng cho công nhân; công nhân chưa gắn xưởng thì người thống kê không chọn được. Đổi xưởng sẽ đăng xuất công nhân trên mọi máy. Công nhân đăng nhập bằng tên đăng nhập và mật khẩu, không quét mã, không tự báo, chỉ xem "Sản lượng của tôi".',
+        'Chuyền kiểm / Đóng gói: vào Quản lý kho, dưới mỗi kho thành phẩm đang dùng có dòng "Nhập thay công nhân" với nút "Bật" / "Tắt" (có hộp xác nhận nói rõ hệ quả). Kho bật thì thủ kho kho đó phải chọn "Công nhân đã làm" mỗi lần nhập chuyền kiểm / đóng gói. Chỉ bật khi QLSX đã tạo đủ tài khoản công nhân cho kho đó (tổ Chuyền kiểm / Đóng gói gắn "Kho thành phẩm").',
       ],
       result: 'Tài khoản mới có thể đăng nhập và tự động vào đúng module tương ứng với loại nhân viên đã chọn.',
       warnings: [
@@ -418,7 +418,7 @@ export const adminGroup: GuideGroup = {
       ],
       result: 'Công nhân đăng nhập được từ mọi mạng (Wi-Fi công ty hay 4G) bằng tên đăng nhập và mật khẩu do QLSX đặt.',
       warnings: [
-        'Tem QR đã dán ở máy vẫn dùng được cho người thống kê (quét mở nhanh màn Nhập sản lượng); công nhân không quét tem nữa. Đổi địa chỉ trang web thì phải in lại tem.',
+        'Tem QR đã dán ở máy giữ nguyên: người thống kê quét tem để mở sẵn máy ở mục Nhập sản lượng; công nhân không quét. Đổi địa chỉ trang web thì phải in lại tem.',
         'Không giới hạn mạng thì tài khoản công nhân vẫn được bảo vệ bằng mật khẩu (tối thiểu 8 ký tự, sai 5 lần khoá 15 phút), và số được nhập thay chỉ được tính sau khi KCS duyệt.',
       ],
       tags: ['tem qr', 'địa chỉ tem qr', 'giới hạn ip', 'mạng công ty', 'cấu hình hệ thống'],

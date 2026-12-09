@@ -30,7 +30,7 @@ import { isLocalOrigin, kindCaption, printTems, qrDataUrl, workstationLink } fro
 import { codeValue, cutTypeChangeMessage, offMessage, workshopChangeMessage } from './workstationConfirm'
 import {
   accountStageOptions, createWorkerError, editWorkerError, fgCodeForStage, fgWarehouseLine, needsFgWarehouse, passwordState,
-  workerPasswordError,
+  workerPasswordError, workerWorkshopChangeMessage, workshopFieldRule, workshopForCreate,
 } from './qlsxWorkerModel'
 
 const STAGES: FloorStage[] = ['PHOI', 'HAN', 'SON']
@@ -471,19 +471,25 @@ function FgWarehouseSelect({ value, onChange, warehouses }: { value: string; onC
   )
 }
 
-function AddWorker({ fgWarehouses, onDone, onCancel }: { fgWarehouses: BeWarehouse[]; onDone: (w: BeFloorWorker) => void; onCancel: () => void }) {
+function AddWorker({ fgWarehouses, workshops, scopedWorkshopId, onDone, onCancel }: {
+  fgWarehouses: BeWarehouse[]; workshops: Workshop[]; scopedWorkshopId: string | null; onDone: (w: BeFloorWorker) => void; onCancel: () => void
+}) {
   const [lastName, setLastName] = useState('')
   const [firstName, setFirstName] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [stage, setStage] = useState<FloorAccountStage>('PHOI')
   const [fgCode, setFgCode] = useState('')
+  // QLSX gắn xưởng: xưởng mình, khoá. Không gắn: để trống, tổ Phôi / Hàn / Sơn bắt chọn.
+  const [pickedWorkshop, setPickedWorkshop] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   // Chuyền kiểm / Đóng gói luôn có; KCS chuyền kiểm chỉ khi BE bật công tắc quét (đợt sau).
   const ckDg = useCkDgEnabled() === true
   const stages = accountStageOptions(ckDg)
-  const problem = createWorkerError({ firstName, username, password, stage, fgWarehouseCode: fgCode })
+  const wsRule = workshopFieldRule(stage, scopedWorkshopId)
+  const workshopId = scopedWorkshopId ?? pickedWorkshop
+  const problem = createWorkerError({ firstName, username, password, stage, fgWarehouseCode: fgCode, workshopId, scopedWorkshopId })
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -491,7 +497,7 @@ function AddWorker({ fgWarehouses, onDone, onCancel }: { fgWarehouses: BeWarehou
     setBusy(true); setErr(null)
     try {
       onDone(await floorAdmin.createWorker({
-        username: username.trim(), firstName: firstName.trim(), lastName: lastName.trim(), stage, password, ...fgCodeForStage(stage, fgCode),
+        username: username.trim(), firstName: firstName.trim(), lastName: lastName.trim(), stage, password, ...fgCodeForStage(stage, fgCode), ...workshopForCreate(workshopId),
       }))
     } catch (e2) { setErr(errMsg(e2)); setBusy(false) }
   }
@@ -506,6 +512,11 @@ function AddWorker({ fgWarehouses, onDone, onCancel }: { fgWarehouses: BeWarehou
       <label style={{ display: 'grid', gap: 4 }}>{fieldLab('Tổ')}
         <select style={input} value={stage} onChange={(e) => setStage(e.target.value as FloorAccountStage)}>
           {stages.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></label>
+      <label style={{ display: 'grid', gap: 4 }}>{fieldLab('Xưởng')}
+        <select style={input} value={workshopId} disabled={wsRule.locked} onChange={(e) => setPickedWorkshop(e.target.value)}>
+          {!wsRule.locked && <option value="">{wsRule.required ? '— Chọn xưởng —' : '— Chưa gắn —'}</option>}
+          {(wsRule.locked ? workshops.filter((x) => x.id === scopedWorkshopId) : workshops).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select></label>
       {needsFgWarehouse(stage) && <FgWarehouseSelect value={fgCode} onChange={setFgCode} warehouses={fgWarehouses} />}
       <div style={{ gridColumn: '1 / -1', fontSize: 12, color: 'var(--text3)' }}>
         Công nhân đăng nhập ở trang đăng nhập chính bằng tên đăng nhập và mật khẩu này, rồi xem sản lượng của mình. Nhớ báo mật khẩu cho công nhân.
@@ -592,8 +603,11 @@ function ResetPasswordModal({ w, onClose, onDone }: { w: BeFloorWorker; onClose:
 function Workers() {
   const { data, isLoading, error, refetch } = useFetch<BeFloorWorker[]>(() => floorAdmin.workers(), [])
   const fgWh = useFetch<BeWarehouse[]>(() => loadFgWarehouses(), [])
+  const shops = useFetch<Workshop[]>(() => getWorkshops(), [])
+  const { scopedWorkshopId } = useScopedWorkshop()
   const { ask, confirmModal } = useConfirm()
   const [adding, setAdding] = useState(false)
+  const [wsErr, setWsErr] = useState<string | null>(null)
   const [created, setCreated] = useState<BeFloorWorker | null>(null)
   const [editing, setEditing] = useState<BeFloorWorker | null>(null)
   const [resetting, setResetting] = useState<BeFloorWorker | null>(null)
@@ -614,6 +628,32 @@ function Workers() {
   }, async () => { await floorAdmin.unlockWorker(w.id); void refetch() })
 
   const isMobile = useIsMobile()
+  const workshops = shops.data ?? []
+
+  // Đổi xưởng ngay trên dòng, hỏi xác nhận như bảng máy; Hủy thì ô chọn tự về giá trị cũ (lấy từ dữ liệu).
+  const workshopCell = (w: BeFloorWorker, full: boolean) => {
+    const none = !w.workshopId && !!w.stage && workshopFieldRule(w.stage, null).required
+    // QLSX gắn xưởng chỉ đặt về xưởng mình; công nhân xưởng khác thì khoá ô.
+    const foreign = !!scopedWorkshopId && !!w.workshopId && w.workshopId !== scopedWorkshopId
+    const options = scopedWorkshopId ? workshops.filter((x) => x.id === scopedWorkshopId || x.id === w.workshopId) : workshops
+    return (
+      <select style={{ ...miniSelect, width: full ? '100%' : 190, minWidth: 0, boxSizing: 'border-box', borderColor: none ? 'var(--amber)' : 'var(--border2)' }}
+        value={w.workshopId ?? ''} disabled={foreign} aria-label={`Xưởng của ${w.fullName ?? w.username}`}
+        title={none ? 'Chưa gắn xưởng: người thống kê chưa chọn được công nhân này' : undefined}
+        onChange={(e) => {
+          const nextId = e.target.value || null
+          const nameOfId = (id: string | null | undefined) => (id ? workshops.find((x) => x.id === id)?.name ?? null : null)
+          const t = workerWorkshopChangeMessage(w.fullName ?? w.username, nameOfId(w.workshopId) ?? w.workshopName, nameOfId(nextId))
+          ask({ title: t.title, message: t.message, confirmLabel: t.confirmLabel }, async () => {
+            setWsErr(null)
+            try { await floorAdmin.updateWorker(w.id, { workshopId: nextId }); void refetch() } catch (e2) { setWsErr(errMsg(e2)) }
+          })
+        }}>
+        {!scopedWorkshopId && <option value="">- Chưa gắn -</option>}
+        {options.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+      </select>
+    )
+  }
 
   // Dùng chung cho bảng (màn rộng) và thẻ (điện thoại < 640px - quy ước chung của FE: thẻ thay bảng).
   const who = (w: BeFloorWorker) => (
@@ -656,7 +696,8 @@ function Workers() {
           Đã tạo <b>{created.username}</b>. Báo tên đăng nhập và mật khẩu cho công nhân: công nhân đăng nhập ở trang đăng nhập chính của hệ thống.
         </Notice>
       )}
-      {adding && <AddWorker fgWarehouses={fgWh.data ?? []} onCancel={() => setAdding(false)} onDone={(w) => { setAdding(false); setCreated(w); void refetch() }} />}
+      {wsErr && <Notice tone="err">{wsErr}</Notice>}
+      {adding && <AddWorker fgWarehouses={fgWh.data ?? []} workshops={workshops} scopedWorkshopId={scopedWorkshopId} onCancel={() => setAdding(false)} onDone={(w) => { setAdding(false); setCreated(w); void refetch() }} />}
       {isLoading ? <LoadingState /> : error ? <LoadErrorState error={error} onRetry={() => void refetch()} /> : list.length === 0 ? (
         <div style={{ ...card, textAlign: 'center', color: 'var(--text3)', padding: 28 }}>Chưa có tài khoản công nhân nào.</div>
       ) : isMobile ? (
@@ -664,6 +705,7 @@ function Workers() {
           {list.map((w) => (
             <div key={w.id} style={{ ...card, display: 'flex', flexDirection: 'column', gap: 8, opacity: w.isActive ? 1 : 0.6 }}>
               <div style={{ minWidth: 0 }}>{who(w)}</div>
+              <label style={{ display: 'grid', gap: 4 }}>{fieldLab('Xưởng')}{workshopCell(w, true)}</label>
               <div>{status(w)}</div>
               {actions(w)}
             </div>
@@ -673,12 +715,13 @@ function Workers() {
         <div style={{ ...card, padding: 0, overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead><tr style={{ background: 'var(--surface2)' }}>
-              <th style={th}>Công nhân</th><th style={th}>Trạng thái</th><th style={{ ...th, textAlign: 'right' }}> </th>
+              <th style={th}>Công nhân</th><th style={th}>Xưởng</th><th style={th}>Trạng thái</th><th style={{ ...th, textAlign: 'right' }}> </th>
             </tr></thead>
             <tbody>
               {list.map((w) => (
                 <tr key={w.id} style={{ borderTop: '1px solid var(--border)', opacity: w.isActive ? 1 : 0.6 }}>
                   <td style={td}>{who(w)}</td>
+                  <td style={td}>{workshopCell(w, false)}</td>
                   <td style={td}>{status(w)}</td>
                   <td style={td}>{actions(w)}</td>
                 </tr>

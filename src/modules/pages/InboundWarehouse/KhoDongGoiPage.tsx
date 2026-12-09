@@ -18,36 +18,37 @@ import MobileListCards from '../../../components/MobileListCards'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
 import { useCkDgEnabled } from '../../../hooks/useCkDgEnabled'
-import { DgReconcilePanel } from './CkDgKhoPanels'
+import { DgReconcilePanel, FoldPanel } from './CkDgKhoPanels'
 import { FgConfirmDialog, FgRecentList, FgWorkerPicker, useFgWorkers } from './fgEntry/FgEntryParts'
 import { fgWorkerBlockReason, fgWorkerIdToSend } from './fgEntry/fgEntryModel'
+import { fgSaveLabel, isUnknownOutcome, UNKNOWN_SAVED_TEXT } from './fgEntry/fgBatchModel'
 
 
 type KhoPageProps = {
   readOnly?: boolean
   filterExportOrderId?: string
   warehouseScope?: string | null
-  /** CK_DG_QR bật: bảng theo lệnh chỉ để xem, đặt dưới màn theo dõi / đối chiếu. */
-  monitorMode?: boolean
 }
 
 /**
- * 24/11/2026 (CK_DG_QR): bật công tắc thì tab Đóng gói của kho Thành phẩm không còn nhập tay - đối chiếu lần công nhân báo, huỷ lần báo sai có lý do (DgReconcilePanel),
- * bảng cũ theo lệnh vẫn hiện bên dưới ở chế độ chỉ xem. Tắt công tắc: y như cũ. Chờ hỏi công tắc thì hiện đang tải (không nháy form nhập tay).
+ * 09/12/2026: màn luôn ở chế độ NHẬP (thủ kho thành phẩm nhập thay công nhân, công nhân không còn quét tem báo).
+ * Cờ quét QR bật thì bảng đối chiếu lần báo cũ (huỷ lần báo sai có lý do) vẫn có, nhưng là khối phụ gập sẵn ở dưới, không chặn nhập.
  */
 export default function KhoDongGoiPage(props: KhoPageProps = {}) {
   const ckDg = useCkDgEnabled()
-  if (ckDg === null) return <LoadingState />
-  if (!ckDg) return <KhoDongGoiManual {...props} />
   return (
     <>
-      <DgReconcilePanel warehouseScope={props.warehouseScope} readOnly={props.readOnly} />
-      <KhoDongGoiManual {...props} readOnly monitorMode />
+      <KhoDongGoiManual {...props} />
+      {ckDg === true && (
+        <FoldPanel title="Đối chiếu lần công nhân báo đóng gói bằng quét tem">
+          <DgReconcilePanel warehouseScope={props.warehouseScope} readOnly={props.readOnly} />
+        </FoldPanel>
+      )}
     </>
   )
 }
 
-function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScope, monitorMode = false }: KhoPageProps = {}) {
+function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScope }: KhoPageProps = {}) {
   // Điện thoại: danh sách PI/PO dạng thẻ (MobileListCards) thay bảng 4-5 cột chiều rộng cố định.
   const isMobile = useIsMobile()
   const { data: skus = [], isLoading, error: skusError, refetch: refetchSkus } = useFetch(() => api.getSkus(), [])
@@ -68,6 +69,8 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
   const [workerId, setWorkerId]     = useState('')
   const [confirming, setConfirming] = useState(false)
   const [recentKey, setRecentKey]   = useState(0)
+  // Lỗi mạng / 5xx: không rõ đã lưu chưa - BE không chống trùng nên không cho bấm lại ngay.
+  const [unknownNote, setUnknownNote] = useState('')
   const { data: itemRef } = useFetch(
     () => (selectedPf ? resolveProductionInvoiceRef(selectedPf) : Promise.resolve(null)),
     [productionOrderRowKey(selectedPf)],
@@ -103,7 +106,7 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
     }
   }, [active, filterExportOrderId])
 
-  const openPopup = () => { setPopupQty(''); setSaveError(''); setWorkerId(''); setConfirming(false); setPopupOpen(true) }
+  const openPopup = () => { setPopupQty(''); setSaveError(''); setUnknownNote(''); setWorkerId(''); setConfirming(false); setPopupOpen(true) }
 
   const handleConfirm = () => {
     if (!canConfirm) return
@@ -118,6 +121,7 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
 
     setSaving(true)
     setSaveError('')
+    setUnknownNote('')
     try {
       await api.recordPackaging(selectedPf, { boxesPacked: qty, workerId: fgWorkerIdToSend(fg.mode, workerId) })
       setPopupOpen(false)
@@ -125,7 +129,21 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
       setRecentKey(k => k + 1)
       await refetchProgress()
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : 'Không lưu được số lượng đóng gói')
+      if (isUnknownOutcome(e)) {
+        const before = progress?.packedQty ?? 0
+        setPopupOpen(false)
+        setConfirming(false)
+        setRecentKey(k => k + 1)
+        let saved = false
+        try {
+          const fresh = await api.getPackaging(selectedPf)
+          saved = fresh.packedQty - before === qty
+        } catch { /* không tải lại được: coi là chưa rõ */ }
+        if (!saved) setUnknownNote(UNKNOWN_SAVED_TEXT)
+        await refetchProgress()
+      } else {
+        setSaveError(e instanceof Error ? e.message : 'Không lưu được số lượng đóng gói')
+      }
     } finally {
       setSaving(false)
     }
@@ -172,6 +190,8 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
             </div>
           </div>
         </div>
+
+        {unknownNote && <div role="alert" style={{ marginBottom: 12, padding: '8px 12px', borderRadius: 8, border: '1px solid var(--fg-d97706)', fontSize: 13, fontWeight: 600, color: 'var(--fg-d97706)' }}>{unknownNote}</div>}
 
         {/* Detail table */}
         {progressLoading ? <LoadingState /> : (
@@ -270,7 +290,7 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
                   onClick={handleConfirm}
                   disabled={!canConfirm}
                   style={{ padding: '7px 18px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, background: canConfirm ? 'var(--bg-e65100)' : 'var(--surface2)', color: canConfirm ? '#fff' : 'var(--text3)', cursor: canConfirm ? 'pointer' : 'not-allowed' }}
-                >{saving ? 'Đang lưu...' : fg.mode === 'pick' ? 'Lưu' : 'Xác nhận'}</button>
+                >{saving ? 'Đang lưu...' : fgSaveLabel(fg.mode, selectedWorkerName)}</button>
               </div>
             </div>
           </div>
@@ -295,9 +315,9 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
   // (cùng pattern với KhoChuyenKiemPage).
   return (
     <div>
-      <h2 style={{ ...pageTitle, margin: 0 }}>{monitorMode ? 'Theo lệnh' : 'Đóng gói'}</h2>
+      <h2 style={{ ...pageTitle, margin: 0 }}>Đóng gói</h2>
       <p style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
-        {monitorMode ? 'Nhấn vào dòng để xem số đã đóng của lệnh (chỉ xem)' : readOnly ? 'Nhấn vào dòng để xem số đã đóng của lệnh (chỉ xem)' : 'Nhấn vào dòng để cập nhật số lượng đóng gói'}
+        {readOnly ? 'Nhấn vào dòng để xem số đã đóng của lệnh (chỉ xem)' : 'Nhấn vào dòng để cập nhật số lượng đóng gói'}
       </p>
       <OtherWarehouseLenhNote scope={warehouseScope} rows={otherWarehouseRows} />
 

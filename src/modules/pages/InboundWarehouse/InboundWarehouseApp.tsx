@@ -157,7 +157,7 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
   // Gói 2 (08/12/2026): tài khoản có statsStages (thủ kho được giao nhập sản lượng thay công nhân) thêm mục "Nhập sản lượng".
   const canStatsEntry = canUseStatsEntry(user)
   const TABS: typeof ALL_TABS = canStatsEntry
-    ? [...baseTabs, { id: 'nhap-san-luong' as TabId, label: 'Nhập sản lượng', icon: <ClipboardList size={16} /> }]
+    ? [{ id: 'nhap-san-luong' as TabId, label: 'Nhập sản lượng', icon: <ClipboardList size={16} /> }, ...baseTabs] // 10/12/2026: đứng đầu menu
     : baseTabs
 
   const defaultTab: TabId = isFamilyScope(scope, 'vat-tu-tp') || isFamilyScope(scope, 'phoi-son-han') || isThanhPhamScope(scope) ? 'materials' : scope ? 'warehouses' : 'materials'

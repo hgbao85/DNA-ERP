@@ -29,15 +29,43 @@ export function workerPasswordError(pw: string): string | null {
   return null
 }
 
-/** Kiểm form tạo công nhân; trả câu lỗi đầu tiên hoặc null. */
+/** Tổ Phôi / Hàn / Sơn làm theo xưởng: phải biết xưởng nào thì người thống kê mới chọn được công nhân. */
+const WORKSHOP_STAGES: readonly FloorAccountStage[] = ['PHOI', 'HAN', 'SON']
+
+/**
+ * Ô Xưởng của form thêm công nhân (10/12/2026): QLSX gắn xưởng thì chọn sẵn xưởng mình và khoá; QLSX / Admin không gắn xưởng
+ * thì bắt chọn với tổ Phôi / Hàn / Sơn, còn Chuyền kiểm / Đóng gói / KCS chuyền kiểm không bắt (thuộc kho thành phẩm).
+ */
+export function workshopFieldRule(stage: FloorAccountStage, scopedWorkshopId: string | null): { locked: boolean; required: boolean } {
+  if (scopedWorkshopId) return { locked: true, required: false }
+  return { locked: false, required: WORKSHOP_STAGES.includes(stage) }
+}
+
+/** Chỉ gửi xưởng khi có chọn (QLSX gắn xưởng gửi xưởng mình; bỏ trống thì BE tự lấy xưởng của QLSX). */
+export const workshopForCreate = (workshopId: string): { workshopId?: string } => (workshopId ? { workshopId } : {})
+
+/** Hộp hỏi khi đổi xưởng của công nhân ngay trên dòng (BE đăng xuất công nhân trên mọi máy). */
+export function workerWorkshopChangeMessage(
+  workerName: string, fromName: string | null | undefined, toName: string | null | undefined,
+): { title: string; message: string; confirmLabel: string } {
+  return {
+    title: 'Đổi xưởng của công nhân',
+    message: `Đổi xưởng của ${workerName}: ${fromName || 'chưa gắn xưởng'} → ${toName || 'chưa gắn xưởng'}?\nĐổi xưởng sẽ đăng xuất công nhân này trên mọi máy.`,
+    confirmLabel: 'Đổi xưởng',
+  }
+}
+
+/** Kiểm form tạo công nhân; trả câu lỗi đầu tiên hoặc null. `scopedWorkshopId` = xưởng của QLSX đang đăng nhập (nếu có). */
 export function createWorkerError(f: {
   firstName: string; username: string; password: string; stage: FloorAccountStage; fgWarehouseCode: string
+  workshopId?: string; scopedWorkshopId?: string | null
 }): string | null {
   if (!f.firstName.trim()) return 'Nhập tên công nhân'
   if (f.username.trim().length < 3) return 'Tên đăng nhập tối thiểu 3 ký tự'
   const pw = workerPasswordError(f.password)
   if (pw) return pw
   if (needsFgWarehouse(f.stage) && !f.fgWarehouseCode) return 'Chọn kho thành phẩm cho công nhân chuyền kiểm / đóng gói'
+  if (workshopFieldRule(f.stage, f.scopedWorkshopId ?? null).required && !f.workshopId) return 'Chọn xưởng của công nhân'
   return null
 }
 

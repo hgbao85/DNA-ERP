@@ -9,12 +9,13 @@ import AdminEntityPage, { type AdminEntityConfig } from './shared/AdminEntityPag
 import Modal from '../../../components/Modal'
 import LoadingState from '../../../components/LoadingState'
 import { btnSecondary } from '../../../styles/buttons'
+import { errMsg } from '../../../utils/errors'
 import { isFamilyScope } from '../../../utils/warehouseFamily'
 import { fixedWarehouseName } from '../../../utils/warehouseKinds'
 import { getWorkshops, type WorkshopWithStats } from '../../../services/workshops-api'
-import { setWarehouseStatsEntry, type BeWarehouse } from '../../../services/warehouses-api'
 import { setUserStatsAccess, type StatsStage } from '../../../services/users-api'
 import type { Workshop } from '../../../types/workshop'
+import { functionLines, statsButtonLabel, statsModalTitle } from './usersFunctionLines'
 
 const ROLE_LABEL: Record<SystemUser['role'], string> = {
   ADMIN: 'Quản trị viên',
@@ -65,8 +66,9 @@ const WAREHOUSE_SCOPE_LABEL: Record<string, string> = {
 }
 
 /** `whName`: tên kho thật theo mã (GET /warehouses) - để kho phụ như "thanh-pham-17924…" hiện đúng tên, không hiện mã. */
-function chucNangOf(u: SystemUser, whName?: (code: string) => string | undefined): string {
+function chucNangOf(u: SystemUser, whName?: (code: string) => string | undefined): string[] {
   const tags: string[] = []
+  let warehouse: string | null = null
   if (u.mfgRole) tags.push(MFG_ROLE_LABEL[u.mfgRole] ?? u.mfgRole)
   if (u.isPurchaser) tags.push('Mua hàng')
   if (u.isProductPlanner) tags.push('KH Sản xuất')
@@ -76,11 +78,11 @@ function chucNangOf(u: SystemUser, whName?: (code: string) => string | undefined
   if (u.mfgRole === 'PRODUCTION_MANAGER' || u.mfgRole === 'KCS') tags.push(u.workshopName ?? 'Tất cả xưởng') // tên xưởng đã có chữ "Xưởng"
   else if (u.isFloorWorker && (u.mfgRole === 'CHUYEN_KIEM' || u.mfgRole === 'DONG_GOI')) {
     // Công nhân kho thành phẩm: gắn theo kho, không theo xưởng.
-    tags.push(u.warehouseScope ? (whName?.(u.warehouseScope) ?? fixedWarehouseName(u.warehouseScope) ?? `Kho ${WAREHOUSE_SCOPE_LABEL[u.warehouseScope] ?? u.warehouseScope}`) : 'Chưa gắn kho thành phẩm')
+    warehouse = u.warehouseScope ? (whName?.(u.warehouseScope) ?? fixedWarehouseName(u.warehouseScope) ?? `Kho ${WAREHOUSE_SCOPE_LABEL[u.warehouseScope] ?? u.warehouseScope}`) : 'Chưa gắn kho thành phẩm'
   } else if (u.isFloorWorker) tags.push(u.workshopName ?? 'Chưa gắn xưởng')
-  if (u.statsStages && u.statsStages.length > 0) tags.push(`Nhập thay: ${statsStagesText(u.statsStages)}`)
-  if (!u.mfgRole && u.warehouseScope) tags.push(whName?.(u.warehouseScope) ?? fixedWarehouseName(u.warehouseScope) ?? `Kho ${WAREHOUSE_SCOPE_LABEL[u.warehouseScope] ?? u.warehouseScope}`)
-  return tags.length > 0 ? tags.join(', ') : '—'
+  if (!u.mfgRole && u.warehouseScope) warehouse = whName?.(u.warehouseScope) ?? fixedWarehouseName(u.warehouseScope) ?? `Kho ${WAREHOUSE_SCOPE_LABEL[u.warehouseScope] ?? u.warehouseScope}`
+  // 10/12/2026: "Nhập thay" và kho tách thành dòng riêng (trước đây nối chung một dòng bằng dấu phẩy).
+  return functionLines({ main: tags, stats: u.statsStages && u.statsStages.length > 0 ? statsStagesText(u.statsStages) : null, warehouse })
 }
 
 // ─── Khối "Loại nhân viên" ─────────────────────────────────────────────────
@@ -354,7 +356,7 @@ function StatsAccessModal({ user, onClose, onDone }: { user: SystemUser | null; 
       onDone()
       onClose()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không lưu được')
+      setError(errMsg(e, 'Không lưu được'))
     } finally {
       setSaving(false)
     }
@@ -362,7 +364,7 @@ function StatsAccessModal({ user, onClose, onDone }: { user: SystemUser | null; 
 
   return (
     <Modal open={!!user} onClose={close} maxWidth={440}>
-      <h3 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 700 }}>Nhập sản lượng thay công nhân</h3>
+      <h3 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 700 }}>{statsModalTitle(user?.isFloorWorker)}</h3>
       {user && (
         <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--text2)' }}>
           Tài khoản <strong>{user.name}</strong> ({user.username ?? user.email})
@@ -410,86 +412,6 @@ function StatsAccessModal({ user, onClose, onDone }: { user: SystemUser | null; 
         </button>
       </div>
     </Modal>
-  )
-}
-
-/**
- * Công tắc "Nhập thay công nhân chuyền kiểm / đóng gói" của từng kho thành phẩm (09/12/2026). Bật thì thủ kho kho đó phải chọn công nhân
- * mỗi lần nhập chuyền kiểm / đóng gói. Các xưởng Phôi / Hàn / Sơn đã bật hết, không còn nút. Có hộp xác nhận nói rõ hệ quả.
- */
-function StatsEntryWarehouses() {
-  const { data, error, refetch } = useFetch<BeWarehouse[]>(getWarehouses)
-  const [target, setTarget] = useState<BeWarehouse | null>(null)
-  const [saving, setSaving] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
-
-  const list = (data ?? []).filter(w => w.kind === 'THANH_PHAM' && w.isActive && !w.isVirtual)
-  const turnOn = !target?.statsEntryEnabled
-  const close = () => { if (!saving) { setTarget(null); setErr(null) } }
-  const confirm = async () => {
-    if (!target || saving) return
-    setSaving(true)
-    setErr(null)
-    try {
-      await setWarehouseStatsEntry(target.id, turnOn)
-      setTarget(null)
-      refetch()
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Không đổi được')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <section aria-label="Nhập thay công nhân chuyền kiểm / đóng gói theo kho thành phẩm" style={{ marginBottom: 'var(--space-5)', border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', padding: '12px 14px' }}>
-      <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>Nhập thay công nhân chuyền kiểm / đóng gói theo kho thành phẩm</div>
-      <div style={{ fontSize: 12, color: 'var(--text3)', margin: '2px 0 10px' }}>
-        Kho bật: thủ kho phải chọn công nhân đã làm mỗi lần nhập chuyền kiểm / đóng gói. Chỉ bật khi quản lý sản xuất đã tạo đủ tài khoản công nhân cho kho đó.
-        Các xưởng Phôi, Hàn, Sơn đã bật nhập thay cho tất cả, không cần chỉnh ở đây (cấp quyền ở nút &quot;Nhập thay&quot; ở cột Chức năng của mỗi tài khoản).
-      </div>
-      {error && <div role="alert" style={{ fontSize: 12, color: 'var(--red)' }}>{error}</div>}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {list.map(w => (
-          <div key={w.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span style={{ flex: '1 1 160px', minWidth: 0, fontSize: 13, fontWeight: 600, overflowWrap: 'anywhere' }}>{w.name}</span>
-            <span style={{
-              fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 20,
-              background: w.statsEntryEnabled ? 'var(--green-bg)' : 'var(--surface2)', color: w.statsEntryEnabled ? 'var(--green)' : 'var(--text2)',
-            }}>
-              {w.statsEntryEnabled ? 'Đang bật' : 'Đang tắt'}
-            </span>
-            <button type="button" onClick={() => { setErr(null); setTarget(w) }} style={{ ...btnSecondary, padding: '6px 12px', fontSize: 12 }}>
-              {w.statsEntryEnabled ? 'Tắt' : 'Bật'}
-            </button>
-          </div>
-        ))}
-        {data && list.length === 0 && <div style={{ fontSize: 12, color: 'var(--text3)' }}>Chưa có kho thành phẩm nào đang dùng.</div>}
-      </div>
-
-      <Modal open={!!target} onClose={close} maxWidth={460}>
-        <h3 style={{ margin: '0 0 8px', fontSize: 16, fontWeight: 700 }}>
-          {turnOn ? 'Bật' : 'Tắt'} nhập thay công nhân — {target?.name}
-        </h3>
-        {turnOn ? (
-          <p style={{ margin: 0, fontSize: 13, color: 'var(--text2)', lineHeight: 1.5 }}>
-            Từ lúc bật, thủ kho kho này <b>phải chọn công nhân đã làm</b> mỗi lần nhập chuyền kiểm / đóng gói, không chọn thì không lưu được.
-            Chỉ bật khi quản lý sản xuất đã tạo đủ tài khoản công nhân chuyền kiểm / đóng gói cho kho này.
-          </p>
-        ) : (
-          <p style={{ margin: 0, fontSize: 13, color: 'var(--text2)', lineHeight: 1.5 }}>
-            Tắt thì thủ kho kho này <b>nhập như trước, không cần ghi tên công nhân</b>. Số đã nhập kèm tên công nhân vẫn giữ nguyên.
-          </p>
-        )}
-        {err && <div style={{ color: 'var(--fg-c62828)', fontSize: 12, marginTop: 12 }}>{err}</div>}
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 20 }}>
-          <button onClick={close} disabled={saving} style={btnSecondary}>Hủy</button>
-          <button onClick={() => void confirm()} disabled={saving} style={{ ...confirmBtn, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1 }}>
-            {saving ? 'Đang lưu...' : turnOn ? 'Bật' : 'Tắt'}
-          </button>
-        </div>
-      </Modal>
-    </section>
   )
 }
 
@@ -722,15 +644,15 @@ export default function UsersPage() {
         key: 'chucNang', label: 'Chức năng', render: (u) => (
           // Chặn cú bấm lan lên dòng (bấm dòng = mở hộp "Sửa người dùng"): mỗi nút chỉ mở đúng hộp của nó.
           <div onClick={e => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
-            <span>{chucNangOf(u, whName)}</span>
+            <div>{chucNangOf(u, whName).map((line) => <div key={line}>{line}</div>)}</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
             <button
               type="button"
               onClick={() => setStatsUser({ user: u, refetch: () => refetchRef.current() })}
-              title="Nhập sản lượng thay công nhân"
+              title={statsModalTitle(u.isFloorWorker)}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', fontSize: 11, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: u.statsStages && u.statsStages.length > 0 ? 'var(--fg-3949ab)' : 'var(--text2)', cursor: 'pointer' }}
             >
-              <ClipboardList size={12} strokeWidth={2.25} /> Nhập thay
+              <ClipboardList size={12} strokeWidth={2.25} /> {statsButtonLabel(u.isFloorWorker)}
             </button>
             <button
               type="button"
@@ -832,7 +754,7 @@ export default function UsersPage() {
         name: 'floorWorkerNote', label: 'Tài khoản công nhân', type: 'custom', showIf: (v) => !!v.isFloorWorker, excludeFromPayload: true,
         Render: () => (
           <div style={{ fontSize: 12, color: 'var(--text2)', background: 'var(--amber-bg)', borderRadius: 8, padding: '8px 12px' }}>
-            Tài khoản công nhân: đổi tổ ở Sản lượng xưởng › Công nhân; tổ nhập thay và xưởng dùng nút &quot;Nhập thay&quot; trong cột Chức năng.
+            Tài khoản công nhân: đổi tổ ở Sản lượng xưởng › Công nhân; chọn xưởng bằng nút &quot;Xưởng&quot; trong cột Chức năng (hoặc ở Sản lượng xưởng › Công nhân).
           </div>
         ),
       },
@@ -900,7 +822,6 @@ export default function UsersPage() {
 
   return (
     <>
-      <StatsEntryWarehouses />
       <AdminEntityPage config={config} />
       <ResetPasswordModal
         user={pwUser}

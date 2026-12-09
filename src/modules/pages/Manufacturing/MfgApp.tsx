@@ -191,6 +191,8 @@ export default function MfgApp({ onBack }: MfgAppProps) {
     : user?.role === 'BOSS' ? 'Giám đốc (xem)' : isWarehouse ? 'Thủ kho' : ''
 
   const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
+    // 10/12/2026: "Nhập sản lượng" đứng ĐẦU menu của tài khoản được giao (việc dùng hằng ngày); tab mặc định không đổi.
+    ...(canStatsEntry ? [{ id: 'nhap-san-luong' as TabId, label: 'Nhập sản lượng', icon: <PencilLine size={16} /> }] : []),
     // 'pi-list' (PIListPage) đã bị gỡ; màn thay thế là LenhSXPage ở tab 'lenh-sx' (nhánh render dưới đã cho isDirector).
     ...(isDirector ? [{ id: 'lenh-sx' as TabId, label: 'Lệnh sản xuất mới', icon: <ClipboardList size={16} /> }] : []),
     ...(isDirector ? [{ id: 'ke-hoach' as TabId, label: 'Kế hoạch SX', icon: <CalendarClock size={16} /> }] : []),
@@ -229,7 +231,6 @@ export default function MfgApp({ onBack }: MfgAppProps) {
     ...(canSeeWarehouses ? [{ id: 'materials' as TabId, label: 'Tổng hợp vật tư', icon: <Boxes size={16} /> }] : []),
     ...(canSeeWarehouses ? [{ id: 'warehouses' as TabId, label: 'Tổng hợp kho', icon: <Warehouse size={16} /> }] : []),
     ...(isSpecRole ? [{ id: 'setup' as TabId, label: 'Quản lý định mức', icon: <Settings size={16} /> }] : []),
-    ...(canStatsEntry ? [{ id: 'nhap-san-luong' as TabId, label: 'Nhập sản lượng', icon: <PencilLine size={16} /> }] : []),
   ]
 
   // Link đòi tab mà vai này không có (vd ?p=lenh-sx với Thủ kho): rơi về tab mặc định của vai, không hiện màn trắng.

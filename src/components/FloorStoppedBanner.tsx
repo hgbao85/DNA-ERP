@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { PauseCircle } from 'lucide-react'
 import { getAllPages } from '../services/core/getAllPages'
 import { useRealtimeRefetch } from '../realtime/hooks'
+import { STOPPED_EXPLAIN, stoppedSummary, stoppedViewLabel } from './floorStoppedSummary'
 
 interface OrderRow {
   productionInvoiceId: string
@@ -23,6 +24,7 @@ interface OrderRow {
  */
 export default function FloorStoppedBanner() {
   const [paused, setPaused] = useState<string[]>([])
+  const [open, setOpen] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -53,19 +55,31 @@ export default function FloorStoppedBanner() {
   })
 
   if (paused.length === 0) return null
+  // 10/12/2026: 1 dòng ngắn + nút "Xem" (trước đây cả câu dài + danh sách chiếm màn đầu ở 375 px).
   return (
     <div
       role="status"
       style={{
-        display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 14px', marginBottom: 14,
-        borderRadius: 8, border: '1px solid #f59e0b', background: 'rgba(245, 158, 11, 0.12)', fontSize: 13,
+        padding: '8px 12px', marginBottom: 14, borderRadius: 8, border: '1px solid #f59e0b',
+        background: 'rgba(245, 158, 11, 0.12)', fontSize: 13,
       }}
     >
-      <PauseCircle size={18} color="#f59e0b" style={{ flexShrink: 0, marginTop: 1 }} />
-      <span>
-        <b>Lệnh đang TẠM DỪNG — chưa thao tác được:</b> {paused.join(', ')}. Các lệnh này ẩn khỏi danh sách cho tới khi QLSX bấm
-        &quot;Tiếp tục&quot;.
-      </span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+        <PauseCircle size={16} color="#f59e0b" style={{ flexShrink: 0 }} />
+        <b style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{stoppedSummary(paused.length)}</b>
+        <button
+          type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
+          style={{ flexShrink: 0, padding: '2px 10px', fontSize: 12, fontWeight: 600, border: '1px solid #f59e0b', borderRadius: 6, background: 'transparent', color: 'inherit', cursor: 'pointer' }}
+        >
+          {stoppedViewLabel(open)}
+        </button>
+      </div>
+      {open && (
+        <div style={{ marginTop: 6, overflowWrap: 'anywhere' }}>
+          <div>{paused.join(', ')}</div>
+          <div style={{ marginTop: 2, fontSize: 12, color: 'var(--text2)' }}>{STOPPED_EXPLAIN}</div>
+        </div>
+      )}
     </div>
   )
 }

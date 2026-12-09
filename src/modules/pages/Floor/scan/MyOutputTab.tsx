@@ -9,8 +9,8 @@ import { getMyOutput, getMyStats, type BeMyOutputRow, type BeMyStats } from '../
 import { fmtRate, OP_UNIT, opTitle, outputRangeDays, passRate, pendingText, totalsByOp } from '../floorStats'
 import { outputTotals, RANGE_LABEL, rangeBounds, type OutputRange } from '../floorUi'
 import {
-  doneByKindLines, enteredByText, errText, fmtMm, fmtQty, groupByDay, kcsCardNote, kcsLabelRowIds, kcsRowLabel, MAX_OUTPUT_ROWS, opCaption,
-  outputKindText, STATE_LABEL, totalsText, workerPendingText,
+  doneByKindLines, emptyOutputText, enteredByText, errText, fmtQty, groupByDay, kcsCardNote, kcsLabelRowIds, kcsRowLabel, MAX_OUTPUT_ROWS, opCaption,
+  outputKindText, outputLineName, outputLineQtyText, outputPlaceText, totalableRows, STATE_LABEL, totalsText, workerPendingText,
 } from './scanModel'
 import { Banner } from './ScanParts'
 import { card, cardFlush, chip, chipRow, divider, hint, label, loadingText, pill, rowBetween, tabColumn } from './scanUi'
@@ -70,7 +70,8 @@ function KcsCard({ kcs, periodLabel, statsLocked }: { kcs: KcsResult | null; per
       ) : !kcs.data ? (
         <div style={hint}>Chưa xem được số đã kiểm lúc này.</div>
       ) : totals.length === 0 ? (
-        <div style={hint}>Trong {periodLabel} chưa có số nào của bạn được kiểm xong.</div>
+        // Xưởng thống kê nhập thay: KCS tính cả tổ nên câu ở đầu thẻ đã đủ, không nói "chưa có số nào của bạn".
+        statsLocked ? null : <div style={hint}>Trong {periodLabel} chưa có số nào của bạn được kiểm xong.</div>
       ) : (
         <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
           {totals.map((t) => (
@@ -105,7 +106,7 @@ function OutputItem({ r, index, showKcs, selfName, selfId }: { r: BeMyOutputRow;
           </b>
           {r.piCode ? <> · <LenhCode piCode={r.piCode} /></> : null}
           {outputKindText(r)}
-          {r.workstation ? ` · ${r.workstation.code}` : ' · báo trên máy tính'}
+          {outputPlaceText(r)}
           {enteredBy ? ` · ${enteredBy}` : ''}
         </div>
         {!r.reversed && (
@@ -118,8 +119,8 @@ function OutputItem({ r, index, showKcs, selfName, selfId }: { r: BeMyOutputRow;
       <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 2 }}>
         {r.lines.map((l, j) => (
           <div key={j} style={lineStyle}>
-            <span>{l.segment ? `${fmtMm(l.segment.cutLengthMm)} mm` : (l.piece?.name ?? 'Mảnh')}</span>
-            <span style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtQty(l.qty)} {l.segment ? 'đoạn' : 'mảnh'}</span>
+            <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{outputLineName(l)}</span>
+            <span style={{ fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{outputLineQtyText(l)}</span>
           </div>
         ))}
       </div>
@@ -136,7 +137,7 @@ function OutputItem({ r, index, showKcs, selfName, selfId }: { r: BeMyOutputRow;
 }
 
 function DayGroup({ list, kcsIds, selfName, selfId }: { list: BeMyOutputRow[]; kcsIds: Set<string>; selfName: string | null; selfId: string | number | null }) {
-  const totals = outputTotals(list)
+  const totals = outputTotals(totalableRows(list))
   return (
     <div>
       <div style={{ ...rowBetween, gap: 8, marginBottom: 8 }}>
@@ -151,7 +152,7 @@ function DayGroup({ list, kcsIds, selfName, selfId }: { list: BeMyOutputRow[]; k
 }
 
 function ReportedList({ rows, periodLabel, selfName, selfId }: { rows: BeMyOutputRow[]; periodLabel: string; selfName: string | null; selfId: string | number | null }) {
-  const totals = outputTotals(rows)
+  const totals = outputTotals(totalableRows(rows))
   const kcsIds = kcsLabelRowIds(rows)
   return (
     <>
@@ -182,7 +183,7 @@ export default function MyOutputTab({ statsLocked = false }: { statsLocked?: boo
   let body: React.ReactNode
   if (!cur) body = <div style={loadingText}>Đang tải…</div>
   else if (cur.err) body = <Banner tone="err">{cur.err}</Banner>
-  else if (!cur.rows?.length) body = <Banner tone="info">Không có lần báo nào trong {periodLabel}.</Banner>
+  else if (!cur.rows?.length) body = <Banner tone="info">{emptyOutputText(statsLocked, periodLabel)}</Banner>
   else body = <ReportedList rows={cur.rows} periodLabel={periodLabel} selfName={user?.name ?? null} selfId={user?.id ?? null} />
 
   return (
