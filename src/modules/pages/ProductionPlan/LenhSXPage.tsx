@@ -39,6 +39,7 @@ import { checkCapacity, type CapacityCheckItemInput, type CapacityWarning } from
 import { useCapacityParams } from '../../../hooks/usePlanningParams'
 // Phần A – Đợt 9 (YC2): sửa kế hoạch ở mọi giai đoạn + Excel + Sếp duyệt lại
 import DeadlinePlanImportModal from './DeadlinePlanImportModal'
+import PlanFileImportModal from './PlanFileImportModal'
 import DeadlineHistoryModal from './DeadlineHistoryModal'
 import OrderCancelControls from './OrderCancelControls' // Huỷ lệnh theo SKU 23/11
 import { cancelDeadlineChangeRequest, downloadDeadlinePlan } from '../../../services/deadline-changes-api'
@@ -357,6 +358,9 @@ export default function LenhSXPage() {
   const [cancelReqTarget, setCancelReqTarget] = useState<{ requestId: string; label: string } | null>(null)
   const [cancellingReq, setCancellingReq] = useState(false)
   const planFileInputRef = useRef<HTMLInputElement>(null)
+  // File Kế hoạch SX Nhân ký (09/12/2026) - phần mềm đọc thẳng file, chỉ đổi ngày mốc.
+  const [signedPlanFile, setSignedPlanFile] = useState<File | null>(null)
+  const signedPlanInputRef = useRef<HTMLInputElement>(null)
   const [search, setSearch] = useState('')
   // Màn duyệt Boss/QLSX: danh sách chỉ hiện PI thu gọn (không hiện SKU, không có nút thao tác) -
   // bấm vào 1 PI mới chuyển sang trang chi tiết (2026-08-24, KHÔNG xổ tại chỗ) - danh sách SKU +
@@ -929,6 +933,13 @@ export default function LenhSXPage() {
     if (!f) return
     if (!/\.xlsx$/i.test(f.name)) { alert('Chỉ nhận file Excel .xlsx (tải từ nút "Tải Excel kế hoạch").'); return }
     setImportFile(f)
+  }
+  const handlePickSignedPlan = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    if (!/\.xlsx$/i.test(f.name)) { alert('Chỉ nhận file Excel .xlsx (file Kế hoạch SX đã ký).'); return }
+    setSignedPlanFile(f)
   }
   // KHSX huỷ yêu cầu đổi mốc đang chờ Sếp (đã xác nhận ở hộp riêng) - dòng sửa lại được ngay.
   const handleCancelRequest = async () => {
@@ -1627,6 +1638,13 @@ export default function LenhSXPage() {
                 <Upload size={13}/> Tải lên Excel
               </button>
               <input ref={planFileInputRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={handlePickPlanFile} style={{ display:'none' }} />
+              {/* File Kế hoạch SX Nhân ký (09/12/2026): đọc thẳng file, đổi ngày mốc theo số LSX ở cột Lệnh */}
+              <button onClick={() => signedPlanInputRef.current?.click()}
+                title="Chọn file Kế hoạch SX đã ký (mỗi tháng 1 sheet) - phần mềm tìm lệnh theo cột Lệnh, xem trước rồi mới đổi ngày mốc"
+                style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'7px 12px', background:'var(--surface)', border:'1px solid var(--fg-1976d2)', borderRadius:'var(--radius)', fontSize:13, fontWeight:600, cursor:'pointer', color:'var(--fg-1976d2)' }}>
+                <Upload size={13}/> Tải file Kế hoạch SX
+              </button>
+              <input ref={signedPlanInputRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={handlePickSignedPlan} style={{ display:'none' }} />
               {searchBox}
             </div>
           </div>
@@ -2596,6 +2614,13 @@ export default function LenhSXPage() {
         <DeadlinePlanImportModal
           file={importFile}
           onClose={() => setImportFile(null)}
+          onCommitted={(summary) => { setSaveNotice(summary); refetch() }}
+        />
+      )}
+      {signedPlanFile && (
+        <PlanFileImportModal
+          file={signedPlanFile}
+          onClose={() => setSignedPlanFile(null)}
           onCommitted={(summary) => { setSaveNotice(summary); refetch() }}
         />
       )}
