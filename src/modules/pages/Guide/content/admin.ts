@@ -84,7 +84,7 @@ export const adminGroup: GuideGroup = {
         'Bấm "Lưu".',
         'Tài khoản thống kê (người nhập sản lượng thay công nhân): ở cột "Chức năng" của dòng tài khoản bấm "Nhập thay", tick "Tổ được nhập thay" (Phôi / Hàn / Sơn...). Tài khoản có ít nhất 1 tổ sẽ thấy mục "Nhập sản lượng"; bỏ hết tổ thì không còn nhập thay. Mọi xưởng đều dùng cách này, không còn nút bật / tắt theo xưởng.',
         'Tài khoản công nhân xưởng: dòng công nhân có nút "Xưởng" ở cột "Chức năng" (tài khoản thường mới có nút "Nhập thay"). Bấm "Xưởng" để gắn xưởng cho công nhân; công nhân chưa gắn xưởng thì người thống kê không chọn được. Đổi xưởng sẽ đăng xuất công nhân trên mọi máy. Công nhân đăng nhập bằng tên đăng nhập và mật khẩu, không quét mã, không tự báo, chỉ xem "Sản lượng của tôi".',
-        'Chuyền kiểm / Đóng gói: vào Quản lý kho, dưới mỗi kho thành phẩm đang dùng có dòng "Nhập thay công nhân" với nút "Bật" / "Tắt" (có hộp xác nhận nói rõ hệ quả). Kho bật thì thủ kho kho đó phải chọn "Công nhân đã làm" mỗi lần nhập chuyền kiểm / đóng gói. Chỉ bật khi QLSX đã tạo đủ tài khoản công nhân cho kho đó (tổ Chuyền kiểm / Đóng gói gắn "Kho thành phẩm").',
+        'Chuyền kiểm / Đóng gói: không ghi tên công nhân, không cần tạo tài khoản công nhân cho hai tổ này. Thủ kho thành phẩm nhập số cho cả tổ.',
       ],
       result: 'Tài khoản mới có thể đăng nhập và tự động vào đúng module tương ứng với loại nhân viên đã chọn.',
       warnings: [

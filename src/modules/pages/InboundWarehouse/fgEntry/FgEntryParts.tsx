@@ -35,7 +35,7 @@ export function FgWorkerPicker({ kind, mode, workers, workerId, onChange }: {
   const [query, setQuery] = useState('')
   const shown = useMemo(() => filterFgWorkers(workers, query, workerId), [workers, query, workerId])
   if (mode === 'off') return null
-  if (mode === 'loading') return <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 12 }}>Đang tải danh sách công nhân…</div>
+  if (mode === 'loading') return <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 12 }}>Đang tải…</div>
   if (mode === 'error') return <div role="alert" style={{ fontSize: 12, color: 'var(--fg-c62828)', marginBottom: 12 }}>{FG_LOAD_ERROR_TEXT}</div>
   return (
     <div style={{ marginBottom: 14 }}>
