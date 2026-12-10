@@ -21,10 +21,12 @@ describe('requiredFieldError', () => {
 })
 
 describe('lsxPrefixError / parseNumberList', () => {
-  it('tiền tố 1-6 chữ cái; để trống hợp lệ', () => {
+  it('tiền tố bắt đầu bằng chữ cái, tối đa 6 chữ / số (C24H hợp lệ); để trống hợp lệ', () => {
     expect(lsxPrefixError('MY, GP')).toBeNull()
+    expect(lsxPrefixError('MY, C24H')).toBeNull()
     expect(lsxPrefixError('')).toBeNull()
-    expect(lsxPrefixError('MY, G1')).toContain('G1')
+    expect(lsxPrefixError('MY, 1G')).toContain('1G')
+    expect(lsxPrefixError('ABCDEFG')).toContain('ABCDEFG')
   })
   it('tách số theo dấu cách, phẩy, chấm phẩy', () => {
     expect(parseNumberList('14 16, 18;20')).toEqual([14, 16, 18, 20])

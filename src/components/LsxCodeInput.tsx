@@ -88,15 +88,16 @@ export default function LsxCodeInput({ piId, itemId, value, mode, prefixes, sugg
     )
   }
 
-  // Gõ/dán cả "MY-313" vào ô số -> tự tách tiền tố + số.
+  // Gõ/dán cả "MY-313" / "GP-190 (bàn)" vào ô số -> tự tách tiền tố + phần sau. Ô số nhận cả đuôi "-2" và ghi chú trong
+  // ngoặc (10/12: gõ y cột Lệnh của file Kế hoạch SX, vd "214-2", "190 (bàn)"); sai dạng thì báo lúc Lưu.
   const onNumChange = (raw: string) => {
     const norm = normalizeLsxCode(raw)
-    const p = lsxPrefixOf(norm)
+    const p = /^\s*[A-Za-z]/.test(raw) ? lsxPrefixOf(norm) : null
     if (p) {
       setPrefix(p)
       setNum(lsxNumberOf(norm) ?? '')
     } else {
-      setNum(raw.replace(/\D/g, '').slice(0, 6))
+      setNum(raw.slice(0, 50))
     }
     setError(null)
   }
@@ -132,14 +133,14 @@ export default function LsxCodeInput({ piId, itemId, value, mode, prefixes, sugg
             {prefixes.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
         ) : (
-          <input value={prefix} onChange={(e) => { setPrefix(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 6)); setError(null) }}
+          <input value={prefix} onChange={(e) => { setPrefix(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)); setError(null) }}
             placeholder="Tiền tố" aria-label="Tiền tố số LSX" disabled={saving} style={{ ...input, width: 76 }} />
         )}
         <span style={{ color: 'var(--text3)' }}>-</span>
-        <input value={num} onChange={(e) => onNumChange(e.target.value)} inputMode="numeric" placeholder="Số"
-          aria-label="Số LSX" disabled={saving}
+        <input value={num} onChange={(e) => onNumChange(e.target.value)} placeholder="Số, vd 214-2 (bàn)"
+          aria-label="Số LSX" disabled={saving} title="Gõ y cột Lệnh của file Kế hoạch SX: 313, 214-2, 190 (bàn)"
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void save() } if (e.key === 'Escape' && current) setEditing(false) }}
-          style={{ ...input, width: 80 }} />
+          style={{ ...input, width: 150 }} />
         <button type="button" onClick={() => void save()} disabled={saving}
           style={{ ...iconBtn, background: 'var(--bg-2e7d32)', border: 'none', color: '#fff', opacity: saving ? 0.6 : 1, cursor: saving ? 'not-allowed' : 'pointer' }}>
           {saving ? <Loader2 size={12} className="spin" /> : <Check size={12} />} Lưu

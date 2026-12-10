@@ -7,15 +7,33 @@
  * - Màn chi tiết theo dòng SKU (Bảng mốc, dòng SKU trong PI) hiện LSX của CHÍNH dòng đó (`lineCode`).
  */
 
-export const LSX_CODE_PATTERN = /^[A-Z]{1,6}-\d{1,6}$/
-export const LSX_PREFIX_PATTERN = /^[A-Z]{1,6}$/
+/**
+ * Dạng chuẩn (10/12/2026, quản lý xưởng trả lời 3 câu số LSX: gõ y cột Lệnh của file Kế hoạch SX):
+ * TIỀN TỐ-SỐ[-ĐUÔI][ (GHI CHÚ)], vd MY-313, GP-214-2, C24H-002, GP-190 (bàn), MY-324 (I41), C24H-001 (TIM IEA 0001).
+ * Tiền tố: chữ cái đầu + tối đa 5 chữ cái / chữ số (C24H). Ghi chú trong ngoặc giữ đúng chữ người gõ (không in hoa).
+ */
+export const LSX_CODE_PATTERN = /^[A-Z][A-Z0-9]{0,5}-\d{1,6}(?:-\d{1,3})?(?: \([^()]{1,40}\))?$/
+export const LSX_PREFIX_PATTERN = /^[A-Z][A-Z0-9]{0,5}$/
 export const LENH_CODE_SEPARATOR = ' + '
+/** Câu báo khi số LSX sai dạng - giống BE (LSX_FORMAT_HINT). */
+export const LSX_FORMAT_HINT = 'Số LSX phải dạng TIỀN TỐ-SỐ, vd MY-313, GP-214-2, C24H-002, GP-190 (bàn)'
 
-/** Bỏ trắng 2 đầu, in hoa; "my 313" / "MY_313" / "my313" -> "MY-313". Không đúng dạng thì trả chuỗi đã in hoa, bỏ trắng. */
+/**
+ * Bỏ trắng thừa, in hoa phần số lệnh (giữ nguyên chữ trong ngoặc): "my 313" / "MY_313" / "my313" -> "MY-313",
+ * "gp 214 2" -> "GP-214-2", "gp-190(bàn)" -> "GP-190 (bàn)". Tiền tố có chữ số (C24H) phải có gạch / khoảng trắng trước số.
+ * Không đúng dạng thì trả chuỗi đã in hoa, bỏ trắng.
+ */
 export function normalizeLsxCode(raw: string): string {
-  const s = raw.trim().toUpperCase()
-  const m = /^([A-Z]{1,6})[\s_-]*(\d{1,6})$/.exec(s)
-  return m ? `${m[1]}-${m[2]}` : s.replace(/\s+/g, '')
+  const s = raw.normalize('NFC').trim().replace(/\s+/g, ' ')
+  const withNote = /^(.*?)\s*\(\s*([^()]*?)\s*\)$/.exec(s)
+  const head = (withNote ? withNote[1] : s).toUpperCase()
+  const note = withNote?.[2] ?? ''
+  const m =
+    /^([A-Z][A-Z0-9]{0,5})[\s_-]+(\d{1,6})(?:[\s_-]+(\d{1,3}))?$/.exec(head) ??
+    /^([A-Z]{1,6})(\d{1,6})$/.exec(head)
+  if (!m) return s.toUpperCase().replace(/\s+/g, '')
+  const code = `${m[1]}-${m[2]}${m[3] ? `-${m[3]}` : ''}`
+  return note ? `${code} (${note})` : code
 }
 
 export function isValidLsxCode(code: string): boolean {
@@ -27,7 +45,7 @@ export function lsxPrefixOf(code: string): string | null {
   return isValidLsxCode(code) ? code.slice(0, code.indexOf('-')) : null
 }
 
-/** "MY-313" -> "313"; sai dạng -> null. */
+/** "MY-313" -> "313", "GP-214-2 (bàn)" -> "214-2 (bàn)" (phần sau tiền tố); sai dạng -> null. */
 export function lsxNumberOf(code: string): string | null {
   return isValidLsxCode(code) ? code.slice(code.indexOf('-') + 1) : null
 }
@@ -47,7 +65,7 @@ export function parseLsxPrefixes(text: string): string[] {
  * ngay dưới ô nhập; BE vẫn kiểm lại (trùng số chỉ BE biết).
  */
 export function lsxCodeError(code: string, prefixes: readonly string[]): string | null {
-  if (!isValidLsxCode(code)) return 'Số LSX phải dạng TIỀN TỐ-SỐ, vd MY-313 (1–6 chữ cái, 1–6 chữ số)'
+  if (!isValidLsxCode(code)) return LSX_FORMAT_HINT
   const prefix = lsxPrefixOf(code)!
   if (prefixes.length > 0 && !prefixes.includes(prefix)) {
     return `Tiền tố ${prefix} chưa có trong Cấu hình hệ thống (đang có: ${prefixes.join(', ')})`

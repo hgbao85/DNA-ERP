@@ -37,10 +37,12 @@ export const parseNumberList = (text: string): number[] => text.split(/[\s,;]+/)
 
 const uniqueSorted = (nums: number[]) => [...new Set(nums)].sort((a, b) => a - b)
 
-/** Lỗi của ô "Tiền tố số LSX": mỗi tiền tố gồm 1 đến 6 chữ cái; null nếu hợp lệ (để trống cũng hợp lệ). */
+/** Lỗi của ô "Tiền tố số LSX": chữ cái đầu + tối đa 5 chữ cái / chữ số (vd C24H); null nếu hợp lệ (để trống cũng hợp lệ). */
 export function lsxPrefixError(text: string): string | null {
   const bad = parseLsxPrefixes(text).filter((p) => !LSX_PREFIX_PATTERN.test(p))
-  return bad.length > 0 ? `Tiền tố sai: ${bad.join(', ')} - mỗi tiền tố gồm 1 đến 6 chữ cái (không số, không dấu gạch)` : null
+  return bad.length > 0
+    ? `Tiền tố sai: ${bad.join(', ')} - mỗi tiền tố bắt đầu bằng chữ cái, tối đa 6 ký tự chữ / số (vd MY, GP, C24H), không dấu gạch`
+    : null
 }
 
 /** Tên công ty và tiền tệ là bắt buộc (tab Công ty). */

@@ -26,6 +26,35 @@ describe('normalizeLsxCode - chuẩn hoá số LSX', () => {
   });
 });
 
+describe('dạng mới 10/12 (giống BE): đuôi -2, tiền tố có số, ghi chú trong ngoặc', () => {
+  it.each([
+    ['GP-214-2', 'GP-214-2'],
+    ['gp 214 2', 'GP-214-2'],
+    ['C24H-002', 'C24H-002'],
+    ['c24h 002', 'C24H-002'],
+    ['gp-190(bàn)', 'GP-190 (bàn)'],
+    ['  gp 190   (  ghế  ) ', 'GP-190 (ghế)'],
+    ['MY-324 (I41)', 'MY-324 (I41)'],
+    ['C24H-001 (TIM IEA 0001)', 'C24H-001 (TIM IEA 0001)'],
+    ['GP-214-2 (bàn)', 'GP-214-2 (bàn)'],
+  ])('"%s" -> "%s" và hợp lệ', (raw, expected) => {
+    expect(normalizeLsxCode(raw)).toBe(expected)
+    expect(isValidLsxCode(expected)).toBe(true)
+  })
+  it('ô Tiền tố + ô Số ghép lại', () => {
+    expect(normalizeLsxCode('GP-214-2 (bàn)')).toBe('GP-214-2 (bàn)')
+    expect(normalizeLsxCode('GP-190 (bàn)')).toBe('GP-190 (bàn)')
+    expect(lsxNumberOf('GP-214-2 (bàn)')).toBe('214-2 (bàn)')
+    expect(lsxPrefixOf('C24H-002')).toBe('C24H')
+  })
+  it('sai dạng', () => {
+    expect(isValidLsxCode(normalizeLsxCode('C24H002'))).toBe(false)
+    expect(isValidLsxCode('2GP-190')).toBe(false)
+    expect(isValidLsxCode('GP-214-1234')).toBe(false)
+    expect(lsxCodeError('GP-190 (a (b))', [])).toMatch(/TIỀN TỐ-SỐ/)
+  })
+})
+
 describe('isValidLsxCode - biên', () => {
   it('đúng dạng', () => {
     expect(isValidLsxCode('MY-313')).toBe(true);
