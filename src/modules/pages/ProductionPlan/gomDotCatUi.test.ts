@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import type { CuttingBatchFixMaterial, CuttingDefaults } from '../../../services/cutting-batch-api'
 import {
-  bestFixKey, buildBarStatus, buildBarSummary, buildMachineParams, buildRuleReason, collectMaterialsInTable, cutModesHelp, fmtBarMm,
-  isBadStockLength, materialLabel, needDatesText, overThresholdText, pctColor, roundUp5cm, selectedFirst, splitFixMaterials,
+  bestFixKey, buildBarStatus, buildPartialQuantities, buildBarSummary, buildMachineParams, buildRuleReason, collectMaterialsInTable, cutModesHelp, fmtBarMm,
+  isBadStockLength, materialLabel, mergeSkuCount, needDatesText, overThresholdText, pctColor, roundUp5cm, selectedFirst, splitFixMaterials,
   resultsTabBadge, solveHeaderState, stdLabelFor, summarizeCodes, workshopText,
 } from './gomDotCatUi'
+
+describe('mergeSkuCount (09/12/2026)', () => {
+  it('các phần cùng dòng đơn tính 1 SKU, dòng không có mã dòng đơn tính riêng', () => {
+    expect(mergeSkuCount([{ salesOrderItemId: '5' }, { salesOrderItemId: '5' }, { salesOrderItemId: '6' }])).toBe(2)
+    expect(mergeSkuCount([{ salesOrderItemId: null }, {}, { salesOrderItemId: '5' }])).toBe(3)
+    expect(mergeSkuCount([])).toBe(0)
+  })
+})
 
 describe('fmtBarMm', () => {
   it('làm tròn mm trước rồi ghi dạng "6.000 mm"', () => {
@@ -242,5 +250,24 @@ describe('resultsTabBadge (30/11/2026)', () => {
     expect(resultsTabBadge([calc, calc])).toEqual({ text: '2 đang tính', hasReady: false })
     expect(resultsTabBadge([ready, ready])).toEqual({ text: '2 xong', hasReady: true })
     expect(resultsTabBadge([failed, cancelled])).toEqual({ text: '2', hasReady: false })
+  })
+})
+
+describe('buildPartialQuantities (Tính cắt nháp: tính ít hơn số bộ)', () => {
+  const sel = [
+    { productionInvoiceItemId: '1', mfgProductCode: 'GHE-A', quantity: 10 },
+    { productionInvoiceItemId: '2', mfgProductCode: 'BAN-B', quantity: 4 },
+  ]
+  it('trống hoặc bằng đủ số bộ thì không gửi; ít hơn thì gửi', () => {
+    expect(buildPartialQuantities(sel, {})).toEqual({ quantities: [], error: null })
+    expect(buildPartialQuantities(sel, { '1': ' 6 ', '2': '4' })).toEqual({
+      quantities: [{ productionInvoiceItemId: '1', quantity: 6 }],
+      error: null,
+    })
+  })
+  it('số lẻ, số 0 hoặc vượt số bộ thì báo lỗi theo mã SKU', () => {
+    expect(buildPartialQuantities(sel, { '1': '2.5' }).error).toBe('GHE-A: số bộ tính phải là số nguyên từ 1')
+    expect(buildPartialQuantities(sel, { '2': '0' }).error).toBe('BAN-B: số bộ tính phải là số nguyên từ 1')
+    expect(buildPartialQuantities(sel, { '2': '5' }).error).toBe('BAN-B: chỉ còn 4 bộ, không tính 5 bộ được')
   })
 })

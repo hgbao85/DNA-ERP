@@ -89,7 +89,7 @@ export default function RecheckBanner({ items, isMobile, ask, onChanged }: {
         <AlertTriangle size={16} /> Lệnh vừa đổi xưởng – cần kiểm lại phương án cắt ({items.length})
       </div>
       <div style={{ fontSize: 12.5, color: 'var(--text2)', marginTop: 4 }}>
-        Xưởng mới có thể có luật cắt riêng (vd Phước An tối đa 2 cỡ đoạn/cây). Kiểm tra, cần thì tính lại cho xưởng mới
+        Xưởng mới có thể có luật cắt riêng (máy cắt, số cỡ đoạn/cây). Kiểm tra, cần tính lại cho xưởng mới thì nhờ Admin,
         rồi bấm Đã kiểm — Sếp chưa duyệt được lệnh tới khi đó.
       </div>
       <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>

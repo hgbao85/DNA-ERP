@@ -540,6 +540,15 @@ interface Props {
   workshops?: { id: string; name: string }[]
   /** 01/12/2026: Giám đốc chỉ xem kết quả - ẩn nút tính lại / xoá / huỷ / tạo lệnh sản xuất. */
   readOnly?: boolean
+  /**
+   * Gói 1 đổi cách làm (anh Nhân 08/12/2026): 'qlsx' = người tính (tính lại / xoá / huỷ lượt, KHÔNG tạo lệnh); 'khsx' = tạo lệnh
+   * sản xuất + "Trả lại" kèm lý do; 'view' = chỉ xem. Thiếu = suy từ readOnly như cũ.
+   */
+  mode?: 'qlsx' | 'khsx' | 'view'
+  /** KHSX "Trả lại" phương án kèm lý do (lỗi ném ra hiện ngay dưới ô lý do). */
+  onReturn?: (solve: CuttingBatchSolve, reason: string) => Promise<void>
+  /** Luồng mới 08/12/2026: KHSX chọn xưởng cho phương án chưa có xưởng (MC Tự động) - phần mềm tính lại theo xưởng đó. */
+  onRework?: (solve: CuttingBatchSolve, workshopId: string) => Promise<void>
 }
 
 /** Máy cắt đã dùng cho lượt tính: ưu tiên máy BE ghi trên từng loại sắt (đã quy đổi theo mặc định), rồi tới máy KHSX chọn. */
@@ -610,12 +619,53 @@ function summaryText(s: CuttingBatchSolve, workshops: { id: string; name: string
  * quay lại tab chọn để chỉnh và tính lại.
  */
 export default function CuttingSolvePanel({
-  solves, expandedId, onToggle, creating, onCreateInvoice, onRecalc, onDiscard, onCancel, onGoChoose, isMobile, workshops, readOnly = false,
+  solves, expandedId, onToggle, creating, onCreateInvoice, onRecalc, onDiscard, onCancel, onGoChoose, isMobile, workshops, readOnly: readOnlyProp = false,
+  mode: modeProp, onReturn, onRework,
 }: Props) {
+  const mode = modeProp ?? (readOnlyProp ? 'view' : 'qlsx')
+  // readOnly = không có nút của người TÍNH (tính lại / xoá / huỷ / quay lại chỉnh) - KHSX và Giám đốc.
+  const readOnly = mode !== 'qlsx'
+  const canCreate = mode === 'khsx'
+  // Ô lý do "Trả lại" đang mở ở thẻ nào (1 thẻ 1 lúc).
+  const [returnFor, setReturnFor] = useState<string | null>(null)
+  const [returnText, setReturnText] = useState('')
+  const [returnBusy, setReturnBusy] = useState(false)
+  const [returnError, setReturnError] = useState<string | null>(null)
+  // Xưởng KHSX đang chọn cho từng thẻ chưa có xưởng + thẻ đang gửi tính lại.
+  const [reworkWs, setReworkWs] = useState<Record<string, string>>({})
+  const [reworkBusy, setReworkBusy] = useState<string | null>(null)
+  const [reworkError, setReworkError] = useState<string | null>(null)
+  const submitRework = async (solve: CuttingBatchSolve) => {
+    const ws = reworkWs[solve.id]
+    if (!onRework || !ws) return
+    setReworkBusy(solve.id)
+    setReworkError(null)
+    try {
+      await onRework(solve, ws)
+    } catch (e) {
+      setReworkError(e instanceof Error ? e.message : 'Không tính lại được theo xưởng này')
+    } finally {
+      setReworkBusy(null)
+    }
+  }
+  const submitReturn = async (solve: CuttingBatchSolve) => {
+    if (!onReturn || !returnText.trim()) return
+    setReturnBusy(true)
+    setReturnError(null)
+    try {
+      await onReturn(solve, returnText.trim())
+      setReturnFor(null)
+      setReturnText('')
+    } catch (e) {
+      setReturnError(e instanceof Error ? e.message : 'Không trả lại được phương án này')
+    } finally {
+      setReturnBusy(false)
+    }
+  }
   if (solves.length === 0) {
     return (
       <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '24px 16px', textAlign: 'center', fontSize: 13, color: 'var(--text2)' }}>
-        {readOnly ? 'Chưa có lượt tính nào.' : (<>
+        {mode === 'khsx' ? 'Chưa có phương án nào QLSX đã tính. QLSX tính xong thì phương án hiện ở đây để chọn xưởng và tạo lệnh sản xuất.' : readOnly ? 'Chưa có lượt tính nào.' : (<>
           Chưa có lượt tính nào. Sang tab{' '}
           <button onClick={onGoChoose} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--fg-e65100)', fontWeight: 600, fontSize: 13 }}>
             Chọn và tính
@@ -702,13 +752,13 @@ export default function CuttingSolvePanel({
                 {/* (30/11/2026) Đã huỷ: 1 dòng xám thay hộp đỏ "Solver lỗi". */}
                 {s.displayStatus === 'CANCELLED' && (
                   <div style={{ padding: '11px 14px', fontSize: 12.5, color: 'var(--text2)' }}>
-                    Đã huỷ lượt tính{s.completedAt ? ` lúc ${fmtShortTime(s.completedAt)}` : ''}. Muốn có kết quả thì bấm “Tính lại với chế độ khác” hoặc tính lại ở tab “Chọn và tính”.
+                    Đã huỷ lượt tính{s.completedAt ? ` lúc ${fmtShortTime(s.completedAt)}` : ''}.{readOnly ? '' : ' Muốn có kết quả thì bấm “Tính lại với chế độ khác” hoặc tính lại ở tab “Chọn và tính”.'}
                   </div>
                 )}
 
                 {s.status === 'FAILED' && s.displayStatus !== 'CALCULATING' && s.displayStatus !== 'CANCELLED' && (
                   <div style={{ margin: '11px 14px', background: 'var(--bg-fee2e2)', border: '1px solid var(--fg-fca5a5)', color: 'var(--fg-991b1b)', borderRadius: 'var(--radius)', padding: '9px 12px', fontSize: 12.5 }}>
-                    Solver lỗi: {s.errorMessage ?? 'không rõ nguyên nhân'}. Quay lại tab “Chọn và tính” để tính lại.
+                    Solver lỗi: {s.errorMessage ?? 'không rõ nguyên nhân'}.{readOnly ? ' QLSX tính lại.' : ' Quay lại tab “Chọn và tính” để tính lại.'}
                   </div>
                 )}
 
@@ -741,11 +791,109 @@ export default function CuttingSolvePanel({
                   </div>
                 )}
 
+                {/* Gói 1: QLSX tính xong thì KHSX tạo lệnh - QLSX chỉ thấy trạng thái. */}
+                {ready && mode === 'qlsx' && (
+                  <div style={{ padding: '11px 14px', borderTop: '1px solid var(--border)', fontSize: 12.5, color: 'var(--text2)' }}>
+                    {s.solverOptions?.workshopId
+                      ? 'Chờ KHSX tạo lệnh sản xuất từ phương án này. KHSX thấy chưa ổn sẽ “Trả lại” kèm lý do.'
+                      : 'Chờ KHSX chọn xưởng (phần mềm tính lại theo xưởng đó) rồi tạo lệnh. KHSX thấy chưa ổn sẽ “Trả lại” kèm lý do.'}
+                  </div>
+                )}
+
+                {/* Gói 1 (câu 2a): KHSX thấy phương án chưa ổn (hao cao, sai máy, sai chiều dài cây) thì trả lại kèm lý do. */}
+                {canCreate && onReturn && (s.status === 'DRAFT' || s.status === 'FAILED') && s.displayStatus !== 'CALCULATING' && (
+                  <div style={{ padding: '11px 14px', borderTop: '1px solid var(--border)' }}>
+                    {returnFor === s.id ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text)' }} htmlFor={`return-${s.id}`}>
+                          Lý do trả lại cho QLSX (bắt buộc)
+                        </label>
+                        <textarea
+                          id={`return-${s.id}`}
+                          value={returnText}
+                          onChange={(e) => setReturnText(e.target.value)}
+                          maxLength={500}
+                          rows={2}
+                          placeholder="vd: hao hụt cao, nên cắt máy khác, chiều dài cây chưa đúng"
+                          style={{ width: '100%', boxSizing: 'border-box', padding: '7px 9px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--surface)', color: 'var(--text)', resize: 'vertical' }}
+                        />
+                        {returnError && <div role="alert" style={{ fontSize: 12.5, color: 'var(--fg-b91c1c)' }}>{returnError}</div>}
+                        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                          <button
+                            onClick={() => { setReturnFor(null); setReturnError(null) }}
+                            disabled={returnBusy}
+                            style={{ fontSize: 12.5, fontWeight: 600, padding: '6px 14px', minHeight: isMobile ? 40 : undefined, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', cursor: 'pointer', color: 'var(--text)' }}
+                          >
+                            Thôi
+                          </button>
+                          <button
+                            onClick={() => void submitReturn(s)}
+                            disabled={returnBusy || !returnText.trim()}
+                            style={{ fontSize: 12.5, fontWeight: 600, padding: '6px 14px', minHeight: isMobile ? 40 : undefined, background: 'var(--surface)', border: '1px solid var(--fg-fca5a5)', borderRadius: 'var(--radius)', color: 'var(--fg-991b1b)', cursor: returnBusy || !returnText.trim() ? 'not-allowed' : 'pointer', opacity: returnBusy || !returnText.trim() ? 0.5 : 1, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                          >
+                            {returnBusy && <Loader2 size={13} className="spin" />}
+                            Gửi trả lại QLSX
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: 12, color: 'var(--text3)', flex: '1 1 240px', minWidth: 0 }}>
+                          Phương án chưa ổn (hao cao, sai máy, sai chiều dài cây)? Trả lại để QLSX tính lại.
+                        </span>
+                        <button
+                          onClick={() => { setReturnFor(s.id); setReturnText(''); setReturnError(null) }}
+                          style={{ fontSize: 12.5, fontWeight: 600, padding: '6px 14px', minHeight: isMobile ? 40 : undefined, background: 'var(--surface)', border: '1px solid var(--fg-fca5a5)', borderRadius: 'var(--radius)', cursor: 'pointer', color: 'var(--fg-991b1b)' }}
+                        >
+                          Trả lại
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Luồng mới 08/12/2026: phương án MC Tự động chưa có xưởng - KHSX chọn xưởng, phần mềm tính lại theo xưởng đó
+                    (trừ đoạn tồn + cây lẻ của xưởng) rồi mới tạo lệnh. MC Laser thì đã tính cho Xưởng Phú An. */}
+                {ready && canCreate && !s.solverOptions?.workshopId && (
+                  <div style={{ padding: '11px 14px', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <span style={{ fontSize: 12.5, color: 'var(--text2)' }}>
+                      Phương án MC Tự động chưa có xưởng. Chọn xưởng làm lệnh này - phần mềm tính lại theo xưởng đó (trừ đoạn tồn, cây lẻ của xưởng) rồi mới tạo lệnh được.
+                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                      <label htmlFor={`rework-ws-${s.id}`} style={{ fontSize: 12.5, color: 'var(--text2)' }}>Xưởng cơ khí</label>
+                      <select
+                        id={`rework-ws-${s.id}`}
+                        value={reworkWs[s.id] ?? ''}
+                        onChange={(e) => setReworkWs((prev) => ({ ...prev, [s.id]: e.target.value }))}
+                        style={{ padding: '7px 9px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--surface)', color: 'var(--text)', minWidth: 160, flex: isMobile ? '1 1 auto' : '0 0 auto' }}
+                      >
+                        <option value="">— Chọn xưởng —</option>
+                        {(workshops ?? []).map((w) => <option key={w.id} value={String(w.id)}>{w.name}</option>)}
+                      </select>
+                      <button
+                        onClick={() => void submitRework(s)}
+                        disabled={!reworkWs[s.id] || reworkBusy !== null}
+                        style={{
+                          padding: '9px 18px', border: 'none', borderRadius: 'var(--radius)', fontSize: 13, fontWeight: 600, color: '#fff',
+                          background: 'var(--bg-2e7d32)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+                          width: isMobile ? '100%' : undefined,
+                          cursor: !reworkWs[s.id] || reworkBusy !== null ? 'not-allowed' : 'pointer',
+                          opacity: !reworkWs[s.id] || reworkBusy !== null ? 0.5 : 1,
+                        }}
+                      >
+                        {reworkBusy === s.id && <Loader2 size={14} className="spin" />}
+                        Tính lại theo xưởng
+                      </button>
+                    </div>
+                    {reworkError && reworkBusy === null && <div role="alert" style={{ fontSize: 12.5, color: 'var(--fg-b91c1c)' }}>{reworkError}</div>}
+                  </div>
+                )}
+
                 {/* Nút CHỈ hiện khi tạo được - không bày nút mờ gây thắc mắc "vì sao bấm không được". */}
-                {ready && !readOnly && (
+                {ready && canCreate && !!s.solverOptions?.workshopId && (
                   <div style={{ padding: '11px 14px', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                     <span style={{ fontSize: 12, color: 'var(--text3)', flex: 1, minWidth: isMobile ? 0 : 240 }}>
-                      QLSX và Sếp sẽ duyệt đúng phương án này — bộ giải không chạy lại sau khi duyệt.
+                      Lệnh làm ở <b>{solveWorkshopName(s, workshops ?? []) ?? 'xưởng đã chọn'}</b>. Sếp sẽ duyệt đúng phương án này — bộ giải không chạy lại sau khi duyệt.
                     </span>
                     <button
                       onClick={() => onCreateInvoice(s)}

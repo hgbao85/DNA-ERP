@@ -8,7 +8,7 @@ import type { BeTransferCheckPiece, BeTransferCheckDefect } from '../../../servi
 import { resolveProductionInvoiceRef, productionOrderRowKey } from '../../../services/production-invoice-item'
 import { usePoInfoFloorGate } from '../../../hooks/usePoInfoFloorGate'
 import { format } from 'date-fns'
-import { ChevronLeft, Plus, X, Image as ImageIcon, Upload, Trash2, ChevronDown, ChevronUp } from 'lucide-react'
+import { ChevronLeft, X, Upload, Trash2, ChevronDown, ChevronUp } from 'lucide-react'
 import type { Sku } from '../../../types/sku'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
@@ -25,7 +25,6 @@ import { fgWorkerBlockReason, fgWorkerIdToSend } from './fgEntry/fgEntryModel'
 import { fgSaveLabel, isUnknownOutcome, UNKNOWN_SAVED_TEXT } from './fgEntry/fgBatchModel'
 import FgBatchEntry from './fgEntry/FgBatchEntry'
 
-interface LoiEntry { id: number; lyDo: string; file: File | null }
 
 /**
  * Danh sách lỗi ĐÃ GHI của 1 mảnh, kèm sửa/xóa ảnh - 2026-09-11 lần 2 (theo quản lý:
@@ -72,7 +71,7 @@ function DefectListPanel({ defects, onChanged }: {
     <div style={{ padding: '10px 14px', background: 'var(--surface2)', borderTop: '1px dashed var(--border)' }}>
       {confirmModal}
       {defects.length === 0 ? (
-        <div style={{ fontSize: 12, color: 'var(--text3)' }}>Không có lỗi nào ghi cho mảnh này (có thể do lệnh khác cùng loại mảnh).</div>
+        <div style={{ fontSize: 12, color: 'var(--text3)' }}>Không có lỗi nào ghi ở màn này. Từ 08/12/2026 mảnh lỗi do KCS chuyền kiểm ghi ở màn riêng (đã cộng vào cột Lỗi).</div>
       ) : defects.map(d => (
         <div key={d.id} style={{ marginBottom: 6 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -156,7 +155,6 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
   // Popup state
   const [checkingPiece, setCheckingPiece] = useState<BeTransferCheckPiece | null>(null)
   const [popupQty, setPopupQty]           = useState('')
-  const [loiEntries, setLoiEntries]       = useState<LoiEntry[]>([])
   const [saving, setSaving]               = useState(false)
   const [saveError, setSaveError]         = useState('')
   // Kho bật "nhập thay công nhân": chọn công nhân đã làm + hộp xác nhận trước khi lưu (09/12/2026).
@@ -203,15 +201,12 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
   const openPopup = (piece: BeTransferCheckPiece) => {
     setCheckingPiece(piece)
     setPopupQty('')
-    setLoiEntries([{ id: Date.now(), lyDo: '', file: null }])
     setSaveError('')
     setUnknownNote('')
     setWorkerId('')
     setConfirming(false)
   }
 
-  const addLoi    = () => setLoiEntries(prev => [...prev, { id: Date.now(), lyDo: '', file: null }])
-  const removeLoi = (id: number) => setLoiEntries(prev => prev.filter(e => e.id !== id))
 
   const handleConfirm = () => {
     if (!canConfirm) return
@@ -223,23 +218,14 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
     if (!checkingPiece || !selectedPf || saving) return
     const qty      = Math.max(0, Number(popupQty) || 0)
     if (qty <= 0) return
-    const validLoi = loiEntries.filter(e => e.lyDo.trim())
 
     setSaving(true)
     setSaveError('')
     setUnknownNote('')
     try {
-      // Ảnh lỗi upload thật lên Cloudinary trước khi ghi kết quả kiểm - cùng pattern với
-      // AdminEntityPage (upload lúc Lưu, không phải lúc chọn file).
-      const defects = await Promise.all(validLoi.map(async (e) => ({
-        reason: e.lyDo.trim(),
-        imageUrl: e.file ? await api.uploadImage(e.file) : undefined,
-      })))
-
       await api.recordTransferCheck(selectedPf, {
         pieceId: checkingPiece.pieceId,
         checkedQty: qty,
-        defects: defects.length > 0 ? defects : undefined,
         workerId: fgWorkerIdToSend(fg.mode, workerId),
       })
       setCheckingPiece(null)
@@ -412,7 +398,7 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
 
               <div style={{ padding: '16px 18px' }}>
                 <FgWorkerPicker kind="TRANSFER_CHECK" mode={fg.mode} workers={fg.workers} workerId={workerId} onChange={setWorkerId} />
-                <label style={lbl}>Số lượng đã kiểm * <span style={{ fontWeight: 400, color: 'var(--text3)' }}>(còn lại {remainingToCheck})</span></label>
+                <label style={lbl}>Số mảnh đạt * <span style={{ fontWeight: 400, color: 'var(--text3)' }}>(còn lại {remainingToCheck})</span></label>
                 <input
                   type="number" min={1} max={remainingToCheck}
                   value={popupQty}
@@ -427,46 +413,9 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
                   </div>
                 )}
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, marginBottom: 10 }}>
-                  <span style={lbl}>Lỗi phát hiện</span>
-                  <button
-                    onClick={addLoi}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', fontSize: 12, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface2)', color: 'var(--text2)', cursor: 'pointer' }}
-                  >
-                    <Plus size={13} /> Thêm lỗi
-                  </button>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  {loiEntries.map((entry, idx) => (
-                    <div key={entry.id} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '10px 12px', background: 'var(--surface2)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text3)' }}>Lỗi #{idx + 1}</span>
-                        {loiEntries.length > 1 && (
-                          <button onClick={() => removeLoi(entry.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, display: 'flex' }}>
-                            <X size={13} color="var(--text3)" />
-                          </button>
-                        )}
-                      </div>
-                      <input
-                        value={entry.lyDo}
-                        onChange={e => setLoiEntries(prev => prev.map(en => en.id === entry.id ? { ...en, lyDo: e.target.value } : en))}
-                        placeholder="Lý do lỗi..."
-                        style={{ ...inp, marginBottom: 8 }}
-                      />
-                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: entry.file ? 'var(--text)' : 'var(--text3)', cursor: 'pointer', padding: '5px 0' }}>
-                        <ImageIcon size={14} />
-                        <span style={{ textDecoration: 'underline', textDecorationStyle: 'dashed' }}>
-                          {entry.file ? entry.file.name : 'Đính kèm ảnh lỗi'}
-                        </span>
-                        <input
-                          type="file" accept="image/*"
-                          onChange={e => setLoiEntries(prev => prev.map(en => en.id === entry.id ? { ...en, file: e.target.files?.[0] ?? null } : en))}
-                          style={{ display: 'none' }}
-                        />
-                      </label>
-                    </div>
-                  ))}
+                {/* Gói 1 đổi cách làm (anh Nhân 08/12/2026, câu 2a hỏi lại): thủ kho chỉ nhập số đạt - mảnh lỗi do KCS chuyền kiểm ghi ở màn riêng. */}
+                <div style={{ marginTop: 14, fontSize: 12, color: 'var(--text3)', lineHeight: 1.5 }}>
+                  Chỉ nhập số mảnh <b>đạt</b>. Mảnh lỗi do KCS chuyền kiểm ghi ở màn riêng; mảnh sửa tại chỗ hoặc làm lại xong quay về thì nhập đạt như mảnh thường.
                 </div>
 
                 {saveError && !confirming && <div style={{ color: 'var(--fg-c62828)', fontSize: 12, marginTop: 12 }}>{saveError}</div>}
@@ -491,7 +440,7 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
 
         {confirming && checkingPiece && selectedPf && (
           <FgConfirmDialog
-            input={{ workerName: selectedWorkerName, piCode: poInfoFor(selectedPf)?.piCode ?? '', sku: selectedPf.mfgProduct?.factoryCode ?? '', pieceName: checkingPiece.pieceName, qty: popupQtyNum, unit: 'mảnh', defectCount: loiEntries.filter(e => e.lyDo.trim()).length }}
+            input={{ workerName: selectedWorkerName, piCode: poInfoFor(selectedPf)?.piCode ?? '', sku: selectedPf.mfgProduct?.factoryCode ?? '', pieceName: checkingPiece.pieceName, qty: popupQtyNum, unit: 'mảnh' }}
             busy={saving} error={saveError}
             onConfirm={() => { void doSave() }} onBack={() => { setConfirming(false); setSaveError('') }}
           />

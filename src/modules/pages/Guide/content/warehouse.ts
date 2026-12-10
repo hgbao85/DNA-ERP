@@ -245,7 +245,7 @@ export const warehouseGroup: GuideGroup = {
       title: 'Chuyển hàng của lệnh đổi xưởng (kho Phôi / Hàn)',
       roles: ['warehouse'],
       purpose: 'Lệnh đổi sang xưởng khác (ví dụ Phú An → Phước An) mà sắt / vật tư Phôi-Hàn đang giữ cho lệnh còn ở kho xưởng cũ: thủ kho kho cũ lập phiếu chuyển sang kho cùng loại của xưởng mới. Sắt và vật tư khác đi 2 phiếu riêng.',
-      preconditions: ['KHSX đã đổi xưởng của lệnh.', 'Riêng phiếu sắt: KHSX đã kiểm lại phương án cắt cho xưởng mới (bấm "Đã kiểm").'],
+      preconditions: ['KHSX đã đổi xưởng của lệnh.', 'Riêng phiếu sắt: KHSX đã kiểm lại phương án cắt (bấm "Đã kiểm").'],
       mock: {
         title: 'Hàng của lệnh đổi xưởng — cần chuyển sang kho xưởng mới',
         columns: ['Vật tư', 'Quy cách', 'Số lượng', 'ĐVT'],
@@ -629,10 +629,10 @@ export const warehouseGroup: GuideGroup = {
       extraScreenshots: [{ src: '/guide-screens/wh-chuyen-kiem-ds.png', caption: 'Màn danh sách: hai dòng cùng SKU khác màu dây/màu vải nệm phân biệt bằng nhãn cạnh mã SKU. Số liệu trong ảnh là dữ liệu mẫu.' }],
       steps: [
         'Xem bảng: Tổng cần / Hiện có / Đã kiểm / Lỗi cho từng mảnh.',
-        { text: 'Bấm "Kiểm" (mờ nếu Đã kiểm ≥ Hiện có) → nhập Số lượng đã kiểm (không vượt phần còn lại có thể kiểm). Số nhập cho cả tổ, không ghi tên công nhân.', critical: false },
-        'Nếu có lỗi: bấm "Thêm lỗi", nhập lý do, có thể đính kèm ảnh cho từng lỗi.',
+        { text: 'Bấm "Kiểm" (mờ nếu Đã kiểm ≥ Hiện có) → nhập Số mảnh đạt (không vượt phần còn lại có thể kiểm). Số nhập cho cả tổ, không ghi tên công nhân.', critical: false },
+        'Từ 08/12/2026 thủ kho chỉ nhập số đạt. Mảnh lỗi do KCS chuyền kiểm ghi ở màn riêng (số lỗi tách riêng, đã cộng vào cột "Lỗi"); mảnh sửa tại chỗ hoặc làm lại xong quay về thì nhập đạt như mảnh thường.',
         { text: 'Bấm "Xác nhận" để lưu số vừa nhập.', critical: false },
-        { text: 'Nhập nhanh nhiều mảnh: bấm "Nhập nhiều mảnh một lần" phía trên bảng, gõ số đạt cho từng mảnh (bỏ trống mảnh chưa kiểm), rồi bấm nút lưu. Mỗi mảnh báo kết quả riêng. Mảnh có lỗi cần ghi thì vẫn dùng nút "Kiểm" ở bảng.', critical: false },
+        { text: 'Nhập nhanh nhiều mảnh: bấm "Nhập nhiều mảnh một lần" phía trên bảng, gõ số đạt cho từng mảnh (bỏ trống mảnh chưa kiểm), rồi bấm nút lưu. Mỗi mảnh báo kết quả riêng.', critical: false },
         'Cuối màn có khối "Lần nhập gần đây" ghi người nhập (nhập bởi) để đối chiếu.',
         'Mạng chập chờn mà báo "Chưa rõ đã lưu chưa": xem cột Đã kiểm và "Lần nhập gần đây" trước, đừng nhập lại ngay kẻo ghi đôi.',
       ],

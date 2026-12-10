@@ -317,19 +317,28 @@ export async function updateProductionInvoiceItemsDeadlines(
   return { pi: toPI(res), deadlineSave: res.deadlineSave ?? null };
 }
 
-/** itemId = ProductionInvoiceItem.id thật (KHÔNG phải index trong mảng như mock cũ). */
-export async function sendItemToQlsx(piId: number | string, itemId: number | string, _requestedBy?: string, workshopId?: string) {
-  return toItem(await http.post<BeProductionInvoiceItem>(`/production-invoices/${piId}/items/${itemId}/send-to-qlsx`, workshopId ? { workshopId } : {}));
+/**
+ * Luồng mới 08/12/2026 (anh Nhân): bỏ bước QLSX duyệt lệnh - KHSX chọn kho thành phẩm rồi gửi THẲNG Sếp. Xưởng đã chốt theo phương án
+ * cắt; `workshopId` chỉ cần cho lệnh cũ chưa có xưởng. Nhận cả SKU còn kẹt "Chờ QLSX" (gửi theo luồng cũ). `itemIds` = chỉ gửi các
+ * SKU này (SKU khác kho thành phẩm gửi theo từng nhóm kho); bỏ trống = mọi SKU gửi được.
+ */
+export async function sendPiToBossByPlanner(
+  piId: number | string,
+  warehouse: { code: string; name: string },
+  workshopId?: string,
+  itemIds?: string[],
+) {
+  return http.post<BeProductionInvoice>(`/production-invoices/${piId}/khsx-send-to-boss-batch`, {
+    warehouseCode: warehouse.code,
+    warehouseName: warehouse.name,
+    ...(workshopId ? { workshopId } : {}),
+    ...(itemIds ? { itemIds } : {}),
+  });
 }
 
-/** Gửi CẢ phiếu (mọi SKU chưa gửi / bị QLSX trả lại) trong 1 lần — thay cho việc mở hộp thoại chọn
- *  lại từng SKU. `itemIds` bỏ trống = gửi hết; truyền vào khi người dùng bỏ tick vài SKU. BE luôn
- *  bỏ qua SKU không đủ điều kiện (kể cả có trong itemIds), ném 409 nếu không còn SKU nào gửi được. */
-export async function sendPiToQlsx(piId: number | string, itemIds?: string[], workshopId?: string) {
-  return http.post<BeProductionInvoice>(
-    `/production-invoices/${piId}/send-to-qlsx-batch`,
-    { ...(itemIds?.length ? { itemIds } : {}), ...(workshopId ? { workshopId } : {}) },
-  );
+/** Luồng mới 08/12/2026: KHSX trả lệnh CHƯA gửi Sếp về "Tối ưu cắt sắt" (lệnh bị xoá, SKU về chưa gom kèm lý do). */
+export async function returnPiByPlanner(piId: number | string, reason: string) {
+  return http.post<{ movedItemIds: string[] }>(`/production-invoices/${piId}/khsx-return`, { reason });
 }
 
 /** Phần A – Đợt 2: `workshopId` (xưởng cơ khí) BẮT BUỘC - BE thiếu thì 400 "phiên bản cũ, tải lại trang". */
