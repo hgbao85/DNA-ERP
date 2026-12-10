@@ -14,11 +14,13 @@ const BASE_STAGES: FloorStage[] = ['PHOI', 'HAN', 'SON']
 export const needsFgWarehouse = (s: FloorAccountStage | null | undefined): boolean => !!s && FG_STAGES.includes(s)
 
 /**
- * Danh sách tổ chọn được: Phôi, Hàn, Sơn, Chuyền kiểm, Đóng gói LUÔN có (không phụ thuộc công tắc quét);
+ * Danh sách tổ chọn được (chốt 09/12: chuyền kiểm / đóng gói không ghi tên công nhân): Phôi, Hàn, Sơn luôn có;
+ * Chuyền kiểm / Đóng gói KHÔNG đưa vào, trừ khi công nhân đang ở đúng tổ đó (`currentStage`) để còn hiện đúng tổ hiện tại;
  * KCS chuyền kiểm chỉ khi công tắc quét bật.
  */
-export function accountStageOptions(ckDgScanOn: boolean): FloorAccountStage[] {
-  const list: FloorAccountStage[] = [...BASE_STAGES, 'CHUYEN_KIEM', 'DONG_GOI']
+export function accountStageOptions(ckDgScanOn: boolean, currentStage?: FloorAccountStage | null): FloorAccountStage[] {
+  const list: FloorAccountStage[] = [...BASE_STAGES]
+  if (currentStage && needsFgWarehouse(currentStage)) list.push(currentStage)
   return ckDgScanOn ? [...list, 'KCS_CHUYEN_KIEM'] : list
 }
 

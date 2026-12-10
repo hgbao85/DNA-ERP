@@ -35,7 +35,7 @@ export function fgPickMode(info: FgWorkerInfo | null | undefined, loading: boole
 
 /** Lý do nút Lưu mờ liên quan tới công nhân; null = không chặn. */
 export function fgWorkerBlockReason(mode: FgPickMode, kind: FgKind, workerCount: number, workerId: string): string | null {
-  if (mode === 'loading') return 'Đang tải danh sách công nhân…'
+  if (mode === 'loading') return 'Đang tải…'
   if (mode === 'error') return FG_LOAD_ERROR_TEXT
   if (mode !== 'pick') return null
   if (workerCount === 0) return emptyWorkersText(kind)
