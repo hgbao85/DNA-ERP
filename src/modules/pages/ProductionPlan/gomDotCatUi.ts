@@ -170,12 +170,16 @@ export function needDatesText(sortedDates: readonly string[]): string {
   return `· mốc cần sắt ${fmtDate(first)} → ${fmtDate(last)}`
 }
 
-/** Số SKU theo luật gộp (09/12/2026, khớp BE mergeSkuCount): các phần chưa gom của cùng 1 dòng đơn tính 1. */
-export function mergeSkuCount(items: { salesOrderItemId?: string | null }[]): number {
+/**
+ * Số SKU theo luật gộp (khớp BE mergeSkuCount / mergeGroupKeyOf): 10/12/2026 CÙNG MẪU khác màu tính 1, kể cả khác đơn, khác khách
+ * (GP-214, GP-214-2, GP-214-3); thiếu mẫu thì các phần cùng dòng đơn tính 1 (09/12).
+ */
+export function mergeSkuCount(items: { mfgProductId?: string | null; salesOrderItemId?: string | null }[]): number {
   const keys = new Set<string>()
   let loose = 0
   for (const i of items) {
-    if (i.salesOrderItemId) keys.add(i.salesOrderItemId)
+    if (i.mfgProductId) keys.add(`p${i.mfgProductId}`)
+    else if (i.salesOrderItemId) keys.add(`d${i.salesOrderItemId}`)
     else loose++
   }
   return keys.size + loose
