@@ -12,6 +12,12 @@ describe('mergeSkuCount (09/12/2026)', () => {
     expect(mergeSkuCount([{ salesOrderItemId: null }, {}, { salesOrderItemId: '5' }])).toBe(3)
     expect(mergeSkuCount([])).toBe(0)
   })
+  it('10/12/2026: cùng mẫu khác màu tính 1, kể cả khác dòng đơn / khác đơn', () => {
+    expect(mergeSkuCount([
+      { mfgProductId: '9', salesOrderItemId: '1' }, { mfgProductId: '9', salesOrderItemId: '2' },
+      { mfgProductId: '9', salesOrderItemId: '3' }, { mfgProductId: '10', salesOrderItemId: '4' },
+    ])).toBe(2)
+  })
 })
 
 describe('fmtBarMm', () => {
