@@ -127,7 +127,9 @@ function MainERP() {
   let content: React.ReactNode;
 
   // 01/12/2026 (L-03): phân hệ đang mở mà tài khoản không được mở (vd Sếp thuần ?m=admin) -> về trang chọn phân hệ.
-  const allowedModule = activeModule && canOpenModule(activeModule, user) ? activeModule : null;
+  // 11/12/2026 (Sang chốt bỏ trang chọn phân hệ): Giám đốc thuần không còn trang này - không mở được / chưa chọn thì vào màn Giám đốc.
+  const allowedModule = activeModule && canOpenModule(activeModule, user) ? activeModule : (isDirector ? 'boss' : null);
+  const backToBoss = isDirector ? () => setActiveModule('boss') : undefined;
 
   if (!allowedModule) {
     content = (
@@ -137,24 +139,24 @@ function MainERP() {
         onSelectModule={(mod: string) => setActiveModule(mod)}
       />
     );
-  } else if (activeModule === 'boss') {
-    content = <BossApp onBack={isDirector ? () => setActiveModule(null) : undefined} />;
-  } else if (activeModule === 'admin') {
+  } else if (allowedModule === 'boss') {
+    content = <BossApp onOpenModule={isDirector ? (mod: string) => setActiveModule(mod) : undefined} />;
+  } else if (allowedModule === 'admin') {
     content = <AdminApp />;
-  } else if (activeModule === 'sales') {
-    content = <SalesApp onBack={isDirector ? () => setActiveModule(null) : undefined} />;
-  } else if (activeModule === 'production') {
-    content = <MfgApp onBack={isDirector ? () => setActiveModule(null) : undefined} />;
-  } else if (activeModule === 'purchasing') {
-    content = <PurchasingApp onBack={isDirector ? () => setActiveModule(null) : undefined} />;
-  } else if (activeModule === 'materials_manager') {
-    content = <MaterialsManagerApp onBack={isDirector ? () => setActiveModule(null) : undefined} />;
-  } else if (activeModule === 'weaving_coordination') {
-    content = <WeavingCoordinationApp onBack={isDirector ? () => setActiveModule(null) : undefined} />;
-  } else if (activeModule === 'inbound_warehouse') {
-    content = <InboundWarehouseApp onBack={isDirector ? () => setActiveModule(null) : undefined} />;
-  } else if (activeModule === 'production_plan') {
-    content = <ProductionPlanApp onBack={isDirector ? () => setActiveModule(null) : undefined} />;
+  } else if (allowedModule === 'sales') {
+    content = <SalesApp onBack={backToBoss} />;
+  } else if (allowedModule === 'production') {
+    content = <MfgApp onBack={backToBoss} />;
+  } else if (allowedModule === 'purchasing') {
+    content = <PurchasingApp onBack={backToBoss} />;
+  } else if (allowedModule === 'materials_manager') {
+    content = <MaterialsManagerApp onBack={backToBoss} />;
+  } else if (allowedModule === 'weaving_coordination') {
+    content = <WeavingCoordinationApp onBack={backToBoss} />;
+  } else if (allowedModule === 'inbound_warehouse') {
+    content = <InboundWarehouseApp onBack={backToBoss} />;
+  } else if (allowedModule === 'production_plan') {
+    content = <ProductionPlanApp onBack={backToBoss} />;
   } else {
     content = (
       <ModuleSelector

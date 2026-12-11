@@ -1,7 +1,7 @@
 'use client'
 import { useCloseNavOnNotification } from '../../../hooks/useCloseNavOnNotification'
 import { useEffect, useState, useCallback } from 'react'
-import { Grid, LayoutDashboard, Package, LogOut, CalendarClock, CalendarDays, Warehouse, ClipboardCheck, Menu, X, Zap, PackageX, ShieldAlert, Ban } from 'lucide-react'
+import { Grid, LayoutDashboard, Package, LogOut, CalendarClock, CalendarDays, Warehouse, ClipboardCheck, Menu, X, Zap, PackageX, ShieldAlert, Ban, Users, ShoppingCart, Factory, ArrowUpRight } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '../../../context/AuthContext'
 import { useIsCompact, useIsMobile } from '../../../hooks/useMediaQuery'
@@ -24,7 +24,7 @@ import XemNhanhPage from './XemNhanhPage' // 10/12: trang mặc định của Gi
 import DaTuChoiPage from './DaTuChoiPage' // 10/12: xem lại lệnh / SKU đã từ chối
 import { sectionLabel } from '../../../styles/typography'
 import { BossPageHeader, CountBadge, UnderlineTabs, BOSS_ACCENT, BOSS_ACCENT_BG } from './bossUi'
-import { BOSS_NAV, BOSS_NAV_GROUPS, bossMenuQuery, buildBossQuery, isBossPage, resolveBossPage, type BossPage, type BossTarget, type BossLinkTarget } from './bossModel'
+import { BOSS_NAV, BOSS_NAV_GROUPS, BOSS_OTHER_MODULES, bossMenuQuery, buildBossQuery, isBossPage, resolveBossPage, type BossPage, type BossTarget, type BossLinkTarget } from './bossModel'
 
 
 const ACCENT    = BOSS_ACCENT
@@ -113,8 +113,18 @@ const NAV_ICONS: Record<Page, React.ReactNode> = {
   'da-tu-choi':        <Ban             size={16} />,
 }
 const NAV_ITEMS: { id: Page; label: string; group: string; icon: React.ReactNode }[] = BOSS_NAV.map(n => ({ ...n, icon: NAV_ICONS[n.id] }))
+// Biểu tượng nhóm "Phân hệ khác" (cùng biểu tượng thẻ của trang chọn phân hệ cũ).
+const OTHER_MODULE_ICONS: Record<(typeof BOSS_OTHER_MODULES)[number]['id'], React.ReactNode> = {
+  sales:             <Users         size={16} />,
+  production_plan:   <LayoutDashboard size={16} />,
+  purchasing:        <ShoppingCart  size={16} />,
+  inbound_warehouse: <Package       size={16} />,
+  production:        <Factory       size={16} />,
+}
 
-export default function BossApp({ onBack }: { onBack?: () => void } = {}) {
+// `onBack`: giữ cho tương thích (không còn trang chọn phân hệ - 11/12/2026 page.tsx không truyền nữa).
+// `onOpenModule`: mở phân hệ khác (nhóm "Phân hệ khác" cuối menu) - chỉ truyền khi là Giám đốc thuần.
+export default function BossApp({ onBack, onOpenModule }: { onBack?: () => void; onOpenModule?: (mod: string) => void } = {}) {
   const { user, logout } = useAuth()
   // `p` trong query string - cho NotificationCenter mở đúng tab (vd SKU_SENT_TO_BOSS trỏ tới
   // module 'boss' + page 'cho-duyet', xem notification-types.ts bên BE) - cùng cơ chế
@@ -221,6 +231,29 @@ export default function BossApp({ onBack }: { onBack?: () => void } = {}) {
               })}
             </div>
           ))}
+          {onOpenModule && (
+            <div role="group" aria-label="Phân hệ khác" style={{ marginBottom: 6 }}>
+              <div style={{ ...sectionLabel, padding: '12px 10px 6px' }}>Phân hệ khác</div>
+              {BOSS_OTHER_MODULES.map(m => (
+                <button
+                  key={m.id}
+                  onClick={() => { setDrawerOpen(false); onOpenModule(m.id) }}
+                  title={`Mở phân hệ ${m.label}`}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: isCompact ? 44 : 38,
+                    padding: '0 10px 0 12px', marginBottom: 2, border: 'none', borderRadius: 8, cursor: 'pointer',
+                    textAlign: 'left', fontSize: 13, background: 'transparent', color: 'var(--text)', transition: 'background .1s',
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.background = 'var(--surface2)' }}
+                  onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
+                >
+                  {OTHER_MODULE_ICONS[m.id]}
+                  <span style={{ flex: 1 }}>{m.label}</span>
+                  <ArrowUpRight size={14} color="var(--text3)" aria-hidden />
+                </button>
+              ))}
+            </div>
+          )}
         </nav>
 
         <div style={{ padding: '12px 16px 14px', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 10 }}>

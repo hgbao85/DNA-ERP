@@ -43,6 +43,18 @@ export const BOSS_NAV: { id: BossPage; label: string; group: BossNavGroup }[] = 
   { id: 'da-tu-choi', label: 'Đã từ chối', group: 'chat-luong' },
 ]
 
+/**
+ * 11/12/2026 (Sang chốt bỏ trang chọn phân hệ): Giám đốc sang phân hệ khác qua nhóm "Phân hệ khác" cuối menu Giám đốc.
+ * Thứ tự + tên như các thẻ của trang chọn phân hệ cũ; chỉ gồm phân hệ đã làm mà Giám đốc mở được.
+ */
+export const BOSS_OTHER_MODULES: { id: 'sales' | 'production_plan' | 'purchasing' | 'inbound_warehouse' | 'production'; label: string }[] = [
+  { id: 'sales', label: 'Bán hàng' },
+  { id: 'production_plan', label: 'Kế hoạch SX' },
+  { id: 'purchasing', label: 'Mua hàng' },
+  { id: 'inbound_warehouse', label: 'Kho đầu vào' },
+  { id: 'production', label: 'Sản xuất' },
+]
+
 export const BOSS_PAGE_VALUES: BossPage[] = BOSS_NAV.map(n => n.id)
 export const DEFAULT_BOSS_PAGE: BossPage = 'xem-nhanh'
 

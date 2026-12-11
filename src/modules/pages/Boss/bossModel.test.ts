@@ -3,6 +3,7 @@ import type { BossDeliveryRow, BossRejectionRow } from '../../../services/boss-a
 import {
   BOSS_NAV,
   BOSS_NAV_GROUPS,
+  BOSS_OTHER_MODULES,
   overviewSubtitle,
   pendingRowParts,
   bossMenuQuery,
@@ -29,6 +30,7 @@ import {
   resolveBossPage,
   sortDeliveryRows,
 } from './bossModel'
+import { canOpenModule, isModuleImplemented } from '../../../components/moduleSelectorAccess'
 
 const pending = { skuNew: 2, productionOrders: { lenh: 2, sku: 4 }, deadlineChange: 1, orderCancel: 0, total: 7 }
 
@@ -223,5 +225,16 @@ describe('dòng chờ duyệt tách nhãn / số + phụ đề Xem nhanh', () =>
   })
   it('phụ đề có thứ, ngày và giờ', () => {
     expect(overviewSubtitle(new Date(2026, 11, 11, 8, 5))).toBe('Tình hình hôm nay, Thứ Sáu 11/12/2026 · cập nhật lúc 08:05')
+  })
+})
+
+describe('BOSS_OTHER_MODULES (11/12/2026 bỏ trang chọn phân hệ)', () => {
+  it('đủ 5 phân hệ, đúng thứ tự cũ, Giám đốc thuần mở được hết', () => {
+    expect(BOSS_OTHER_MODULES.map(m => m.id)).toEqual(['sales', 'production_plan', 'purchasing', 'inbound_warehouse', 'production'])
+    const boss = { role: 'BOSS', mfgRole: null }
+    for (const m of BOSS_OTHER_MODULES) {
+      expect(isModuleImplemented(m.id)).toBe(true)
+      expect(canOpenModule(m.id, boss)).toBe(true)
+    }
   })
 })
