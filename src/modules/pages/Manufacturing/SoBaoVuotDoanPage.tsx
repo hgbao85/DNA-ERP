@@ -24,6 +24,9 @@ import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import { compactTh as th, compactTd as td, tableWrap } from '../../../styles/table'
 import { errMsg } from '../../../utils/errors'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
+import { useIsMobile } from '../../../hooks/useMediaQuery'
+import MobileListCards from '../../../components/MobileListCards'
+import { AllClear, Chip, Segmented } from '../Boss/bossUi'
 
 const STAGE_LABEL: Record<string, string> = { HAN: 'Hàn', SON: 'Sơn', PHOI: 'Phôi' }
 const STATUS_OPTIONS: { value: SegmentOverageStatus; label: string }[] = [
@@ -43,6 +46,7 @@ function vuotText(r: BeSegmentOverage): string | null {
 }
 
 export default function SoBaoVuotDoanPage({ canResolve }: { canResolve: boolean }) {
+  const isMobile = useIsMobile()
   const [status, setStatus] = useState<SegmentOverageStatus>('open')
   const { data, isLoading, error, refetch } = useFetch<BeSegmentOverage[]>(() => api.getSegmentOverages({ status }), [status])
   // Báo sản lượng / KCS ghi tồn kho -> có thể sinh dòng mới.
@@ -72,8 +76,8 @@ export default function SoBaoVuotDoanPage({ canResolve }: { canResolve: boolean 
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-        <div>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: isMobile ? 'nowrap' : 'wrap' }}>
+        <div style={{ minWidth: 0 }}>
           <h2 style={{ ...pageTitle, marginBottom: 2, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
             <AlertTriangle size={20} /> Sổ báo vượt đoạn
           </h2>
@@ -81,24 +85,51 @@ export default function SoBaoVuotDoanPage({ canResolve }: { canResolve: boolean 
             Hàn / Sơn báo khi thiếu đoạn hoặc làm vượt số lượng lệnh vẫn được ghi nhận; dòng ở đây để {canResolve ? 'QLSX kiểm tra rồi đóng (ghi lý do)' : 'theo dõi'}.
           </div>
         </div>
-        <RefreshButton onRefresh={refetch} loading={isLoading} />
+        <div style={{ flexShrink: 0, whiteSpace: 'nowrap' }}><RefreshButton onRefresh={refetch} loading={isLoading} /></div>
       </div>
 
-      <div style={{ display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap' }}>
-        {STATUS_OPTIONS.map(o => (
-          <button key={o.value} onClick={() => setStatus(o.value)}
-            style={{
-              padding: '6px 12px', fontSize: 12, fontWeight: 600, borderRadius: 20, cursor: 'pointer', border: '1px solid',
-              borderColor: o.value === status ? 'var(--fg-e65100)' : 'var(--border)',
-              background: o.value === status ? 'var(--bg-fff3e0)' : 'var(--surface)',
-              color: o.value === status ? 'var(--fg-e65100)' : 'var(--text2)',
-            }}>
-            {o.label}
-          </button>
-        ))}
+      <div style={{ marginBottom: 12 }}>
+        <Segmented<SegmentOverageStatus>
+          ariaLabel="Lọc theo trạng thái"
+          items={STATUS_OPTIONS.map(o => ({ key: o.value, label: o.label }))}
+          value={status}
+          onChange={setStatus}
+        />
       </div>
 
-      {isLoading ? <LoadingState /> : error || !data ? <LoadErrorState error={error ?? 'Không rõ nguyên nhân'} onRetry={refetch} /> : (
+      {isLoading ? <LoadingState /> : error || !data ? <LoadErrorState error={error ?? 'Không rõ nguyên nhân'} onRetry={refetch} /> : data.length === 0 ? (
+        <div className="card"><AllClear>{status === 'open' ? 'Không có dòng báo vượt nào chờ xử lý' : 'Chưa có dòng nào'}</AllClear></div>
+      ) : isMobile ? (
+        <MobileListCards
+          emptyText="Chưa có dòng nào"
+          items={data.map(r => {
+            const vuot = vuotText(r)
+            return {
+              key: r.id,
+              title: <span><b>{r.lenhCode}</b> · {r.pieceCode}</span>,
+              subtitle: <>{r.pieceName} · {STAGE_LABEL[r.stage] ?? r.stage}<br />{r.segmentLabel} · {r.warehouseName}</>,
+              badge: r.shortageQty > 0 ? <Chip tone="danger">Thiếu {fmt(r.shortageQty)}</Chip> : undefined,
+              aside: <span style={{ fontSize: 12, fontWeight: 500 }}>{fmtTime(r.createdAt)}</span>,
+              meta: [
+                { label: 'Cần / lấy được', value: `${fmt(r.neededQty)} / ${fmt(r.takenQty)}` },
+                { label: 'Người báo', value: r.reportedByName ?? '—' },
+                ...(vuot ? [{ label: 'Vượt lệnh', value: <span style={{ color: 'var(--fg-d97706)' }}>{vuot}</span> }] : []),
+              ],
+              footer: r.resolvedAt ? (
+                <div style={{ fontSize: 12 }}>
+                  <div style={{ fontWeight: 600, color: 'var(--fg-15803d)' }}>Đã đóng {fmtTime(r.resolvedAt)}</div>
+                  <div style={{ color: 'var(--text3)' }}>{r.resolvedByName ?? '—'}: {r.resolveReason}</div>
+                </div>
+              ) : canResolve ? (
+                <button onClick={() => { setTarget(r); setReason(''); setActionError(null) }}
+                  style={{ minHeight: 36, padding: '6px 14px', fontSize: 13, fontWeight: 600, borderRadius: 6, border: '1px solid var(--border)', background: 'var(--surface)', cursor: 'pointer' }}>
+                  Đóng dòng
+                </button>
+              ) : <span style={{ color: 'var(--text3)', fontSize: 12 }}>Chưa xử lý</span>,
+            }
+          })}
+        />
+      ) : (
         <div style={tableWrap}>
           <table style={{ width: '100%', minWidth: 900, borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
@@ -148,11 +179,6 @@ export default function SoBaoVuotDoanPage({ canResolve }: { canResolve: boolean 
                   </td>
                 </tr>
               ))}
-              {data.length === 0 && (
-                <tr><td colSpan={9} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}>
-                  <div className="table-empty-msg">{status === 'open' ? 'Không có dòng báo vượt nào chờ xử lý' : 'Chưa có dòng nào'}</div>
-                </td></tr>
-              )}
             </tbody>
           </table>
         </div>

@@ -4,6 +4,7 @@ import { getSkus } from '../../../../services/api'
 import { buildProductionOrderInfoByMfgProduct, lookupProductionOrderInfo } from '../../../../services/production-invoice-item'
 import type { Sku, SkuStatus } from '../../../../types/sku'
 import { STATUS_MAP } from '../../../../constants/skuStatus'
+import { Chip, type Tone } from '../../Boss/bossUi'
 import AdminReadOnlyList, { type AdminReadOnlyListConfig } from '../shared/AdminReadOnlyList'
 
 // Mảnh/chi tiết giờ là 2 nhánh độc lập tiến song song - status chỉ còn 3 giá trị pipeline thật sự
@@ -15,6 +16,9 @@ const STATUS_LABEL: Record<SkuStatus, string> = {
   WAITING_BOSS_APPROVAL: STATUS_MAP.WAITING_BOSS_APPROVAL.label,
   APPROVED: STATUS_MAP.APPROVED.label,
 }
+
+// Chỉ đổi cách trình bày: màu chip theo nghĩa (xong = xanh, chờ Sếp = vàng, đang làm = xanh dương), chữ nhãn giữ nguyên.
+const STATUS_TONE: Record<SkuStatus, Tone> = { DRAFT: 'neutral', IN_PROGRESS: 'info', WAITING_BOSS_APPROVAL: 'warn', APPROVED: 'ok' }
 
 const fmtDate = (d: string) => new Date(d).toLocaleDateString('vi-VN')
 
@@ -30,7 +34,7 @@ export default function SkuPage() {
       { key: 'piCode', label: 'Mã PI' },
       { key: 'mfgProduct', label: 'Sản phẩm', render: (f) => f.mfgProduct ? `${f.mfgProduct.factoryCode} — ${f.mfgProduct.name}` : '—' },
       { key: 'customerName', label: 'Khách hàng', render: (f) => f.customerName ?? '—' },
-      { key: 'status', label: 'Trạng thái', render: (f) => STATUS_LABEL[f.status] ?? f.status },
+      { key: 'status', label: 'Trạng thái', isStatus: true, render: (f) => <Chip tone={STATUS_TONE[f.status] ?? 'neutral'}>{STATUS_LABEL[f.status] ?? f.status}</Chip> },
       { key: 'createdAt', label: 'Ngày tạo', render: (f) => fmtDate(f.createdAt) },
     ],
     filters: [

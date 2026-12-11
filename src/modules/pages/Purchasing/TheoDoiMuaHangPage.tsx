@@ -12,26 +12,13 @@ import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { visibleProposalsFor, buildBuyerByMaterialId, splitItemsByOwner } from '../../../utils/purchasingRouting'
 import { ItemCard, ProposalCards, PurchaseTag } from './mobileCards'
 import { purchaseLineLabel } from './purchaseLineLabel'
+import { deadlineTone, fmtDay } from './deadlineTone'
 import EmptyState from '../../../components/EmptyState'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
 
 const th: React.CSSProperties = { padding: '9px 12px', fontWeight: 600, fontSize: 12, color: 'var(--text2)' }
 const td: React.CSSProperties = { padding: '9px 12px' }
 
-const vnDay = (d: Date) => d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' })
-/** Màu cột Hạn giao: đã qua = đỏ, hôm nay = vàng, còn hạn = chữ thường - phân biệt như tin sáng "trễ N ngày" / "hôm nay"
- *  (test thật 2026-10-29: trước đây mọi hạn đều tô đỏ). */
-function deadlineTone(iso?: string): React.CSSProperties {
-  if (!iso) return { color: 'var(--text3)', fontWeight: 400 }
-  const due = vnDay(new Date(iso))
-  const today = vnDay(new Date())
-  if (due < today) return { color: 'var(--fg-dc2626)', fontWeight: 600 }
-  if (due === today) return { color: 'var(--amber)', fontWeight: 600 }
-  return { color: 'var(--text)', fontWeight: 600 }
-}
-/** Ngày hạn dạng dd/MM/yyyy (có số 0 đầu) như các màn khác. */
-const fmtDay = (iso: string) =>
-  new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
 // 3 cột NCC / Đơn giá / NCC hẹn giao đã gỡ 2026-08-27: cả 3 lấy từ báo giá đã chọn, mà luồng báo
 // giá trong phần mềm đã bỏ - giá và NCC nay nằm trong file Excel Sếp ký (item.approvalFileUrl).

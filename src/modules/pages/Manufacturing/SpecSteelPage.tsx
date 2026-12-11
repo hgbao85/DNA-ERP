@@ -19,9 +19,10 @@ import {
 } from '../../../utils/wireOptions'
 import { PROCESS_STEPS, PROCESS_STEP_LABELS } from '../../../constants/processSteps'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
+import MobileListCards from '../../../components/MobileListCards'
+import { BossPageHeader, Chip, UnderlineTabs } from '../Boss/bossUi'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 
 // ─── Types ────────────────────────────────────────────────────────────
@@ -754,10 +755,11 @@ export default function SpecSteelPage({ subTab }: {
           thái đã xem) đã gỡ 2026-09-25: thông báo thật cho luồng duyệt SKU/định mức thuộc Phase 3
           (nối sự kiện theo luồng) của changelog notification 2026-09-25, chưa có ở BE - xem
           NotificationCenter ở app shell (MfgApp) cho thông báo chung hiện có. */}
-      <div style={{ marginBottom: isMobile ? 14 : 'var(--space-5)' }}>
-        <h2 style={{ ...pageTitle, margin: 0 }}>Quản lý định mức — Mảnh</h2>
-        <p style={{ ...pageSubtitle, margin: '2px 0 0' }}>Nhập định mức mảnh theo SKU — Sắt, Dây, Đinh, Tán rút, Nút nhựa</p>
-      </div>
+      {/* D-05: 1 tiêu đề cho mỗi mục menu, trùng nhãn menu (Định mức mảnh / Tổng hợp vật tư). */}
+      <BossPageHeader
+        title={subTab === 'catalog' ? 'Tổng hợp vật tư' : 'Định mức mảnh'}
+        subtitle={subTab === 'catalog' ? undefined : 'Nhập định mức mảnh theo SKU — Sắt, Dây, Đinh, Tán rút, Nút nhựa'}
+      />
 
       {/* ══ ĐỊNH MỨC: LIST ══ */}
       {subTab === 'dinh-muc' && !selectedBom && (
@@ -770,6 +772,31 @@ export default function SpecSteelPage({ subTab }: {
               style={{ width: '100%', maxWidth: 280, padding: '7px 10px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--surface)', color: 'var(--text)', outline: 'none' }}
             />
           </div>
+          {isMobile ? (
+            <MobileListCards
+              emptyText="Không có SKU nào."
+              items={manhBoms.filter(b => `${b.ten} ${b.maKhachHang}`.toLowerCase().includes(manhBomSearch.toLowerCase()) && (manhBomStatus(b.id) !== 'approved' || isAdmin)).map(item => {
+                const st = manhBomStatus(item.id)
+                const rejectReason = st === 'rejected' ? findPf(item.id)?.manhReviewStatus?.reason : undefined
+                const draft = (() => { const pf = findPf(item.id); return !!pf && resolveManhSource(pf).isDraft })()
+                return {
+                  key: item.id,
+                  onClick: () => openBom(item),
+                  title: <span {...focusAttr('SKU', item.id)} style={{ fontWeight: 600 }}>{item.ten}</span>,
+                  subtitle: <>
+                    {[item.maKhachHang || '—', item.thoiGian].filter(Boolean).join(' · ')}
+                    
+                    {rejectReason && <div style={{ color: 'var(--fg-c62828)', fontStyle: 'italic' }}>{rejectReason}</div>}
+                  </>,
+                  badge: st === 'approved' ? <Chip tone="ok">✓ Đã duyệt (Admin ghi đè)</Chip>
+                    : st === 'pending' ? <Chip tone="warn">⏳ Chờ duyệt</Chip>
+                    : st === 'rejected' ? <Chip tone="danger">✕ Bị từ chối</Chip>
+                    : <Chip tone="info">{draft ? 'Đang nhập (nháp)' : 'Chờ nhập'}</Chip>,
+                  aside: <ChevronRight size={16} color="var(--text3)" />,
+                }
+              })}
+            />
+          ) : (
           <div style={{ background: 'var(--surface)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', overflow: 'hidden' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
@@ -793,7 +820,7 @@ export default function SpecSteelPage({ subTab }: {
                     <td style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--text)' }}>
                       {item.ten}
                       {rejectReason && (
-                        <div style={{ marginTop: 2, fontSize: 11, fontWeight: 400, color: 'var(--fg-c62828)', fontStyle: 'italic' }}>{rejectReason}</div>
+                        <div style={{ marginTop: 2, fontSize: 12, fontWeight: 400, color: 'var(--fg-c62828)', fontStyle: 'italic' }}>{rejectReason}</div>
                       )}
                     </td>
                     <td style={{ padding: '12px 14px', color: 'var(--text2)' }}>{item.maKhachHang || '—'}</td>
@@ -815,6 +842,7 @@ export default function SpecSteelPage({ subTab }: {
               </tbody>
             </table>
           </div>
+          )}
         </div>
       )}
 
@@ -1478,21 +1506,9 @@ export default function SpecSteelPage({ subTab }: {
       {/* ══ CATALOG VẬT TƯ (Material thật, 5 nhóm — quản lý ở Admin > Vật tư) ══ */}
       {subTab === 'catalog' && (
         <div>
-          {/* 6 tab nhóm: cuộn ngang trên điện thoại thay vì tràn trang */}
-          <div style={{ display: 'flex', gap: 4, marginBottom: 20, borderBottom: '1px solid var(--border)', overflowX: 'auto' }}>
-            {CHILD_GROUPS.map(g => (
-              <button
-                key={g}
-                onClick={() => { setCatalogGroup(g); setCatalogSearch('') }}
-                style={{
-                  padding: isMobile ? '9px 12px' : '9px 18px', border: 'none', background: 'none', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
-                  fontSize: 13, fontWeight: 600, color: catalogGroup === g ? 'var(--fg-1565c0)' : 'var(--text3)',
-                  borderBottom: catalogGroup === g ? '2px solid var(--fg-1565c0)' : '2px solid transparent',
-                  marginBottom: -1,
-                }}
-              >{GROUP_LABELS[g]}</button>
-            ))}
-          </div>
+          {/* Tab nhóm vật tư: UnderlineTabs (1 hàng, cuộn ngang trên điện thoại) */}
+          <UnderlineTabs ariaLabel="Nhóm vật tư" value={catalogGroup} onChange={(g) => { setCatalogGroup(g); setCatalogSearch('') }}
+            items={CHILD_GROUPS.map(g => ({ key: g, label: GROUP_LABELS[g] }))} />
           <div style={{ marginBottom: 16 }}>
             <input
               value={catalogSearch}
@@ -1507,7 +1523,7 @@ export default function SpecSteelPage({ subTab }: {
                 <tr style={{ background: 'var(--surface2)', borderBottom: '1px solid var(--border)' }}>
                   {['Mã vật tư', 'Tên vật tư', 'Quy cách', 'ĐVT'].map((h, i) => (
 
-                    <th key={i} style={{ padding: '8px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 11 }}>{h}</th>
+                    <th key={i} style={{ padding: '8px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 12 }}>{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -1518,7 +1534,7 @@ export default function SpecSteelPage({ subTab }: {
                 }).map((s) => (
                   <tr key={s.id} style={{ borderBottom: '1px solid var(--border)' }}>
                     <td style={{ padding: '10px 14px', fontWeight: 600 }}>{s.code}</td>
-                    <td style={{ padding: '10px 14px', color: 'var(--text3)' }}>{s.name}</td>
+                    <td style={{ padding: '10px 14px', color: 'var(--text)' }}>{s.name}</td>
                     <td style={{ padding: '10px 14px', color: 'var(--text3)' }}>{s.spec || '—'}</td>
                     <td style={{ padding: '10px 14px', color: 'var(--text2)' }}>{s.unit}</td>
                   </tr>

@@ -582,13 +582,18 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
       {/* Đợt 10b: kho thành phẩm (và tổng kho) xuất hàng cho khách theo booking. */}
       {(isShipScope || scope == null) && <XuatHangBookingSection />}
 
+      {/* G-03 (11/12/2026): bảng lệnh xuất nằm ngay dưới khối booking -> cho tiêu đề riêng để tách. */}
+      {(isShipScope || scope == null) && orders.length > 0 && !activeListError && (
+        <h3 style={{ margin: '24px 0 10px', fontSize: 15, fontWeight: 650, color: 'var(--text)' }}>Lệnh xuất đang chờ xử lý</h3>
+      )}
+
       {(
         activeListError ? (
           <LoadErrorState error={activeListError} onRetry={retryActiveList} />
         ) : orders.length === 0 ? (
           <div style={emptyBox}>Không có lệnh xuất nào đang chờ xử lý</div>
         ) : isMobile ? (
-          <MobileListCards emptyText="Không có lệnh xuất nào" items={orders.map(order => { const cfg = STATUS[getStatus(order)]; return { key: String(order.id), onClick: () => setSelectedId(order.id), title: <><b>{order.skuCode ?? '—'}</b>{order.skuName && <span style={{ color: 'var(--text3)' }}> — {order.skuName}</span>}</>, badge: <span style={{ ...badge, color: cfg.color, background: cfg.bg }}>{cfg.label}</span>, meta: [{ label: 'PO', value: order.poNumber ?? order.ref }, { label: 'Lệnh', value: <LenhCode piCode={order.piCode} /> }, { label: order.kind === 'ship' ? 'Số SKU' : 'Số lượng vật tư', value: order.lines.length }] } })} />
+          <MobileListCards emptyText="Không có lệnh xuất nào" items={orders.map(order => { const cfg = STATUS[getStatus(order)]; return { key: String(order.id), onClick: () => setSelectedId(order.id), title: order.skuCode ? <><b>{order.skuCode}</b>{order.skuName && <span style={{ color: 'var(--text3)' }}> — {order.skuName}</span>}</> : <b>{order.skuName ?? '—'}</b>, badge: <span style={{ ...badge, color: cfg.color, background: cfg.bg }}>{cfg.label}</span>, meta: [{ label: 'PO', value: order.poNumber ?? order.ref }, { label: 'Lệnh', value: <LenhCode piCode={order.piCode} /> }, { label: order.kind === 'ship' ? 'Số SKU' : 'Số lượng vật tư', value: order.lines.length }] } })} />
         ) : (
           // PO | PI | SKU | Số lượng vật tư | Trạng thái — mọi kho (không có hạn giao). Đơn nội bộ
           // (piece/packaging) có cả PO lẫn PI thật; đơn ship (xuất thẳng cho khách) chỉ có PO (mã
@@ -597,7 +602,7 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
           <div style={{ ...tableWrap, ...tableScrollBox }}>
             <table style={tbl}>
               <colgroup>
-                <col style={{ width: 100 }} /><col style={{ width: 120 }} /><col /><col style={{ width: 90 }} /><col style={{ width: 130 }} />
+                <col style={{ width: 150 }} /><col style={{ width: 120 }} /><col /><col style={{ width: 90 }} /><col style={{ width: 130 }} />
               </colgroup>
               <thead><tr style={{ ...stickyHeaderRow, textAlign: 'left' }}>
                 <th style={th}>PO</th>
@@ -613,12 +618,13 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
                     <tr key={order.id} onClick={() => setSelectedId(order.id)} style={row}
                       onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface2)')}
                       onMouseLeave={e => (e.currentTarget.style.background = '')}>
-                      <td style={{ ...td, color: 'var(--text3)', fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{order.poNumber ?? order.ref}</td>
+                      <td style={{ ...td, color: 'var(--text3)', fontFamily: 'monospace', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={order.poNumber ?? order.ref}>{order.poNumber ?? order.ref}</td>
                       <td style={{ ...td, fontWeight: 700, color: 'var(--text3)', fontFamily: 'monospace', whiteSpace: 'nowrap' }}><LenhCode piCode={order.piCode} /></td>
                       <td style={{ ...td, overflow: 'hidden' }}>
                         <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          <span style={{ fontWeight: 600 }}>{order.skuCode ?? '—'}</span>
-                          {order.skuName && <span style={{ color: 'var(--text3)', marginLeft: 6 }}>{order.skuName}</span>}
+                          {order.skuCode
+                            ? <><span style={{ fontWeight: 600 }}>{order.skuCode}</span>{order.skuName && <span style={{ color: 'var(--text3)', marginLeft: 6 }}>{order.skuName}</span>}</>
+                            : <span style={{ fontWeight: 600 }}>{order.skuName ?? '—'}</span>}
                         </div>
                       </td>
                       <td style={{ ...td, textAlign: 'right', color: 'var(--text3)' }}>{order.lines.length}</td>

@@ -21,9 +21,10 @@ import {
   countCushionLinesWithQty, dropBlankTickedCushionLines, syncTickedCushionLines, tickedCushionsWithoutQty,
 } from '../../../utils/cushionOptions'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
+import MobileListCards from '../../../components/MobileListCards'
+import { BossPageHeader, Chip } from '../Boss/bossUi'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 
 // ─── Types ────────────────────────────────────────────────────────────
@@ -502,10 +503,10 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
           thái đã xem) đã gỡ 2026-09-25: thông báo thật cho luồng duyệt SKU/định mức thuộc Phase 3
           (nối sự kiện theo luồng) của changelog notification 2026-09-25, chưa có ở BE - xem
           NotificationCenter ở app shell (MfgApp) cho thông báo chung hiện có. */}
-      <div style={{ marginBottom: isMobile ? 14 : 'var(--space-5)' }}>
-        <h2 style={{ ...pageTitle, margin: 0 }}>Quản lý định mức chi tiết</h2>
-        <p style={{ ...pageSubtitle, margin: '2px 0 0' }}>Nhập định mức chi tiết theo SKU — Sơn, Phụ kiện, Bao bì</p>
-      </div>
+      {/* D-05: tiêu đề = nhãn menu "Định mức mới"; mục "Tổng hợp vật tư" tự có tiêu đề riêng trong SpecAccessoryCatalogPage (không còn 2 tiêu đề chồng nhau). */}
+      {subTab === 'dinh-muc' && (
+        <BossPageHeader title="Định mức mới" subtitle="Nhập định mức chi tiết theo SKU — Sơn, Phụ kiện, Bao bì" />
+      )}
 
       {/* ══ ĐỊNH MỨC: LIST ══ */}
       {subTab === 'dinh-muc' && !selectedBom && (
@@ -541,6 +542,33 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
               Đang hiện {boms.filter(b => isApprovedMissingLoadCont(b.id)).length} SKU đã duyệt còn trống số bộ / cont (gồm cả SKU không còn lệnh)
             </div>
           )}
+          {isMobile ? (
+            <MobileListCards
+              emptyText="Không có SKU nào."
+              items={boms.filter(b => `${b.ten} ${b.maKhachHang}`.toLowerCase().includes(bomSearch.toLowerCase()) && (onlyMissingLoadCont ? isApprovedMissingLoadCont(b.id) : (bomStatus(b.id) !== 'approved' || isAdmin))).map(item => {
+                const st = bomStatus(item.id)
+                const rejectReason = st === 'rejected' ? findPf(item.id)?.quotaManagement?.reviewStatus?.reason : undefined
+                const draft = (() => { const pf = findPf(item.id); return !!pf && resolveDetailSource(pf).isDraft })()
+                return {
+                  key: item.id,
+                  onClick: () => openBom(item),
+                  title: <span {...focusAttr('SKU', item.id)} style={{ fontWeight: 600 }}>{item.ten}</span>,
+                  subtitle: <>
+                    {[item.maKhachHang || '—', item.thoiGian].filter(Boolean).join(' · ')}
+                    {(() => { const pf = findPf(item.id); return !!pf && showLoadContMissingTag(pf.status, pf.containerLoad) })() && (
+                      <div style={{ marginTop: 4 }}><span style={{ display: 'inline-block', padding: '2px 8px', fontSize: 11, fontWeight: 700, borderRadius: 20, background: 'var(--bg-fef3c7)', color: 'var(--fg-b45309)', border: '1px solid var(--fg-d97706)', whiteSpace: 'nowrap' }}>{LOAD_CONT_MISSING_LABEL}</span></div>
+                    )}
+                    {rejectReason && <div style={{ color: 'var(--fg-c62828)', fontStyle: 'italic' }}>{rejectReason}</div>}
+                  </>,
+                  badge: st === 'approved' ? <Chip tone="ok">✓ Đã duyệt (Admin ghi đè)</Chip>
+                    : st === 'pending' ? <Chip tone="warn">⏳ Chờ duyệt</Chip>
+                    : st === 'rejected' ? <Chip tone="danger">✕ Bị từ chối</Chip>
+                    : <Chip tone="info">{draft ? 'Đang nhập (nháp)' : 'Chờ nhập'}</Chip>,
+                  aside: <ChevronRight size={16} color="var(--text3)" />,
+                }
+              })}
+            />
+          ) : (
           <div style={{ background: 'var(--surface)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', overflow: 'hidden' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
@@ -589,6 +617,7 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
               </tbody>
             </table>
           </div>
+          )}
         </div>
       )}
 

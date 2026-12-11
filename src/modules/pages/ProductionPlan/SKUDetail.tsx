@@ -18,6 +18,14 @@ import type { ManhChildGroup, ManhRow, MaterialType, Sku } from '../../../types/
 import { STATUS_MAP } from '../../../constants/skuStatus'
 import { PROCESS_STEP_LABELS } from '../../../constants/processSteps'
 import { useIsCompact } from '../../../hooks/useMediaQuery'
+import { fmtQty } from '../../../utils/numberFormat'
+import { num, Segmented } from '../Boss/bossUi'
+
+/** Số trong bảng định mức: kiểu Việt (1,1978 · 1.318,2); không phải số thì giữ nguyên chữ. */
+function showQty(v: string | number | null | undefined, unit?: string): string {
+  if (v == null || v === '') return '—'
+  return Number.isFinite(Number(v)) ? fmtQty(v, 4, unit) : String(v)
+}
 
 // ─── Status ───────────────────────────────────────────────────────────────────
 
@@ -55,7 +63,7 @@ export function SkuStatusBadge({ pf }: { pf: Sku }) {
     }
     // Không nhánh nào chờ duyệt nhưng có nhánh bị từ chối -> đang chờ nhân viên định mức sửa (điểm 4).
     if (isManhRejected(pf) || isDetailRejected(pf)) {
-      return <GenericStatusBadge label="Bị từ chối – chờ sửa" color="var(--text2)" bg="var(--surface2)" />
+      return <GenericStatusBadge label="Bị từ chối – chờ sửa" color="var(--fg-b45309)" bg="var(--bg-fef3c7)" />
     }
   }
   return <StatusBadge status={pf.status} />
@@ -527,22 +535,12 @@ export function SKUDetail({
           {/* Section filter */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, flexWrap: 'wrap', gap: 10 }}>
             <div style={{ fontWeight: 700, fontSize: 13 }}>Danh sách định mức mảnh</div>
-            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-              {([
-                ['all', 'Tất cả'], ['sat', 'Sắt'], ['day', 'Dây'], ['dinh', 'Đinh'],
-                ['tanRut', 'Tán rút'], ['nutNhua', 'Nút nhựa'],
-              ] as [ManhSecFilter, string][]).map(([key, label]) => (
-                <button
-                  key={key}
-                  onClick={() => setFilterManhSec(key)}
-                  style={{
-                    padding: '4px 12px', fontSize: 11, fontWeight: 600, borderRadius: 20, border: 'none', cursor: 'pointer',
-                    background: filterManhSec === key ? 'var(--bg-2e7d32)' : 'var(--surface2)',
-                    color: filterManhSec === key ? '#fff' : 'var(--text)',
-                  }}
-                >{label}</button>
-              ))}
-            </div>
+            <Segmented<ManhSecFilter>
+              ariaLabel="Lọc nhóm vật tư của mảnh"
+              items={[{ key: 'all', label: 'Tất cả' }, { key: 'sat', label: 'Sắt' }, { key: 'day', label: 'Dây' }, { key: 'dinh', label: 'Đinh' }, { key: 'tanRut', label: 'Tán rút' }, { key: 'nutNhua', label: 'Nút nhựa' }]}
+              value={filterManhSec}
+              onChange={setFilterManhSec}
+            />
           </div>
 
           {/* Manh section — 1 quyết định duyệt duy nhất cho cả các nhóm vật tư */}
@@ -596,22 +594,12 @@ export function SKUDetail({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, flexWrap: 'wrap', gap: 10 }}>
             <div style={{ fontWeight: 700, fontSize: 13 }}>Danh sách định mức chi tiết</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                {([
-                  ['all', 'Tất cả'], ['daySon', 'Sơn'],
-                  ['vatTuPhuKien', 'Phụ kiện'], ['baoBiDongGoi', 'Bao bì'],
-                ] as [SecFilter, string][]).map(([key, label]) => (
-                  <button
-                    key={key}
-                    onClick={() => setFilterSec(key)}
-                    style={{
-                      padding: '4px 12px', fontSize: 11, fontWeight: 600, borderRadius: 20, border: 'none', cursor: 'pointer',
-                      background: filterSec === key ? 'var(--bg-2e7d32)' : 'var(--surface2)',
-                      color: filterSec === key ? '#fff' : 'var(--text)',
-                    }}
-                  >{label}</button>
-                ))}
-              </div>
+              <Segmented<SecFilter>
+                ariaLabel="Lọc nhóm vật tư chi tiết"
+                items={[{ key: 'all', label: 'Tất cả' }, { key: 'daySon', label: 'Sơn' }, { key: 'vatTuPhuKien', label: 'Phụ kiện' }, { key: 'baoBiDongGoi', label: 'Bao bì' }]}
+                value={filterSec}
+                onChange={setFilterSec}
+              />
               {secStatus?.status && <StatusBadge status={secStatus.status} />}
               {canReview && !secStatus?.status && (
                 <>
@@ -962,15 +950,15 @@ function buildDetailRows(mt: MaterialType): DetailRow[] {
   return [
     ...(Array.isArray(mt.daySon) ? mt.daySon : []).map((it, i): DetailRow => ({
       id: `daySon-${it.id ?? i}`, group: 'daySon', name: it.name, specs: it.specifications ?? null,
-      qty: it.kg != null ? String(it.kg) : null, unit: it.unit ?? null,
+      qty: it.kg != null ? showQty(it.kg) : null, unit: it.unit ?? null,
     })),
     ...(Array.isArray(mt.vatTuPhuKien) ? mt.vatTuPhuKien : []).map((it, i): DetailRow => ({
       id: `vatTuPhuKien-${it.id ?? i}`, group: 'vatTuPhuKien', name: it.name, specs: it.specifications ?? null,
-      qty: it.quantity != null ? String(it.quantity) : null, unit: it.unit ?? null,
+      qty: it.quantity != null ? showQty(it.quantity) : null, unit: it.unit ?? null,
     })),
     ...(Array.isArray(mt.baoBiDongGoi) ? mt.baoBiDongGoi : []).map((it, i): DetailRow => ({
       id: `baoBiDongGoi-${it.id ?? i}`, group: 'baoBiDongGoi', name: it.name, specs: it.specifications ?? null,
-      qty: it.quantity != null ? String(it.quantity) : null, unit: it.unit ?? null,
+      qty: it.quantity != null ? showQty(it.quantity) : null, unit: it.unit ?? null,
     })),
   ]
 }
@@ -1006,7 +994,7 @@ function DetailLinesTable({ rows }: { rows: DetailRow[] }) {
                 </td>
                 <td style={{ padding: '9px 14px', color: 'var(--text)', fontWeight: 500 }}>{r.name}</td>
                 <td style={{ padding: '9px 14px', color: 'var(--text3)' }}>{r.specs || '—'}</td>
-                <td style={{ padding: '9px 14px', textAlign: 'right', fontFamily: 'monospace', color: 'var(--text)' }}>{r.qty ?? '—'}</td>
+                <td style={{ padding: '9px 14px', textAlign: 'right', ...num, color: 'var(--text)' }}>{r.qty ?? '—'}</td>
                 <td style={{ padding: '9px 14px', color: 'var(--text3)' }}>{r.unit || '—'}</td>
               </tr>
             )
@@ -1178,8 +1166,8 @@ function ManhPiecesSection({
                           )}
                         </td>
                         <td style={{ padding: '9px 14px', color: 'var(--text3)', fontSize: 12 }}>{c.specs || '—'}</td>
-                        <td style={{ padding: '9px 14px', textAlign: 'right', fontFamily: 'monospace', color: 'var(--text3)' }}>
-                          {c.group === 'sat' ? (c.length || '—') : c.group === 'vatTuTP' ? (c.piecesPerBar || '—') : '—'}
+                        <td style={{ padding: '9px 14px', textAlign: 'right', ...num, color: 'var(--text3)', whiteSpace: 'nowrap' }}>
+                          {c.group === 'sat' ? (c.length ? showQty(c.length, 'mm') : '—') : c.group === 'vatTuTP' ? showQty(c.piecesPerBar) : '—'}
                         </td>
                         <td style={{ padding: '9px 14px' }}>
                           {(c.group === 'sat' || c.group === 'vatTuTP') && c.processSteps && c.processSteps.length > 0 ? (
@@ -1200,7 +1188,7 @@ function ManhPiecesSection({
                             <span style={{ color: 'var(--text3)', fontSize: 12 }}>—</span>
                           )}
                         </td>
-                        <td style={{ padding: '9px 14px', textAlign: 'right', fontFamily: 'monospace', color: 'var(--text)' }}>{c.qty || '—'}</td>
+                        <td style={{ padding: '9px 14px', textAlign: 'right', ...num, color: 'var(--text)' }}>{showQty(c.qty)}</td>
                         <td style={{ padding: '9px 14px', color: 'var(--text3)', fontSize: 12 }}>{c.unit || '—'}</td>
                         <td style={{ padding: '9px 14px' }}>
                           {c.photoUrl ? (

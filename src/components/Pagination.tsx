@@ -1,5 +1,6 @@
 'use client'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useIsMobile } from '../hooks/useMediaQuery'
 
 interface PaginationProps {
   page: number // 1-based
@@ -10,17 +11,18 @@ interface PaginationProps {
   pageSizeOptions?: number[]
 }
 
-const navBtn = (disabled: boolean) => ({
+// A-09 (11/12/2026): nút trang 36 px trên điện thoại (ngón tay), 28 px trên máy tính.
+const navBtn = (disabled: boolean, size = 28) => ({
   display: 'flex', alignItems: 'center', justifyContent: 'center',
-  width: 28, height: 28, padding: 0,
+  width: size, height: size, padding: 0,
   border: '1px solid var(--border)', borderRadius: 'var(--radius)',
   background: 'var(--surface2)', color: 'var(--text)',
   cursor: disabled ? 'not-allowed' as const : 'pointer' as const,
   opacity: disabled ? 0.4 : 1,
 })
 
-const pageBtn = (active: boolean) => ({
-  minWidth: 28, height: 28, padding: '0 6px',
+const pageBtn = (active: boolean, size = 28) => ({
+  minWidth: size, height: size, padding: '0 6px',
   border: `1px solid ${active ? 'var(--fg-1f2937)' : 'var(--border)'}`, borderRadius: 'var(--radius)',
   background: active ? 'var(--bg-1f2937)' : 'var(--surface)',
   color: active ? '#fff' : 'var(--text2)',
@@ -43,6 +45,8 @@ function pageWindow(page: number, totalPages: number): (number | '…')[] {
 export default function Pagination({
   page, pageSize, total, onPageChange, onPageSizeChange, pageSizeOptions = [10, 20, 50],
 }: PaginationProps) {
+  const isMobile = useIsMobile()
+  const btnSize = isMobile ? 36 : 28
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1
   const to = Math.min(page * pageSize, total)
@@ -66,17 +70,17 @@ export default function Pagination({
           </select>
         )}
 
-        <button style={navBtn(page <= 1)} disabled={page <= 1} onClick={() => onPageChange(page - 1)} aria-label="Trang trước">
+        <button style={navBtn(page <= 1, btnSize)} disabled={page <= 1} onClick={() => onPageChange(page - 1)} aria-label="Trang trước">
           <ChevronLeft size={14} />
         </button>
 
         {pageWindow(page, totalPages).map((p, i) =>
           p === '…'
             ? <span key={`ellipsis-${i}`} style={{ fontSize: 12, color: 'var(--text3)', padding: '0 2px' }}>…</span>
-            : <button key={p} style={pageBtn(p === page)} onClick={() => onPageChange(p)}>{p}</button>
+            : <button key={p} style={pageBtn(p === page, btnSize)} onClick={() => onPageChange(p)}>{p}</button>
         )}
 
-        <button style={navBtn(page >= totalPages)} disabled={page >= totalPages} onClick={() => onPageChange(page + 1)} aria-label="Trang sau">
+        <button style={navBtn(page >= totalPages, btnSize)} disabled={page >= totalPages} onClick={() => onPageChange(page + 1)} aria-label="Trang sau">
           <ChevronRight size={14} />
         </button>
       </div>

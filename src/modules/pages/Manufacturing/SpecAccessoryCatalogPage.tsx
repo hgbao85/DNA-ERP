@@ -5,7 +5,7 @@ import * as api from '../../../services/api'
 import type { Sku } from '../../../types/sku'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { BossPageHeader, UnderlineTabs } from '../Boss/bossUi'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 
 // ─── Gộp 3 trang "Danh sách vật tư" (Sơn + Phụ kiện + Bao bì) — cùng cấu trúc dữ liệu,
@@ -91,25 +91,10 @@ export default function SpecAccessoryCatalogPage() {
 
   return (
     <div>
-      <div style={{ marginBottom: 'var(--space-5)' }}>
-        <h2 style={{ ...pageTitle, margin: 0 }}>Tổng hợp vật tư</h2>
-        <p style={{ ...pageSubtitle, margin: '2px 0 0' }}>{labels.hint}</p>
-      </div>
+      <BossPageHeader title="Tổng hợp vật tư" subtitle={labels.hint} />
 
-      <div style={{ display: 'flex', gap: 4, marginBottom: 20, borderBottom: '1px solid var(--border)' }}>
-        {(Object.keys(GROUP_LABELS) as Group[]).map(g => (
-          <button
-            key={g}
-            onClick={() => { setGroup(g); setCatalogSearch('') }}
-            style={{
-              padding: '9px 18px', border: 'none', background: 'none', cursor: 'pointer',
-              fontSize: 13, fontWeight: 600, color: group === g ? 'var(--fg-e65100)' : 'var(--text3)',
-              borderBottom: group === g ? '2px solid var(--fg-e65100)' : '2px solid transparent',
-              marginBottom: -1,
-            }}
-          >{GROUP_LABELS[g].tab}</button>
-        ))}
-      </div>
+      <UnderlineTabs ariaLabel="Nhóm vật tư" value={group} onChange={(g) => { setGroup(g); setCatalogSearch('') }}
+        items={(Object.keys(GROUP_LABELS) as Group[]).map(g => ({ key: g, label: GROUP_LABELS[g].tab }))} />
 
       {rejectedGroups.length > 0 && (
         <div style={{ marginBottom: 20 }}>
@@ -163,7 +148,7 @@ export default function SpecAccessoryCatalogPage() {
             {filtered.map((item, i, arr) => (
               <tr key={item.id} style={{ borderBottom: i < arr.length - 1 ? '1px solid var(--border)' : 'none' }}>
                 <td style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--text)' }}>{item.code}</td>
-                <td style={{ padding: '12px 14px', color: 'var(--text3)' }}>{item.name}</td>
+                <td style={{ padding: '12px 14px', color: 'var(--text)' }}>{item.name}</td>
                 <td style={{ padding: '12px 14px', color: 'var(--text2)' }}>{item.unit || '—'}</td>
               </tr>
             ))}

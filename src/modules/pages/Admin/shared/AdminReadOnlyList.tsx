@@ -21,6 +21,8 @@ export interface AdminReadOnlyColumn<T> {
   width?: number | string
   align?: 'left' | 'right' | 'center'
   render?: (row: T) => ReactNode
+  /** Cột trạng thái: trên điện thoại đưa lên góc phải thẻ (badge) thay vì chìm trong lưới nhãn / giá trị (I-08). */
+  isStatus?: boolean
 }
 
 export interface AdminReadOnlyFilterDef<T> {
@@ -73,7 +75,7 @@ export default function AdminReadOnlyList<T extends { id: number | string }>({ c
   const isCompact = useIsCompact()
   const isMobile = useIsMobile()
   const renderCell = (item: T, col: AdminReadOnlyColumn<T>) =>
-    col.render ? col.render(item) : String((item as Record<string, unknown>)[col.key] ?? '—')
+    col.render ? col.render(item) : String((item as Record<string, unknown>)[col.key] || '—')
 
   const filterOptions = useMemo(() => {
     if (!config.filters) return null
@@ -153,10 +155,12 @@ export default function AdminReadOnlyList<T extends { id: number | string }>({ c
             emptyText=""
             items={paged.map(item => {
               const [first, ...rest] = config.columns
+              const statusCol = rest.find(c => c.isStatus)
               return {
                 key: String(item.id),
                 title: <span style={{ fontWeight: 600 }}>{first ? renderCell(item, first) : String(item.id)}</span>,
-                meta: rest.map(col => ({ label: col.label, value: renderCell(item, col) })),
+                badge: statusCol ? renderCell(item, statusCol) : undefined,
+                meta: rest.filter(c => c !== statusCol).map(col => ({ label: col.label, value: renderCell(item, col) })),
               }
             })}
           />
@@ -177,7 +181,7 @@ export default function AdminReadOnlyList<T extends { id: number | string }>({ c
               </thead>
               <tbody>
                 {paged.map(item => (
-                  <tr key={item.id} style={row} {...(config.focusEntityType ? focusAttr(config.focusEntityType, item.id) : {})}>
+                  <tr key={item.id} style={{ ...row, cursor: 'default' }} {...(config.focusEntityType ? focusAttr(config.focusEntityType, item.id) : {})}>
                     {config.columns.map(col => (
                       <td key={col.key} style={{ ...td, textAlign: col.align ?? 'left' }}>
                         {renderCell(item, col)}

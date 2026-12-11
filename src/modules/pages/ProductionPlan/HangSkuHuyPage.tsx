@@ -50,7 +50,7 @@ export default function HangSkuHuyPage() {
         <span style={{ flex: 1 }} />
         <RefreshButton onRefresh={refetch} loading={isLoading} />
       </div>
-      <p style={{ ...pageSubtitle, marginTop: 0 }}>
+      <p style={{ ...pageSubtitle, marginTop: 0, marginBottom: 16 }}>
         Hàng đã đóng gói chuyển sang dòng SKU khác cùng sản phẩm, màu dây và vải nệm. Khung đã đan nằm ở tồn khung đan kho thành phẩm
         (theo mảnh + màu dây), lệnh sau cần đúng loại tự lấy trước - không cần chuyển tay.
       </p>

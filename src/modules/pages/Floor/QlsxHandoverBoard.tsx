@@ -21,6 +21,9 @@ import LoadErrorState from '../../../components/LoadErrorState'
 import Modal from '../../../components/Modal'
 import { backBtn } from '../../../styles/buttons'
 import { errMsg } from '../../../utils/errors'
+import { useIsMobile } from '../../../hooks/useMediaQuery'
+import MobileListCards from '../../../components/MobileListCards'
+import { Chip } from '../Boss/bossUi'
 import { focusAttr } from '../../../utils/notificationLink'
 import {
   OVERRIDE_NOTE, OVERRIDE_STAGE_LABEL, boardSummaryRows, canOverridePiece, overrideTargetText, overrideUnit, overrideValid,
@@ -47,12 +50,20 @@ function StatusBadge({ status }: { status: BoardStatus }) {
   )
 }
 
+/** Trạng thái dạng nhãn màu cho thẻ dòng điện thoại: bị chặn = đỏ, còn lại = xanh. */
+function StatusChip({ status }: { status: BoardStatus }) {
+  return <Chip tone={status.blocked ? 'danger' : 'ok'}>{status.text}</Chip>
+}
+
+const mobileBtn: React.CSSProperties = { ...smallBtn, minHeight: 36, padding: '6px 14px', fontSize: 13 }
+
 export default function QlsxHandoverBoard({ list, refetchList }: { list: HandoverBoardList; refetchList: () => void }) {
   // Link thông báo: ?focus=PI_CODE:<mã PI> - nhớ lúc mở màn (NotificationFocus xoá focus khỏi URL sau khi nháy dòng).
   const focus = useUrlParamValue('focus')
   const [focusCode] = useState(() => piCodeFromFocus(focus))
   const [piId, setPiId] = useState<string | null>(() => list.pis.find((p) => p.code === focusCode)?.productionInvoiceId ?? null)
   useRealtimeRefetch(['issue-slips', 'production-batches', 'qc-reviews', 'steel-issues'], refetchList)
+  const isMobile = useIsMobile()
 
   if (piId) return <BoardDetail piId={piId} onBack={() => { setPiId(null); refetchList() }} />
 
@@ -63,6 +74,21 @@ export default function QlsxHandoverBoard({ list, refetchList }: { list: Handove
       <div style={{ fontSize: 13, color: 'var(--text2)' }}>
         Hàn / Sơn chỉ báo trong số hàng đã nhận qua phiếu giao của kho; Phôi báo cắt không vượt 102% sắt đã nhận. Bấm lệnh để xem từng mảnh và mở chặn.
       </div>
+      {isMobile ? (
+        <MobileListCards
+          emptyText="Không có lệnh nào đang chạy."
+          items={rows.map((r) => ({
+            key: r.key,
+            onClick: () => setPiId(r.pi.productionInvoiceId),
+            title: <span {...(r.first ? focusAttr('PI_CODE', r.pi.code) : {})}><b>{r.pi.lenhCode}</b> · {r.chang}</span>,
+            badge: <StatusChip status={r.status} />,
+            meta: [
+              { label: 'Ở kho chờ giao', value: r.awaitingQty == null ? dash : `${fmt(r.awaitingQty)} đoạn` },
+              { label: 'Đã giao chưa làm', value: r.handedNotUsedQty == null ? dash : `${fmt(r.handedNotUsedQty)} đoạn` },
+            ],
+          }))}
+        />
+      ) : (
       <div style={{ ...card, overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 720 }}>
           <thead>
@@ -98,6 +124,7 @@ export default function QlsxHandoverBoard({ list, refetchList }: { list: Handove
           </tbody>
         </table>
       </div>
+      )}
     </div>
   )
 }
@@ -130,6 +157,58 @@ function BoardDetail({ piId, onBack }: { piId: string; onBack: () => void }) {
 
 function PhoiSection({ data, onOverride }: { data: HandoverBoardDetail; onOverride: (t: OverrideTarget) => void }) {
   const { segments, steel } = data.phoi
+  const isMobile = useIsMobile()
+  if (isMobile) {
+    return (
+      <div>
+        <div style={{ ...cardHead, borderRadius: 12, border: '1px solid var(--border)', marginBottom: 8 }}>Phôi <span style={{ fontWeight: 400, color: 'var(--text3)', fontSize: 12 }}>· kho {data.phoi.warehouseCode}</span></div>
+        <MobileListCards
+          emptyText="Lệnh chưa có loại sắt nào."
+          items={steel.map((s) => {
+            const pct = steelPercent(s)
+            return {
+              key: s.materialId,
+              title: <b>{s.materialCode}</b>,
+              badge: <StatusChip status={steelStatus(s)} />,
+              aside: pct == null ? undefined : <span style={{ color: pct > 100 ? 'var(--red)' : undefined }}>{`≈ ${pct.toLocaleString('vi-VN')}%`}</span>,
+              meta: [
+                { label: 'Cây đã nhận', value: fmt(s.receivedBarCount) },
+                { label: 'Dùng được (mm)', value: fmt(s.usableMm) },
+                { label: 'Đoạn đã báo (mm)', value: fmt(s.reportedMm) },
+                { label: 'Mở chặn (mm)', value: s.overrideMm > 0 ? fmt(s.overrideMm) : dash },
+                { label: 'Giới hạn (mm)', value: fmt(s.limitMm) },
+              ],
+              footer: s.receivedBarCount > 0 ? (
+                <button type="button" style={mobileBtn}
+                  onClick={() => onOverride({ stage: 'PHOI', materialId: s.materialId, label: `Sắt ${s.materialCode}`, room: null })}>
+                  Mở chặn
+                </button>
+              ) : undefined,
+            }
+          })}
+        />
+        {segments.length > 0 && (
+          <div style={{ marginTop: 8 }}>
+            <MobileListCards
+              emptyText=""
+              items={segments.map((g) => ({
+                key: `${g.segmentSpecId}|${g.segmentSteps}`,
+                title: <b>{g.label}</b>,
+                aside: g.inKhoPhoiQty,
+                meta: [
+                  { label: 'Cần', value: fmt(g.requiredQty) },
+                  { label: 'Phôi đạt KCS', value: fmt(g.passedQty) },
+                  { label: 'Ở kho Phôi chờ giao', value: fmt(g.inKhoPhoiQty) },
+                  { label: 'Đã giao', value: fmt(g.handedOverQty) },
+                  { label: 'Chờ ký', value: g.draftQty > 0 ? fmt(g.draftQty) : dash },
+                ],
+              }))}
+            />
+          </div>
+        )}
+      </div>
+    )
+  }
   return (
     <div style={card}>
       <div style={cardHead}>Phôi <span style={{ fontWeight: 400, color: 'var(--text3)', fontSize: 12 }}>· kho {data.phoi.warehouseCode}</span></div>
@@ -200,6 +279,61 @@ function PhoiSection({ data, onOverride }: { data: HandoverBoardDetail; onOverri
 function StageSection({ stage, onOverride }: { stage: BoardStage; onOverride: (t: OverrideTarget) => void }) {
   const label = OVERRIDE_STAGE_LABEL[stage.stage]
   const showSku = new Set(stage.pieces.map((p) => p.productionOrderId)).size > 1
+  const isMobile = useIsMobile()
+  if (isMobile) {
+    return (
+      <div>
+        <div style={{ ...cardHead, borderRadius: 12, border: '1px solid var(--border)', marginBottom: 8 }}>Tổ {label}{stage.warehouseCode && <span style={{ fontWeight: 400, color: 'var(--text3)', fontSize: 12 }}> · kho {stage.warehouseCode}</span>}</div>
+        <MobileListCards
+          emptyText={`Lệnh không có mảnh nào qua tổ ${label}.`}
+          items={stage.pieces.map((p) => ({
+            key: `${p.productionOrderId}|${p.pieceId}`,
+            title: <b>{p.pieceName}</b>,
+            subtitle: `${p.pieceCode}${showSku && p.sku ? ` · SKU ${p.sku}` : ''}${p.mode === 'FRAME' ? ' · mảnh đã hàn' : ''}`,
+            badge: <StatusChip status={pieceStatus(p)} />,
+            meta: [
+              { label: 'Kế hoạch', value: fmt(p.plannedQty) },
+              { label: 'Đã báo', value: fmt(p.reportedQty) },
+              { label: 'Đã nhận', value: p.receivedQty == null ? dash : fmt(p.receivedQty) },
+              { label: 'Đã làm', value: p.usedQty == null ? dash : fmt(p.usedQty) },
+              { label: 'Còn', value: p.receivedLeft == null ? dash : <b style={{ color: p.receivedLeft <= 0 ? 'var(--red)' : undefined }}>{fmt(p.receivedLeft)}</b> },
+              { label: 'Mở chặn', value: p.overrideQty > 0 ? fmt(p.overrideQty) : dash },
+              { label: 'Còn báo được', value: <b>{fmt(p.effectiveMaxNow)}</b> },
+            ],
+            footer: canOverridePiece(p) ? (
+              <button type="button" style={mobileBtn}
+                onClick={() => onOverride({
+                  stage: stage.stage, productionOrderId: p.productionOrderId, pieceId: p.pieceId,
+                  label: `${p.pieceName}${p.sku ? ` (SKU ${p.sku})` : ''} · tổ ${label}`, room: pieceOverrideRoom(p),
+                })}>
+                Mở chặn
+              </button>
+            ) : undefined,
+          }))}
+        />
+        {stage.pool.length > 0 && (
+          <div style={{ marginTop: 8 }}>
+            <div style={{ padding: '4px 2px 6px', fontSize: 12, fontWeight: 600, color: 'var(--text2)' }}>Đoạn tổ {label} đã nhận</div>
+            <MobileListCards
+              emptyText=""
+              items={stage.pool.map((r) => ({
+                key: `${r.segmentSpecId}|${r.segmentSteps}`,
+                title: <b>{r.label}</b>,
+                aside: <span style={{ color: r.leftQty < 0 ? 'var(--red)' : undefined }}>{fmt(r.leftQty)}</span>,
+                meta: [
+                  { label: 'Đã nhận', value: fmt(r.receivedQty) },
+                  { label: 'Mở chặn', value: r.overrideQty > 0 ? fmt(r.overrideQty) : dash },
+                  { label: 'Đã làm', value: fmt(r.usedQty) },
+                  { label: 'Đã giao chưa làm', value: fmt(r.leftQty) },
+                  { label: `Ở kho ${label}`, value: fmt(r.inStageWarehouseQty) },
+                ],
+              }))}
+            />
+          </div>
+        )}
+      </div>
+    )
+  }
   return (
     <div style={card}>
       <div style={cardHead}>Tổ {label}{stage.warehouseCode && <span style={{ fontWeight: 400, color: 'var(--text3)', fontSize: 12 }}> · kho {stage.warehouseCode}</span>}</div>

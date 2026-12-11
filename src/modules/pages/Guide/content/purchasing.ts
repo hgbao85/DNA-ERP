@@ -107,9 +107,9 @@ export const purchasingGroup: GuideGroup = {
         buttons: ['Tạo đơn đặt hàng', 'In phiếu', 'Sếp đã duyệt', 'Thay phiếu', 'Đóng phần thiếu'],
       },
       steps: [
-        'Khối "Vật tư chờ vào đơn" liệt kê vật tư chưa vào đơn của MỌI lệnh, xếp theo tên vật tư rồi ngày cần về — cùng vật tư nằm cạnh nhau để dễ gộp. Gõ vào ô lọc để tìm theo vật tư hoặc mã lệnh.',
-        'Tick các dòng mua cùng 1 nhà cung cấp (được chọn dòng của nhiều lệnh) → "Tạo đơn đặt hàng" → chọn nhà cung cấp → "Tạo đơn, cấp số". Hệ thống cấp số đơn đặt hàng tiếp theo của nhà cung cấp đó.',
-        'Ở "Đơn của tôi", bấm "In phiếu" để tải file Excel phiếu đề xuất theo mẫu công ty: mỗi vật tư 1 dòng (cộng các lệnh), cột "Số lệnh sản xuất" ghi "lệnh: số cần", vật tư có mua dư thêm dòng "Mua dư → nhập tồn"; quá 15 dòng thì sang trang 2, cùng số đơn.',
+        'Màn có 2 tab: "Vật tư chờ vào đơn" và "Đơn của tôi" (số trong ngoặc là số dòng / số đơn). Tab "Vật tư chờ vào đơn" liệt kê vật tư chưa vào đơn của MỌI lệnh, xếp theo tên vật tư rồi ngày cần về — cùng vật tư nằm cạnh nhau để dễ gộp. Mỗi lần hiện 100 dòng, bấm "Hiện thêm" để xem tiếp. Gõ vào ô lọc để tìm theo vật tư hoặc mã lệnh.',
+        'Tick các dòng mua cùng 1 nhà cung cấp (được chọn dòng của nhiều lệnh; bấm cả dòng cũng chọn được) → thanh dưới đáy màn hiện "Đã chọn N dòng" → bấm "Tạo đơn đặt hàng" → chọn nhà cung cấp → "Tạo đơn, cấp số". Hệ thống cấp số đơn đặt hàng tiếp theo của nhà cung cấp đó.',
+        'Ở tab "Đơn của tôi", bấm "In phiếu" để tải file Excel phiếu đề xuất theo mẫu công ty: mỗi vật tư 1 dòng (cộng các lệnh), cột "Số lệnh sản xuất" ghi "lệnh: số cần", vật tư có mua dư thêm dòng "Mua dư → nhập tồn"; quá 15 dòng thì sang trang 2, cùng số đơn.',
         { text: 'Xin Giám đốc ký phiếu → bấm "Sếp đã duyệt" ở đúng đơn đó → chọn file phiếu đã ký → "Xác nhận".', critical: true },
         'Đơn đã ký mà cần gỡ vật tư hoặc sửa số mua: bấm "Thay phiếu", ghi lý do. Đơn quay về chờ duyệt (vật tư chưa nhận hàng tạm dừng nhận), sửa xong bấm "In phiếu" — phiếu ghi "THAY PHIẾU lần n", cùng số đơn — xin ký lại và bấm "Sếp đã duyệt" lần nữa.',
         'NCC không giao nốt phần còn thiếu: bấm "Đóng phần thiếu" ở đơn đó, tick vật tư cần đóng, ghi lý do. Dòng đó đóng lại (Kho không nhận tiếp); phần CẦN mua còn thiếu quay lại khối "Vật tư chờ vào đơn" để đặt nhà cung cấp khác bằng đơn mới (số đơn mới, phiếu Giám đốc ký mới chỉ gồm phần thiếu). Phần mua dư chưa về thì bỏ, không mua lại.',

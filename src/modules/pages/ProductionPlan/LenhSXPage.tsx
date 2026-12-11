@@ -47,6 +47,7 @@ import { cancelDeadlineChangeRequest, downloadDeadlinePlan } from '../../../serv
 import { DEADLINE_FORM_FIELDS, FORM_FIELD_KEY, TONE_STYLE, applyFormAutoShift, autoShiftLabel, fmtChange, fmtDateTime, isRunningPi, itemDeadlineState, planFileName, projectedOrderErrors, summarizeSave, type DeadlineFormField, type SaveSummary } from './deadlineChange'
 import { FLOOR_STARTED_TEXT, isFloorStarted } from './deadlineRules'
 import type { DeadlineValues } from '../../../services/deadline-changes-api'
+import { UnderlineTabs } from '../Boss/bossUi'
 
 // Nhãn các cột mốc thời gian SKU - trên điện thoại hiện kèm từng ô ngày (không còn hàng tiêu đề bảng). Sếp duyệt 2026-10-27:
 // "Mua hàng" đổi thành "Mua VT khung & đan", thêm "Mua VT còn lại" GIỮA Đan và Đóng gói (vật tư đứng trước công đoạn dùng nó,
@@ -1654,18 +1655,12 @@ export default function LenhSXPage() {
           </div>
 
           {/* Phần A – Đợt 9 (YC2): "Đang lập" = PI chưa chạy · "Đang chạy" = có SKU Sếp đã duyệt, lệnh chưa Kết thúc (sửa mốc → Sếp duyệt lại) */}
-          <div role="tablist" style={{ display:'flex', gap:6, marginBottom:12, flexWrap:'wrap' }}>
-            {([['planning', 'Đang lập', safeList.length], ['running', 'Đang chạy', runningList.length]] as const).map(([key, label, n]) => {
-              const active = listTab === key
-              return (
-                <button key={key} role="tab" aria-selected={active} onClick={() => setListTab(key)}
-                  style={{ padding:'6px 14px', borderRadius:16, fontSize:13, fontWeight:600, cursor:'pointer',
-                    border: `1px solid ${active ? 'var(--fg-1d4ed8)' : 'var(--border)'}`, background: active ? 'var(--bg-dbeafe)' : 'var(--surface)', color: active ? 'var(--fg-1d4ed8)' : 'var(--text2)' }}>
-                  {label} <span style={{ fontWeight:500, opacity:0.8 }}>({n})</span>
-                </button>
-              )
-            })}
-          </div>
+          <UnderlineTabs<'planning' | 'running'>
+            ariaLabel="Danh sách lệnh"
+            items={[{ key: 'planning', label: `Đang lập (${safeList.length})` }, { key: 'running', label: `Đang chạy (${runningList.length})` }]}
+            value={listTab}
+            onChange={setListTab}
+          />
 
           {/* PI List */}
           <div style={{ border:'1px solid var(--border)', borderRadius:'var(--radius-lg)', overflow:'hidden' }}>

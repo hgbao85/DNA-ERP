@@ -1,6 +1,8 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
 import { Hash } from 'lucide-react'
+import MobileListCards from '../../../../components/MobileListCards'
+import { useIsMobile } from '../../../../hooks/useMediaQuery'
 import {
   getSupplierOrderCounters,
   setSupplierOrderCounter,
@@ -13,12 +15,22 @@ const vnYear = () => new Date(Date.now() + 7 * 60 * 60 * 1000).getUTCFullYear()
 const th: React.CSSProperties = { padding: '8px 12px', fontWeight: 600, fontSize: 12, color: 'var(--text2)', textAlign: 'left' }
 const td: React.CSSProperties = { padding: '8px 12px', fontSize: 13 }
 
+// I-15 (11/12/2026): nút Lưu theo màu chủ của Admin; chưa sửa thì xám rõ là đang tắt (không xanh nhạt như nút hỏng).
+const saveBtn = (dirty: boolean, mobile: boolean): React.CSSProperties => ({
+  padding: '4px 14px', minHeight: mobile ? 36 : 32, fontSize: 12, fontWeight: 600, borderRadius: 6,
+  border: dirty ? '1px solid var(--fg-3949ab)' : '1px solid var(--border)',
+  background: dirty ? 'var(--fg-3949ab)' : 'var(--surface2)',
+  color: dirty ? '#fff' : 'var(--text3)',
+  cursor: dirty ? 'pointer' : 'default',
+})
+
 /**
  * Số đơn đặt hàng theo từng NCC (2026-11-04, bản v8 mục 4.10, 4.13): Admin nạp "số đơn cuối cùng
  * đã dùng" của mỗi NCC trong năm (lấy từ sổ của phòng mua) trước khi người mua tạo đơn trên hệ
  * thống - đơn tiếp theo nhận số này + 1. Không nạp được số nhỏ hơn số hệ thống đã cấp.
  */
 export default function SupplierOrderCountersPanel() {
+  const isMobile = useIsMobile()
   const [year, setYear] = useState(vnYear())
   const [rows, setRows] = useState<SupplierOrderCounter[]>([])
   const [drafts, setDrafts] = useState<Record<string, string>>({})
@@ -70,13 +82,51 @@ export default function SupplierOrderCountersPanel() {
         <span style={{ fontSize: 14, fontWeight: 700 }}>Số đơn đặt hàng theo nhà cung cấp</span>
         <div style={{ flex: 1 }} />
         <label htmlFor="so-year" style={{ fontSize: 12, color: 'var(--text2)' }}>Năm</label>
-        <select id="so-year" value={year} onChange={e => { setLoading(true); setYear(Number(e.target.value)) }} style={{ padding: '4px 8px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)' }}>
+        <select id="so-year" value={year} onChange={e => { setLoading(true); setYear(Number(e.target.value)) }} style={{ width: 'auto', flex: 'none', padding: '4px 8px', minHeight: isMobile ? 36 : undefined, fontSize: 13, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)' }}>
           {[vnYear() - 1, vnYear(), vnYear() + 1].map(y => <option key={y} value={y}>{y}</option>)}
         </select>
       </div>
       <div style={{ padding: '10px 14px', fontSize: 12, color: 'var(--text3)' }}>
         Nhập số đơn cuối cùng phòng mua đã dùng với từng nhà cung cấp trong năm (vd Kim Phát đã tới đơn 52 thì nhập 52). Đơn người mua tạo tiếp theo trên hệ thống sẽ là số đó + 1. Đơn huỷ khi chưa có phiếu Giám đốc ký thì số của nó được cấp lại cho đơn kế tiếp (cột &quot;Đơn tiếp theo&quot;); số từ mốc nạp trở xuống không cấp lại. Nhà cung cấp chưa có đơn nào trong năm để 0.
       </div>
+      {isMobile ? (
+        <div style={{ padding: '0 10px 12px' }}>
+          <MobileListCards
+            emptyText={loading ? 'Đang tải…' : 'Chưa có nhà cung cấp nào'}
+            items={loading ? [] : rows.map(row => {
+              const draft = drafts[row.supplierId]
+              const dirty = draft !== undefined && draft !== String(row.lastSeq)
+              return {
+                key: row.supplierId,
+                title: <span style={{ fontWeight: 600 }}>{row.supplierName}</span>,
+                subtitle: `Hệ thống đã cấp tới: ${row.maxIssuedSeq > 0 ? `${row.maxIssuedSeq}/${year}` : '—'}`,
+                aside: `${row.nextSeq}/${year}`,
+                footer: (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <input
+                      type="number"
+                      min={row.maxIssuedSeq}
+                      step={1}
+                      aria-label={`Số đơn cuối cùng của ${row.supplierName}`}
+                      value={draft ?? String(row.lastSeq)}
+                      onChange={e => setDrafts(prev => ({ ...prev, [row.supplierId]: e.target.value }))}
+                      onKeyDown={e => { if (e.key === 'Enter' && dirty) void save(row) }}
+                      style={{ width: 110, minHeight: 36, padding: '4px 8px', fontSize: 14, textAlign: 'right', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)' }}
+                    />
+                    <button onClick={() => void save(row)} disabled={!dirty || savingId === row.supplierId} style={saveBtn(dirty, true)}>
+                      {savingId === row.supplierId ? 'Đang lưu…' : 'Lưu'}
+                    </button>
+                    {row.nextSeq <= row.lastSeq && <span style={{ fontSize: 12, color: 'var(--text3)' }}>(cấp lại số đơn huỷ)</span>}
+                    {msg?.id === row.supplierId && (
+                      <span style={{ fontSize: 12, width: '100%', color: msg.ok ? 'var(--fg-16a34a)' : 'var(--fg-dc2626)' }}>{msg.text}</span>
+                    )}
+                  </div>
+                ),
+              }
+            })}
+          />
+        </div>
+      ) : (
       <div style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
@@ -118,7 +168,7 @@ export default function SupplierOrderCountersPanel() {
                       <button
                         onClick={() => void save(row)}
                         disabled={!dirty || savingId === row.supplierId}
-                        style={{ padding: '4px 12px', fontSize: 12, fontWeight: 600, border: 'none', borderRadius: 6, background: !dirty ? 'var(--bg-93c5fd)' : 'var(--bg-2563eb)', color: '#fff', cursor: !dirty ? 'default' : 'pointer' }}
+                        style={saveBtn(dirty, false)}
                       >
                         {savingId === row.supplierId ? 'Đang lưu…' : 'Lưu'}
                       </button>
@@ -133,6 +183,7 @@ export default function SupplierOrderCountersPanel() {
           </tbody>
         </table>
       </div>
+      )}
     </div>
   )
 }

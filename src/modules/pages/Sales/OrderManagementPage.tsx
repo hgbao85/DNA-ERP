@@ -22,12 +22,14 @@ import EmptyState from '../../../components/EmptyState'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { btnSecondary } from '../../../styles/buttons'
+import FilterPills from '../../../components/FilterPills'
 import { pageTitle, pageSubtitle, sectionLabel } from '../../../styles/typography'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { todayVn } from '../../../utils/bookingDates'
 import { useAuth } from '../../../context/AuthContext'
 import { canWriteSalesOrders } from '../../../utils/salesAccess'
+import { fmtNum, fmtQty } from '../../../utils/numberFormat'
 
 /** Số SKU của đơn sẵn sàng giao: chưa huỷ, chưa giao hết, đang ở Đóng gói / Hoàn thành (khớp số đỏ menu "Quản lí đơn hàng"). */
 const readyToShipCount = (po: SalesOrder) =>
@@ -36,7 +38,7 @@ const readyToShipCount = (po: SalesOrder) =>
 /** Nhãn ô SKU: mã nhà máy trùng tên thì chỉ hiện 1 lần (test tay 09/11 điểm 11). */
 const skuLabel = (code: string, name: string) => (!code ? '' : !name || name === code ? code : `${code} — ${name}`)
 
-const fmtMoney = (n: number) => n.toLocaleString('vi-VN')
+const fmtMoney = (n: number) => fmtNum(n)
 
 /** `mfgProductId` là khoá thật của dòng — `skuCode` KHÔNG unique (2 khách có thể dùng cùng mã SKU
  *  cho 2 kết cấu khác nhau), chỉ để hiển thị. */
@@ -303,16 +305,13 @@ export default function OrderManagementPage() {
       {depositError && (
         <div role="alert" style={{ color: 'var(--fg-c62828)', fontSize: 13, marginBottom: 12 }}>{depositError}</div>
       )}
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
-        {([[false, 'Tất cả', (pos ?? []).length], [true, 'Sẵn sàng giao', readyCount]] as [boolean, string, number][]).map(([val, label, n]) => (
-          <button key={label} type="button" onClick={() => setOnlyReady(val)}
-            style={{ padding: '5px 14px', fontSize: 12, fontWeight: 600, borderRadius: 20, border: 'none', cursor: 'pointer',
-              background: onlyReady === val ? 'var(--bg-1d4ed8)' : 'var(--surface2)',
-              color: onlyReady === val ? '#fff' : 'var(--text)',
-            }}>
-            {label} <span style={{ opacity: 0.75 }}>({n})</span>
-          </button>
-        ))}
+      <div style={{ marginBottom: 12 }}>
+        <FilterPills
+          options={[{ key: 'all', label: 'Tất cả' }, { key: 'ready', label: 'Sẵn sàng giao' }]}
+          active={onlyReady ? 'ready' : 'all'}
+          onChange={k => setOnlyReady(k === 'ready')}
+          countFor={k => (k === 'ready' ? readyCount : (pos ?? []).length)}
+        />
       </div>
 
       {isMobile ? (
@@ -342,7 +341,7 @@ export default function OrderManagementPage() {
                   </button>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', marginTop: 8, fontSize: 12, color: 'var(--text2)' }}>
-                  <span>{po.items.length} SKU · <b style={{ color: 'var(--text)' }}>{totalQty.toLocaleString()}</b></span>
+                  <span>{po.items.length} SKU · <b style={{ color: 'var(--text)' }}>{fmtQty(totalQty)}</b></span>
                   {readyToShipCount(po) > 0 && <span style={{ color: 'var(--fg-15803d)', fontWeight: 600 }}>{readyToShipCount(po)} SKU sẵn sàng giao</span>}
                   <span>Hạn giao {po.deliveryDate ? format(new Date(po.deliveryDate), 'dd/MM/yyyy') : '—'}</span>
                   <span>
@@ -386,7 +385,7 @@ export default function OrderManagementPage() {
                     {po.items.length} SKU
                     {readyToShipCount(po) > 0 && <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--fg-15803d)' }}>{readyToShipCount(po)} SKU sẵn sàng giao</div>}
                   </td>
-                  <td style={{ padding: '10px 12px', fontWeight: 600, fontSize: 13 }}>{totalQty.toLocaleString()}</td>
+                  <td style={{ padding: '10px 12px', fontWeight: 600, fontSize: 13 }}>{fmtQty(totalQty)}</td>
                   {/* Hạn giao đã qua mà đơn chưa giao xong thì tô đỏ (test tay 09/11 điểm 12). */}
                   <td style={{ padding: '10px 12px', fontSize: 12, whiteSpace: 'nowrap', ...(po.deliveryDate && notDoneCount > 0 && format(new Date(po.deliveryDate), 'yyyy-MM-dd') < todayStr ? { color: 'var(--fg-e24b4a)', fontWeight: 600 } : null) }}>{po.deliveryDate ? format(new Date(po.deliveryDate), 'dd/MM/yyyy') : '—'}</td>
                   <td style={{ padding: '10px 12px', fontSize: 12, whiteSpace: 'nowrap' }}>
@@ -715,7 +714,7 @@ function PODetailView({ po, onBack, onDeleted, onUpdated, canWrite }: { po: Sale
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 12, marginBottom: 10 }}>
                   <strong>{item.skuCode}</strong>{item.skuName && item.skuName !== item.skuCode ? <span style={{ color: 'var(--text3)' }}> — {item.skuName}</span> : ''}
                   <MaterialChoiceTags wire={item.wireMaterial} cushion={item.cushionMaterial} />
-                  <span style={{ color: 'var(--text2)' }}>SL {item.totalQty.toLocaleString()}</span>
+                  <span style={{ color: 'var(--text2)' }}>SL {fmtQty(item.totalQty)}</span>
                   {item.cancelledAt ? (
                     <span title={item.cancelReason ?? undefined} style={{ padding: '2px 8px', borderRadius: 10, fontSize: 11, fontWeight: 600, background: 'var(--bg-fee2e2)', color: 'var(--fg-a32d2d)' }}>
                       Đã huỷ dòng {format(new Date(item.cancelledAt), 'dd/MM/yyyy')}
@@ -780,9 +779,9 @@ function PODetailView({ po, onBack, onDeleted, onUpdated, canWrite }: { po: Sale
                   </div>
                   <div style={{ marginBottom: 8 }}><ContainerLoadHint containerLoad={item.containerLoad} qty={item.totalQty} /></div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: isMobile ? 6 : 10 }}>
-                    <StatTile label="Tổng số lượng" value={item.totalQty.toLocaleString()} />
-                    <StatTile label="Đã xuất hàng" value={item.shippedQty.toLocaleString()} />
-                    <StatTile label="Còn lại" value={itemRemaining.toLocaleString()} />
+                    <StatTile label="Tổng số lượng" value={fmtQty(item.totalQty)} />
+                    <StatTile label="Đã xuất hàng" value={fmtQty(item.shippedQty)} />
+                    <StatTile label="Còn lại" value={fmtQty(itemRemaining)} />
                   </div>
                 </div>
               )
@@ -846,7 +845,7 @@ function ItemCancelModal({ orderId, item, onClose, onSaved }: {
   return (
     <Modal open onClose={onClose} maxWidth={520}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
-        <div style={{ fontWeight: 700, fontSize: 16 }}>Huỷ dòng {item.skuCode} — SL {item.totalQty.toLocaleString()}</div>
+        <div style={{ fontWeight: 700, fontSize: 16 }}>Huỷ dòng {item.skuCode} — SL {fmtQty(item.totalQty)}</div>
         <button onClick={onClose} style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}><X size={18} /></button>
       </div>
       <div style={{ fontSize: 12, color: 'var(--text2)', marginBottom: 10 }}>

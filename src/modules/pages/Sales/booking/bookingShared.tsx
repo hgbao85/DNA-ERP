@@ -2,6 +2,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { Booking, BookingStatus } from '../../../../types/booking'
 import { fmtM3 } from '../../../../utils/containerLoad'
+import { TONE } from '../../Boss/bossUi'
 
 export const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
   DRAFT: 'Nháp',
@@ -17,8 +18,8 @@ export const BOOKING_STATUS_COLOR: Record<BookingStatus, { bg: string; fg: strin
   CANCELLED: { bg: 'var(--bg-fee2e2)', fg: 'var(--fg-c62828)' },
 }
 
-/** Nền vàng nổi bật của CUT OFF (như file Excel của bộ phận xuất hàng). */
-export const CUTOFF_STYLE: CSSProperties = { background: '#fff59d', color: '#3e2723', fontWeight: 700 }
+/** Nền vàng nổi bật của CUT OFF (như file Excel của bộ phận xuất hàng) - lấy từ TONE.warn để giao diện tối đúng màu (E-08, 11/12/2026). */
+export const CUTOFF_STYLE: CSSProperties = { background: TONE.warn.bg, color: TONE.warn.fg, fontWeight: 700 }
 
 export const CONTAINER_TYPE_SUGGESTIONS = ['40HC', '40GP', '20GP']
 

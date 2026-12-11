@@ -7,6 +7,8 @@ import { focusAttr } from '../../../utils/notificationLink'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { btnSecondary } from '../../../styles/buttons'
+import FilterPills from '../../../components/FilterPills'
 import { tableWrap, tableScrollBox, stickyHeaderRow, emptyBox } from '../../../styles/table'
 import {
   getMilestoneBoard,
@@ -253,11 +255,6 @@ export default function MilestoneBoardView({ viewSwitch }: { viewSwitch: ReactNo
   if (isLoading && !data) return <div>{header}<LoadingState /></div>
   if (error && !data) return <div>{header}<LoadErrorState error={error} onRetry={refetch} /></div>
 
-  const pill = (active: boolean): CSSProperties => ({
-    padding: '5px 14px', fontSize: 12, fontWeight: 600, borderRadius: 20, border: 'none', cursor: 'pointer',
-    background: active ? 'var(--bg-1d4ed8)' : 'var(--surface2)', color: active ? '#fff' : 'var(--text)',
-  })
-
   return (
     <div>
       {header}
@@ -274,11 +271,15 @@ export default function MilestoneBoardView({ viewSwitch }: { viewSwitch: ReactNo
       )}
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <button onClick={() => setOnlyAttention(false)} style={pill(!onlyAttention)}>Tất cả <span style={{ opacity: 0.75 }}>({rows.length})</span></button>
-          <button onClick={() => setOnlyAttention(true)} style={pill(onlyAttention)}>Cần chú ý <span style={{ opacity: 0.75 }}>({counts.attentionRows})</span></button>
-          <button onClick={reload} disabled={reloading} title="Tải lại" style={{ ...pill(false), display: 'inline-flex', alignItems: 'center', gap: 5, cursor: reloading ? 'wait' : 'pointer', opacity: reloading ? 0.7 : 1 }}>
-            <RefreshCw size={12} /> {reloading ? 'Đang tải…' : 'Tải lại'}
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', maxWidth: '100%' }}>
+          <FilterPills<'all' | 'attention'>
+            options={[{ key: 'all', label: 'Tất cả' }, { key: 'attention', label: 'Cần chú ý' }]}
+            active={onlyAttention ? 'attention' : 'all'}
+            onChange={k => setOnlyAttention(k === 'attention')}
+            countFor={k => (k === 'all' ? rows.length : counts.attentionRows)}
+          />
+          <button onClick={reload} disabled={reloading} title="Tải lại" style={{ ...btnSecondary, padding: '0 14px', minHeight: 36, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: reloading ? 'wait' : 'pointer', opacity: reloading ? 0.7 : 1 }}>
+            <RefreshCw size={13} /> {reloading ? 'Đang tải…' : 'Tải lại'}
           </button>
         </div>
         <div style={{ position: 'relative', width: isMobile ? '100%' : 260 }}>
@@ -289,7 +290,12 @@ export default function MilestoneBoardView({ viewSwitch }: { viewSwitch: ReactNo
       </div>
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12, fontSize: 12, color: 'var(--text3)' }}>
-        {LEGEND.map(s => <Chip key={s} status={s}>{STATUS_META[s].label}</Chip>)}
+        {LEGEND.map(s => (
+          <span key={s} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text2)', whiteSpace: 'nowrap' }}>
+            <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: STATUS_META[s].bg === 'transparent' || STATUS_META[s].border ? 'transparent' : STATUS_META[s].color, border: `1.5px ${STATUS_META[s].border ? 'dashed' : 'solid'} ${STATUS_META[s].color}`, boxSizing: 'border-box' }} />
+            {STATUS_META[s].label}
+          </span>
+        ))}
         <span>
           · Sắp tới hạn = còn ≤ 2 ngày. Hạn theo ngày đã lưu (&quot;Sửa thời hạn&quot;); 2 mốc mua vật tư chưa lưu thì theo hạn Khung / Đóng gói rồi hạn PI, Hạn giao chưa lưu thì theo hạn PI.
           {isMobile ? '' : ' Bấm vào ô để xem chi tiết.'}

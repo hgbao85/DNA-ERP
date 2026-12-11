@@ -53,7 +53,11 @@ import { segmentStepsLabel } from '../services/segment-stock-api'
 import LoadingState from './LoadingState'
 import { tableWrap, tbl, compactTh as th, compactTd as td, emptyBox, tableScrollBox, stickyHeaderRow } from '../styles/table'
 import LenhCode from './LenhCode'
+import MobileListCards from './MobileListCards'
 import { chuNguoiSuaHienThi } from './warehouseLedgerModel'
+import { useIsMobile } from '../hooks/useMediaQuery'
+import { fmtQty } from '../utils/numberFormat'
+import { Segmented, mutedText } from '../modules/pages/Boss/bossUi'
 
 type Dir = 'ALL' | 'IN' | 'OUT'
 
@@ -100,10 +104,10 @@ function whLabel(code: string, name: string, e: BeStockLedgerEntry): string {
     ?? VIRTUAL_WAREHOUSE_LABEL.PRODUCTION
 }
 
-const DIR_OPTIONS: { value: Dir; label: string; color: string; bg: string }[] = [
-  { value: 'ALL', label: 'Tất cả',   color: 'var(--text)', bg: 'var(--surface2)' },
-  { value: 'IN',  label: 'Nhập kho', color: 'var(--fg-15803d)',     bg: 'var(--bg-dcfce7)' },
-  { value: 'OUT', label: 'Xuất kho', color: 'var(--fg-c2410c)',     bg: 'var(--bg-ffedd5)' },
+const DIR_OPTIONS: { value: Dir; label: string }[] = [
+  { value: 'ALL', label: 'Tất cả' },
+  { value: 'IN',  label: 'Nhập kho' },
+  { value: 'OUT', label: 'Xuất kho' },
 ]
 
 /** Mặt hàng của 1 bút toán - đúng 1 trong 4 chân hàng (XOR ở DB). Kho phôi sơn hàn còn có dòng
@@ -145,6 +149,7 @@ export default function WarehouseLedgerHistory({ warehouseId, warehouseCode }: {
   const [dir, setDir] = useState<Dir>('ALL')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
+  const isMobile = useIsMobile()
 
   const rows: Row[] = (entries ?? []).map(e => ({
     key: `l-${e.id}`, date: e.createdAt, isIn: e.toWarehouseCode === warehouseCode, e,
@@ -167,18 +172,31 @@ export default function WarehouseLedgerHistory({ warehouseId, warehouseCode }: {
         display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14, padding: '10px 14px',
         background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 10, flexWrap: 'wrap',
       }}>
-        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-          {DIR_OPTIONS.map(o => {
-            const active = dir === o.value
-            return (
-              <button key={o.value} onClick={() => setDir(o.value)} style={{
-                padding: '4px 12px', fontSize: 12, fontWeight: active ? 700 : 500, borderRadius: 20,
-                border: active ? 'none' : '1px solid var(--border)', cursor: 'pointer',
-                background: active ? o.bg : 'var(--surface)', color: active ? o.color : 'var(--text2)',
-              }}>{o.label}</button>
-            )
-          })}
-        </div>
+        {/* Lọc cấp 2 = Segmented ở cả máy tính lẫn điện thoại (gói 4, 11/12/2026). */}
+        <Segmented ariaLabel="Lọc nhập / xuất" value={dir} onChange={setDir}
+          items={DIR_OPTIONS.map(o => ({ key: o.value, label: o.label }))} />
+        {isMobile ? (
+          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, ...mutedText, fontWeight: 600 }}>
+                Từ ngày
+                <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)}
+                  style={{ padding: '5px 8px', fontSize: 13, height: 36, boxSizing: 'border-box', width: '100%', minWidth: 0, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)' }} />
+              </label>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, ...mutedText, fontWeight: 600 }}>
+                đến
+                <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)}
+                  style={{ padding: '5px 8px', fontSize: 13, height: 36, boxSizing: 'border-box', width: '100%', minWidth: 0, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)' }} />
+              </label>
+            </div>
+            {hasFilter && (
+              <button onClick={() => { setDir('ALL'); setDateFrom(''); setDateTo('') }}
+                style={{ fontSize: 12, fontWeight: 600, minHeight: 36, padding: '3px 10px', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--fg-dc2626)', cursor: 'pointer' }}>
+                ✕ Xóa bộ lọc
+              </button>
+            )}
+          </div>
+        ) : (
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           {hasFilter && (
             <button onClick={() => { setDir('ALL'); setDateFrom(''); setDateTo('') }}
@@ -195,8 +213,47 @@ export default function WarehouseLedgerHistory({ warehouseId, warehouseCode }: {
             style={{ padding: '5px 8px', fontSize: 12, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)', width: 'auto', minWidth: 0, flex: '1 1 120px' }} />
 
         </div>
+        )}
       </div>
 
+      {isMobile ? (
+        <MobileListCards
+          emptyText={rows.length === 0 ? 'Kho này chưa có giao dịch nhập xuất nào.' : 'Không có giao dịch khớp bộ lọc.'}
+          items={filtered.map(r => {
+            const { e, isIn } = r
+            const item = itemOf(e)
+            const lenh = e.refCode ?? e.piCode
+            const nguoiSua = chuNguoiSuaHienThi(e)
+            const gio = new Date(e.createdAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
+            return {
+              key: r.key,
+              title: (
+                <>
+                  <div style={{ fontWeight: 700 }}>{item.code}</div>
+                  {item.name && <div style={{ ...mutedText, fontWeight: 400 }}>{item.name}</div>}
+                </>
+              ),
+              aside: (
+                <span style={{ color: isIn ? 'var(--fg-15803d)' : 'var(--fg-c2410c)', fontWeight: 700 }}>
+                  {isIn ? '+' : '−'}{fmtQty(e.qty)}
+                  {item.unit && <span style={{ fontWeight: 400, color: 'var(--text3)', fontSize: 12 }}> {item.unit}</span>}
+                </span>
+              ),
+              subtitle: (
+                <>
+                  {gio}
+                  {lenh && <> · <span style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--text2)' }}>{e.refCode ?? <LenhCode piCode={e.piCode} />}</span></>}
+                  {e.poCode && <> · <span style={{ fontFamily: 'monospace' }}>{e.poCode}</span></>}
+                </>
+              ),
+              meta: [
+                { label: 'Từ → Đến', value: `${whLabel(e.fromWarehouseCode, e.fromWarehouseName, e)} → ${whLabel(e.toWarehouseCode, e.toWarehouseName, e)}` },
+                ...((e.note || nguoiSua) ? [{ label: 'Ghi chú', value: <>{e.note || '—'}{nguoiSua && <div style={{ fontSize: 12, color: 'var(--text3)' }}>{nguoiSua}</div>}</> }] : []),
+              ],
+            }
+          })}
+        />
+      ) : (
       <div style={{ ...tableWrap, ...tableScrollBox }}>
         <table style={{ ...tbl, minWidth: 1040, tableLayout: 'auto' }}>
           <thead>
@@ -260,6 +317,7 @@ export default function WarehouseLedgerHistory({ warehouseId, warehouseCode }: {
           </tbody>
         </table>
       </div>
+      )}
     </div>
   )
 }

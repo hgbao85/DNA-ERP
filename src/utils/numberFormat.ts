@@ -30,6 +30,18 @@ export function fmtNum(n: number | string | null | undefined, digits?: number): 
   return v < 0 && /[1-9]/.test(out) ? `-${out}` : out;
 }
 
+/**
+ * Số lượng / định mức kiểu Việt, giữ tối đa `maxDigits` số lẻ (mặc định 4), bỏ số 0 thừa (rà giao diện 11/12/2026):
+ * 1.1978 -> "1,1978"; 1318.2 -> "1.318,2"; 1129 -> "1.129"; null -> "—". Kèm đơn vị: fmtQty(2.5, 4, 'Kg') -> "2,5 Kg".
+ */
+export function fmtQty(n: number | string | null | undefined, maxDigits = 4, unit?: string): string {
+  const v = toNumber(n);
+  if (v == null) return DASH;
+  let out = fmtNum(v, maxDigits);
+  if (out.includes(',')) out = out.replace(/0+$/, '').replace(/,$/, '');
+  return unit ? `${out} ${unit}` : out;
+}
+
 /** 5030 -> "5.030 mm"; 2.5 -> "2,5 mm". */
 export function fmtMm(n: number | string | null | undefined): string {
   const v = toNumber(n);

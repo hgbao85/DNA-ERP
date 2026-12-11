@@ -12,6 +12,7 @@ import { Download } from 'lucide-react'
 import { floorAdmin, type BeStageDetail, type BeStageDailyBoard, type BeStageProgressRow, type FloorStage } from '../../../services/floor-api'
 import { useFetch } from '../../../hooks/useFetch'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
+import ScrollX from '../../../components/ScrollX'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
@@ -24,16 +25,11 @@ import { todayVn } from './floorStats'
 import { deadlineText } from './stageOutputModel'
 import { btn, input, Notice, STAGE_LABEL } from './qlsxUi'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { Segmented } from '../Boss/bossUi'
 
 const TOPICS = ['floor', 'steel-issues', 'production-batches', 'qc-reviews'] as const
 const STAGES: FloorStage[] = ['PHOI', 'HAN', 'SON']
 const fmt = (n: number) => n.toLocaleString('vi-VN')
-
-const pill = (on: boolean): CSSProperties => ({
-  minHeight: 36, padding: '0 14px', borderRadius: 999, fontSize: 13, fontWeight: on ? 700 : 500, cursor: 'pointer',
-  border: `1px solid ${on ? 'var(--blue)' : 'var(--border2)'}`,
-  background: on ? 'var(--blue-bg)' : 'var(--surface)', color: on ? 'var(--blue-text)' : 'var(--text)',
-})
 
 const NAME_W = 190
 const NAME_W_MOBILE = 120
@@ -109,11 +105,7 @@ export default function StageDailyPage({ fixedStage }: { fixedStage: FloorStage 
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         {!fixedStage && (
-          <div role="group" aria-label="Chọn tổ" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {STAGES.map((s) => (
-              <button key={s} type="button" aria-pressed={stage === s} style={pill(stage === s)} onClick={() => pickStage(s)}>{STAGE_LABEL[s]}</button>
-            ))}
-          </div>
+          <Segmented ariaLabel="Chọn tổ" value={stage} onChange={pickStage} items={STAGES.map((s) => ({ key: s, label: STAGE_LABEL[s] }))} />
         )}
         {showPicker && <QueueWorkshopPicker ws={ws} />}
       </div>
@@ -166,7 +158,7 @@ function BoardTable({ board }: { board: DailyBoardView }) {
           Lệnh này chưa có dòng nào để hiện.
         </div>
       ) : (
-        <div style={{ overflowX: 'auto', maxWidth: '100%', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12 }}>
+        <ScrollX style={{ maxWidth: '100%', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12 }}>
           <table style={{ borderCollapse: 'separate', borderSpacing: 0, width: 'max-content', minWidth: '100%' }}>
             <thead>
               <tr>
@@ -190,7 +182,7 @@ function BoardTable({ board }: { board: DailyBoardView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollX>
       )}
       <div style={{ fontSize: 12, color: 'var(--text3)' }}>
         Ô ngày là số tổ báo (gồm phần KCS chưa chấm, đã trừ lần báo QLSX huỷ). Còn thiếu và % lấy từ chi tiết lệnh, đã trừ lỗi KCS, nên có thể khác Tổng báo.

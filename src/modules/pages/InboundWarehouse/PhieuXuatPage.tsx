@@ -31,6 +31,9 @@ import { sharedLineOptions, sharedPoolInputIds } from './sharedLineOptions'
 import { handoverStagesOf, recipientPlaceholder, slipKindLabel } from './handoverModel'
 import { getShippedBookings } from '../../../services/booking-shipments-api'
 import { BOOKING_SHIPPED_EVENT, gopPhieuDaXuat } from './chonKhoModel'
+import { useIsMobile } from '../../../hooks/useMediaQuery'
+import MobileListCards from '../../../components/MobileListCards'
+import { AllClear } from '../Boss/bossUi'
 
 const th: React.CSSProperties = { padding: '8px 12px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', textAlign: 'left', whiteSpace: 'nowrap' }
 const td: React.CSSProperties = { padding: '8px 12px', fontSize: 13, verticalAlign: 'middle' }
@@ -45,10 +48,38 @@ const ghost: React.CSSProperties = { display: 'inline-flex', alignItems: 'center
 
 const fmtQty = (n: number) => String(Math.round(n * 10_000) / 10_000)
 
+// G-10 (11/12/2026): "Nội dung" phiếu đã xuất là chuỗi dài nối bằng "; " -> mỗi vật tư một dòng, hiện tối đa 3 dòng + "+N vật tư" bấm mở hết.
+const CONTENT_PREVIEW = 3
+function SlipContent({ text }: { text: string }) {
+  const [open, setOpen] = useState(false)
+  const items = text.split('; ').filter(Boolean)
+  const extra = items.length - CONTENT_PREVIEW
+  const shown = open || extra <= 0 ? items : items.slice(0, CONTENT_PREVIEW)
+  return (
+    <div style={{ minWidth: 0 }}>
+      {shown.map((it, i) => <div key={i} style={{ overflowWrap: 'anywhere' }}>{it}</div>)}
+      {extra > 0 && (
+        <button
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          aria-expanded={open}
+          style={{ marginTop: 2, padding: '6px 0', minHeight: 32, border: 'none', background: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--fg-2563eb)' }}
+        >
+          {open ? 'Thu gọn' : `+${extra} vật tư`}
+        </button>
+      )}
+    </div>
+  )
+}
+
+// Hai tiêu đề con (Phiếu chờ ký / Đã xuất gần đây) nhỏ hơn tiêu đề khối "Phiếu xuất của kho" để có thứ bậc.
+const subHeading: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: 'var(--text2)' }
+
 /** `listOnly`: chỉ danh sách phiếu chờ ký / đã xuất, không có giỏ lập phiếu (kho Phụ kiện - phiếu vật tư kèm đan lập ở màn
  *  Vật tư kèm đan). */
 export default function PhieuXuatPage({ listOnly = false }: { listOnly?: boolean } = {}) {
   const { user } = useAuth()
+  const isMobile = useIsMobile()
   const cart = useIssueSlipCart()
   const { data: drafts, refetch: refetchDrafts } = useFetch(() => getIssueSlips('DRAFT'), [])
   const { data: issued, refetch: refetchIssued } = useFetch(() => getIssueSlips('ISSUED'), [])
@@ -192,17 +223,36 @@ export default function PhieuXuatPage({ listOnly = false }: { listOnly?: boolean
       </div>}
 
       {/* ── Phiếu chờ ký ── */}
-      <div style={{ fontSize: 14, fontWeight: 700, margin: '4px 0 10px' }}>Phiếu chờ ký ({drafts?.length ?? 0})</div>
-      {(drafts ?? []).length === 0 && <div style={{ fontSize: 13, color: 'var(--text3)', marginBottom: 16 }}>Không có phiếu nào chờ ký.</div>}
+      <div style={{ ...subHeading, margin: '4px 0 10px' }}>Phiếu chờ ký ({drafts?.length ?? 0})</div>
+      {(drafts ?? []).length === 0 && <div style={{ ...card, marginBottom: 16 }}><AllClear>Không có phiếu nào chờ ký.</AllClear></div>}
       {(drafts ?? []).map(s => (
         <DraftSlip key={s.id} slip={s} onChanged={() => { void refetchDrafts(); void refetchIssued() }} />
       ))}
 
       {/* ── Đã xuất ── */}
-      <div style={{ fontSize: 14, fontWeight: 700, margin: '20px 0 10px' }}>Phiếu đã xuất gần đây</div>
+      <div style={{ ...subHeading, margin: '20px 0 10px' }}>Phiếu đã xuất gần đây ({issuedRows.length})</div>
       <div style={card}>
         {issuedRows.length === 0 ? (
           <div style={{ padding: 14, fontSize: 13, color: 'var(--text3)' }}>Chưa có phiếu nào.</div>
+        ) : isMobile ? (
+          <div style={{ padding: 10 }}>
+            <MobileListCards
+              emptyText="Chưa có phiếu nào."
+              items={issuedRows.map(s => ({
+                key: s.key,
+                title: <span style={{ fontFamily: 'monospace', fontWeight: 700 }}>{s.code}</span>,
+                badge: <span style={{ fontSize: 12, color: 'var(--text3)', whiteSpace: 'nowrap' }}>{s.at ? format(new Date(s.at), 'dd/MM HH:mm') : '—'}</span>,
+                subtitle: <SlipContent text={s.content} />,
+                meta: [
+                  { label: 'Người nhận', value: s.recipient },
+                  ...(s.signedUrls.length > 0 ? [{
+                    label: 'Phiếu ký',
+                    value: <>{s.signedUrls.map((u, i) => <a key={u} href={u} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 36, color: 'var(--fg-2563eb)', marginRight: 10 }}>ảnh {i + 1}</a>)}</>,
+                  }] : []),
+                ],
+              }))}
+            />
+          </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             {/* 07/12 (V15): trên điện thoại cuộn ngang thay vì ép cột "Nội dung" xuống dòng từng chữ. */}
@@ -213,9 +263,9 @@ export default function PhieuXuatPage({ listOnly = false }: { listOnly?: boolean
                   <tr key={s.key} style={{ borderTop: '1px solid var(--border)' }}>
                     <td style={{ ...td, fontFamily: 'monospace', fontWeight: 600 }}>{s.code}</td>
                     <td style={{ ...td, whiteSpace: 'nowrap' }}>{s.at ? format(new Date(s.at), 'dd/MM HH:mm') : '—'}</td>
-                    <td style={td}>{s.content}</td>
+                    <td style={td}><SlipContent text={s.content} /></td>
                     <td style={td}>{s.recipient}</td>
-                    <td style={td}>{s.signedUrls.map((u, i) => <a key={u} href={u} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--fg-2563eb)', marginRight: 6 }}>ảnh {i + 1}</a>)}</td>
+                    <td style={td}>{s.signedUrls.map((u, i) => <a key={u} href={u} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', padding: '6px 2px', color: 'var(--fg-2563eb)', marginRight: 6 }}>ảnh {i + 1}</a>)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -1,12 +1,13 @@
 // Phần A – Đợt 10a (YC5): màn "Lịch xuất hàng" - booking của hãng tàu, Sales chọn hàng từ từng lệnh SX xếp lên cont.
 // `readOnly`: KHSX / Sếp dùng lại màn này chỉ để xem (ẩn nút ghi).
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, List, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useUrlParamValue, useUrlState } from '../../../hooks/useUrlState'
 import { getCustomers, type BeCustomer } from '../../../services/customers-api'
 import { listBookings } from '../../../services/bookings-api'
+import { Segmented } from '../Boss/bossUi'
 import LoadErrorState from '../../../components/LoadErrorState'
 import LoadingState from '../../../components/LoadingState'
 import SearchInput from '../../../components/SearchInput'
@@ -85,8 +86,9 @@ export default function BookingSchedulePage({ readOnly = false }: { readOnly?: b
         {!readOnly && (
           <button
             type="button"
+            className="primary"
             onClick={() => openForm(null)}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 40, padding: '9px 18px', border: 'none', borderRadius: 'var(--radius)', background: 'var(--bg-15803d)', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 40 }}
           >
             <Plus size={16} /> Tạo booking
           </button>
@@ -94,19 +96,12 @@ export default function BookingSchedulePage({ readOnly = false }: { readOnly?: b
       </div>
 
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
-        <div style={{ display: 'inline-flex', border: '1px solid var(--border)', borderRadius: 'var(--radius)', overflow: 'hidden' }}>
-          {([['calendar', 'Lịch tháng', <CalendarDays key="c" size={14} />], ['table', 'Bảng', <List key="t" size={14} />]] as const).map(([id, label, icon]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setView(id)}
-              aria-pressed={view === id}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 38, padding: '0 14px', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: view === id ? 700 : 500, background: view === id ? 'var(--bg-e8f5e9)' : 'var(--surface)', color: view === id ? 'var(--fg-2e7d32)' : 'var(--text2)' }}
-            >
-              {icon}{label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          ariaLabel="Kiểu xem"
+          items={[{ key: 'calendar' as const, label: 'Lịch tháng' }, { key: 'table' as const, label: 'Bảng' }]}
+          value={view}
+          onChange={setView}
+        />
         <select value={customerId} onChange={e => setCustomerId(e.target.value)} aria-label="Lọc theo khách hàng" style={{ ...control, minWidth: 150, maxWidth: '100%' }}>
           <option value="">Tất cả khách hàng</option>
           {(customers ?? []).map(c => <option key={c.id} value={String(c.id)}>{c.name}</option>)}

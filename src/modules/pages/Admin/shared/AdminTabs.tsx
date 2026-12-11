@@ -1,5 +1,5 @@
 'use client'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { tabBtn } from '../../../../styles/buttons'
 import { useIsMobile } from '../../../../hooks/useMediaQuery'
 
@@ -15,6 +15,11 @@ export default function AdminTabs<K extends string>({ tabs, active, onChange, ac
   accent: string
 }) {
   const isMobile = useIsMobile()
+  // I-02: thanh tab cuộn ngang trên điện thoại - tự cuộn tab đang chọn vào tầm nhìn (mở bằng đường link thông báo).
+  const activeRef = useRef<HTMLButtonElement | null>(null)
+  useEffect(() => {
+    activeRef.current?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' })
+  }, [active])
   return (
     <div style={{
       display: 'flex', gap: 2, borderBottom: '1px solid var(--border)', marginBottom: 18,
@@ -23,6 +28,7 @@ export default function AdminTabs<K extends string>({ tabs, active, onChange, ac
       {tabs.map(t => (
         <button
           key={t.id}
+          ref={active === t.id ? activeRef : undefined}
           onClick={() => onChange(t.id)}
           style={{
             ...tabBtn(active === t.id, accent), display: 'inline-flex', alignItems: 'center', gap: 6,

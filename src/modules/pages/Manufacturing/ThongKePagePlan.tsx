@@ -40,6 +40,8 @@ import { useUrlState } from '../../../hooks/useUrlState'
 import MilestoneBoardView from './MilestoneBoardView'
 import CapacityView from './CapacityView'
 import PieceSyncView from './PieceSyncView'
+import { UnderlineTabs } from '../Boss/bossUi'
+import FilterPills from '../../../components/FilterPills'
 import LenhCodeText from '../../../components/LenhCodeText'
 // Phần A – Đợt 2: số LSX + xưởng cơ khí
 import { lineCode, matchesLenhSearch } from '../../../utils/lenhCode'
@@ -1096,11 +1098,52 @@ function MfgStageTracker({
   selectedStage?: MfgStage | null
   onSelectStage?: (stage: MfgStage) => void
 }) {
+  const isMobile = useIsMobile()
   const currentIdx = allDone
     ? MFG_STAGES.length
     : currentStage
       ? MFG_STAGES.findIndex(s => s.key === currentStage)
       : -1
+
+  // Điện thoại: 5 bước xếp DỌC (mỗi bước 1 dòng) để thấy đủ cả 5 - trước đây thanh ngang bị cắt, không thấy Đóng gói (B-10).
+  if (isMobile) {
+    return (
+      <div role="list" style={{ display: 'flex', flexDirection: 'column', paddingTop: 4 }}>
+        {MFG_STAGES.map(stage => {
+          const idx         = MFG_STAGES.findIndex(s => s.key === stage.key)
+          const pct         = stagePercents?.[stage.key]
+          const done        = allDone || (pct !== undefined ? pct >= 100 : idx < currentIdx)
+          const active      = !done && (pct !== undefined ? pct > 0 : idx === currentIdx)
+          const clickable   = !!onSelectStage && !!reachedStages?.has(stage.key)
+          const isSelected  = selectedStage === stage.key
+          const color       = done ? 'var(--green)' : active ? 'var(--amber)' : 'var(--border)'
+          const Icon        = STAGE_TRACKER_ICONS[stage.key]
+          const showPct     = pct !== undefined && PERCENT_STAGE_KEYS.has(stage.key) && (active || done)
+          return (
+            <div
+              key={stage.key}
+              role="listitem"
+              onClick={clickable ? () => onSelectStage!(stage.key) : undefined}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 10, minHeight: 40, padding: '6px 8px', borderRadius: 8,
+                cursor: clickable ? 'pointer' : 'default',
+                background: isSelected ? 'var(--surface2)' : 'transparent',
+                borderBottom: '1px solid var(--border)',
+              }}
+            >
+              <div style={{ width: 22, height: 22, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: color, color: done || active ? '#fff' : 'var(--text3)' }}>
+                {done ? <CheckCircle2 size={13} /> : <Icon size={13} />}
+              </div>
+              <div style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: active || isSelected ? 700 : 600, color: active ? 'var(--amber)' : done ? 'var(--text2)' : 'var(--text3)' }}>
+                {stage.label}
+              </div>
+              {showPct && <div style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: active ? 'var(--amber)' : 'var(--text2)' }}>{pct}%</div>}
+            </div>
+          )
+        })}
+      </div>
+    )
+  }
 
   // 5 bước × minWidth 64 không vừa điện thoại dọc - cho cuộn ngang thay vì ép chữ đè lên nhau.
   return (
@@ -1564,11 +1607,19 @@ export default function ThongKePagePlan() {
   const isCapacity = view === 'nang-luc' // Phần A – Đợt 3 (YC10): năng lực 1,3 cont/ngày
   const isSync = view === 'dong-bo'
   const viewSwitch = (
-    <div style={{ display: 'inline-flex', borderBottom: '1px solid var(--border)' }}>
-      <button type="button" onClick={() => setView(null)} style={tabBtn(!isBoard && !isCapacity && !isSync, 'var(--fg-1d4ed8)')}>Theo lệnh</button>
-      <button type="button" onClick={() => setView('moc')} style={tabBtn(isBoard, 'var(--fg-1d4ed8)')}>Bảng mốc</button>
-      <button type="button" onClick={() => setView('nang-luc')} style={tabBtn(isCapacity, 'var(--fg-1d4ed8)')}>Năng lực</button>
-      <button type="button" onClick={() => setView('dong-bo')} style={tabBtn(isSync, 'var(--fg-1d4ed8)')}>Đồng bộ Phôi – Hàn</button>
+    // Thanh tab cấp 1 dùng chung (không bẻ dòng, cuộn ngang được). Nằm cả hàng riêng dưới tiêu đề; -12 để bù khoảng cách dưới mặc định của UnderlineTabs.
+    <div style={{ flex: '1 1 100%', minWidth: 0, maxWidth: '100%', marginBottom: -12 }}>
+      <UnderlineTabs
+        ariaLabel="Chế độ xem Tổng hợp lệnh SX"
+        value={isBoard ? 'moc' : isCapacity ? 'nang-luc' : isSync ? 'dong-bo' : 'lenh'}
+        onChange={k => setView(k === 'lenh' ? null : k)}
+        items={[
+          { key: 'lenh', label: 'Theo lệnh' },
+          { key: 'moc', label: 'Bảng mốc' },
+          { key: 'nang-luc', label: 'Năng lực' },
+          { key: 'dong-bo', label: 'Đồng bộ Phôi – Hàn', shortLabel: 'Đồng bộ' },
+        ]}
+      />
     </div>
   )
   if (isCapacity) return <CapacityView viewSwitch={viewSwitch} />
@@ -2112,25 +2163,20 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
 
       {/* Filter + Search */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {([['all', 'Tất cả'], ['PRODUCING', 'Đang sản xuất'], ['DONE', 'Hoàn thành'], ['WAIT_END', 'Chờ kết thúc']] as [FilterStatus, string][]).map(([key, label]) => (
-            <button key={key} onClick={() => { setFilter(key); setPage(1) }}
-              style={{ padding: '5px 14px', fontSize: 12, fontWeight: 600, borderRadius: 20, border: 'none', cursor: 'pointer',
-                background: filter === key ? 'var(--bg-1d4ed8)' : 'var(--surface2)',
-                color: filter === key ? '#fff' : 'var(--text)',
-              }}>
-              {label} <span style={key === 'WAIT_END' && counts.WAIT_END > 0 ? { color: filter === key ? '#fff' : 'var(--fg-dc2626)', fontWeight: 800 } : { opacity: 0.75 }}>({counts[key]})</span>
-            </button>
-          ))}
-        </div>
+        <FilterPills<FilterStatus>
+          options={[{ key: 'all', label: 'Tất cả' }, { key: 'PRODUCING', label: 'Đang sản xuất' }, { key: 'DONE', label: 'Hoàn thành' }, { key: 'WAIT_END', label: 'Chờ kết thúc' }]}
+          active={filter}
+          onChange={key => { setFilter(key); setPage(1) }}
+          countFor={key => counts[key]}
+        />
         {!scopedWorkshopId && workshopList.length > 0 && (
           <select aria-label="Lọc theo xưởng" value={activeWorkshopFilter} onChange={e => setWorkshopFilter(e.target.value)}
-            style={{ padding: '6px 10px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text)' }}>
+            style={{ minHeight: 36, padding: '0 10px', fontSize: 13, width: isMobile ? '100%' : 200, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text)' }}>
             <option value="">Tất cả xưởng</option>
             {workshopList.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
           </select>
         )}
-        <div style={{ position: 'relative', width: isMobile ? '100%' : 280 }}>
+        <div style={{ position: 'relative', flex: isMobile ? '1 1 100%' : '1 1 280px', minWidth: 0, maxWidth: isMobile ? undefined : 420 }}>
           <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text3)', pointerEvents: 'none' }} />
           <input
             type="text"

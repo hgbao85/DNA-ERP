@@ -14,7 +14,7 @@ import MobileListCards from '../../../../components/MobileListCards'
 import { useIsCompact, useIsMobile } from '../../../../hooks/useMediaQuery'
 import { btnSecondary } from '../../../../styles/buttons'
 import { tableWrap, tbl, th, td, row, tableScrollBox, stickyHeaderRow } from '../../../../styles/table'
-import { pageTitle } from '../../../../styles/typography'
+import { cardTitle } from '../../../../styles/typography'
 
 export interface AdminColumn<T> {
   key: string
@@ -430,14 +430,17 @@ export default function AdminEntityPage<T extends { id: number | string }>({
 
   const renderCell = (item: T, col: AdminColumn<T>) => (col.render ? col.render(item) : defaultCell(item, col.key))
 
+  // D-08 / I-06: nút sửa / xóa trên điện thoại cao 36 px, cách nhau 12 px (máy tính giữ 26 px).
+  const btnSize = isMobile ? 36 : 26
   const renderActions = (item: T) => (
-    <div style={{ display: 'inline-flex', gap: 4 }}>
+    <div style={{ display: 'inline-flex', gap: isMobile ? 12 : 4 }}>
       {!readOnly && config.rowActions?.(item, { refetch, ask })}
       {canUpdate && (
         <button
           onClick={() => openEdit(item)}
           title="Sửa"
-          style={{ width: 26, height: 26, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer' }}
+          aria-label="Sửa"
+          style={{ width: btnSize, height: btnSize, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer' }}
         >
           <Pencil size={14} strokeWidth={2.25} />
         </button>
@@ -446,7 +449,8 @@ export default function AdminEntityPage<T extends { id: number | string }>({
         <button
           onClick={() => handleDelete(item)}
           title="Xóa"
-          style={{ width: 26, height: 26, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--fg-c62828)', cursor: 'pointer' }}
+          aria-label="Xóa"
+          style={{ width: btnSize, height: btnSize, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--fg-c62828)', cursor: 'pointer' }}
         >
           <Trash2 size={14} strokeWidth={2.25} />
         </button>
@@ -462,7 +466,7 @@ export default function AdminEntityPage<T extends { id: number | string }>({
         {!embedded && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: isMobile ? '100%' : 0 }}>
             {config.icon}
-            <h2 style={{ ...pageTitle, margin: 0 }}>{config.title}</h2>
+            <h2 style={{ ...cardTitle, margin: 0 }}>{config.title}</h2>
             <span style={{ fontSize: 12, color: 'var(--text3)' }}>({filtered.length})</span>
           </div>
         )}
@@ -542,9 +546,10 @@ export default function AdminEntityPage<T extends { id: number | string }>({
         // Điện thoại: thẻ thay bảng - cột đầu làm tiêu đề thẻ, các cột còn lại thành lưới nhãn/giá trị.
         <>
           {canBulkDelete && (
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text2)', marginBottom: 8 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text2)', marginBottom: 8, minHeight: 36 }}>
               <input
                 type="checkbox"
+                style={{ width: 16, height: 16, flex: 'none', margin: 0 }}
                 checked={pageAllSelected}
                 ref={el => { if (el) el.indeterminate = pageSomeSelected }}
                 onChange={togglePageSelected}
@@ -569,7 +574,7 @@ export default function AdminEntityPage<T extends { id: number | string }>({
                       checked={selectedIds.has(item.id)}
                       onClick={e => e.stopPropagation()}
                       onChange={() => toggleSelected(item.id)}
-                      style={{ width: 18, height: 18, flexShrink: 0 }}
+                      style={{ width: 18, height: 18, flex: 'none', margin: 0 }}
                     />
                     {titleText}
                   </span>
@@ -594,6 +599,7 @@ export default function AdminEntityPage<T extends { id: number | string }>({
                       <input
                         type="checkbox"
                         aria-label="Chọn tất cả dòng ở trang này"
+                        style={{ width: 16, height: 16, flex: 'none', margin: 0 }}
                         checked={pageAllSelected}
                         ref={el => { if (el) el.indeterminate = pageSomeSelected }}
                         onChange={togglePageSelected}
@@ -622,6 +628,7 @@ export default function AdminEntityPage<T extends { id: number | string }>({
                         <input
                           type="checkbox"
                           aria-label="Chọn dòng này"
+                          style={{ width: 16, height: 16, flex: 'none', margin: 0 }}
                           checked={selectedIds.has(item.id)}
                           onChange={() => toggleSelected(item.id)}
                         />
@@ -669,7 +676,7 @@ export default function AdminEntityPage<T extends { id: number | string }>({
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' }}>
                   <input
                     type="checkbox"
-                    style={{ width: 'auto', flex: 'none', margin: 0 }}
+                    style={{ width: 16, height: 16, flex: 'none', margin: 0 }}
                     checked={!!(values as Record<string, unknown>)[f.name]}
                     onChange={e => setField(f.name, e.target.checked)}
                   />

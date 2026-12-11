@@ -30,6 +30,8 @@ export type RowTone = 'default' | 'alert' | 'muted'
 export interface LenhSanXuatBoardProps<T> {
   title: ReactNode
   subtitle?: ReactNode
+  /** Ẩn biểu tượng + tiêu đề (chỉ còn câu phụ) khi trang cha đã có tiêu đề chung (vd KCS Phôi, 11/12/2026). Mặc định hiện. */
+  hideTitle?: boolean
   icon?: ReactNode
   onBack?: () => void
   backLabel?: string
@@ -74,14 +76,14 @@ export default function LenhSanXuatBoard<T>(p: LenhSanXuatBoardProps<T>) {
       )}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 'var(--space-4)', flexWrap: 'wrap' }}>
-        {p.icon && (
+        {p.icon && !p.hideTitle && (
           <div style={{ width: 34, height: 34, borderRadius: 'var(--radius)', background: 'var(--bg-fff3e0)', color: 'var(--fg-e65100)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             {p.icon}
           </div>
         )}
         <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-          <h2 style={{ fontSize: 'clamp(16px, 4.5vw, 19px)', fontWeight: 800, lineHeight: 1.3 }}>{p.title}</h2>
-          {p.subtitle && <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 2 }}>{p.subtitle}</div>}
+          {!p.hideTitle && <h2 style={{ fontSize: 'clamp(16px, 4.5vw, 19px)', fontWeight: 800, lineHeight: 1.3 }}>{p.title}</h2>}
+          {p.subtitle && <div style={{ fontSize: p.hideTitle ? 13 : 12, color: 'var(--text3)', marginTop: p.hideTitle ? 0 : 2 }}>{p.subtitle}</div>}
         </div>
         {p.headerRight && <div style={{ marginLeft: 'auto' }}>{p.headerRight}</div>}
       </div>

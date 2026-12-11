@@ -7,6 +7,7 @@ import HuongDanCatPage from '../Phoi/HuongDanCatPage'
 import KhoPhoiPage from '../Phoi/KhoPhoiPage'
 import KhungHanPage from '../Han/KhungHanPage'
 import ManhChoDanPage from '../Son/ManhChoDanPage'
+import { BossPageHeader, UnderlineTabs } from '../Boss/bossUi'
 
 export type TeamViewTab = 'huong-dan-cat' | 'kho-phoi' | 'khung-han' | 'manh-cho-dan'
 
@@ -21,22 +22,8 @@ export default function QlsxTeamViewsPage({ initialSub = 'huong-dan-cat' }: { in
   const [sub, setSub] = useState<TeamViewTab>(initialSub)
   return (
     <div>
-      <div role="tablist" aria-label="Xem các tổ" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 'var(--space-4)' }}>
-        {TEAM_VIEW_TABS.map(t => {
-          const active = sub === t.id
-          return (
-            <button key={t.id} role="tab" aria-selected={active} onClick={() => setSub(t.id)}
-              style={{
-                padding: '8px 14px', fontSize: 13, fontWeight: 600, borderRadius: 8, cursor: 'pointer', border: '1px solid',
-                borderColor: active ? 'var(--fg-e65100)' : 'var(--border)',
-                background: active ? 'var(--bg-fff3e0)' : 'var(--surface)',
-                color: active ? 'var(--fg-e65100)' : 'var(--text2)',
-              }}>
-              {t.label}
-            </button>
-          )
-        })}
-      </div>
+      <BossPageHeader title="Xem các tổ" subtitle="Chỉ xem màn của tổ Phôi / Hàn / Sơn" />
+      <UnderlineTabs ariaLabel="Xem các tổ" items={TEAM_VIEW_TABS.map(t => ({ key: t.id, label: t.label }))} value={sub} onChange={setSub} />
       {/* Chỉ xem: KhoPhoiPage không bật kiểm kê (canStocktake mặc định false). */}
       {sub === 'huong-dan-cat' && <HuongDanCatPage />}
       {sub === 'kho-phoi' && <KhoPhoiPage />}

@@ -59,7 +59,7 @@
 import { useUrlParamValue } from '../../../hooks/useUrlState'
 import { focusAttr, focusAttrAny, focusKey } from '../../../utils/notificationLink'
 import { useEffect, useMemo, useState } from 'react'
-import { ClipboardCheck, Check, Clock, ChevronLeft, ChevronRight, AlertTriangle, Upload, X, Plus, Wrench } from 'lucide-react'
+import { ClipboardCheck, Check, Clock, ChevronLeft, ChevronRight, AlertTriangle, Upload, X, Plus } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import * as api from '../../../services/api'
 import type { BeSteelIssue, BeQcReview, BeCutBundle, BeStepBundle, BePiOrderSummary, QcReviewResult } from '../../../services/steel-issues-api'
@@ -75,7 +75,8 @@ import KcsVatTuThanhPhamPage from './KcsVatTuThanhPhamPage'
 import KcsChanNhomSection from './KcsChanNhomSection'
 import MobileListCards from '../../../components/MobileListCards'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { pageSubtitle } from '../../../styles/typography'
+import { BossPageHeader, Chip, UnderlineTabs } from '../Boss/bossUi'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
 import {
@@ -291,12 +292,6 @@ function buildPiRows(
     .sort((a, b) => b.pendingCount - a.pendingCount)
 }
 
-const sectionTabBtn = (active: boolean): React.CSSProperties => ({
-  display: 'inline-flex', alignItems: 'center', padding: '7px 14px', fontSize: 13, fontWeight: 600,
-  border: '1px solid ' + (active ? ACCENT : 'var(--border)'), borderRadius: 20, cursor: 'pointer',
-  background: active ? 'var(--accent-bg, var(--bg-fff3e8))' : 'var(--surface)', color: active ? ACCENT : 'var(--text2)',
-})
-
 export default function KcsPhoiPage() {
   // `?sub=chan-nhom` từ thông báo "Phôi gửi KCS vật tư không gắn mảnh" mở thẳng tab con tương ứng.
   const urlSub = useUrlParamValue('sub')
@@ -307,11 +302,10 @@ export default function KcsPhoiPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
-        <button onClick={() => setSection('sat')} style={sectionTabBtn(section === 'sat')}>Cắt sắt</button>
-        <button onClick={() => setSection('vattutp')} style={sectionTabBtn(section === 'vattutp')}>Vật tư TP</button>
-        <button onClick={() => setSection('chan-nhom')} style={sectionTabBtn(section === 'chan-nhom')}>VT không gắn mảnh</button>
-      </div>
+      {/* D-03 (11/12/2026): 1 tiêu đề chung + 3 tab con gạch chân; mỗi tab chỉ còn câu phụ của nó. */}
+      <BossPageHeader title="Màn hình KCS — Công đoạn Phôi" />
+      <UnderlineTabs ariaLabel="Mục KCS Phôi" value={section} onChange={setSection}
+        items={[{ key: 'sat', label: 'Cắt sắt' }, { key: 'vattutp', label: 'Vật tư TP' }, { key: 'chan-nhom', label: 'VT không gắn mảnh' }]} />
       {section === 'sat' ? <KcsSatSection /> : section === 'vattutp' ? <KcsVatTuThanhPhamPage /> : <KcsChanNhomSection />}
     </div>
   )
@@ -359,9 +353,6 @@ function KcsSatSection() {
 
   return (
     <div>
-      <h2 style={{ ...pageTitle, marginBottom: 2, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-        <Wrench size={20} /> Màn hình KCS — Công đoạn Phôi
-      </h2>
       <div style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
         Kiểm tra chất lượng theo từng cỡ đoạn — bấm vào lệnh có đợt chờ chấm để chấm.
       </div>
@@ -384,17 +375,17 @@ function KcsSatSection() {
                 <td style={{ ...td, fontWeight: 700, fontFamily: 'monospace' }}><LenhCode piCode={r.poNumber} /></td>
                 <td style={tdR}>
                   {r.pendingCount > 0
-                    ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: AMBER, fontWeight: 700 }}><Clock size={12} /> {r.pendingCount}</span>
+                    ? <Chip tone="warn"><Clock size={12} /> {r.pendingCount}</Chip>
                     : r.blockedCount > 0
-                      ? <span style={{ color: 'var(--text3)' }}>{r.blockedCount} đợt chưa chấm được</span>
-                      : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: GREEN }}><Check size={12} /> đã duyệt hết</span>}
+                      ? <Chip tone="neutral">{r.blockedCount} đợt chưa chấm được</Chip>
+                      : <Chip tone="ok"><Check size={12} /> đã duyệt hết</Chip>}
                   {r.pendingCount > 0 && r.blockedCount > 0 && <span style={{ fontSize: 11, color: 'var(--text3)' }}> (+{r.blockedCount} chưa chấm được)</span>}
                 </td>
                 <td style={{ ...td, textAlign: 'center', color: 'var(--text3)' }}><ChevronRight size={16} /></td>
               </tr>
             ))}
             {piRows.length === 0 && (
-              <tr><td colSpan={3} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg"><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><AlertTriangle size={14} /> Chưa có đợt nào chờ chấm</span></div></td></tr>
+              <tr><td colSpan={3} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg"><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Check size={14} color="var(--green)" /> Chưa có đợt nào chờ chấm</span></div></td></tr>
             )}
           </tbody>
         </table>

@@ -26,11 +26,16 @@ import { btn, chip, column, hint, loadingText, page, wrap } from './scan/scanUi'
 function Header({ user, onChangePassword, onLogout }: {
   user: { name: string; mfgRole?: string | null } | null; onChangePassword: () => void; onLogout: () => void
 }) {
+  // A-11 (11/12/2026): KCS chuyền kiểm chấm đợt của người khác, không xem sản lượng của mình -> tiêu đề theo vai.
+  const title = user?.mfgRole === 'KCS_CHUYEN_KIEM' ? 'DNA · KCS chuyền kiểm' : 'DNA · Sản lượng của tôi'
+  useEffect(() => {
+    if (user?.mfgRole === 'KCS_CHUYEN_KIEM') document.title = title
+  }, [user?.mfgRole, title])
   return (
     <header style={{ background: 'var(--surface)', borderBottom: '1px solid var(--border)', position: 'sticky', top: 0, zIndex: 10 }}>
       <div style={{ ...wrap, paddingBottom: 8, paddingTop: 8, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minHeight: 56 }}>
         <div style={{ flex: '1 1 160px', minWidth: 0 }}>
-          <h1 style={{ fontSize: 16, fontWeight: 700 }}>DNA · Sản lượng của tôi</h1>
+          <h1 style={{ fontSize: 16, fontWeight: 700 }}>{title}</h1>
           {user && <div style={{ ...hint, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {user.name}{user.mfgRole && STAGE_LABEL[user.mfgRole] ? ` · tổ ${STAGE_LABEL[user.mfgRole]}` : ''}
           </div>}

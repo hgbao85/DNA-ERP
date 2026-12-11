@@ -1,15 +1,13 @@
-import { useEffect, useState, useCallback, useRef } from 'react'
-import { useCloseNavOnNotification } from '../../../hooks/useCloseNavOnNotification'
-import { LayoutDashboard, Package, LogOut, Grid, CalendarClock, ClipboardList, Warehouse, FilePlus, Layers, PackageCheck, Menu, X, AlertTriangle, PackageOpen } from 'lucide-react'
+import { useEffect, useState, useRef } from 'react'
+import { LayoutDashboard, Package, CalendarClock, ClipboardList, Warehouse, FilePlus, Layers, PackageCheck, AlertTriangle, PackageOpen, ClipboardCheck } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
 import { canWritePlanning } from '../../../utils/writeAccess'
 import { useFetch } from '../../../hooks/useFetch'
-import { useIsCompact, useIsMobile } from '../../../hooks/useMediaQuery'
 import { useUrlState } from '../../../hooks/useUrlState'
 import { useWorkQueue } from '../../../context/WorkQueueContext'
 import { getCuttingBatchSolves } from '../../../services/cutting-batch-api'
 import { getCuttingRecheckPending } from '../../../services/production-invoices-api'
-import NotificationCenter from '../../../components/NotificationCenter'
+import AppShell, { type ShellNavGroup } from '../../../components/shell/AppShell'
 import VatTuDashboardPage from './VatTuDashboardPage'
 import MfgWarehousesPage from '../Manufacturing/MfgWarehousesPage'
 import SKUReviewPage from './SKUReviewPage'
@@ -20,7 +18,6 @@ import GomDotCatPage from './GomDotCatPage'
 import VatTuCanVePage from '../MaterialsDue/VatTuCanVePage'
 import SoBaoVuotDoanPage from '../Manufacturing/SoBaoVuotDoanPage'
 import HangSkuHuyPage from './HangSkuHuyPage'
-import ThemeToggle from '../../../components/ThemeToggle'
 
 type Page = 'planforms' | 'duyet-sku' | 'vattu' | 'thongke' | 'lenh-sx' | 'gom-cat' | 'warehouses' | 'vat-tu-can-ve' | 'so-bao-vuot-doan' | 'hang-sku-huy'
 
@@ -30,7 +27,7 @@ const isPage = (v: string | null): v is Page => !!v && (PAGE_VALUES as string[])
 interface Props { onBack?: () => void }
 
 export default function ProductionPlanApp({ onBack }: Props) {
-  const { user, logout, isBoss } = useAuth()
+  const { user, isBoss } = useAuth()
   // 01/12/2026: Giám đốc thuần chỉ xem Danh sách SKU và Tối ưu cắt sắt; Giám đốc kiêm KHSX giữ quyền KHSX.
   const canPlan = canWritePlanning(user)
   // `p` trong query string - cho phép NotificationCenter mở đúng tab (vd thông báo cắt sắt trỏ
@@ -43,13 +40,6 @@ export default function ProductionPlanApp({ onBack }: Props) {
   useEffect(() => {
     if (isPage(urlPage) && urlPage !== activePage) setActivePageState(urlPage)
   }, [urlPage])
-  // Màn hình hẹp (< 900px): sidebar ẩn thành drawer mở qua nút ☰ - cùng idiom SalesApp/PurchasingApp.
-  const isCompact = useIsCompact()
-  const isMobile = useIsMobile()
-  const [drawerOpen, setDrawerOpen] = useState(false)
-  const closeNav = useCallback(() => setDrawerOpen(false), [])
-  useCloseNavOnNotification(closeNav)
-
   // Gói 1 đổi cách làm (anh Nhân 08/12/2026): QLSX tính, KHSX tạo lệnh - số đỏ của KHSX = phương án QLSX tính xong, dùng được,
   // chờ tạo lệnh. (Số đỏ gợi ý gộp + lệnh đổi xưởng chờ kiểm đã chuyển sang menu QLSX.) Giám đốc thuần chỉ xem - không tải.
   const { data: batchSolves, refetch: refetchSolves } = useFetch(() => (canPlan ? getCuttingBatchSolves() : Promise.resolve([])), [canPlan])
@@ -71,90 +61,29 @@ export default function ProductionPlanApp({ onBack }: Props) {
   // có sẵn ở label dòng dưới).
   const { counts: workQueue } = useWorkQueue()
 
-  const NAV: { page: Page; icon: React.ReactNode; label: string; badge?: number }[] = [
-    { page: 'thongke',    icon: <CalendarClock size={16} />,   label: 'Tổng hợp lệnh SX' },
-    { page: 'planforms',  icon: <LayoutDashboard size={16} />, label: 'Danh sách SKU' },
-    { page: 'duyet-sku',  icon: <FilePlus size={16} />,        label: 'Duyệt SKU', badge: workQueue.khsxSkuReview },
-    { page: 'lenh-sx',    icon: <ClipboardList size={16} />,   label: isBoss ? 'Duyệt lệnh SX' : 'Lệnh sản xuất mới', badge: isBoss ? workQueue.bossProductionApproval : workQueue.khsxProductionRejected },
-    { page: 'gom-cat',    icon: <Layers size={16} />,          label: 'Tối ưu cắt sắt', badge: batchCount },
-    { page: 'vattu',      icon: <Package size={16} />,         label: 'Tổng hợp vật tư' },
-    { page: 'warehouses', icon: <Warehouse size={16} />,       label: 'Tổng hợp kho' },
-    // Phần A – Đợt 4: chỉ xem, KHÔNG badge (Sếp 05/11).
-    { page: 'vat-tu-can-ve', icon: <PackageCheck size={16} />, label: 'Vật tư cần về' },
-    // Tồn đoạn theo lệnh - nghiệp vụ 14/11: KHSX xem sổ báo vượt (QLSX mới đóng dòng).
-    { page: 'so-bao-vuot-doan', icon: <AlertTriangle size={16} />, label: 'Sổ báo vượt đoạn' },
-    // Huỷ lệnh đợt 2 - Q5/Q6 (24/11/2026): chuyển hàng đã đóng gói / khung đã đan của SKU đã huỷ sang SKU khác.
-    { page: 'hang-sku-huy', icon: <PackageOpen size={16} />, label: 'Hàng SKU đã huỷ' },
+  // Nhóm menu (rà giao diện 11/12/2026, B-07): giữ nguyên thứ tự + nhãn từng mục, chỉ thêm tiêu đề nhóm.
+  const item = (id: Page, label: string, icon: React.ReactNode, badge?: number) => ({ id, label, icon, badge })
+  const groups: ShellNavGroup[] = [
+    { key: 'san-xuat', label: 'Sản xuất', items: [
+      item('thongke', 'Tổng hợp lệnh SX', <CalendarClock size={16} />),
+      item('planforms', 'Danh sách SKU', <LayoutDashboard size={16} />),
+      item('duyet-sku', 'Duyệt SKU', <FilePlus size={16} />, workQueue.khsxSkuReview),
+      item('lenh-sx', isBoss ? 'Duyệt lệnh SX' : 'Lệnh sản xuất mới', <ClipboardList size={16} />, isBoss ? workQueue.bossProductionApproval : workQueue.khsxProductionRejected),
+      item('gom-cat', 'Tối ưu cắt sắt', <Layers size={16} />, batchCount),
+    ] },
+    { key: 'vat-tu-kho', label: 'Vật tư & kho', items: [
+      item('vattu', 'Tổng hợp vật tư', <Package size={16} />),
+      item('warehouses', 'Tổng hợp kho', <Warehouse size={16} />),
+      // Phần A – Đợt 4: chỉ xem, KHÔNG badge (Sếp 05/11).
+      item('vat-tu-can-ve', 'Vật tư cần về', <PackageCheck size={16} />),
+    ] },
+    { key: 'theo-doi', label: 'Theo dõi', items: [
+      // Tồn đoạn theo lệnh - nghiệp vụ 14/11: KHSX xem sổ báo vượt (QLSX mới đóng dòng).
+      item('so-bao-vuot-doan', 'Sổ báo vượt đoạn', <AlertTriangle size={16} />),
+      // Huỷ lệnh đợt 2 - Q5/Q6 (24/11/2026): chuyển hàng đã đóng gói / khung đã đan của SKU đã huỷ sang SKU khác.
+      item('hang-sku-huy', 'Hàng SKU đã huỷ', <PackageOpen size={16} />),
+    ] },
   ]
-
-  const selectPage = (page: Page) => { setActivePage(page); setDrawerOpen(false) }
-
-  const navBtn = ({ page, icon, label, badge }: typeof NAV[number]) => {
-    const active = activePage === page
-    return (
-      <button
-        key={page}
-        onClick={() => selectPage(page)}
-        style={{
-          display: 'flex', alignItems: 'center', gap: 9, width: '100%', padding: isCompact ? '11px 10px' : '8px 10px', marginBottom: 2,
-          border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', textAlign: 'left', fontSize: 13,
-          background: active ? 'var(--bg-e8f5e9)' : 'transparent',
-          color: active ? 'var(--fg-2e7d32)' : 'var(--text)',
-          fontWeight: active ? 600 : 400,
-        }}
-      >
-        {icon}
-        <span style={{ flex: 1 }}>{label}</span>
-        {badge !== undefined && badge > 0 && (
-          <span style={{ minWidth: 18, height: 18, padding: '0 5px', borderRadius: 20, background: 'var(--bg-c62828)', color: '#fff', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {badge}
-          </span>
-        )}
-      </button>
-    )
-  }
-
-  const sidebar = (
-    <div style={{ width: 210, flexShrink: 0, height: '100%', background: 'var(--surface)', borderRight: '1px solid var(--border)', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ padding: '16px 16px 12px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-          {onBack && (
-            <button onClick={onBack} style={{ padding: 6, background: 'var(--surface2)', border: 'none', borderRadius: 'var(--radius)', display: 'flex', cursor: 'pointer' }} title="Trở về trang chủ">
-              <Grid size={16} color="var(--text)" />
-            </button>
-          )}
-          <div style={{ fontWeight: 700, fontSize: 14, flex: 1 }}>Kế hoạch sản xuất</div>
-          {isCompact && (
-            <button onClick={() => setDrawerOpen(false)} aria-label="Đóng menu" style={{ padding: 4, background: 'transparent', border: 'none', display: 'flex' }}>
-              <X size={18} />
-            </button>
-          )}
-        </div>
-        <div style={{ fontSize: 11, color: 'var(--text3)' }}>Đông Nam Á Corp</div>
-      </div>
-
-      <nav style={{ flex: 1, padding: '4px 8px', overflowY: 'auto' }}>
-        {NAV.map(navBtn)}
-      </nav>
-
-      <div style={{ padding: '12px 16px', borderTop: '1px solid var(--border)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ width: 28, height: 28, flexShrink: 0, borderRadius: '50%', background: 'var(--bg-e8f5e9)', color: 'var(--fg-2e7d32)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>
-            {user?.name.split(' ').pop()?.substring(0, 2).toUpperCase()}
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.name}</div>
-            <div style={{ fontSize: 10, color: 'var(--text3)' }}>Kế hoạch SX</div>
-          </div>
-          <ThemeToggle />
-          {!isCompact && <NotificationCenter color="var(--text3)" />}
-          <button onClick={logout} style={{ padding: 4, background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex' }} title="Đăng xuất">
-            <LogOut size={16} color="var(--text3)" />
-          </button>
-        </div>
-      </div>
-    </div>
-  )
 
   const content = (
     <>
@@ -171,37 +100,17 @@ export default function ProductionPlanApp({ onBack }: Props) {
     </>
   )
 
-  if (!isCompact) {
-    return (
-      <div style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
-        {sidebar}
-        <div style={{ flex: 1, minWidth: 0, overflow: 'auto', padding: 'var(--space-6) var(--space-7)' }}>{content}</div>
-      </div>
-    )
-  }
-
-  const active = NAV.find(n => n.page === activePage)
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'var(--surface)', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
-        <button onClick={() => setDrawerOpen(true)} aria-label="Mở menu" style={{ position: 'relative', padding: 6, background: 'transparent', border: 'none', display: 'flex' }}>
-          <Menu size={20} />
-          {batchCount > 0 && <span style={{ position: 'absolute', top: 3, right: 3, width: 8, height: 8, borderRadius: '50%', background: 'var(--bg-c62828)' }} />}
-        </button>
-        <div style={{ fontWeight: 700, fontSize: 14, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          Kế hoạch SX <span style={{ color: 'var(--text3)', fontWeight: 400 }}>· {active?.label}</span>
-        </div>
-        <NotificationCenter size={20} />
-      </div>
-
-      <div style={{ flex: 1, minWidth: 0, overflow: 'auto', padding: isMobile ? '16px 14px 80px' : '20px 24px 80px' }}>{content}</div>
-
-      {drawerOpen && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 200, display: 'flex' }}>
-          <div onClick={() => setDrawerOpen(false)} className="dna-drawer-backdrop-in" style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.4)' }} />
-          <div className="dna-drawer-panel-in" style={{ position: 'relative', height: '100%', boxShadow: '4px 0 20px rgba(0,0,0,.15)' }}>{sidebar}</div>
-        </div>
-      )}
-    </div>
+    <AppShell
+      module="production_plan"
+      moduleIcon={<ClipboardCheck size={18} />}
+      groups={groups}
+      activeId={activePage}
+      onSelect={(id) => setActivePage(id as Page)}
+      onBack={onBack}
+      roleLabel="Kế hoạch SX"
+    >
+      {content}
+    </AppShell>
   )
 }

@@ -10,7 +10,7 @@
 
 import { useState } from 'react'
 import { useUrlState } from '../../../hooks/useUrlState'
-import { tabBtn } from '../../../styles/buttons'
+import { BossPageHeader, Segmented, UnderlineTabs } from '../Boss/bossUi'
 import QlsxCutAllocation from './QlsxCutAllocation'
 import QlsxSetup from './QlsxSetup'
 import QlsxStats from './QlsxStats'
@@ -36,9 +36,17 @@ export const FLOOR_PAGE_NOTE =
 /** Phần chữ của câu mô tả trước chữ "Xem các tổ" (chữ này là liên kết mở trang xem-cac-to). */
 export const FLOOR_PAGE_NOTE_HEAD = FLOOR_PAGE_NOTE.slice(0, FLOOR_PAGE_NOTE.indexOf('Xem các tổ'))
 
+type ReportKey = 'kcs' | 'cut' | 'loi'
+const REPORT_ITEMS: { key: ReportKey; label: string }[] = [
+  { key: 'kcs', label: 'Sản lượng KCS' },
+  { key: 'cut', label: 'Năng suất máy cắt' },
+  { key: 'loi', label: 'Lỗi KCS Phôi' },
+]
+
 /** `initialTab`: link thông báo mở thẳng tab (vd ?p=giao-nhan-giua-to -> 'handover'). */
 export default function QlsxFloorPage({ initialTab }: { initialTab?: 'handover' } = {}) {
   const [tab, setTab] = useState<Tab>(initialTab ?? 'cut')
+  const [report, setReport] = useState<ReportKey>('kcs')
   const [, setUrlTab] = useUrlState('p')
   // Giao nhận giữa tổ: tắt công tắc / lỗi thì không có tab mới, màn như cũ.
   const { data: handoverBoard, refetch: refetchHandover } = useFetch(() => getHandoverBoard().catch(() => null), [])
@@ -46,30 +54,28 @@ export default function QlsxFloorPage({ initialTab }: { initialTab?: 'handover' 
   const tabs: { id: Tab; label: string }[] = handoverOn ? [...FLOOR_TABS, { id: 'handover', label: HANDOVER_TAB_LABEL }] : FLOOR_TABS
   const shownTab: Tab = tab === 'handover' && !handoverOn ? 'cut' : tab
   return (
-    <div style={{ padding: 'clamp(12px, 3vw, 28px)', display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div>
-        <h1 style={{ fontSize: 20, fontWeight: 700 }}>Sản lượng xưởng</h1>
-        <div style={{ fontSize: 13, color: 'var(--text2)' }}>
-          {FLOOR_PAGE_NOTE_HEAD}
-          <button type="button" onClick={() => setUrlTab('xem-cac-to')}
-            style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'var(--blue-text)', textDecoration: 'underline', cursor: 'pointer' }}>Xem các tổ</button>.
-        </div>
-      </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <BossPageHeader
+        title="Sản lượng xưởng"
+        subtitle={(
+          <>
+            {FLOOR_PAGE_NOTE_HEAD}
+            <button type="button" onClick={() => setUrlTab('xem-cac-to')}
+              style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'var(--blue-text)', textDecoration: 'underline', cursor: 'pointer' }}>Xem các tổ</button>.
+          </>
+        )}
+      />
 
-      <div role="tablist" style={{ display: 'flex', gap: 4, borderBottom: '1px solid var(--border)', flexWrap: 'wrap' }}>
-        {tabs.map((t) => (
-          <button key={t.id} role="tab" aria-selected={shownTab === t.id} type="button" onClick={() => setTab(t.id)} style={tabBtn(shownTab === t.id, 'var(--blue)')}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <UnderlineTabs ariaLabel="Sản lượng xưởng" items={tabs.map((t) => ({ key: t.id, label: t.label }))} value={shownTab} onChange={setTab} />
 
       {shownTab === 'cut' && <QlsxCutAllocation />}
       {shownTab === 'stats' && (
         <>
-          <QlsxStats />
-          <QlsxCutMachineStats />
-          <QlsxKcsPhoiStats />
+          {/* Mỗi lần xem 1 báo cáo (mỗi báo cáo có bộ lọc kỳ riêng, xếp liền 3 khối dễ nhầm là cùng một kỳ). */}
+          <div style={{ marginBottom: 16 }}><Segmented ariaLabel="Chọn báo cáo" items={REPORT_ITEMS} value={report} onChange={setReport} /></div>
+          {report === 'kcs' && <QlsxStats />}
+          {report === 'cut' && <QlsxCutMachineStats />}
+          {report === 'loi' && <QlsxKcsPhoiStats />}
         </>
       )}
       {shownTab === 'machines' && <QlsxSetup section="machines" />}
