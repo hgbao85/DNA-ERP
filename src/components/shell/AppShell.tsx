@@ -33,7 +33,7 @@ export interface AppShellProps {
   groups: ShellNavGroup[]
   activeId: string
   onSelect: (id: string) => void
-  /** Có = ô đầu menu là nút "Trở về trang chọn phân hệ". */
+  /** Có = ô đầu menu là nút "Về màn Giám đốc" (chỉ Giám đốc thuần có - 11/12/2026 bỏ trang chọn phân hệ). */
   onBack?: () => void
   /** Vai trò hiện dưới tên người dùng ở chân menu (chữ đầy đủ, không cắt). */
   roleLabel: string
@@ -51,7 +51,7 @@ export interface AppShellProps {
  * menu trái 236 px, đầu menu (ô biểu tượng / nút về trang chọn phân hệ + tên + dòng phụ), mục chia nhóm có tiêu đề, mục đang chọn
  * có vạch nhấn 3 px, số đỏ = CountBadge, chân menu 2 hàng (tên đầy đủ + vai trò; 3 nút 36 px có nhãn), nội dung nền var(--bg).
  * Dưới 900 px: thanh trên 56 px (☰ có chấm đỏ khi có việc, tên phân hệ nhỏ + tên trang đậm, chuông) + ngăn kéo menu.
- * Chữ e2e đang tìm giữ nguyên: "Mở menu", "Đóng menu", "Trở về trang chọn phân hệ", "Đăng xuất".
+ * Chữ e2e đang tìm giữ nguyên: "Mở menu", "Đóng menu", "Đăng xuất". Nút ô lưới: "Về màn Giám đốc".
  */
 export default function AppShell({
   module, titleOverride, subtitle, moduleIcon, groups, activeId, onSelect, onBack, roleLabel, footerExtra, topSlot,
@@ -88,7 +88,7 @@ export default function AppShell({
     <div style={{ width: 236, flexShrink: 0, height: '100%', background: 'var(--surface)', borderRight: '1px solid var(--border)', display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: '18px 16px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
         {onBack ? (
-          <button onClick={onBack} style={{ ...iconBox, cursor: 'pointer' }} title="Trở về trang chọn phân hệ" aria-label="Trở về trang chọn phân hệ">
+          <button onClick={onBack} style={{ ...iconBox, cursor: 'pointer' }} title="Về màn Giám đốc" aria-label="Về màn Giám đốc">
             <Grid size={18} color={accent} />
           </button>
         ) : (
