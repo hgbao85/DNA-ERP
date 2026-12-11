@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { computeContainerLoad, contEquivalent, contHintText, fmtCont, fmtM3, type ContainerLoadInput } from './containerLoad'
+import {
+  computeContainerLoad, contEquivalent, contHintText, fmtCont, fmtM3, isLoadContBlocking, isLoadContMissing, showLoadContMissingTag,
+  type ContainerLoadInput,
+} from './containerLoad'
 
 const input = (l: number | null, w: number | null, h: number | null, boxesPerSet = 1, loadContManual: number | null = null): ContainerLoadInput => ({
   boxLengthCm: l, boxWidthCm: w, boxHeightCm: h, boxesPerSet, loadContManual,
@@ -76,5 +79,36 @@ describe('contEquivalent / định dạng', () => {
 
   it('fmtM3 dùng dấu phẩy, tối đa 4 số lẻ', () => {
     expect(fmtM3(0.8438)).toBe('0,8438')
+  })
+})
+
+describe('Việc 6 - thiếu số bộ / cont', () => {
+  const full = { boxLengthCm: 120, boxWidthCm: 80, boxHeightCm: 60 }
+  it('isLoadContMissing: null, 0, dưới 1 là thiếu; từ 1 trở lên là đủ', () => {
+    expect(isLoadContMissing(null)).toBe(true)
+    expect(isLoadContMissing(undefined)).toBe(true)
+    expect(isLoadContMissing({ loadCont: null })).toBe(true)
+    expect(isLoadContMissing({ loadCont: 0 })).toBe(true)
+    expect(isLoadContMissing({ loadCont: 0.4 })).toBe(true)
+    expect(isLoadContMissing({ loadCont: 1 })).toBe(false)
+    expect(isLoadContMissing({ loadCont: 40 })).toBe(false)
+  })
+  it('isLoadContBlocking: khoá khi trống và thiếu kích thước (số thùng / bộ mặc định không tính)', () => {
+    expect(isLoadContBlocking(null)).toBe(true)
+    expect(isLoadContBlocking({ loadCont: null, boxLengthCm: 120, boxWidthCm: 80, boxHeightCm: null })).toBe(true)
+    expect(isLoadContBlocking({ loadCont: 0, loadContManual: 0, boxLengthCm: null })).toBe(true)
+  })
+  it('isLoadContBlocking: đủ 3 kích thước mà load cont trống thì không khoá (để BE tính lại / báo lỗi)', () => {
+    expect(isLoadContBlocking({ loadCont: null, ...full })).toBe(false)
+    expect(isLoadContBlocking({ loadCont: 0, ...full })).toBe(false)
+  })
+  it('isLoadContBlocking: đã có số bộ / cont thì không khoá', () => {
+    expect(isLoadContBlocking({ loadCont: 40 })).toBe(false)
+  })
+  it('showLoadContMissingTag: chỉ SKU đã duyệt / chờ Giám đốc mà còn trống', () => {
+    expect(showLoadContMissingTag('APPROVED', { loadCont: null })).toBe(true)
+    expect(showLoadContMissingTag('WAITING_BOSS_APPROVAL', null)).toBe(true)
+    expect(showLoadContMissingTag('APPROVED', { loadCont: 80 })).toBe(false)
+    expect(showLoadContMissingTag('IN_PROGRESS', { loadCont: null })).toBe(false)
   })
 })

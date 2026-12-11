@@ -255,7 +255,8 @@ export default function MfgApp({ onBack }: MfgAppProps) {
     'kcs-son': workQueue.kcsSon,
   }
   const specQuotaBadge = user?.mfgRole === 'SPEC_STEEL' ? workQueue.specSteelQuota
-    : user?.mfgRole === 'SPEC_ACCESSORY' ? workQueue.specDetailQuota
+    // Việc 6 (Màn Sếp 10/12, Q5): người làm định mức chi tiết thêm số SKU đã duyệt còn trống số bộ / cont mà đang có lệnh chưa xong (BE đếm).
+    : user?.mfgRole === 'SPEC_ACCESSORY' ? (workQueue.specDetailQuota ?? 0) + (workQueue.specMissingLoadCont ?? 0)
     : undefined
 
   const appTitle = user?.mfgRole === 'SPEC_STEEL' || user?.mfgRole === 'SPEC_ACCESSORY' ? 'Quản lý định mức' : 'Sản xuất MES'
@@ -306,6 +307,7 @@ export default function MfgApp({ onBack }: MfgAppProps) {
                     return (
                       <button key={s.id}
                         onClick={() => { setTab('setup'); setSetupSubTab(s.id) }}
+                        title={s.id === 'dinh-muc' && user?.mfgRole === 'SPEC_ACCESSORY' && badge ? `${workQueue.specDetailQuota ?? 0} SKU chờ nhập định mức · ${workQueue.specMissingLoadCont ?? 0} SKU thiếu số bộ / cont` : undefined}
                         style={navBtnStyle(subActive, isCompact)}
                         onMouseEnter={e => { if (!subActive) e.currentTarget.style.background = 'var(--surface2)' }}
                         onMouseLeave={e => { if (!subActive) e.currentTarget.style.background = 'transparent' }}

@@ -175,12 +175,12 @@ export default function ThieuVatTuView() {
         <select
           value={horizonDays}
           onChange={(e) => { setHorizonDays(Number(e.target.value)); setOpenKey(null) }}
-          style={{ height: 34, padding: '0 8px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 13 }}
+          style={{ height: 36, padding: '0 8px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 13 }}
         >
           {HORIZON_OPTIONS.map((d) => <option key={d} value={d}>{d} ngày</option>)}
         </select>
       </label>
-      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text2)', cursor: 'pointer' }}>
+      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text2)', cursor: 'pointer', minHeight: 36 }}>
         <input type="checkbox" checked={onlyShort} onChange={(e) => setOnlyShort(e.target.checked)} />
         Chỉ vật tư thiếu
       </label>
@@ -189,9 +189,9 @@ export default function ThieuVatTuView() {
         onChange={(e) => setSearch(e.target.value)}
         placeholder="Tìm mã / tên vật tư"
         aria-label="Tìm mã hoặc tên vật tư"
-        style={{ height: 34, padding: '0 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 13, flex: '1 1 180px', minWidth: 0, maxWidth: 280 }}
+        style={{ height: 36, padding: '0 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 13, flex: '1 1 180px', minWidth: 0, maxWidth: 280 }}
       />
-      <RefreshButton onRefresh={refetch} loading={isLoading} />
+      <RefreshButton onRefresh={refetch} loading={isLoading} style={{ minHeight: 36 }} />
     </div>
   )
 

@@ -69,6 +69,41 @@ export function contHintText(cont: number): string {
   return text.startsWith('<') ? `${text} cont` : `≈ ${text} cont`
 }
 
+/**
+ * Việc 6 (Màn Sếp 10/12): SKU "thiếu số bộ / cont" = load cont hiệu lực trống hoặc dưới 1 (công thức ra 0, nhập tay 0,4 lưu thành 0).
+ * Chỉ để báo sớm - BE là nơi chặn cuối khi xác nhận đủ 2 nhánh.
+ */
+export const LOAD_CONT_MISSING_LABEL = 'Thiếu số bộ / cont'
+export const LOAD_CONT_BLOCK_HINT = 'Nhập số bộ / cont (hoặc đủ dài, rộng, cao thùng) trước khi gửi Giám đốc'
+export const LOAD_CONT_REMIND_HINT = 'Cần nhập số bộ / cont trước khi gửi Giám đốc'
+
+type LoadContLike = {
+  loadCont?: number | null
+  loadContManual?: number | null
+  boxLengthCm?: number | null
+  boxWidthCm?: number | null
+  boxHeightCm?: number | null
+} | null | undefined
+
+export function isLoadContMissing(cl: LoadContLike): boolean {
+  return !(typeof cl?.loadCont === 'number' && Number.isFinite(cl.loadCont) && cl.loadCont >= 1)
+}
+
+/**
+ * Có khoá nút xác nhận của nhánh còn lại không: chỉ khoá khi chắc chắn BE sẽ chặn - tức số bộ / cont trống VÀ chưa đủ cả 3
+ * kích thước thùng. Đủ 3 kích thước mà load cont vẫn trống (chưa có thể tích cont lúc lưu, hoặc thùng quá lớn) thì để bấm và
+ * hiện đúng câu lỗi BE (BE tính lại bằng thể tích cont hiện hành).
+ */
+export function isLoadContBlocking(cl: LoadContLike): boolean {
+  if (!isLoadContMissing(cl)) return false
+  return !(isPositive(cl?.boxLengthCm) && isPositive(cl?.boxWidthCm) && isPositive(cl?.boxHeightCm))
+}
+
+/** SKU đã duyệt (hoặc đang chờ Giám đốc) mà còn trống số bộ / cont → gắn nhãn "Thiếu số bộ / cont" (Q4, Q5). */
+export function showLoadContMissingTag(status: string | null | undefined, cl: LoadContLike): boolean {
+  return (status === 'APPROVED' || status === 'WAITING_BOSS_APPROVAL') && isLoadContMissing(cl)
+}
+
 /** "0,8438" - thể tích m³ kiểu VN, tối đa 4 số lẻ. */
 export function fmtM3(m3: number): string {
   return m3.toLocaleString('vi-VN', { maximumFractionDigits: 4 })

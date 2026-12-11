@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useUrlState } from '../hooks/useUrlState'
+import { useRouter } from 'next/navigation'
+import { useUrlParamValue } from '../hooks/useUrlState'
+import { urlWithoutFocus } from './notificationFocusUrl'
 
 /**
  * Mở thẳng đúng MỤC từ thông báo (changelog notification mục 29.3): URL có `?focus=<entityType>:<entityId>`
@@ -14,7 +16,8 @@ const WAIT_MS = 8000
 const FLASH_MS = 4000
 
 export default function NotificationFocus() {
-  const [focus, setFocus] = useUrlState('focus')
+  const focus = useUrlParamValue('focus')
+  const router = useRouter()
 
   useEffect(() => {
     if (!focus) return
@@ -28,7 +31,9 @@ export default function NotificationFocus() {
       finished = true
       observer?.disconnect()
       if (giveUpTimer) clearTimeout(giveUpTimer)
-      setFocus(null)
+      // Đọc URL LÚC NÀY: người dùng có thể đã sang màn khác trong lúc chờ, không dựng lại từ giá trị cũ.
+      const next = urlWithoutFocus(window.location.pathname, window.location.search, focus)
+      if (next) router.replace(next, { scroll: false })
     }
 
     const tryFocus = (): boolean => {
@@ -56,7 +61,7 @@ export default function NotificationFocus() {
       if (giveUpTimer) clearTimeout(giveUpTimer)
       if (flashTimer) clearTimeout(flashTimer)
     }
-  }, [focus]) // eslint-disable-line react-hooks/exhaustive-deps -- setFocus ổn định theo URL, không đưa vào deps
+  }, [focus]) // eslint-disable-line react-hooks/exhaustive-deps -- router ổn định theo URL, không đưa vào deps
 
   return null
 }

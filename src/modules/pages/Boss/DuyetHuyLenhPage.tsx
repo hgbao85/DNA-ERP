@@ -16,12 +16,12 @@ import {
 } from '../../../services/order-cancellations-api'
 import Modal from '../../../components/Modal'
 import CancelImpactPanel from './CancelImpactPanel'
-import EmptyState from '../../../components/EmptyState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import LoadingState from '../../../components/LoadingState'
 import ReasonModal from '../../../components/ReasonModal'
 import RefreshButton from '../../../components/RefreshButton'
-import { th, td, tableWrap } from '../../../styles/table'
+import { th, td } from '../../../styles/table'
+import { Chip, InfoNote, Panel, Segmented, num, wrapText, type Tone } from './bossUi'
 import { errMsg } from '../../../utils/errors'
 import { fmtDateTimeVN } from './duyetDoiMoc'
 
@@ -34,13 +34,7 @@ const STATUS_TEXT: Record<OrderCancelStatus, string> = {
   WITHDRAWN: 'KHSX đã rút lại',
 }
 
-function pillStyle(active: boolean): React.CSSProperties {
-  return {
-    padding: '6px 16px', fontSize: 13, fontWeight: active ? 600 : 400, borderRadius: 20, cursor: 'pointer',
-    border: `1px solid ${active ? 'var(--fg-2e7d32)' : 'var(--border)'}`,
-    background: active ? 'var(--bg-e8f5e9)' : 'var(--surface)', color: active ? 'var(--fg-2e7d32)' : 'var(--text2)',
-  }
-}
+const STATUS_TONE: Record<OrderCancelStatus, Tone> = { PENDING: 'warn', APPROVED: 'danger', REJECTED: 'neutral', WITHDRAWN: 'neutral' }
 
 const lenhOf = (r: OrderCancelRequestDto) => r.lenhCode ?? r.lsxCode ?? r.poNumber
 
@@ -90,74 +84,76 @@ export default function DuyetHuyLenhPage() {
 
   // Ô thao tác (chờ duyệt) / kết quả (đã quyết): dùng chung cho bảng desktop và thẻ điện thoại.
   const renderAction = (r: OrderCancelRequestDto) => r.status === 'PENDING' ? (
-    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
       <button
         onClick={() => { setActionError(null); setApproveTarget(r) }}
-        style={{ padding: '5px 12px', borderRadius: 6, border: 'none', background: 'var(--bg-c62828)', color: '#fff', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}
-      >Duyệt huỷ</button>
+        style={{ minHeight: 40, padding: '0 16px', borderRadius: 8, border: 'none', background: 'var(--bg-c62828)', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+      >Duyệt huỷ</button>{/* nền đỏ: duyệt huỷ là dừng xưởng làm SKU - cùng màu nút xác nhận trong hộp thoại (QA V4, 11/12) */}
       <button
         onClick={() => { setActionError(null); setReason(''); setRejectTarget(r) }}
-        style={{ padding: '5px 12px', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 12.5, cursor: 'pointer' }}
+        style={{ minHeight: 40, padding: '0 16px', borderRadius: 8, border: '1px solid var(--fg-c62828)', background: 'transparent', color: 'var(--fg-c62828)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
       >Từ chối</button>
     </div>
   ) : (
-    <div style={{ overflowWrap: 'anywhere' }}>
-      <div style={{ fontWeight: 600, color: r.status === 'APPROVED' ? 'var(--fg-c62828)' : 'var(--text2)' }}>{STATUS_TEXT[r.status]}</div>
-      {r.decisionNote && <div style={{ fontSize: 11.5, color: 'var(--text2)' }}>{r.status === 'REJECTED' ? 'Lý do: ' : ''}{r.decisionNote}</div>}
-      {r.decidedByName && <div style={{ fontSize: 11, color: 'var(--text3)' }}>{r.decidedByName} · {fmtDateTimeVN(r.decidedAt)}</div>}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start', ...wrapText }}>
+      <Chip tone={STATUS_TONE[r.status]}>{STATUS_TEXT[r.status]}</Chip>
+      {r.decisionNote && <div style={{ fontSize: 12, color: 'var(--text2)', ...wrapText }}>{r.status === 'REJECTED' ? 'Lý do: ' : ''}{r.decisionNote}</div>}
+      {r.decidedByName && <div style={{ fontSize: 12, color: 'var(--text3)', ...num }}>{r.decidedByName} · {fmtDateTimeVN(r.decidedAt)}</div>}
       {r.status === 'APPROVED' && (
-        <button onClick={() => setViewTarget(r)} style={{ marginTop: 4, padding: 0, border: 'none', background: 'none', color: 'var(--blue)', fontSize: 12, cursor: 'pointer' }}>Xem sắt / mua / hàng</button>
+        <button onClick={() => setViewTarget(r)} style={{ minHeight: 36, padding: 0, border: 'none', background: 'none', color: 'var(--blue-text)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Xem sắt / mua / hàng</button>
       )}
     </div>
   )
 
   return (
     <div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 14 }}>
-        <button onClick={() => { setView('PENDING'); setNotice(null) }} style={pillStyle(view === 'PENDING')}>Chờ duyệt</button>
-        <button onClick={() => { setView('DECIDED'); setNotice(null) }} style={pillStyle(view === 'DECIDED')}>Đã quyết</button>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 16 }}>
+        <Segmented<View> ariaLabel="Lọc" value={view} onChange={v => { setView(v); setNotice(null) }} items={[{ key: 'PENDING', label: 'Chờ duyệt' }, { key: 'DECIDED', label: 'Đã quyết' }]} />
         <span style={{ flex: 1 }} />
-        <RefreshButton onRefresh={refetch} loading={isLoading} />
+        <RefreshButton onRefresh={refetch} loading={isLoading} style={{ minHeight: 40 }} />
       </div>
       {view === 'PENDING' && (
-        <p style={{ margin: '0 0 14px', fontSize: 12.5, color: 'var(--text3)' }}>
+        <InfoNote>
           Kế hoạch SX xin huỷ SKU của lệnh đã duyệt. Duyệt thì xưởng dừng làm SKU đó (KCS chấm nốt đợt đã báo), đoạn đã cắt vào dư kho
           Phôi, hàng đã đóng gói Kế hoạch SX chuyển sang đơn khác được, khung đã đan vào tồn kho Thành phẩm cho lệnh sau cùng mảnh + màu dây
           tự lấy, SKU về &quot;chưa lên lệnh&quot; để lên lệnh lại.
-        </p>
+        </InfoNote>
       )}
-      {notice && (
-        <div style={{ marginBottom: 14, padding: '10px 14px', borderRadius: 8, background: 'var(--bg-e8f5e9)', color: 'var(--fg-2e7d32)', fontSize: 13, fontWeight: 500 }}>{notice}</div>
-      )}
+      {notice && <InfoNote tone="ok">{notice}</InfoNote>}
 
       {error && !data ? (
         <LoadErrorState error={error} onRetry={refetch} />
       ) : isLoading && !data ? (
         <LoadingState />
       ) : rows.length === 0 ? (
-        <EmptyState
-          icon={<Ban size={28} style={{ opacity: 0.4, marginBottom: 8 }} />}
-          message={view === 'PENDING' ? 'Không có đề nghị huỷ lệnh nào chờ duyệt.' : 'Chưa có đề nghị huỷ lệnh nào đã quyết.'}
-        />
+        <Panel title="Đề nghị huỷ lệnh">
+          <div style={{ padding: '36px 24px', textAlign: 'center', color: 'var(--text3)', fontSize: 13 }}>
+            <Ban size={28} style={{ opacity: 0.4, marginBottom: 8 }} />
+            <div>{view === 'PENDING' ? 'Không có đề nghị huỷ lệnh nào chờ duyệt.' : 'Chưa có đề nghị huỷ lệnh nào đã quyết.'}</div>
+          </div>
+        </Panel>
       ) : isMobile ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {rows.map(r => (
-            <div key={r.id} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
-                <span style={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{lenhOf(r)}</span>
-                <span style={{ fontSize: 12, color: 'var(--text3)', whiteSpace: 'nowrap' }}>{r.factoryCode} × {r.quantity}</span>
+        <Panel title="Đề nghị huỷ lệnh" count={rows.length}>
+          <div className="boss-row-list">
+            {rows.map(r => (
+              <div key={r.id} className="boss-row" style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
+                  <span style={{ fontWeight: 700, fontSize: 13, ...wrapText }}>{lenhOf(r)}</span>
+                  <span style={{ fontSize: 12, color: 'var(--text3)', whiteSpace: 'nowrap', ...num }}>{r.factoryCode} × {r.quantity}</span>
+                </div>
+                <div style={{ fontSize: 13, whiteSpace: 'normal', ...wrapText }}>{r.reason}</div>
+                <div style={{ fontSize: 12, color: 'var(--text3)', ...num }}>{r.requestedByName} · {fmtDateTimeVN(r.requestedAt)}</div>
+                {renderAction(r)}
               </div>
-              <div style={{ fontSize: 13, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{r.reason}</div>
-              <div style={{ fontSize: 11.5, color: 'var(--text3)' }}>{r.requestedByName} · {fmtDateTimeVN(r.requestedAt)}</div>
-              {renderAction(r)}
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </Panel>
       ) : (
-        <div style={tableWrap}>
+        <Panel title="Đề nghị huỷ lệnh" count={rows.length}>
+         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
-              <tr>
+              <tr style={{ background: 'var(--surface2)', textAlign: 'left' }}>
                 <th style={th}>Lệnh</th>
                 <th style={th}>SKU</th>
                 <th style={{ ...th, textAlign: 'right' }}>SL</th>
@@ -168,21 +164,22 @@ export default function DuyetHuyLenhPage() {
             </thead>
             <tbody>
               {rows.map(r => (
-                <tr key={r.id}>
+                <tr key={r.id} style={{ borderTop: '1px solid var(--border)', verticalAlign: 'top' }}>
                   <td style={{ ...td, fontWeight: 600 }}>{lenhOf(r)}</td>
                   <td style={td}>{r.factoryCode}</td>
-                  <td style={{ ...td, textAlign: 'right' }}>{r.quantity}</td>
+                  <td style={{ ...td, textAlign: 'right', ...num }}>{r.quantity}</td>
                   <td style={{ ...td, maxWidth: 320, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{r.reason}</td>
                   <td style={td}>
                     <div>{r.requestedByName}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text3)' }}>{fmtDateTimeVN(r.requestedAt)}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text3)', ...num }}>{fmtDateTimeVN(r.requestedAt)}</div>
                   </td>
                   <td style={td}>{renderAction(r)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+         </div>
+        </Panel>
       )}
 
       <Modal open={approveTarget != null} onClose={busy ? undefined : closeModals} maxWidth={760}>
@@ -196,11 +193,11 @@ export default function DuyetHuyLenhPage() {
             <CancelImpactPanel requestId={approveTarget.id} />
             {actionError && <div style={{ marginTop: 12, color: 'var(--fg-c62828)', fontSize: 12.5 }}>{actionError}</div>}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 18 }}>
-              <button onClick={closeModals} disabled={busy} style={{ padding: '7px 14px', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 13, cursor: 'pointer' }}>Hủy</button>
+              <button onClick={closeModals} disabled={busy} style={{ minHeight: 40, padding: '0 16px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 13, cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.5 : 1 }}>Hủy</button>
               <button
                 onClick={() => void decide(approveTarget, true)}
                 disabled={busy}
-                style={{ padding: '7px 14px', borderRadius: 6, border: 'none', background: 'var(--bg-c62828)', color: '#fff', fontSize: 13, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.6 : 1 }}
+                style={{ minHeight: 40, padding: '0 16px', borderRadius: 8, border: 'none', background: 'var(--bg-c62828)', color: '#fff', fontSize: 13, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.5 : 1 }}
               >{busy ? 'Đang huỷ...' : 'Duyệt huỷ'}</button>
             </div>
           </>
@@ -212,7 +209,7 @@ export default function DuyetHuyLenhPage() {
             <h3 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700 }}>Lệnh {lenhOf(viewTarget)} · {viewTarget.factoryCode}</h3>
             <CancelImpactPanel requestId={viewTarget.id} />
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 18 }}>
-              <button onClick={() => setViewTarget(null)} style={{ padding: '7px 14px', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 13, cursor: 'pointer' }}>Đóng</button>
+              <button onClick={() => setViewTarget(null)} style={{ minHeight: 40, padding: '0 16px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 13, cursor: 'pointer' }}>Đóng</button>
             </div>
           </>
         )}

@@ -11,10 +11,12 @@ import { useConfirm } from '../../../hooks/useConfirm'
 import { useMaterialGroupIds } from '../../../hooks/useMaterialGroupIds'
 import * as api from '../../../services/api'
 import { useAuth } from '../../../context/AuthContext'
+import { useWorkQueue } from '../../../context/WorkQueueContext'
 import SpecAccessoryCatalogPage from './SpecAccessoryCatalogPage'
 import type { BaoBiDongGoiItem, DaySonItem, Sku, SkuMaterialOption, VatTuPhuKienItem } from '../../../types/sku'
 import MaterialOptionsPanel from '../../../components/MaterialOptionsPanel'
 import ContainerLoadEditor from '../../../components/ContainerLoadEditor'
+import { isLoadContMissing, showLoadContMissingTag, LOAD_CONT_MISSING_LABEL } from '../../../utils/containerLoad'
 import {
   countCushionLinesWithQty, dropBlankTickedCushionLines, syncTickedCushionLines, tickedCushionsWithoutQty,
 } from '../../../utils/cushionOptions'
@@ -137,6 +139,8 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
   onSubTabChange: (t: 'dinh-muc' | 'catalog') => void
 }) {
   const { user } = useAuth()
+  const { counts: workQueue } = useWorkQueue()
+  const missingWithOrderCount = workQueue.specMissingLoadCont ?? 0
   const { ask, confirmModal } = useConfirm()
   // Admin được sửa định mức ngay cả khi KHSX/Sếp đã duyệt (ghi đè trực tiếp, không cần duyệt
   // lại - BE chặn mọi role khác, xem SkusService.resolveNonDraftOrAdminOverride, 2026-10-15).
@@ -173,6 +177,10 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
   const totalItemsOf = (pf?: Sku) => {
     const mt = pf?.quotaManagement?.materialType
     return (mt?.daySon.length ?? 0) + (mt?.vatTuPhuKien.length ?? 0) + (mt?.baoBiDongGoi.length ?? 0)
+  }
+  const isApprovedMissingLoadCont = (bomId: string) => {
+    const pf = findPf(bomId)
+    return pf?.status === 'APPROVED' && isLoadContMissing(pf.containerLoad)
   }
   const bomStatus = (bomId: string): 'approved' | 'pending' | 'rejected' | 'canInput' => {
     const pf = findPf(bomId)
@@ -211,6 +219,8 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
   // Dòng đang sửa (đổ ngược vào form thêm) - null = form đang ở chế độ thêm mới.
   const [editingId, setEditingId] = useState<number | null>(null)
   const [bomSearch, setBomSearch] = useState('')
+  // Việc 6 (Màn Sếp 10/12, Q5): SKU đã duyệt mà còn trống số bộ / cont - người làm định mức chi tiết nhập bù; lọc riêng + số đếm.
+  const [onlyMissingLoadCont, setOnlyMissingLoadCont] = useState(false)
   // Tạm lưu (nháp trên server, CHƯA gửi phê duyệt) - cùng cơ chế với "định mức mảnh"
   // (SpecSteelPage.tsx): khôi phục được khi đổi máy/trình duyệt, mất mạng hay sập nguồn giữa
   // chừng. Không có khái niệm ảnh ở trang này nên không cần resolvePendingPhotos.
@@ -500,14 +510,37 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
       {/* ══ ĐỊNH MỨC: LIST ══ */}
       {subTab === 'dinh-muc' && !selectedBom && (
         <div>
-          <div style={{ marginBottom: 16 }}>
+          <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <input
               value={bomSearch}
               onChange={e => setBomSearch(e.target.value)}
               placeholder="Tìm theo tên SKU, mã khách hàng…"
               style={{ width: '100%', maxWidth: 280, padding: '7px 10px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--surface)', color: 'var(--text)', outline: 'none' }}
             />
+            {(() => {
+              const hasMissing = boms.some(b => isApprovedMissingLoadCont(b.id))
+              if (!hasMissing && !onlyMissingLoadCont) return null
+              return (
+                <button
+                  type="button"
+                  onClick={() => setOnlyMissingLoadCont(v => !v)}
+                  style={{ minHeight: 36, padding: '6px 12px', fontSize: 13, fontWeight: 600, borderRadius: 'var(--radius)', cursor: 'pointer', border: '1px solid var(--fg-d97706)', background: onlyMissingLoadCont ? 'var(--bg-fef3c7)' : 'var(--surface)', color: 'var(--fg-b45309)' }}
+                >
+                  Lọc SKU thiếu số bộ / cont{onlyMissingLoadCont ? ' ✓' : ''}
+                </button>
+              )
+            })()}
+            {missingWithOrderCount > 0 && (
+              <span style={{ fontSize: 12, color: 'var(--fg-b45309)' }}>
+                {missingWithOrderCount} SKU đang có lệnh chưa xong cần nhập số bộ / cont
+              </span>
+            )}
           </div>
+          {onlyMissingLoadCont && (
+            <div style={{ marginBottom: 12, fontSize: 12, color: 'var(--text2)' }}>
+              Đang hiện {boms.filter(b => isApprovedMissingLoadCont(b.id)).length} SKU đã duyệt còn trống số bộ / cont (gồm cả SKU không còn lệnh)
+            </div>
+          )}
           <div style={{ background: 'var(--surface)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', overflow: 'hidden' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
@@ -518,7 +551,7 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
                 </tr>
               </thead>
               <tbody>
-                {boms.filter(b => `${b.ten} ${b.maKhachHang}`.toLowerCase().includes(bomSearch.toLowerCase()) && (bomStatus(b.id) !== 'approved' || isAdmin)).map(item => {
+                {boms.filter(b => `${b.ten} ${b.maKhachHang}`.toLowerCase().includes(bomSearch.toLowerCase()) && (onlyMissingLoadCont ? isApprovedMissingLoadCont(b.id) : (bomStatus(b.id) !== 'approved' || isAdmin))).map(item => {
                   const st = bomStatus(item.id)
                   const rejectReason = st === 'rejected' ? findPf(item.id)?.quotaManagement?.reviewStatus?.reason : undefined
                   return (
@@ -530,6 +563,9 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
                   >
                     <td style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--text)' }}>
                       {item.ten}
+                      {(() => { const pf = findPf(item.id); return !!pf && showLoadContMissingTag(pf.status, pf.containerLoad) })() && (
+                        <div style={{ marginTop: 4 }}><span style={{ display: 'inline-block', padding: '2px 8px', fontSize: 11, fontWeight: 700, borderRadius: 20, background: 'var(--bg-fef3c7)', color: 'var(--fg-b45309)', border: '1px solid var(--fg-d97706)', whiteSpace: 'nowrap' }}>{LOAD_CONT_MISSING_LABEL}</span></div>
+                      )}
                       {rejectReason && (
                         <div style={{ marginTop: 2, fontSize: 11, fontWeight: 400, color: 'var(--fg-c62828)', fontStyle: 'italic' }}>{rejectReason}</div>
                       )}

@@ -118,9 +118,11 @@ interface NotificationCenterProps {
    *  Menu bên cạnh (không truyền color); truyền `var(--text3)` (mờ hơn, đồng bộ icon Đăng xuất)
    *  khi đặt ở chân sidebar. */
   color?: string
+  /** Kiểu thêm cho nút chuông (vd màn Giám đốc đặt ô 36-44 px có viền cho dễ bấm). Không truyền = như cũ. */
+  buttonStyle?: React.CSSProperties
 }
 
-export default function NotificationCenter({ size = 16, color }: NotificationCenterProps) {
+export default function NotificationCenter({ size = 16, color, buttonStyle }: NotificationCenterProps) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -246,7 +248,7 @@ export default function NotificationCenter({ size = 16, color }: NotificationCen
       <button
         onClick={toggle}
         title="Thông báo"
-        style={{ position: 'relative', padding: 4, background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex' }}
+        style={{ position: 'relative', padding: 4, background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex', ...buttonStyle }}
       >
         <Bell size={size} color={color} />
         {unread.total > 0 && (

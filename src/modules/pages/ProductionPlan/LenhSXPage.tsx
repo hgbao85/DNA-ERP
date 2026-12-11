@@ -14,6 +14,7 @@ import { isThanhPhamScope } from '../Manufacturing/MfgWarehousesPage'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import Link from 'next/link'
 import CuttingPlanNote from './CuttingPlanNote'
+import ApprovalBlocks from './lenhDuyet/ApprovalBlocks'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
@@ -315,6 +316,8 @@ export default function LenhSXPage() {
   const isAdmin = user?.role === 'ADMIN'
   // Huỷ lệnh theo SKU (23/11/2026): KHSX (hoặc Admin) đề nghị huỷ 1 SKU đã có lệnh sản xuất; Sếp duyệt ở "Chờ duyệt > Huỷ lệnh SX".
   const canRequestCancel = !isBoss && !isQlsx && (!!user?.isProductPlanner || isAdmin)
+  // Nút Đã kiểm (sau đổi xưởng) chỉ KHSX + Admin bấm được (BE cutting-recheck/confirm); chốt 10/12/2026.
+  const canConfirmRecheck = !!user?.isProductPlanner || isAdmin
   const [qlsxWorkshopId, setQlsxWorkshopId] = useState('')
   const [changeWorkshopPi, setChangeWorkshopPi] = useState<any | null>(null)
   // Xưởng trong hộp "Gửi Sếp": lệnh đã có xưởng (theo phương án cắt) thì khoá; lệnh cũ chưa có xưởng thì KHSX chọn ở đây.
@@ -1038,8 +1041,8 @@ export default function LenhSXPage() {
             const busy = approvingKey === String(pi.id)
             // 13/11/2026: lệnh đang chờ KHSX kiểm lại phương án cắt (vừa đổi xưởng) thì Sếp chưa duyệt được - Từ chối vẫn dùng được. BE cũng chặn 409.
             const recheckBlocked = !!pi.cuttingRecheckRequired
-            // Gói 1 (anh Nhân 08/12/2026, câu 5a): QLSX xưởng mới kiểm (người tính là người kiểm), không còn KHSX.
-            const recheckReason = 'Lệnh vừa đổi xưởng - chờ QLSX xưởng mới kiểm lại phương án cắt'
+            // 10/12/2026 (chốt lại ý 5a của 08/12): KHSX bấm Đã kiểm như BE đang chạy (route cutting-recheck/confirm chỉ KHSX + Admin).
+            const recheckReason = 'Lệnh vừa đổi xưởng - chờ KHSX kiểm lại phương án cắt'
             return (
               <div>
                 {/* Back */}
@@ -1057,7 +1060,7 @@ export default function LenhSXPage() {
                     </div>
                     {/* Sếp đã có dòng lý do dưới nút Duyệt; QLSX thì nói rõ đang chờ ai (câu "vào Tối ưu cắt sắt…" là việc của KHSX). */}
                     {recheckBlocked && !isBoss && (
-                      <div style={{ fontSize:11.5, color:'var(--fg-c2410c)', marginTop:3 }}>Chờ QLSX xưởng mới kiểm lại phương án cắt - tới lúc đó Sếp chưa duyệt được</div>
+                      <div style={{ fontSize:11.5, color:'var(--fg-c2410c)', marginTop:3 }}>Chờ KHSX kiểm lại phương án cắt - tới lúc đó Giám đốc chưa duyệt được</div>
                     )}
                     {pi.isMerged && (
                       <div style={{ fontSize:11, fontWeight:700, color:'var(--fg-6b21a8)', marginTop:3 }}>
@@ -1088,11 +1091,11 @@ export default function LenhSXPage() {
                     {isBoss ? (
                       <>
                         <button onClick={() => setApproveTarget(pi)} disabled={busy || recheckBlocked} title={recheckBlocked ? recheckReason : undefined}
-                          style={{ display:'inline-flex', alignItems:'center', gap:5, padding:'8px 16px', background:'var(--bg-2e7d32)', border:'none', borderRadius:6, fontSize:13, fontWeight:600, cursor: busy || recheckBlocked ? 'not-allowed' : 'pointer', color:'#fff', opacity: busy || recheckBlocked ? 0.5 : 1 }}>
+                          style={{ display:'inline-flex', alignItems:'center', gap:6, minHeight:40, padding:'0 18px', background:'var(--bg-2e7d32)', border:'none', borderRadius:8, fontSize:13, fontWeight:600, cursor: busy || recheckBlocked ? 'not-allowed' : 'pointer', color:'#fff', opacity: busy || recheckBlocked ? 0.5 : 1 }}>
                           <ThumbsUp size={13}/> {busy ? 'Đang duyệt...' : pi.isMerged ? `Duyệt cả đợt (${items.length} SKU)` : 'Duyệt'}
                         </button>
                         <button onClick={() => { setRejectTarget(pi); setRejectReason(''); setRejectAsKhsxReturn(false) }} disabled={busy}
-                          style={{ display:'inline-flex', alignItems:'center', gap:5, padding:'8px 16px', background:'transparent', border:'1px solid var(--fg-fca5a5)', borderRadius:6, fontSize:13, fontWeight:600, cursor:'pointer', color:'var(--fg-b91c1c)' }}>
+                          style={{ display:'inline-flex', alignItems:'center', gap:6, minHeight:40, padding:'0 18px', background:'transparent', border:'1px solid var(--fg-c62828)', borderRadius:8, fontSize:13, fontWeight:600, cursor: busy ? 'not-allowed' : 'pointer', color:'var(--fg-c62828)', opacity: busy ? 0.5 : 1 }}>
                           <ThumbsDown size={13}/> {pi.isMerged ? 'Từ chối cả đợt' : 'Từ chối'}
                         </button>
                         {recheckBlocked && (
@@ -1125,6 +1128,7 @@ export default function LenhSXPage() {
 
                 {solverOverrideNote(pi)}
                 <CuttingPlanNote plan={pi.cuttingPlan} isMobile={isMobile} machine={pi.solverMachine} />
+                {isBoss && <ApprovalBlocks piId={pi.id} itemIds={items.map((it) => it.id)} />}
 
                 {/* Danh sách SKU trong PI */}
                 <div style={{ border:'1px solid var(--border)', borderRadius:'var(--radius-lg)', overflowX:'auto', overflowY:'hidden' }}>
@@ -1438,8 +1442,8 @@ export default function LenhSXPage() {
                 {/* Lệnh vừa đổi xưởng -> KHSX phải kiểm lại phương án cắt (13/11/2026): nói rõ việc cần làm + đường tắt sang Tối ưu cắt sắt. */}
                 {pi.cuttingRecheckRequired && (
                   <div style={{ flexBasis:'100%', display:'flex', alignItems:'center', gap:'4px 12px', flexWrap:'wrap', fontSize:12.5, color:'var(--fg-c2410c)' }}>
-                    <span>{isQlsx ? 'Vào Tối ưu cắt sắt xem lại phương án rồi bấm Đã kiểm' : 'Chờ QLSX xưởng mới xem lại phương án cắt rồi bấm Đã kiểm'}</span>
-                    {isQlsx && <Link href="/?m=production&p=toi-uu-cat-sat"
+                    <span>{canConfirmRecheck ? 'Vào Tối ưu cắt sắt xem lại phương án rồi bấm Đã kiểm' : 'Chờ KHSX xem lại phương án cắt rồi bấm Đã kiểm'}</span>
+                    {canConfirmRecheck && <Link href="/?m=production_plan&p=gom-cat"
                       style={{ display:'inline-flex', alignItems:'center', gap:4, fontWeight:600, color:'var(--fg-c2410c)', textDecoration:'underline', minHeight: isMobile ? 40 : undefined }}>
                       Mở Tối ưu cắt sắt <ChevronRight size={13}/>
                     </Link>}

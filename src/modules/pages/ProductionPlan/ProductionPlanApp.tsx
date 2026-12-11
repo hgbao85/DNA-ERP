@@ -60,8 +60,10 @@ export default function ProductionPlanApp({ onBack }: Props) {
   const prevPageRef = useRef(activePage)
   useEffect(() => {
     if ((activePage === 'gom-cat') !== (prevPageRef.current === 'gom-cat')) refetchSolves()
+    // Vào Tối ưu cắt sắt (chuyển trang trong app, không tải lại) thì lấy lại cờ kiểm lại: lệnh vừa đổi xưởng phải hiện ngay.
+    if (activePage === 'gom-cat' && prevPageRef.current !== 'gom-cat') refetchRecheck()
     prevPageRef.current = activePage
-  }, [activePage, refetchSolves])
+  }, [activePage, refetchSolves, refetchRecheck])
 
   // Badge "việc chờ tôi" (changelog notification 2026-09-25 mục 6.3/27) - 'duyet-sku' = định mức
   // chờ KHSX review; 'lenh-sx' đổi khoá theo ĐÚNG role hiện đang xem (Boss ghé qua trang này vẫn

@@ -215,3 +215,22 @@ textarea { resize: vertical; min-height: 80px; }
    toàn ERP. Có test giữ ngưỡng này: src/modules/pages/Floor/floorTheme.test.ts. */
 .floor-root { --floor-hint: #66665f; --floor-primary: var(--blue); --floor-tab-active: var(--blue); }
 :root[data-theme="dark"] .floor-root { --floor-hint: #a3a29b; --floor-primary: #2b68ad; --floor-tab-active: var(--blue-text); }
+/* Màn riêng Giám đốc (Boss/bossUi.tsx, làm lại giao diện 11/12/2026): trạng thái rê chuột + bỏ vạch dòng cuối. */
+.boss-row-list > .boss-row:last-child { border-bottom: none !important; }
+.boss-row-click { transition: background .12s; }
+.boss-row-click:hover { background: var(--surface2) !important; }
+.boss-row-click:focus-visible, .boss-hoverable:focus-visible, .boss-link-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.boss-hoverable { transition: border-color .12s, box-shadow .12s; }
+.boss-hoverable:hover { border-color: var(--border2) !important; box-shadow: var(--shadow-md) !important; }
+.boss-link-btn:hover { background: var(--surface2) !important; }
+.boss-scroll-x { scrollbar-width: none; }
+.boss-scroll-x::-webkit-scrollbar { display: none; }
+.boss-page-subtitle { margin-top: 4px; }
+@media (max-width: 899px) { .boss-page-title { display: none; } .boss-page-subtitle { margin-top: 0; } }
+/* Tab cấp 1 màn Giám đốc (UnderlineTabs): điện thoại 1 hàng chia đều + nhãn ngắn (11/12). */
+.boss-tab-short { display: none; }
+@media (max-width: 599px) {
+  .boss-tabs .boss-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0 4px !important; gap: 4px !important; font-size: 13px !important; }
+  .boss-tab-long.has-short { display: none; }
+  .boss-tab-short { display: inline; }
+}

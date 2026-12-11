@@ -2,7 +2,8 @@ import type { GuideGroup } from '../types';
 
 // Nguồn: BossApp.tsx, SKUDetail.tsx (chế độ isBoss), LenhSXPage.tsx (chế độ isBoss),
 // ThongKePagePlan.tsx, SKUListPage.tsx (readOnly), VatTuDashboardPage.tsx,
-// MfgWarehousesPage.tsx (chế độ isAdmin=false) — đọc trực tiếp mã nguồn 22/09/2026, đối chiếu lại 12/10/2026.
+// MfgWarehousesPage.tsx (chế độ isAdmin=false) — đọc trực tiếp mã nguồn 22/09/2026, đối chiếu lại 12/10/2026;
+// 10/12/2026 gói màn Sếp: XemNhanhPage, DaTuChoiPage, 2 khối màn duyệt lệnh (lenhDuyet/ApprovalBlocks), tin sáng Giám đốc.
 
 export const bossGroup: GuideGroup = {
   id: 'boss',
@@ -18,12 +19,14 @@ export const bossGroup: GuideGroup = {
       title: 'Tổng quan: Giám đốc chạm vào đâu trong hệ thống',
       roles: ['boss'],
       purpose:
-        'Sau đăng nhập, tài khoản Giám đốc (role Giám đốc, không kiêm công đoạn sản xuất) vào thẳng màn hình riêng gồm 6 tab: Tổng hợp chờ duyệt, Tổng hợp lệnh SX, Tiến độ theo ngày (số Phôi / Hàn / Sơn báo mỗi ngày, tách sáng / chiều; xem bài "Tiến độ theo ngày"), Danh sách SKU, Tổng hợp vật tư, Tổng hợp kho.',
+        'Sau đăng nhập, tài khoản Giám đốc (role Giám đốc, không kiêm công đoạn sản xuất) vào thẳng màn hình riêng, mở sẵn trang "Xem nhanh". Menu gồm 10 mục chia 4 nhóm: Điều hành (Xem nhanh, Tổng hợp chờ duyệt), Sản xuất (Tổng hợp lệnh SX, Tiến độ theo ngày - số Phôi / Hàn / Sơn báo mỗi ngày, tách sáng / chiều, xem bài "Tiến độ theo ngày"; Danh sách SKU), Vật tư & kho (Tổng hợp vật tư, Thiếu theo ngày, Tổng hợp kho), Chất lượng & lịch sử (Lỗi KCS Phôi, Đã từ chối).',
       steps: [
+        'Mỗi sáng mở "Xem nhanh": số việc đang chờ mình duyệt, lệnh trễ / sắp trễ hạn giao, vật tư tới hạn chót chưa về. Bấm vào từng dòng để sang màn chi tiết.',
         'Duyệt cuối cùng công thức sản phẩm (SKU/định mức) ở tab "Tổng hợp chờ duyệt".',
-        'Duyệt cuối cùng lệnh sản xuất (bấm là xưởng chạy ngay) ở cùng tab "Tổng hợp chờ duyệt".',
+        'Duyệt cuối cùng lệnh sản xuất ở cùng tab "Tổng hợp chờ duyệt". Duyệt xong hệ thống tạo lệnh sản xuất, giữ chỗ tồn và đề xuất mua; xưởng bắt đầu làm khi QLSX bấm "Bắt đầu".',
         'Cũng ở tab "Tổng hợp chờ duyệt": duyệt đổi mốc lệnh đã duyệt ("Đổi mốc lệnh SX") và duyệt huỷ SKU của lệnh ("Huỷ lệnh SX").',
-        'Xem tiến độ, tồn kho, danh sách kho ở các tab còn lại — thuần tra cứu.',
+        'Xem tiến độ, tồn kho, vật tư sắp thiếu ("Thiếu theo ngày"), lỗi KCS của tổ Phôi ("Lỗi KCS Phôi") và các lệnh / SKU mình đã từ chối ("Đã từ chối") ở các tab còn lại — thuần tra cứu.',
+        'Mỗi sáng sau 7 giờ có một tin tóm tắt trong chuông thông báo (bấm mở "Xem nhanh"). Các tin để biết như đổi xưởng, đổi mức hao hụt mặc định, áp file Kế hoạch SX, số cần mua giảm, QLSX mở chặn cho tổ báo thêm không còn báo lẻ mà gom vào tin sáng này. Việc chờ duyệt và tin khẩn (vật tư tới hạn chưa về, lệnh nguy cơ trễ) vẫn báo ngay.',
         'Muốn sang phân hệ khác (Bán hàng, Kế hoạch SX, Mua hàng, Kho đầu vào, Sản xuất): bấm nút ô lưới ở góc trên bên trái thanh menu (trên điện thoại: mở menu ☰ trước) để về trang chọn phân hệ, rồi bấm thẻ cần mở. Từ phân hệ đó bấm nút ô lưới lần nữa để về, chọn thẻ "Giám đốc" để quay lại màn hình này.',
       ],
       result: 'Nắm quyền kiểm soát 2 cổng duyệt quan trọng nhất hệ thống, đồng thời có cái nhìn tổng thể toàn bộ hoạt động.',
@@ -51,6 +54,8 @@ export const bossGroup: GuideGroup = {
       result: 'Duyệt: SKU chuyển "Đã duyệt", đủ điều kiện đưa vào đơn hàng/lệnh sản xuất. Từ chối: SKU quay lại cho KHSX duyệt lại từ đầu cả hai nhánh, dữ liệu định mức đã nhập vẫn giữ nguyên.',
       warnings: [
         'Không có tuỳ chọn duyệt riêng từng nhánh ở bước này — chỉ duyệt hoặc từ chối toàn bộ hồ sơ.',
+        'Từ 10/12/2026 SKU mới phải có số bộ / cont mới được gửi lên Giám đốc. SKU gửi trước đó mà còn trống thì có nhãn vàng "Thiếu số bộ / cont"; vẫn duyệt được bình thường, người làm định mức sẽ được nhắc nhập bù.',
+        'Mọi SKU Giám đốc từ chối được lưu lại ở tab "Đã từ chối" (ngày, lý do, người từ chối).',
         'Lý do từ chối gần nhất được lưu lại và hiển thị cảnh báo cho cả KHSX lẫn Giám đốc cho tới khi SKU được duyệt xong ở lần kế tiếp.',
       ],
       commonErrors: [
@@ -68,8 +73,8 @@ export const bossGroup: GuideGroup = {
       id: 'boss-duyet-lenh-sx',
       title: 'Duyệt lệnh sản xuất',
       roles: ['boss'],
-      purpose: 'Cổng duyệt quan trọng nhất hệ thống — bấm Duyệt là xưởng bắt đầu sản xuất ngay lập tức, không thể hoàn tác.',
-      preconditions: ['QLSX đã chọn kho thành phẩm và trình lệnh sản xuất lên chờ Giám đốc duyệt.'],
+      purpose: 'Cổng duyệt quan trọng nhất hệ thống — duyệt xong không hoàn tác được: hệ thống tạo lệnh sản xuất, giữ sắt và vật tư, đề xuất mua phần thiếu. Xưởng bắt đầu làm khi QLSX bấm "Bắt đầu".',
+      preconditions: ['Kế hoạch SX đã tạo lệnh, chọn kho thành phẩm cho từng SKU và bấm "Gửi Sếp".'],
       screenshot: '/guide-screens/boss-duyet-lenh-sx.png',
       mock: {
         title: 'Duyệt lệnh sản xuất',
@@ -81,6 +86,8 @@ export const bossGroup: GuideGroup = {
         'Ở tab "Tổng hợp chờ duyệt" > "Lệnh sản xuất", chọn một PI đang chờ duyệt.',
         'Xem khối "Phương án cắt đã tính" (số cây sắt, % hao hụt — bấm "Xem chi tiết" để xem từng loại sắt): duyệt lệnh này là duyệt đúng con số đó. Khối này cũng ghi máy dùng để tính ("Máy cắt: MC Laser / MC Tự động"; mở "Xem chi tiết" thì ghi "Tính theo thông số MC Laser", máy cắt thật của từng kiểu cắt nằm ở nhãn Máy trong bảng chi tiết) và nhãn "hao hụt cao hơn mức mặc định" (màu vàng) hoặc "vượt ngưỡng" (màu đỏ) nếu có.',
         'Nếu KHSX xin cắt đặc cách (chấp nhận hao hụt cao hơn mức mặc định), có thêm khối cảnh báo màu vàng "Kế hoạch SX xin cắt đặc cách" kèm lý do — không sửa được, chỉ Duyệt hoặc Từ chối.',
+        'Xem khối "Vật tư ngoài sắt phải mua thêm nếu duyệt": từng vật tư (dây, nệm, phụ kiện, bao bì...) với số Cần, Có thể dùng và Mua thêm. Đây là số ước tính lúc mở màn, chưa có tiền. Nếu có lệnh khác cũng đang chờ duyệt dùng cùng vật tư, dòng đó ghi "Chưa trừ N lệnh khác đang chờ duyệt" - duyệt cả hai thì phải cộng thêm. Dòng chốt / pat tồn chung là số của cả xưởng.',
+        'Xem khối "Ngày Cắt / Đóng gói vượt 1,3 cont": những ngày lệnh này góp vào làm Cắt (Phôi) hoặc Đóng gói vượt 1,3 cont. Chỉ là cảnh báo, không chặn duyệt. SKU chưa có số bộ / cont thì không tính được, khối ghi rõ SKU nào.',
         { text: 'Bấm "Duyệt" / "Duyệt cả đợt (N SKU)" — xác nhận "sẽ tạo lệnh sản xuất ... và bắt đầu sản xuất ngay — không thể hoàn tác."', critical: true },
         { text: 'Hoặc bấm "Từ chối" / "Từ chối cả đợt" — bắt buộc nhập lý do — "sẽ xoá lệnh sản xuất ... và trả SKU về đơn hàng gốc".', critical: true },
       ],
@@ -89,12 +96,14 @@ export const bossGroup: GuideGroup = {
         'Nếu PI là đợt gộp nhiều SKU, phải Duyệt hoặc Từ chối CẢ CỤM cùng lúc — không duyệt lẻ được từng SKU.',
         'Từ chối = xoá toàn bộ PI, SKU quay lại danh sách "Tối ưu cắt sắt" để KHSX gộp lại từ đầu.',
         'Riêng các PI cũ tạo trước khi có bước "tính phương án cắt trước" thì chưa có phương án sẵn — hệ thống mới tính sau khi duyệt và hiện badge "Đang tính phương án cắt..." tới khi xong.',
+        'Lệnh vừa đổi xưởng có nhãn "Cần kiểm lại phương án cắt": nút Duyệt bị khoá, dưới nút ghi "Lệnh vừa đổi xưởng - chờ KHSX kiểm lại phương án cắt". Từ chối vẫn bấm được.',
+        'Mọi lệnh Giám đốc từ chối được lưu lại ở tab "Đã từ chối" (mã lệnh, SKU, PO, ngày, lý do).',
       ],
       commonErrors: [
         { issue: '"Lỗi duyệt sản xuất" / "Lỗi từ chối sản xuất"', cause: 'Thường do có 2 người cùng thao tác trên một lệnh cùng lúc, hoặc PI đã được người khác xử lý trước.', fix: 'Tải lại trang, kiểm tra trạng thái mới nhất.' },
       ],
       statuses: [
-        { name: 'Chờ QLSX xử lý → Chờ sếp duyệt → Đang sản xuất', meaning: 'Vòng đời duyệt bình thường của một PI (đúng nhãn hiện trên màn hình).' },
+        { name: 'Chờ sếp duyệt → Đang sản xuất', meaning: 'Vòng đời duyệt bình thường của một lệnh từ 10/12/2026: Kế hoạch SX gửi thẳng Giám đốc. Nhãn "Chờ QLSX xử lý" chỉ còn ở lệnh cũ gửi theo cách trước.' },
       ],
       tags: ['duyệt lệnh sản xuất', 'boss approve production'],
       sourceRefs: ['src/modules/pages/ProductionPlan/LenhSXPage.tsx'],
@@ -161,8 +170,46 @@ export const bossGroup: GuideGroup = {
     },
 
     {
+      id: 'boss-xem-nhanh',
+      title: 'Xem nhanh và tin sáng',
+      roles: ['boss'],
+      purpose: 'Một trang gom các con số Giám đốc cần mỗi ngày, mở sẵn khi vào màn Giám đốc. Tin tóm tắt 7 giờ sáng cũng mở thẳng trang này.',
+      steps: [
+        'Đầu trang có 4 ô số lớn: Chờ Giám đốc duyệt, Lệnh trễ hạn giao, Sắp trễ hạn giao (trong 2 ngày tới), Vật tư quá hạn chót (kèm số hạn chót hôm nay). Số đỏ là trễ / quá hạn, số cam là cần để ý. Bấm ô số để sang màn chi tiết. Dòng dưới tiêu đề ghi ngày hôm nay và giờ cập nhật số.',
+        'Bên dưới là 3 khối danh sách; mỗi khối hiện tối đa 10 dòng, còn nữa thì bấm "Xem tất cả" ở cuối khối.',
+        'Thẻ "Chờ Giám đốc duyệt": số SKU mới, lệnh SX (số lệnh và số SKU), đổi mốc, huỷ lệnh đang chờ - khớp số đỏ trên menu. Bấm từng dòng để sang đúng mục trong "Tổng hợp chờ duyệt".',
+        'Thẻ "Lệnh trễ / sắp trễ hạn giao": lệnh đã quá hạn giao hoặc còn 2 ngày trở xuống mà đóng gói chưa đủ, lệnh trễ xếp trước. Bấm để sang Bảng mốc.',
+        'Thẻ "Vật tư tới hạn chót chưa về": vật tư đã tới hạn chót mà chưa về đủ, ghi còn thiếu bao nhiêu, cho lệnh nào, đã đặt nhà cung cấp chưa. Bấm để sang màn "Vật tư cần về" của Kế hoạch SX (chỉ xem; đầu màn ghi số dòng quá hạn hoặc đến hạn chót hôm nay, các dòng đó xếp trước).',
+        'Mỗi sáng sau 7 giờ, chuông thông báo có 1 tin tóm tắt đúng 3 nhóm số trên, kèm các việc để biết trong ngày trước (đổi xưởng, đổi mức hao hụt mặc định, áp file Kế hoạch SX, số cần mua giảm - ghi "(người mua đã xử lý)" nếu người mua đã xử lý xong, QLSX mở chặn cho tổ báo thêm).',
+      ],
+      result: 'Đầu ngày nhìn một trang là biết việc cần duyệt và chỗ đang trễ, không phải mở lần lượt từng màn.',
+      warnings: [
+        'Một thẻ không lấy được số thì thẻ đó báo lỗi, hai thẻ còn lại vẫn hiện.',
+        'Ngày nào không có gì để báo thì không có tin sáng. Nếu tin sáng không tới, Admin bấm "Gửi lại tin sáng Giám đốc" ở Tình trạng hệ thống.',
+      ],
+      tags: ['xem nhanh', 'tin sáng', 'tổng quan', 'boss overview'],
+      sourceRefs: ['src/modules/pages/Boss/XemNhanhPage.tsx'],
+    },
+    {
+      id: 'boss-da-tu-choi',
+      title: 'Xem lại SKU và lệnh đã từ chối',
+      roles: ['boss'],
+      purpose: 'Danh sách mọi lần Giám đốc từ chối SKU mới hoặc lệnh sản xuất, để xem lại đã từ chối gì, khi nào, vì sao.',
+      steps: [
+        'Mở tab "Đã từ chối", chọn "Mã hàng mới" hoặc "Lệnh SX".',
+        'Lọc theo khoảng ngày nếu cần (ngày bắt đầu phải trước ngày kết thúc); bấm "Xem thêm" để tải thêm 50 dòng.',
+        'Mỗi dòng: ngày giờ, người từ chối, lý do (không ghi thì hiện "Không ghi lý do"), mã lệnh, SKU, số lượng, PO, khách.',
+      ],
+      result: 'Tra lại được các lần từ chối kể cả khi lệnh đã bị xoá sau khi từ chối.',
+      warnings: [
+        'Các lần từ chối trước ngày có tính năng này lấy lại từ nhật ký hệ thống, có nhãn "(lấy từ nhật ký)"; lệnh cũ không còn mã nên ghi "Lệnh không còn".',
+      ],
+      tags: ['đã từ chối', 'lịch sử từ chối', 'boss rejected'],
+      sourceRefs: ['src/modules/pages/Boss/DaTuChoiPage.tsx'],
+    },
+    {
       id: 'boss-tra-cuu',
-      title: 'Tra cứu: Tổng hợp lệnh SX, Danh sách SKU, Tổng hợp vật tư, Tổng hợp kho',
+      title: 'Tra cứu: Tổng hợp lệnh SX, Danh sách SKU, Tổng hợp vật tư, Thiếu theo ngày, Tổng hợp kho, Lỗi KCS Phôi',
       roles: ['boss'],
       purpose: 'Các màn CHỈ XEM giúp Giám đốc theo dõi toàn cảnh hoạt động mà không cần thao tác trực tiếp.',
       screenshot: '/guide-screens/boss-tra-cuu.png',
@@ -170,6 +217,8 @@ export const bossGroup: GuideGroup = {
         '"Tổng hợp lệnh SX": bảng theo dõi tiến độ từng SKU trong từng PI qua mọi công đoạn (Mua hàng, Khung cơ khí, Đan, Chuyền kiểm, Đóng gói).',
         '"Danh sách SKU": tra cứu toàn bộ SKU mọi trạng thái, xem lại chi tiết định mức đã duyệt.',
         '"Tổng hợp vật tư": tra Tồn kho và Khả dụng (đã trừ phần đang giữ chỗ) của mọi vật tư trên toàn hệ thống, mỗi dòng ghi rõ thuộc kho nào.',
+        '"Thiếu theo ngày": vật tư nào sẽ thiếu cho cả xưởng trong những ngày tới (cùng màn Kế hoạch SX và Mua hàng đang xem), chỉ xem.',
+        '"Lỗi KCS Phôi": báo cáo lỗi KCS của tổ Phôi theo ngày cho cả xưởng (cùng màn ở phân hệ Sản xuất), chỉ xem.',
         '"Tổng hợp kho": xem danh sách kho theo 3 nhóm (Phôi-Hàn-Sơn của 2 xưởng / Phụ kiện / Thành phẩm); mở một kho để xem tab "Tồn kho" và "Lịch sử Nhập/Xuất".',
       ],
       result: 'Có đầy đủ thông tin để giám sát mà không cần hỏi qua các bộ phận khác.',
