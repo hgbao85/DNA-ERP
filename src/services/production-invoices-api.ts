@@ -456,3 +456,43 @@ export async function rejectBatchByBoss(piId: number | string, reason: string) {
     reason,
   });
 }
+
+// ─── Xem trước khi Giám đốc duyệt (gói màn Sếp, việc 1): vật tư ngoài sắt phải mua thêm nếu duyệt ───
+export type ApprovalPreviewSource = 'TIEU_HAO' | 'VAT_TU_TP' | 'TON_CHUNG';
+
+export interface ApprovalPreviewRow {
+  materialId: string;
+  materialCode: string;
+  materialName: string;
+  spec: string | null;
+  unit: string;
+  warehouseName: string;
+  source: ApprovalPreviewSource;
+  needQty: number;
+  availableQty: number;
+  buyQty: number;
+  estimate: boolean;
+  skuCodes: string[];
+  otherPendingLenhCodes: string[];
+  /** Ghi chú thêm của dòng (vd dòng TON_CHUNG: số của cả xưởng); BE có thể chưa trả. */
+  note?: string | null;
+}
+
+export interface ApprovalPreviewError {
+  skuCode: string | null;
+  source: ApprovalPreviewSource | null;
+  message: string;
+}
+
+export interface ApprovalPreview {
+  piId: string;
+  displayCode: string;
+  computedAt: string;
+  recheckWorkshopNote: string | null;
+  nonSteel: { rows: ApprovalPreviewRow[]; errors: ApprovalPreviewError[]; allEnough: boolean };
+}
+
+/** Giám đốc / Admin: vật tư ngoài sắt phải mua thêm nếu duyệt lệnh này (số ước tính, không có tiền). */
+export async function getApprovalPreview(piId: number | string) {
+  return http.get<ApprovalPreview>(`/production-invoices/${piId}/approval-preview`);
+}

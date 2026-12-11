@@ -6,6 +6,7 @@ import * as api from '../../../services/api'
 import { Trash2 } from 'lucide-react'
 import type { Sku } from '../../../types/sku'
 import ContainerLoadHint from '../../../components/ContainerLoadHint'
+import { showLoadContMissingTag, LOAD_CONT_MISSING_LABEL } from '../../../utils/containerLoad'
 import { SKUDetail, SkuMobileCard, SkuStatusBadge, STATUS_MAP } from './SKUDetail'
 import SearchInput from '../../../components/SearchInput'
 import FilterPills from '../../../components/FilterPills'
@@ -150,7 +151,7 @@ export default function SKUListPage({ readOnly = false }: { readOnly?: boolean }
           {displayed.map(pf => (
             <SkuMobileCard key={pf.id} pf={pf} selectable={deleteMode} checked={selectedIds.has(pf.id)}
               onClick={() => deleteMode ? toggleSelect(pf.id) : setSelectedPf(pf)}
-              note={<div style={{ marginTop: 4 }}><ContainerLoadHint containerLoad={pf.containerLoad} /></div>} />
+              note={<div style={{ marginTop: 4 }}><ContainerLoadHint containerLoad={pf.containerLoad} />{showLoadContMissingTag(pf.status, pf.containerLoad) && <div style={{ marginTop: 4 }}><span style={{ display: 'inline-block', padding: '2px 8px', fontSize: 11, fontWeight: 700, borderRadius: 20, background: 'var(--bg-fef3c7)', color: 'var(--fg-b45309)', border: '1px solid var(--fg-d97706)', whiteSpace: 'nowrap' }}>{LOAD_CONT_MISSING_LABEL}</span></div>}</div>} />
           ))}
 
           {displayed.length === 0 && (
@@ -167,7 +168,7 @@ export default function SKUListPage({ readOnly = false }: { readOnly?: boolean }
               {/* Cột "#" (id trong DB) bỏ 2026-10-20 (changelog BE 10-08 mục 53) - không có nghĩa với người dùng. */}
               <col />
               <col style={{ width: 130 }} />
-              <col style={{ width: 100 }} />
+              <col style={{ width: 130 }} />
               <col style={{ width: 160 }} /><col style={{ width: 150 }} />
               {deleteMode && <col style={{ width: 44 }} />}
             </colgroup>
@@ -217,6 +218,7 @@ export default function SKUListPage({ readOnly = false }: { readOnly?: boolean }
                       </td>
                       <td style={{ ...tdStyle, whiteSpace: 'nowrap', color: pf.containerLoad?.loadCont != null ? 'var(--text2)' : 'var(--text3)' }}>
                         {pf.containerLoad?.loadCont != null ? <>{pf.containerLoad.loadCont} <span style={{ fontSize: 11, color: 'var(--text3)' }}>bộ/cont</span></> : '—'}
+                        {showLoadContMissingTag(pf.status, pf.containerLoad) && <div style={{ marginTop: 2, whiteSpace: 'normal' }}><span style={{ display: 'inline-block', padding: '2px 8px', fontSize: 11, fontWeight: 700, borderRadius: 20, background: 'var(--bg-fef3c7)', color: 'var(--fg-b45309)', border: '1px solid var(--fg-d97706)', whiteSpace: 'nowrap' }}>{LOAD_CONT_MISSING_LABEL}</span></div>}
                       </td>
                       <td style={tdStyle}><SkuStatusBadge pf={pf} /></td>
                       <td style={{ ...tdStyle, whiteSpace: 'nowrap', color: 'var(--text3)', fontSize: 12 }}>

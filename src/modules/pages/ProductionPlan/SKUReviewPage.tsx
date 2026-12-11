@@ -6,6 +6,7 @@ import * as api from '../../../services/api'
 import { ImagePlus, Plus, X } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
 import type { Sku, CreateSkuPayload } from '../../../types/sku'
+import { showLoadContMissingTag, LOAD_CONT_MISSING_LABEL } from '../../../utils/containerLoad'
 import { SKUDetail, SkuMobileCard, SkuStatusBadge, STATUS_MAP, needsManhReview, needsDetailReview } from './SKUDetail'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import SearchInput from '../../../components/SearchInput'
@@ -422,8 +423,13 @@ export default function SKUReviewPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {displayed.map(pf => (
             <SkuMobileCard key={pf.id} pf={pf} onClick={() => setSelectedPf(pf)}
-              note={pf.bossRejectReason && (
-                <div style={{ marginTop: 4, fontSize: 12, color: 'var(--fg-dc2626)', fontStyle: 'italic', wordBreak: 'break-word' }}>⚠ Sếp từ chối: {pf.bossRejectReason}</div>
+              note={(pf.bossRejectReason || showLoadContMissingTag(pf.status, pf.containerLoad)) && (
+                <>
+                  {pf.bossRejectReason && (
+                    <div style={{ marginTop: 4, fontSize: 12, color: 'var(--fg-dc2626)', fontStyle: 'italic', wordBreak: 'break-word' }}>⚠ Sếp từ chối: {pf.bossRejectReason}</div>
+                  )}
+                  {showLoadContMissingTag(pf.status, pf.containerLoad) && <div style={{ marginTop: 4 }}><span style={{ display: 'inline-block', padding: '2px 8px', fontSize: 11, fontWeight: 700, borderRadius: 20, background: 'var(--bg-fef3c7)', color: 'var(--fg-b45309)', border: '1px solid var(--fg-d97706)', whiteSpace: 'nowrap' }}>{LOAD_CONT_MISSING_LABEL}</span></div>}
+                </>
               )} />
           ))}
           {displayed.length === 0 && (
@@ -468,6 +474,7 @@ export default function SKUReviewPage() {
                         ⚠ Sếp từ chối: {pf.bossRejectReason}
                       </div>
                     )}
+                    {showLoadContMissingTag(pf.status, pf.containerLoad) && <div style={{ marginTop: 2 }}><span style={{ display: 'inline-block', padding: '2px 8px', fontSize: 11, fontWeight: 700, borderRadius: 20, background: 'var(--bg-fef3c7)', color: 'var(--fg-b45309)', border: '1px solid var(--fg-d97706)', whiteSpace: 'nowrap' }}>{LOAD_CONT_MISSING_LABEL}</span></div>}
                   </td>
                   <td style={{ ...tdStyle, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text2)' }}>
                     {pf.customerName ?? '—'}

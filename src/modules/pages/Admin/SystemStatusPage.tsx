@@ -1,8 +1,12 @@
 'use client'
-import { Activity, Database, HardDrive, RefreshCcw } from 'lucide-react'
+import { useState } from 'react'
+import { Activity, Database, HardDrive, RefreshCcw, Send } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import { useConfirm } from '../../../hooks/useConfirm'
 import { getSystemStats, resetSystemData } from '../../../services/api'
+import { resendBossDigest } from '../../../services/boss-api'
+import { errMsg } from '../../../utils/errors'
+import { digestResendText } from '../Boss/bossModel'
 import type { SystemStats } from '../../../lib/mock/services/system.service'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
@@ -13,6 +17,44 @@ function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
+
+// 10/12/2026 (gói màn Sếp, việc 4): đường làm bù cho tin 7 giờ sáng của Giám đốc - Admin bấm gửi lại khi tin không tới / lỗi.
+// Gửi lại dựng đủ các mục của hôm nay và thay tin hôm nay (không ra tin thứ 2).
+function BossDigestResendSection() {
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
+  const run = async () => {
+    setBusy(true)
+    setResult(null)
+    try {
+      const r = await resendBossDigest()
+      setResult({ ok: r.sent, text: digestResendText(r) })
+    } catch (e) {
+      setResult({ ok: false, text: errMsg(e, 'Không gửi lại được tin sáng Giám đốc') })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', padding: '12px 14px', marginBottom: 20 }}>
+      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>Tin sáng Giám đốc</div>
+      <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 10 }}>
+        Tin 7 giờ sáng tóm tắt việc chờ duyệt, lệnh trễ hạn giao, vật tư tới hạn và các việc để biết. Nếu Giám đốc chưa nhận được tin hôm nay, bấm gửi lại - tin hôm nay được dựng lại đủ nội dung, không ra thêm tin thứ hai.
+      </div>
+      <button
+        type="button"
+        onClick={() => void run()}
+        disabled={busy}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 16px', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, color: '#fff', background: 'var(--fg-3949ab)', cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.6 : 1 }}
+      >
+        <Send size={14} /> {busy ? 'Đang gửi...' : 'Gửi lại tin sáng Giám đốc'}
+      </button>
+      {result && (
+        <div role="status" style={{ marginTop: 10, fontSize: 13, overflowWrap: 'anywhere', color: result.ok ? 'var(--green)' : 'var(--red)' }}>{result.text}</div>
+      )}
+    </div>
+  )
 }
 
 export default function SystemStatusPage() {
@@ -50,6 +92,8 @@ export default function SystemStatusPage() {
       </div>
 
       <DataHealthSection />
+
+      <BossDigestResendSection />
 
       {/* Phần dưới là dữ liệu MOCK trong localStorage (màn có từ thời chưa có backend) - KHÔNG phải dữ liệu máy chủ ở trên. */}
       <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>Dữ liệu demo trong trình duyệt</div>

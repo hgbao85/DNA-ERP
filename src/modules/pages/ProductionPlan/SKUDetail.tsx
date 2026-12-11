@@ -11,6 +11,7 @@ import { reviewSkuManhQuota, reviewSkuDetailQuota, getSkuHistory } from '../../.
 import { useAuth } from '../../../context/AuthContext'
 import ContainerLoadEditor from '../../../components/ContainerLoadEditor'
 import type { ContainerLoad } from '../../../types/containerLoad'
+import { isLoadContBlocking, showLoadContMissingTag, LOAD_CONT_MISSING_LABEL, LOAD_CONT_BLOCK_HINT, LOAD_CONT_REMIND_HINT } from '../../../utils/containerLoad'
 import { AUDIT_ACTIONS, type AuditLogEntry } from '../../../context/AuditLogContext'
 import { useFetch } from '../../../hooks/useFetch'
 import type { ManhChildGroup, ManhRow, MaterialType, Sku } from '../../../types/sku'
@@ -151,6 +152,12 @@ export function SKUDetail({
   // BE) không còn suy ra được từ status (chỉ còn 3 giá trị tổng quát), đọc thẳng 2 mốc thời gian.
   const partsAlreadyApproved = !!pf.manhForwardedAt
   const detailAlreadyApproved = !!pf.detailForwardedAt
+  // Việc 6 (Màn Sếp 10/12): nhánh xác nhận SAU (nhánh sẽ gửi Giám đốc) khoá khi chưa có số bộ / cont - báo sớm, BE vẫn là nơi chặn cuối.
+  const loadContBlocking = isLoadContBlocking(containerLoad)
+  const lockApproveParts = loadContBlocking && detailAlreadyApproved && !partsAlreadyApproved
+  const lockApproveDetail = loadContBlocking && partsAlreadyApproved && !detailAlreadyApproved
+  const loadContTag = showLoadContMissingTag(pf.status, containerLoad)
+  const loadContRemind = loadContBlocking && pf.status === 'IN_PROGRESS' && (!partsAlreadyApproved || !detailAlreadyApproved)
   const approvedEntry = (at?: string) => ({ status: 'APPROVED' as const, at: new Date(at ?? pf.createdAt) })
 
   type SecEntry = { status: 'APPROVED' | 'REJECTED'; at: Date; reason?: string } | null
@@ -393,6 +400,16 @@ export function SKUDetail({
       </div>
 
       <div style={{ marginBottom: 20 }}>
+        {loadContTag && (
+          <div style={{ display: 'inline-block', marginBottom: 8, padding: '4px 10px', fontSize: 12, fontWeight: 700, borderRadius: 20, background: 'var(--bg-fef3c7)', color: 'var(--fg-b45309)', border: '1px solid var(--fg-d97706)' }}>
+            {LOAD_CONT_MISSING_LABEL}
+          </div>
+        )}
+        {loadContRemind && !lockApproveParts && !lockApproveDetail && (
+          <div style={{ marginBottom: 8, padding: '8px 12px', fontSize: 13, fontWeight: 600, borderRadius: 8, background: 'var(--bg-fef3c7)', color: 'var(--fg-b45309)', border: '1px solid var(--fg-d97706)' }}>
+            {LOAD_CONT_REMIND_HINT}
+          </div>
+        )}
         <ContainerLoadEditor skuId={pf.id} value={containerLoad} canEdit={canEditContainerLoad} onSaved={setContainerLoad} />
       </div>
 
@@ -416,18 +433,19 @@ export function SKUDetail({
             {showManhActionBar && manhAllApproved && !!onApproveParts && (
               <button
                 onClick={handleApproveParts}
-                disabled={approvingParts}
-                style={{ padding: '8px 18px', fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none', cursor: approvingParts ? 'not-allowed' : 'pointer', background: 'var(--bg-2e7d32)', color: '#fff', opacity: approvingParts ? 0.7 : 1 }}
+                disabled={approvingParts || lockApproveParts}
+                style={{ padding: '8px 18px', minHeight: 36, fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none', cursor: approvingParts || lockApproveParts ? 'not-allowed' : 'pointer', background: lockApproveParts ? 'var(--bg-e5e7eb)' : 'var(--bg-2e7d32)', color: lockApproveParts ? 'var(--fg-9ca3af)' : '#fff', opacity: approvingParts ? 0.7 : 1 }}
               >{approvingParts ? 'Đang gửi...' : 'Xác nhận hoàn tất — Định mức mảnh'}</button>
             )}
             {showDetailActionBar && readyToForwardDetail && !!onApproveDetail && (
               <button
                 onClick={() => setConfirmApproveDetail(true)}
-                disabled={approvingDetail}
-                style={{ padding: '8px 18px', fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none', cursor: approvingDetail ? 'not-allowed' : 'pointer', background: 'var(--bg-2e7d32)', color: '#fff', opacity: approvingDetail ? 0.7 : 1 }}
+                disabled={approvingDetail || lockApproveDetail}
+                style={{ padding: '8px 18px', minHeight: 36, fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none', cursor: approvingDetail || lockApproveDetail ? 'not-allowed' : 'pointer', background: lockApproveDetail ? 'var(--bg-e5e7eb)' : 'var(--bg-2e7d32)', color: lockApproveDetail ? 'var(--fg-9ca3af)' : '#fff', opacity: approvingDetail ? 0.7 : 1 }}
               >{approvingDetail ? 'Đang gửi...' : 'Xác nhận hoàn tất — Định mức chi tiết'}</button>
             )}
           </div>
+          {(lockApproveParts || lockApproveDetail) && <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-b45309)', flexBasis: '100%' }}>{LOAD_CONT_BLOCK_HINT}</span>}
           {approvePartsError && <span style={{ fontSize: 12, color: 'var(--fg-c62828)', flexBasis: '100%' }}>{approvePartsError}</span>}
         </div>
       )}
@@ -550,14 +568,17 @@ export function SKUDetail({
               {approvePartsError && (
                 <span style={{ fontSize: 12, color: 'var(--fg-c62828)', flexBasis: '100%' }}>{approvePartsError}</span>
               )}
+              {lockApproveParts && (
+                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-b45309)', flexBasis: '100%', textAlign: 'right' }}>{LOAD_CONT_BLOCK_HINT}</span>
+              )}
               <button
                 onClick={handleApproveParts}
-                disabled={!manhAllApproved || approvingParts}
+                disabled={!manhAllApproved || approvingParts || lockApproveParts}
                 style={{
-                  padding: '8px 18px', fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none',
-                  cursor: manhAllApproved && !approvingParts ? 'pointer' : 'not-allowed',
-                  background: manhAllApproved ? 'var(--bg-2e7d32)' : 'var(--bg-e5e7eb)',
-                  color: manhAllApproved ? '#fff' : 'var(--fg-9ca3af)',
+                  padding: '8px 18px', minHeight: 36, fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none',
+                  cursor: manhAllApproved && !approvingParts && !lockApproveParts ? 'pointer' : 'not-allowed',
+                  background: manhAllApproved && !lockApproveParts ? 'var(--bg-2e7d32)' : 'var(--bg-e5e7eb)',
+                  color: manhAllApproved && !lockApproveParts ? '#fff' : 'var(--fg-9ca3af)',
                   opacity: approvingParts ? 0.7 : 1,
                 }}
               >
@@ -645,14 +666,17 @@ export function SKUDetail({
               {detailBlockedByRejection && (
                 <span style={{ fontSize: 12, color: 'var(--fg-7c3aed)', fontWeight: 600 }}>Có nhóm bị từ chối — đang chờ bộ phận nhập lại</span>
               )}
+              {lockApproveDetail && (
+                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-b45309)', flexBasis: '100%', textAlign: 'right' }}>{LOAD_CONT_BLOCK_HINT}</span>
+              )}
               <button
                 onClick={() => setConfirmApproveDetail(true)}
-                disabled={!readyToForwardDetail || approvingDetail}
+                disabled={!readyToForwardDetail || approvingDetail || lockApproveDetail}
                 style={{
-                  padding: '8px 18px', fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none',
-                  cursor: readyToForwardDetail && !approvingDetail ? 'pointer' : 'not-allowed',
-                  background: readyToForwardDetail ? 'var(--bg-2e7d32)' : 'var(--bg-e5e7eb)',
-                  color: readyToForwardDetail ? '#fff' : 'var(--fg-9ca3af)',
+                  padding: '8px 18px', minHeight: 36, fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none',
+                  cursor: readyToForwardDetail && !approvingDetail && !lockApproveDetail ? 'pointer' : 'not-allowed',
+                  background: readyToForwardDetail && !lockApproveDetail ? 'var(--bg-2e7d32)' : 'var(--bg-e5e7eb)',
+                  color: readyToForwardDetail && !lockApproveDetail ? '#fff' : 'var(--fg-9ca3af)',
                   opacity: approvingDetail ? 0.7 : 1,
                 }}
               >
