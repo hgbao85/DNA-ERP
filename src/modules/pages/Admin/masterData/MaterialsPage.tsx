@@ -176,9 +176,10 @@ export default function MaterialsPage() {
     addLabel: 'Thêm vật tư',
     pageSize: 10,
     columns: [
-      { key: 'code', label: 'Mã vật tư' },
-      { key: 'name', label: 'Tên vật tư' },
-      { key: 'unit', label: 'Đơn vị' },
+      // D-07 / I-04: cột Tên vật tư rộng tối thiểu 260 px (bảng chia đều từng làm tên gãy 5-6 dòng); mã / đơn vị / số gọn lại.
+      { key: 'code', label: 'Mã vật tư', width: 110 },
+      { key: 'name', label: 'Tên vật tư', width: 260 },
+      { key: 'unit', label: 'Đơn vị', width: 70 },
       { key: 'spec', label: 'Quy cách', render: (m) => m.spec || '—' },
       { key: 'materialGroupId', label: 'Nhóm vật tư', render: (m) => groupName(m.materialGroupId) },
       { key: 'detailKind', label: 'Phân loại', render: (m) => m.detailKind ? DETAIL_KIND_LABEL[m.detailKind] : '—' },
@@ -191,7 +192,7 @@ export default function MaterialsPage() {
         // Chỉ đọc - "Sửa nhanh tồn kho" đã chuyển hẳn sang Admin > Quản lý kho (2026-09-14, theo
         // yêu cầu trực tiếp: gộp việc sửa tồn về đúng 1 nơi duy nhất thay vì rải rác 2 màn cùng
         // sửa 1 dữ liệu). Trang này chỉ hiển thị để tham khảo nhanh khi quản lý danh mục vật tư.
-        key: 'stockQty', label: 'Tồn kho', align: 'right',
+        key: 'stockQty', label: 'Tồn kho', align: 'right', width: 90,
         render: (m) => {
           const qty = stockQtyOf(m)
           if (qty == null) return <span style={{ color: 'var(--text3)' }}>—</span>
@@ -213,7 +214,7 @@ export default function MaterialsPage() {
       {
         // Vấn đề #13 audit 26/08 - "Tồn kho" ở trên là tồn thực tế; cột này là phần CÒN DÙNG
         // ĐƯỢC sau khi trừ giữ chỗ (cắt sắt/chuyển kho nội bộ ACTIVE).
-        key: 'availableQty', label: 'Khả dụng', align: 'right',
+        key: 'availableQty', label: 'Khả dụng', align: 'right', width: 90,
         render: (m) => {
           const qty = availableQtyOf(m)
           if (qty == null) return <span style={{ color: 'var(--text3)' }}>—</span>

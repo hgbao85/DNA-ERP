@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Factory } from 'lucide-react'
 import { getProductionInvoices, recomputeNonSteelPurchase } from '../../../../services/api'
 import { errMsg } from '../../../../utils/errors'
+import { Chip, type Tone } from '../../Boss/bossUi'
 import AdminReadOnlyList, { type AdminReadOnlyListConfig } from '../shared/AdminReadOnlyList'
 
 interface ProductionInvoice {
@@ -22,6 +23,9 @@ const STATUS_LABEL: Record<string, string> = {
   DONE: 'Hoàn thành',
   CANCELLED: 'Đã huỷ',
 }
+
+// Chỉ đổi cách trình bày: chip theo nghĩa (xong = xanh, đang sản xuất = xanh dương), chữ nhãn giữ nguyên.
+const STATUS_TONE: Record<string, Tone> = { PLANNING: 'neutral', PRODUCING: 'info', DONE: 'ok', CANCELLED: 'neutral' }
 
 const fmtDate = (d?: string) => d ? new Date(d).toLocaleDateString('vi-VN') : '—'
 
@@ -76,7 +80,7 @@ export default function ProductionInvoicesPage() {
       { key: 'displayCode', label: 'Số LSX', render: (p) => p.displayCode ?? '—' },
       { key: 'exportOrder', label: 'Đơn xuất khẩu', render: (p) => p.exportOrder?.poNumber ?? '—' },
       { key: 'deadline', label: 'Deadline', render: (p) => fmtDate(p.deadline) },
-      { key: 'status', label: 'Trạng thái', render: (p) => STATUS_LABEL[p.status] ?? p.status },
+      { key: 'status', label: 'Trạng thái', isStatus: true, render: (p) => <Chip tone={STATUS_TONE[p.status] ?? 'neutral'}>{STATUS_LABEL[p.status] ?? p.status}</Chip> },
       { key: 'createdBy', label: 'Người tạo', render: (p) => p.createdBy?.name ?? '—' },
       // CS3 rà soát 18/11: cùng nút chạy lại cả phần duyệt phương án cắt tính trước bị lỗi (BE retryProductionOrder).
       { key: 'nonSteelPurchase', label: 'Tạo lại dòng mua / phương án cắt', render: (p) => <RecomputeNonSteelButton pi={p} /> },

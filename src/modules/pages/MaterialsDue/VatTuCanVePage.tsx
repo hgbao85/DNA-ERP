@@ -17,6 +17,7 @@ import RefreshButton from '../../../components/RefreshButton'
 import EmptyState from '../../../components/EmptyState'
 import ThieuVatTuView from './ThieuVatTuView'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { Segmented, UnderlineTabs } from '../Boss/bossUi'
 import { th, td, tableWrap } from '../../../styles/table'
 import {
   canReceiveRow, emptyMessage, groupLabel, receiveUrl, isDayKey, isRedState, overdueHint, parseView, pillCount, qtyNeedText, skuChip, stateInfo, supplierText, vnToday, windowText, fmtQty,
@@ -101,7 +102,7 @@ function SupplierCell({ row }: { row: MaterialsDueRow }) {
 const redRowBg = (row: MaterialsDueRow): string | undefined =>
   row.state === 'DEADLINE_TODAY' ? 'rgba(198, 40, 40, 0.14)' : row.state === 'OVERDUE' ? 'rgba(198, 40, 40, 0.07)' : undefined
 
-function DonVeView() {
+function DonVeView({ tabs }: { tabs?: React.ReactNode }) {
   const isCompact = useIsCompact()
   const { user } = useAuth()
   const router = useRouter()
@@ -152,26 +153,16 @@ function DonVeView() {
       {view === 'date' && date && (
         <DatePicker value={date} onChange={(v) => { if (v) setUrlDate(v) }} title="Xem vật tư đang trong khoảng được về của ngày này" />
       )}
-      {/* Đánh giá UX U3: phạm vi người mua tách hẳn khỏi nhóm lọc ngày (trước 2 nút "Tất cả" đứng sát nhau), có chữ "Phạm vi",
-          nút đang chọn tô tím nhạt để khác nút lọc (xám đậm). */}
+      {/* Đánh giá UX U3: phạm vi người mua tách hẳn khỏi nhóm lọc ngày (trước 2 nút "Tất cả" đứng sát nhau), có chữ "Phạm vi". */}
       {data?.canChooseScope && (
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, paddingLeft: 12, borderLeft: '1px solid var(--border)' }}>
           <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text2)' }}>Phạm vi</span>
-          <div style={{ display: 'inline-flex', border: '1px solid var(--border)', borderRadius: 20, overflow: 'hidden' }} role="group" aria-label="Phạm vi vật tư">
-            {([['mine', 'Của tôi'], ['all', 'Mọi người mua']] as [MaterialsDueScope, string][]).map(([k, label]) => (
-              <button
-                key={k}
-                onClick={() => setScope(k)}
-                aria-pressed={scope === k}
-                style={{
-                  padding: '5px 12px', fontSize: 12, fontWeight: scope === k ? 700 : 600, border: 'none', cursor: 'pointer',
-                  background: scope === k ? 'var(--bg-ede7f6)' : 'var(--surface)', color: scope === k ? 'var(--fg-4527a0)' : 'var(--text2)',
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <Segmented<MaterialsDueScope>
+            ariaLabel="Phạm vi vật tư"
+            items={[{ key: 'mine', label: 'Của tôi' }, { key: 'all', label: 'Mọi người mua' }]}
+            value={scope}
+            onChange={setScope}
+          />
         </div>
       )}
       {data?.warehouseScope && (
@@ -231,13 +222,13 @@ function DonVeView() {
                     <div style={{ fontWeight: 600 }}>{r.materialName}</div>
                     <div style={{ fontSize: 11, color: 'var(--text3)' }}>{groupLabel(r.group)}</div>
                   </td>
-                  <td style={td}>{qtyNeedText(r)}</td>
+                  <td style={{ ...td, whiteSpace: 'nowrap' }}>{qtyNeedText(r)}</td>
                   <td style={{ ...td, textAlign: 'right' }}>{fmtQty(r.receivedQty)}</td>
-                  <td style={{ ...td, textAlign: 'right', fontWeight: 700, color: red ? 'var(--fg-c62828)' : 'var(--text)' }}>{fmtQty(r.remainingQty)} {r.unit}</td>
+                  <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 700, color: red ? 'var(--fg-c62828)' : 'var(--text)' }}>{fmtQty(r.remainingQty)} {r.unit}</td>
                   <td style={td}><SkuList row={r} /><PriorityNote row={r} /></td>
-                  <td style={td}><SupplierCell row={r} /></td>
+                  <td style={{ ...td, whiteSpace: 'nowrap' }}><SupplierCell row={r} /></td>
                   <td style={{ ...td, fontSize: 12 }}>{r.buyerName ?? <span style={{ color: 'var(--text3)' }}>—</span>}</td>
-                  <td style={td}>{r.warehouseName ?? r.warehouseCode ?? <span style={{ color: 'var(--text3)' }}>—</span>}</td>
+                  <td style={{ ...td, whiteSpace: 'nowrap' }}>{r.warehouseName ?? r.warehouseCode ?? <span style={{ color: 'var(--text3)' }}>—</span>}</td>
                   {canReceiveAny && <td style={td}>{showReceive(r) && <ReceiveButton row={r} onOpen={openReceive} />}</td>}
                 </tr>
               )
@@ -251,6 +242,7 @@ function DonVeView() {
   return (
     <div>
       {header}
+      {tabs}
       {filters}
       {error && data && <div style={{ marginBottom: 12 }}><LoadErrorState error={error} onRetry={refetch} /></div>}
       {/* Đánh giá UX U2: lọc Hôm nay không chứa dòng quá hạn - nhắc nổi bật, bấm là sang lọc Quá hạn. */}
@@ -338,12 +330,9 @@ const TAB_OPTIONS: { key: MaterialsTab; label: string }[] = [
 export default function VatTuCanVePage() {
   const [urlTab, setUrlTab] = useUrlState('tab')
   const tab: MaterialsTab = urlTab === 'short' ? 'short' : 'due'
-  return (
-    <div>
-      <div style={{ marginBottom: 14 }}>
-        <FilterPills<MaterialsTab> options={TAB_OPTIONS} active={tab} onChange={(k) => setUrlTab(k === 'due' ? null : k)} />
-      </div>
-      {tab === 'short' ? <ThieuVatTuView /> : <DonVeView />}
-    </div>
+  // B-04: tab cấp 1 (gạch chân) nằm dưới tiêu đề của từng màn; lọc cấp 2 (Quá hạn / Hôm nay...) là khối liền - hai cấp khác dáng nhau.
+  const tabs = (
+    <UnderlineTabs<MaterialsTab> ariaLabel="Vật tư cần về" items={TAB_OPTIONS} value={tab} onChange={(k) => setUrlTab(k === 'due' ? null : k)} />
   )
+  return tab === 'short' ? <ThieuVatTuView tabs={tabs} /> : <DonVeView tabs={tabs} />
 }

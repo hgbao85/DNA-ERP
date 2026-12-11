@@ -104,9 +104,9 @@ export default function SKUListPage({ readOnly = false }: { readOnly?: boolean }
               <>
                 <button
                   onClick={() => setDeleteMode(true)}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', fontSize: 13, fontWeight: 600, borderRadius: 8, border: '1px solid var(--fg-fca5a5)', background: 'var(--bg-fff5f5)', color: 'var(--fg-dc2626)', cursor: 'pointer' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', fontSize: 13, fontWeight: 600, borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface2)', color: 'var(--text)', cursor: 'pointer' }}
                 >
-                  <Trash2 size={14} /> Xóa SKU
+                  <Trash2 size={14} color="var(--fg-dc2626)" /> Xóa SKU
                 </button>
               </>
             ) : (

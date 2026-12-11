@@ -13,7 +13,8 @@
  */
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ClipboardCheck, AlertTriangle, Upload, X, Plus, Check, History } from 'lucide-react'
+import { ClipboardCheck, AlertTriangle, Upload, X, Plus, Check, History, ChevronRight } from 'lucide-react'
+import { Chip, num } from '../../modules/pages/Boss/bossUi'
 import LenhSanXuatBoard, { type BoardColumn } from './LenhSanXuatBoard'
 import AuditLogTimeline from '../AuditLogTimeline'
 import type { AuditLogEntry } from '../../context/AuditLogContext'
@@ -284,7 +285,7 @@ function KcsVatTuReviewBoard({ lines, cfg, stageType, title, subtitle, backLabel
       key: 'pending', header: 'Đã báo (chờ chấm)', align: 'right', cell: l => l.pendingQty > 0
         ? (
           <div>
-            <span style={{ fontWeight: 700, color: l.blockedMessage ? 'var(--text3)' : ACCENT }}>{fmt(l.pendingQty)}</span>
+            <span style={{ fontWeight: 700, color: l.blockedMessage ? 'var(--text3)' : 'var(--text)', ...num }}>{fmt(l.pendingQty)}</span>
             <div style={{ fontSize: 11, color: 'var(--text3)' }}>{l.open ? 'đang mở' : 'đã chốt'}</div>
           </div>
         )
@@ -357,7 +358,7 @@ function KcsVatTuReviewBoard({ lines, cfg, stageType, title, subtitle, backLabel
         rows={lines}
         rowKey={l => l.id}
         rowFocus={l => l.focusKey}
-        rowTone={l => l.blockedMessage ? 'muted' : l.pendingQty > 0 ? 'alert' : 'default'}
+        rowTone={l => l.blockedMessage ? 'muted' : 'default'}
         emptyText="Không còn lô chờ kiểm."
       />
       {target && (
@@ -387,7 +388,7 @@ function KcsVatTuReviewBoard({ lines, cfg, stageType, title, subtitle, backLabel
 // ── Tầng 1: hàng đợi KCS theo lô/SKU — chờ kiểm + đã duyệt + lỗi ──
 interface KcsPoView { r: KcsRow; soLoCho: number; soLoXam: number; choKiem: number; slXam: number; daDuyet: number; loi: number }
 
-function KcsPoListBoard({ rows, cfg, notice, onEnter }: { rows: KcsRow[]; cfg: StageCfg; notice?: ReactNode; onEnter: (id: number) => void }) {
+function KcsPoListBoard({ rows, cfg, notice, onEnter, hideTitle }: { rows: KcsRow[]; cfg: StageCfg; notice?: ReactNode; onEnter: (id: number) => void; hideTitle?: boolean }) {
   const views: KcsPoView[] = rows.map(r => {
     const ls = allKcsLines(r)
     return {
@@ -412,7 +413,7 @@ function KcsPoListBoard({ rows, cfg, notice, onEnter }: { rows: KcsRow[]; cfg: S
     {
       key: 'soLo', header: 'Số lô chờ chấm', align: 'right', cell: v => (
         <span>
-          <span style={{ fontWeight: 700, color: v.soLoCho > 0 ? ACCENT : 'var(--text3)' }}>{fmt(v.soLoCho)}</span>
+          <span style={{ fontWeight: 700, color: v.soLoCho > 0 ? 'var(--text)' : 'var(--text3)', ...num }}>{fmt(v.soLoCho)}</span>
           {v.soLoXam > 0 && <span style={{ fontSize: 11, color: 'var(--text3)' }}> (+{fmt(v.soLoXam)} chưa chấm được)</span>}
         </span>
       )
@@ -420,7 +421,7 @@ function KcsPoListBoard({ rows, cfg, notice, onEnter }: { rows: KcsRow[]; cfg: S
     {
       key: 'pending', header: 'Tổng SL chờ chấm', align: 'right', cell: v => (
         <span>
-          <span style={{ fontWeight: 700, color: v.choKiem > 0 ? ACCENT : 'var(--text3)' }}>{fmt(v.choKiem)} {unit}</span>
+          <span style={{ fontWeight: 700, color: v.choKiem > 0 ? 'var(--text)' : 'var(--text3)', ...num }}>{fmt(v.choKiem)} {unit}</span>
           {v.slXam > 0 && <span style={{ fontSize: 11, color: 'var(--text3)' }}> (+{fmt(v.slXam)} chưa chấm được)</span>}
         </span>
       )
@@ -436,12 +437,22 @@ function KcsPoListBoard({ rows, cfg, notice, onEnter }: { rows: KcsRow[]; cfg: S
         : <span style={{ color: 'var(--text3)' }}>0</span>
     },
     { key: 'reportedAt', header: 'Báo lúc', cell: v => timeVN(v.r.deadline) },
+    // Cột cuối (D-04, 11/12/2026): thay cho nền hồng cả dòng - lệnh còn lô chờ chấm = nhãn vàng 'Chờ chấm' + mũi tên (dòng bấm được).
+    {
+      key: 'enter', header: '', cell: v => (
+        <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6, width: '100%' }}>
+          {v.choKiem > 0 && <Chip tone="warn">Chờ chấm</Chip>}
+          <ChevronRight size={16} color="var(--text3)" aria-hidden />
+        </span>
+      )
+    },
   ]
 
   const Icon = cfg.Icon
   return (
     <LenhSanXuatBoard<KcsPoView>
       icon={<Icon size={18} />}
+      hideTitle={hideTitle}
       title={`Màn hình KCS — Công đoạn ${cfg.label}`}
       subtitle="Kiểm tra chất lượng theo lệnh — bấm vào dòng có hàng chờ chấm để chấm."
       beforeTable={notice}
@@ -449,7 +460,7 @@ function KcsPoListBoard({ rows, cfg, notice, onEnter }: { rows: KcsRow[]; cfg: S
       rows={views}
       rowKey={v => v.r.id}
       rowFocus={v => (v.r.lines ?? []).map(l => l.focusKey).filter(Boolean).join(' ') || undefined}
-      rowTone={v => v.choKiem > 0 ? 'alert' : 'default'}
+      rowTone={() => 'default'}
       clickable={() => true}
       onRowClick={v => onEnter(v.r.id)}
       rowTitle={v => v.choKiem > 0 ? `Có ${fmt(v.choKiem)} chờ chấm — nhấn để chấm` : 'Nhấn để xem chi tiết'}
@@ -462,8 +473,10 @@ function KcsPoListBoard({ rows, cfg, notice, onEnter }: { rows: KcsRow[]; cfg: S
 // Controlled: caller truyền `rows` + `onReview` (đọc/ghi API thật) — nhánh mock cục bộ
 // (seed/localRows) đã xoá 2026-09-18 vì KcsStagePage.tsx là caller duy nhất và luôn truyền cả
 // hai (KcsPhoiPage.tsx viết lại riêng, không dùng component này).
-export function KcsTwoTierScreen({ cfg, stageType, rows, notice, onReview, onOpenReview, onReload, onEditPhoto, onDeletePhoto }: {
+export function KcsTwoTierScreen({ cfg, stageType, rows, notice, onReview, onOpenReview, onReload, onEditPhoto, onDeletePhoto, hideListTitle }: {
   cfg: StageCfg
+  /** Trang cha đã có tiêu đề chung (KCS Phôi > Vật tư TP) thì danh sách lệnh chỉ hiện câu phụ. */
+  hideListTitle?: boolean
   /** Loại lỗi lấy theo tổ của lô (PHOI cho Vật tư TP, HAN, SON) - KHÔNG suy từ cfg.label (Vật tư TP từng lấy nhầm lỗi của Sơn). */
   stageType: 'PHOI' | 'HAN' | 'SON'
   rows: KcsRow[]
@@ -526,7 +539,7 @@ export function KcsTwoTierScreen({ cfg, stageType, rows, notice, onReview, onOpe
           onDeletePhoto={onDeletePhoto}
         />
       ) : (
-        <KcsPoListBoard rows={rows} cfg={cfg} notice={notice} onEnter={id => setSelPoId(id)} />
+        <KcsPoListBoard rows={rows} cfg={cfg} notice={notice} onEnter={id => setSelPoId(id)} hideTitle={hideListTitle} />
       )}
       {toastEl}
     </>

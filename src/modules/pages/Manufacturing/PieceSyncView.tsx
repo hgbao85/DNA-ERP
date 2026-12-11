@@ -9,6 +9,9 @@ import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import { tableWrap, tableScrollBox, stickyHeaderRow, emptyBox } from '../../../styles/table'
 import { getPieceSyncBoard, type PieceSyncBoard, type PieceSyncRow } from '../../../services/piece-sync-board-api'
 import { useUrlState } from '../../../hooks/useUrlState'
+import { btnSecondary } from '../../../styles/buttons'
+import FilterPills from '../../../components/FilterPills'
+import { InfoNote } from '../Boss/bossUi'
 import { bottleneckLine, buildGroups, filterFromLoc, limitingText, pendingQcValue, stepsText, syncExplainText, type SyncFilter, type SyncGroup } from './pieceSyncModel'
 
 // "Đồng bộ Phôi – Hàn" (2026-11-04, changelog BE 2026-10-08 mục 59): mỗi dòng = lệnh × mảnh, so số mảnh Phôi đã đồng bộ (ước tính)
@@ -148,6 +151,20 @@ function GroupHead({ g }: { g: SyncGroup }) {
   )
 }
 
+/** Đoạn giải thích cách tính: khung xanh nhạt, điện thoại thì thu gọn (mở bằng "Cách đọc số") để không chiếm nửa màn đầu. */
+function ExplainNote({ isMobile, children }: { isMobile: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(!isMobile)
+  return (
+    <div style={{ marginBottom: 12 }}>
+      <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: 0, minHeight: 32, border: 'none', background: 'none', color: 'var(--text2)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+        {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />} Cách đọc số
+      </button>
+      {open && <InfoNote>{children}</InfoNote>}
+    </div>
+  )
+}
+
 export default function PieceSyncView({ viewSwitch = null }: { viewSwitch?: ReactNode }) {
   const isMobile = useIsMobile()
   // Giống Bảng mốc: cờ "Tải lại" tắt khi chính lần gọi đó xong (thành công hay lỗi).
@@ -204,23 +221,21 @@ export default function PieceSyncView({ viewSwitch = null }: { viewSwitch?: Reac
   const header = (
     <div style={{ marginBottom: 'var(--space-5)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-        <h2 style={{ ...pageTitle, margin: 0 }}>Đồng bộ Phôi – Hàn</h2>
+        {/* Trong "Tổng hợp lệnh SX" (có thanh tab) giữ 1 tiêu đề cho cả 4 tab (B-03); mở riêng ở phân hệ Sản xuất thì giữ tên màn. */}
+        <h2 style={{ ...pageTitle, margin: 0 }}>{viewSwitch ? 'Tổng hợp lệnh SX' : 'Đồng bộ Phôi – Hàn'}</h2>
         {viewSwitch}
       </div>
-      <p style={{ ...pageSubtitle, margin: '2px 0 0' }}>
-        Số &quot;Phôi đã đồng bộ&quot; là ước tính. {syncExplainText()} Đoạn dùng chung nhiều mảnh thì hệ thống tự chia (đủ bộ trước). {WAITING_EXPLAIN} Chỉ để theo dõi, không chặn Hàn.
-        {data && <> Cập nhật lúc {new Date(data.generatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}.</>}
-      </p>
+      {data && (
+        <p style={{ ...pageSubtitle, margin: '2px 0 0' }}>
+          Cập nhật lúc {new Date(data.generatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}.
+        </p>
+      )}
     </div>
   )
 
   if (isLoading && !data) return <div>{header}<LoadingState /></div>
   if (error && !data) return <div>{header}<LoadErrorState error={error} onRetry={refetch} /></div>
 
-  const pill = (active: boolean): CSSProperties => ({
-    padding: '5px 14px', fontSize: 12, fontWeight: 600, borderRadius: 20, border: 'none', cursor: 'pointer',
-    background: active ? 'var(--bg-1d4ed8)' : 'var(--surface2)', color: active ? '#fff' : 'var(--text)',
-  })
   const banner = (bg: string, color: string): CSSProperties => ({ marginBottom: 12, padding: '8px 12px', borderRadius: 8, background: bg, color, fontSize: 12.5 })
   const rowKey = (r: PieceSyncRow) => `${r.productionOrderId}|${r.pieceId}`
   // BE trả id PI - đổi sang mã PI qua chính các dòng của bảng (PI nào cũng có dòng vì BE chỉ báo PI đang có trên bảng).
@@ -246,11 +261,15 @@ export default function PieceSyncView({ viewSwitch = null }: { viewSwitch?: Reac
         </div>
       )}
 
+      <ExplainNote isMobile={isMobile}>
+        Số &quot;Phôi đã đồng bộ&quot; là ước tính. {syncExplainText()} Đoạn dùng chung nhiều mảnh thì hệ thống tự chia (đủ bộ trước). {WAITING_EXPLAIN} Chỉ để theo dõi, không chặn Hàn.
+      </ExplainNote>
+
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {FILTERS.map(f => <button key={f.key} type="button" onClick={() => setFilter(f.key)} style={pill(filter === f.key)}>{f.label}</button>)}
-          <button type="button" onClick={reload} disabled={reloading} title="Tải lại" style={{ ...pill(false), display: 'inline-flex', alignItems: 'center', gap: 5, cursor: reloading ? 'wait' : 'pointer', opacity: reloading ? 0.7 : 1 }}>
-            <RefreshCw size={12} /> {reloading ? 'Đang tải…' : 'Tải lại'}
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', maxWidth: '100%' }}>
+          <FilterPills<SyncFilter> options={FILTERS} active={filter} onChange={setFilter} />
+          <button type="button" onClick={reload} disabled={reloading} title="Tải lại" style={{ ...btnSecondary, padding: '0 14px', minHeight: 36, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: reloading ? 'wait' : 'pointer', opacity: reloading ? 0.7 : 1 }}>
+            <RefreshCw size={13} /> {reloading ? 'Đang tải…' : 'Tải lại'}
           </button>
         </div>
         <div style={{ position: 'relative', width: isMobile ? '100%' : 280 }}>

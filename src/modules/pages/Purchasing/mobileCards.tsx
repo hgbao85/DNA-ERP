@@ -22,7 +22,7 @@ export function ProposalCards({ proposals, onSelect, badge, meta }: {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
             <div style={{ minWidth: 0 }}>
               <div style={{ fontWeight: 700, fontFamily: 'monospace', wordBreak: 'break-word' }}>{p.salesOrderCode ?? '—'}</div>
-              <div style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text3)', marginTop: 2, wordBreak: 'break-word' }}>{p.lenhCode}</div>
+              <div style={{ fontSize: 12, fontFamily: 'monospace', color: 'var(--text2)', marginTop: 2, wordBreak: 'break-word' }}>{p.lenhCode}</div>
             </div>
             {badge?.(p)}
           </div>
@@ -62,7 +62,7 @@ export function ItemCard({ name, tag, spec, stockLengthMm, fields, footer }: {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginTop: 10, fontSize: 13 }}>
           {fields.map(f => (
             <div key={f.label} style={{ minWidth: 0 }}>
-              <div style={{ color: 'var(--text3)', fontSize: 10 }}>{f.label}</div>
+              <div style={{ color: 'var(--text3)', fontSize: 11 }}>{f.label}</div>
               <div style={{ wordBreak: 'break-word' }}>{f.value}</div>
             </div>
           ))}

@@ -13,6 +13,7 @@ import { useMemo, useState } from 'react'
 import { useRetrySafeKey } from '../../../hooks/useRetrySafeKey'
 import { Bell, Plus, X } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
+import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { getSentAnnouncements, createNotification } from '../../../services/api'
 import type { Announcement } from '../../../types/admin'
 import Modal from '../../../components/Modal'
@@ -117,6 +118,7 @@ function CreateAnnouncementModal({ open, onClose, onCreated }: { open: boolean; 
 export default function NotificationsPage() {
   const { data, isLoading, error, refetch } = useFetch(() => getSentAnnouncements(1, 100))
   const announcements = useMemo(() => data?.data ?? [], [data])
+  const isMobile = useIsMobile()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [showCreate, setShowCreate] = useState(false)
@@ -136,7 +138,7 @@ export default function NotificationsPage() {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 'var(--space-2)', flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: isMobile ? '100%' : 0 }}>
           <Bell size={18} color="var(--fg-3949ab)" />
           <h2 style={{ ...pageTitle, margin: 0 }}>Thông báo chung</h2>
           <span style={{ fontSize: 12, color: 'var(--text3)' }}>({filtered.length})</span>

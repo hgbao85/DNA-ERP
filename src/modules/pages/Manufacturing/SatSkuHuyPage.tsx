@@ -7,7 +7,6 @@
 // "Ngưng" là quyết định cuối; đang cho cắt tiếp vẫn đổi sang ngưng được. Đã ngưng mà thủ kho đếm thiếu cây trả về (nghiệp vụ 28/11,
 // phương án a) thì lệnh vẫn hiện để QLSX ghi trả thêm hoặc xác nhận mất.
 import { useState } from 'react'
-import { Scissors } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import {
@@ -19,12 +18,11 @@ import {
   type ShortSteelReturn,
   type SteelReturnLine,
 } from '../../../services/order-cancellations-api'
-import EmptyState from '../../../components/EmptyState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import LoadingState from '../../../components/LoadingState'
 import Modal from '../../../components/Modal'
 import RefreshButton from '../../../components/RefreshButton'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { AllClear, BossPageHeader } from '../Boss/bossUi'
 import { compactTh as th, compactTd as td, tableWrap } from '../../../styles/table'
 import { errMsg } from '../../../utils/errors'
 
@@ -56,15 +54,11 @@ export default function SatSkuHuyPage() {
   const rows = data ?? []
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-        <h2 style={{ ...pageTitle, margin: 0 }}>Sắt của SKU đã huỷ</h2>
-        <span style={{ flex: 1 }} />
-        <RefreshButton onRefresh={refetch} loading={isLoading} />
-      </div>
-      <p style={{ ...pageSubtitle, marginTop: 0 }}>
-        SKU Sếp đã duyệt huỷ mà lệnh đã xuất sắt cho tổ cắt. Chọn cho cắt tiếp (đoạn vào dư kho Phôi) hoặc ngưng và nhập trả cây
-        còn lại về kho Phôi.
-      </p>
+      <BossPageHeader
+        title="Sắt của SKU đã huỷ"
+        subtitle="SKU Sếp đã duyệt huỷ mà lệnh đã xuất sắt cho tổ cắt. Chọn cho cắt tiếp (đoạn vào dư kho Phôi) hoặc ngưng và nhập trả cây còn lại về kho Phôi."
+        actions={<RefreshButton onRefresh={refetch} loading={isLoading} />}
+      />
       {notice && (
         <div style={{ margin: '10px 0', padding: '10px 14px', borderRadius: 8, background: 'var(--bg-e8f5e9)', color: 'var(--fg-2e7d32)', fontSize: 13 }}>{notice}</div>
       )}
@@ -73,7 +67,7 @@ export default function SatSkuHuyPage() {
       ) : isLoading && !data ? (
         <LoadingState />
       ) : rows.length === 0 ? (
-        <EmptyState icon={<Scissors size={28} style={{ opacity: 0.4, marginBottom: 8 }} />} message="Không có SKU đã huỷ nào còn sắt ở tổ cắt." />
+        <AllClear>Không có SKU đã huỷ nào còn sắt ở tổ cắt.</AllClear>
       ) : (
         <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
           {rows.map(r => (

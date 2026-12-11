@@ -128,6 +128,17 @@ input:focus, select:focus, textarea:focus {
 
 textarea { resize: vertical; min-height: 80px; }
 
+/* Rà giao diện 11/12/2026: ô tick / ô chọn tròn giữ cỡ riêng, không ăn luật rộng 100% + đệm của ô nhập. */
+input[type='checkbox'], input[type='radio'] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  flex: none;
+  cursor: pointer;
+  accent-color: var(--blue);
+}
+input[type='checkbox']:focus, input[type='radio']:focus { box-shadow: none; }
+
 .badge {
   display: inline-block;
   font-size: 11px;
@@ -230,7 +241,10 @@ textarea { resize: vertical; min-height: 80px; }
 /* Tab cấp 1 màn Giám đốc (UnderlineTabs): điện thoại 1 hàng chia đều + nhãn ngắn (11/12). */
 .boss-tab-short { display: none; }
 @media (max-width: 599px) {
-  .boss-tabs .boss-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0 4px !important; gap: 4px !important; font-size: 13px !important; }
+  /* QA 11/12: chỉ chia đều bề ngang khi ít tab + nhãn ngắn (boss-tabs-fill, UnderlineTabs tự quyết); thanh nhiều tab / nhãn dài thì
+     giữ bề rộng theo chữ và cuộn ngang - trước đây chia đều làm chữ đè nhau ở Sản lượng xưởng, Định mức, KCS Phôi. */
+  .boss-tabs .boss-tab { padding: 0 12px !important; font-size: 13px !important; }
+  .boss-tabs-fill .boss-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0 4px !important; gap: 4px !important; }
   .boss-tab-long.has-short { display: none; }
   .boss-tab-short { display: inline; }
 }

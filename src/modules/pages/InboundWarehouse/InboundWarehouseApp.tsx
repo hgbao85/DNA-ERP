@@ -1,15 +1,13 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState } from 'react'
 import FloorStoppedBanner from '../../../components/FloorStoppedBanner'
-import { useCloseNavOnNotification } from '../../../hooks/useCloseNavOnNotification'
-import { LogOut, Grid, Boxes, Warehouse, ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, Box, BarChart3, MapPin, Share2, History, ArrowLeftRight, PenLine, PackageCheck, Menu, X, Scissors, LayoutGrid, Layers, ClipboardList } from 'lucide-react'
+import { Boxes, Warehouse, ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, Box, BarChart3, MapPin, Share2, History, ArrowLeftRight, PenLine, PackageCheck, Scissors, LayoutGrid, Layers, ClipboardList } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
-import { useIsCompact, useIsMobile } from '../../../hooks/useMediaQuery'
+import AppShell, { type ShellNavGroup } from '../../../components/shell/AppShell'
 import { useUrlState } from '../../../hooks/useUrlState'
 import { useFetch } from '../../../hooks/useFetch'
 import { useWorkQueue } from '../../../context/WorkQueueContext'
 import { getWarehouses } from '../../../services/api'
 import WarehouseLedgerHistory from '../../../components/WarehouseLedgerHistory'
-import NotificationCenter from '../../../components/NotificationCenter'
 import LoadingState from '../../../components/LoadingState'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
 // Tái dùng nguyên các màn kho đã có (trước đây nằm trong MES) — KHÔNG viết lại logic.
@@ -36,7 +34,6 @@ import QuanLyDiemDanPage from '../Manufacturing/QuanLyDiemDanPage'
 import ChuyenKhoTuDoPage from './ChuyenKhoTuDoPage'
 import OfficeSuppliesPage from './OfficeSuppliesPage'
 import VatTuCanVePage from '../MaterialsDue/VatTuCanVePage'
-import ThemeToggle from '../../../components/ThemeToggle'
 import { switchWarehouse } from '../../../services/auth-api'
 import { errMsg } from '../../../utils/errors'
 import { canWriteWarehouse, isViewOnlyDirector } from '../../../utils/writeAccess'
@@ -48,12 +45,10 @@ interface InboundWarehouseAppProps {
 }
 
 // Phân hệ "Kho đầu vào" — gom toàn bộ thao tác kho của Thủ kho (WAREHOUSE_STAFF không mfgRole).
-// Theme tím #4527A0 khớp màu card trong ModuleSelector.
-const ACCENT = 'var(--fg-4527a0)'
-const ACCENT_BG = 'var(--bg-ede7f6)'
+// Khung (menu, chân menu, thanh trên điện thoại, ngăn kéo) là AppShell dùng chung - gói 3 rà giao diện 11/12/2026; màu nhấn lấy từ MODULE_META.
 
 export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps) {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
 
   // Tài khoản kho bị giới hạn vào 1 nhóm kho (warehouseScope). null = tổng kho / Giám đốc → thấy hết.
   const scope = user?.warehouseScope ?? null
@@ -169,26 +164,13 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
   const [urlTab, setUrlTab] = useUrlState('p')
   const isValidTab = (v: string | null): v is TabId => !!v && TABS.some(t => t.id === v)
   const [tab, setTabState] = useState<TabId>(() => (isValidTab(urlTab) ? urlTab : defaultTab))
-  // Màn hình hẹp (< 900px): sidebar ẩn thành drawer mở qua nút ☰ - cùng idiom SalesApp/PurchasingApp/MfgApp.
-  const isCompact = useIsCompact()
-  const isMobile = useIsMobile()
-  const [drawerOpen, setDrawerOpen] = useState(false)
-  const closeNav = useCallback(() => setDrawerOpen(false), [])
-  useCloseNavOnNotification(closeNav)
-  const setTab = (id: TabId) => { setTabState(id); setUrlTab(id); setDrawerOpen(false) }
+  const setTab = (id: TabId) => { setTabState(id); setUrlTab(id) }
   // Điều hướng TỪ BÊN NGOÀI (NotificationCenter gọi router.push('/?m=inbound_warehouse&p=...')).
   useEffect(() => {
     if (isValidTab(urlTab) && urlTab !== tab) setTabState(urlTab)
     // tonDoan: tab "Tồn đoạn" của thủ kho Hàn chỉ có sau khi hỏi BE xong - link ?p=ton-doan mở trước lúc đó phải vào lại đúng tab.
-  }, [urlTab, tonDoan])
-  const navBtn = (active: boolean): React.CSSProperties => ({
-    display: 'flex', alignItems: 'center', gap: 9, width: '100%',
-    padding: isCompact ? '11px 10px' : '8px 10px', marginBottom: 2, border: 'none', borderRadius: 'var(--radius)',
-    background: active ? ACCENT_BG : 'transparent',
-    color: active ? ACCENT : 'var(--text2)',
-    fontWeight: active ? 600 : 400,
-    fontSize: 13, textAlign: 'left', cursor: 'pointer', transition: 'background .1s',
-  })
+    // G-04 (11/12/2026): Vị trí kho / Tồn mảnh / Chuyền kiểm / Nhập sản lượng cũng chỉ có sau khi BE trả công tắc -> phải theo dõi cả các giá trị này, không thì F5 hoặc mở link ?p=vi-tri-kho bị rơi về Tổng hợp vật tư.
+  }, [urlTab, tonDoan, viTriKho, canStatsEntry, scopeKind, canSeePacking])
   // Nhãn chức vụ dưới chân sidebar
   const roleLabel = user?.role === 'BOSS'
     ? 'Giám đốc'
@@ -199,109 +181,54 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
     : isThanhPhamScope(scope) ? 'Thủ kho · Thành Phẩm'
     : scope ? `Thủ kho · ${scope}` : 'Thủ kho (tổng)'
 
-  const sidebar = (
-      <div style={{
-        width: 210, flexShrink: 0, height: '100%', background: 'var(--surface)', borderRight: '1px solid var(--border)',
-        display: 'flex', flexDirection: 'column',
-      }}>
-        <div style={{ padding: '16px 16px 12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            {onBack && (
-              <button
-                onClick={onBack}
-                style={{ padding: 6, background: 'var(--surface2)', border: 'none', borderRadius: 'var(--radius)', display: 'flex', cursor: 'pointer' }}
-                title="Trở về trang chủ"
-              >
-                <Grid size={16} color="var(--text)" />
-              </button>
-            )}
-            <div style={{ fontWeight: 700, fontSize: 14, flex: 1 }}>Kho đầu vào</div>
-            {isCompact && (
-              <button onClick={() => setDrawerOpen(false)} aria-label="Đóng menu" style={{ padding: 4, background: 'transparent', border: 'none', display: 'flex' }}>
-                <X size={18} />
-              </button>
-            )}
-          </div>
-          <div style={{ fontSize: 11, color: 'var(--text3)' }}>Đông Nam Á Corp</div>
-        </div>
+  // G-07 (11/12/2026): menu chia nhóm có tiêu đề; thứ tự các mục TRONG nhóm giữ như cũ, nhãn không đổi.
+  const GROUP_OF: Record<TabId, string> = {
+    'nhap-san-luong': 'nhap-lieu', 'nhap-kho': 'nhap-xuat', 'xuat-kho': 'nhap-xuat', 'chuyen-tu-do': 'nhap-xuat', 'xuat-sat': 'nhap-xuat',
+    'chuyen-kiem': 'chuyen', 'dong-goi': 'chuyen', 'vi-tri-kho': 'chuyen', 'xuat-dan': 'chuyen', 'nhap-dan': 'chuyen', 'diem-dan': 'chuyen',
+    'materials': 'ton', 'warehouses': 'ton', 'lich-su-kho': 'ton', 'ton-doan': 'ton', 'ton-manh': 'ton', 'vat-tu-van-phong': 'ton', 'vat-tu-can-ve': 'ton',
+  }
+  // Thứ tự nhóm (Lead 11/12): Nhập sản lượng đứng đầu như chốt 10/12; trang mặc định Tổng hợp vật tư ở nhóm kế tiếp.
+  const GROUP_LABELS: { key: string; label: string }[] = [
+    { key: 'nhap-lieu', label: 'Nhập liệu' },
+    { key: 'ton', label: 'Tồn & tra cứu' },
+    { key: 'nhap-xuat', label: 'Nhập / xuất' },
+    { key: 'chuyen', label: 'Theo dõi chuyền' },
+  ]
+  const toItem = (t: (typeof TABS)[number]) => ({ id: t.id, label: t.label, icon: t.icon, badge: t.badge })
+  // Menu ít hơn 6 mục thì không chia nhóm (không cần tiêu đề).
+  const navGroups: ShellNavGroup[] = TABS.length >= 6
+    ? GROUP_LABELS.map(g => ({ key: g.key, label: g.label, items: TABS.filter(t => GROUP_OF[t.id] === g.key).map(toItem) }))
+    : [{ key: 'all', items: TABS.map(toItem) }]
 
-        <nav style={{ flex: 1, padding: '4px 8px', overflowY: 'auto' }}>
-          {TABS.map(t => {
-            const active = tab === t.id
-            return (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                style={navBtn(active)}
-                onMouseEnter={e => { if (!active) e.currentTarget.style.background = 'var(--surface2)' }}
-                onMouseLeave={e => { if (!active) e.currentTarget.style.background = 'transparent' }}
-              >
-                {t.icon}
-                <span style={{ flex: 1 }}>{t.label}</span>
-                {t.badge !== undefined && t.badge > 0 && (
-                  <span style={{ minWidth: 18, height: 18, padding: '0 5px', borderRadius: 20, background: 'var(--bg-c62828)', color: '#fff', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    {t.badge}
-                  </span>
-                )}
-              </button>
-            )
-          })}
-        </nav>
-        <div style={{ padding: '12px 16px', borderTop: '1px solid var(--border)' }}>
-          {/* Đợt 7 (9 kho): người giữ nhiều kho (vd kho Phôi + kho Hàn) đổi kho đang làm - BE cấp token mới, tải lại trang. */}
-          {(user?.warehouseScopes?.length ?? 0) > 1 && (
-            <label style={{ display: 'block', marginBottom: 8, fontSize: 10, color: 'var(--text3)' }}>
-              Kho đang làm
-              <select value={scope ?? ''} disabled={switchingKho}
-                onChange={async e => {
-                  setSwitchingKho(true)
-                  try {
-                    await switchWarehouse(e.target.value)
-                    window.location.reload()
-                  } catch (err) {
-                    alert(errMsg(err))
-                    setSwitchingKho(false)
-                  }
-                }}
-                style={{ display: 'block', width: '100%', marginTop: 3, padding: '4px 6px', fontSize: 12, borderRadius: 6, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)' }}>
-                {user!.warehouseScopes!.map(code => (
-                  <option key={code} value={code}>
-                    {safeWarehouseName(code)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{
-              width: 28, height: 28, flexShrink: 0, borderRadius: '50%',
-              background: ACCENT_BG, color: ACCENT,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 11, fontWeight: 700,
-            }}>
-              {user?.name.split(' ').pop()?.substring(0, 2).toUpperCase()}
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.name}</div>
-              <div style={{ fontSize: 10, color: 'var(--text3)' }}>{roleLabel}</div>
-            </div>
-            <ThemeToggle />
-            {/* 05/12 (V11): chỉ hiện ở sidebar desktop; khổ hẹp sidebar là nội dung ngăn kéo (đang animation transform → panel chuông
-                lệch), chuông nằm ở thanh trên (cùng cách AdminApp). */}
-            {!isCompact && <NotificationCenter color="var(--text3)" />}
-            <button onClick={logout} style={{ padding: 4, background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex' }} title="Đăng xuất">
-              <LogOut size={16} color="var(--text3)" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-  )
+  // F-11: tên kho đang làm = dòng phụ của khung; người giữ nhiều kho đổi kho ở chân menu (ô chọn cao 40 px, nhãn 12 px).
+  const subtitle = scope ? safeWarehouseName(scope) : undefined
+  const footerExtra = (user?.warehouseScopes?.length ?? 0) > 1 ? (
+    <label style={{ display: 'block', fontSize: 12, color: 'var(--text3)' }}>
+      Kho đang làm
+      <select value={scope ?? ''} disabled={switchingKho}
+        onChange={async e => {
+          setSwitchingKho(true)
+          try {
+            await switchWarehouse(e.target.value)
+            window.location.reload()
+          } catch (err) {
+            alert(errMsg(err))
+            setSwitchingKho(false)
+          }
+        }}
+        style={{ display: 'block', width: '100%', minHeight: 40, marginTop: 4, padding: '6px 8px', fontSize: 13, borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)' }}>
+        {user!.warehouseScopes!.map(code => (
+          <option key={code} value={code}>
+            {safeWarehouseName(code)}
+          </option>
+        ))}
+      </select>
+    </label>
+  ) : undefined
 
   // ── Main content ───────────────────────────────────────────────────────
   const content = (
       <>
-        {scope !== null && <FloorStoppedBanner />}
         {/* Tổng hợp vật tư đọc thẳng danh mục Material theo ĐÚNG 1 kho cụ thể (warehouseCode =
             scope, không quy về kho gốc của gia đình) - các kho cùng họ (thanh-pham-2...) hoạt
             động độc lập, số liệu không gộp vào nhau (xem VatTuDashboardPage.tsx). scope null
@@ -372,37 +299,11 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
       </>
   )
 
-  if (!isCompact) {
-    return (
-      <div style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
-        {sidebar}
-        <div style={{ flex: 1, minWidth: 0, overflow: 'auto', padding: 'var(--space-6) var(--space-7)' }}>{content}</div>
-      </div>
-    )
-  }
-
-  const activeLabel = TABS.find(t => t.id === tab)?.label
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'var(--surface)', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
-        <button onClick={() => setDrawerOpen(true)} aria-label="Mở menu" style={{ padding: 6, background: 'transparent', border: 'none', display: 'flex' }}>
-          <Menu size={20} />
-        </button>
-        <div style={{ fontWeight: 700, fontSize: 14, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          Kho {activeLabel && <span style={{ color: 'var(--text3)', fontWeight: 400 }}>· {activeLabel}</span>}
-        </div>
-        <NotificationCenter color="var(--text3)" />
-      </div>
-
-      <div style={{ flex: 1, minWidth: 0, overflow: 'auto', padding: isMobile ? '16px 14px 80px' : '20px 24px 80px' }}>{content}</div>
-
-      {drawerOpen && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 200, display: 'flex' }}>
-          <div onClick={() => setDrawerOpen(false)} className="dna-drawer-backdrop-in" style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.4)' }} />
-          <div className="dna-drawer-panel-in" style={{ position: 'relative', height: '100%', boxShadow: '4px 0 20px rgba(0,0,0,.15)' }}>{sidebar}</div>
-        </div>
-      )}
-    </div>
+    <AppShell module="inbound_warehouse" titleOverride="Kho đầu vào" subtitle={subtitle} moduleIcon={<Warehouse size={18} />}
+      groups={navGroups} activeId={tab} onSelect={id => setTab(id as TabId)} onBack={onBack} roleLabel={roleLabel}
+      footerExtra={footerExtra} topSlot={scope !== null ? <FloorStoppedBanner /> : undefined}>
+      {content}
+    </AppShell>
   )
 }
-

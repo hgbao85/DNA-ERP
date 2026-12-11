@@ -20,7 +20,7 @@
 import { useState } from 'react'
 import { useUrlParamValue } from '../../../hooks/useUrlState'
 import { pickSubTab } from './pickSubTab'
-import { Share2, Scissors, Wrench, Flame, SprayCan, FileText, Waypoints, ArrowRightLeft, Layers } from 'lucide-react'
+import { Share2 } from 'lucide-react'
 import XuatSatPage from './XuatSatPage'
 import XuatVatTuThanhPhamPage from './XuatVatTuThanhPhamPage'
 import XuatVatTuTieuHaoPage from './XuatVatTuTieuHaoPage'
@@ -37,26 +37,25 @@ import { IssueSlipCartProvider, useIssueSlipCart } from './IssueSlipCart'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import { useAuth } from '../../../context/AuthContext'
 import { warehouseKindOf, type WarehouseKind } from '../../../utils/warehouseKinds'
-
-const ACCENT = 'var(--fg-4527a0)'
-const ACCENT_BG = 'var(--bg-ede7f6)'
+import { UnderlineTabs } from '../Boss/bossUi'
 
 type Sub = 'sat' | 'giao-doan' | 'vat-tu-tp' | 'han' | 'giao-khung' | 'son' | 'pallet' | 'dan' | 'phieu'
 
-const SUBS: { id: Sub; label: string; icon: React.ReactNode }[] = [
-  { id: 'sat', label: 'Xuất sắt trong phôi', icon: <Scissors size={15} /> },
+// `short`: nhãn ngắn ở điện thoại (gói 4, 11/12/2026) để các tab con nằm 1 hàng.
+const SUBS: { id: Sub; label: string; short: string }[] = [
+  { id: 'sat', label: 'Xuất sắt trong phôi', short: 'Xuất sắt' },
   // Giao nhận giữa tổ (24/11/2026): chỉ hiện khi BE bật công tắc (plan.enabled).
-  { id: 'giao-doan', label: 'Giao đoạn cho Hàn', icon: <ArrowRightLeft size={15} /> },
-  { id: 'vat-tu-tp', label: 'Xuất vật tư TP', icon: <Wrench size={15} /> },
-  { id: 'han', label: 'Xuất vật tư hàn',     icon: <Flame size={15} /> },
-  { id: 'giao-khung', label: 'Giao khung cho Sơn', icon: <ArrowRightLeft size={15} /> },
-  { id: 'son', label: 'Xuất vật tư sơn',     icon: <SprayCan size={15} /> },
+  { id: 'giao-doan', label: 'Giao đoạn cho Hàn', short: 'Giao đoạn' },
+  { id: 'vat-tu-tp', label: 'Xuất vật tư TP', short: 'Vật tư TP' },
+  { id: 'han', label: 'Xuất vật tư hàn', short: 'Vật tư hàn' },
+  { id: 'giao-khung', label: 'Giao khung cho Sơn', short: 'Giao khung' },
+  { id: 'son', label: 'Xuất vật tư sơn', short: 'Vật tư sơn' },
   // Pallet Sơn (24/11/2026): chỉ hiện khi BE bật công tắc (list.enabled).
-  { id: 'pallet', label: 'Pallet', icon: <Layers size={15} /> },
+  { id: 'pallet', label: 'Pallet', short: 'Pallet' },
   // Nghiệp vụ 09/11/2026: mảnh xong (Sơn; mảnh chỉ hàn ở kho Hàn) xuất đan THẲNG từ kho giữ mảnh bằng phiếu XK.
-  { id: 'dan', label: 'Xuất đan',            icon: <Waypoints size={15} /> },
+  { id: 'dan', label: 'Xuất đan', short: 'Xuất đan' },
   // Đợt 6 (YC4): mọi lần xuất sắt / vật tư hàn, sơn đi qua phiếu xuất XK có số, ký, tải ảnh.
-  { id: 'phieu', label: 'Phiếu xuất',       icon: <FileText size={15} /> },
+  { id: 'phieu', label: 'Phiếu xuất', short: 'Phiếu xuất' },
 ]
 
 /** Đợt 7 (9 kho): mỗi thủ kho chỉ thấy phần xuất của kho mình - kho Phôi: sắt + vật tư TP, kho Hàn: vật tư hàn, kho Sơn: vật tư
@@ -119,25 +118,10 @@ function PhanPhoiNoiBo() {
         Kho cấp vật tư cho các tổ sản xuất: <b>sắt</b> cho Phôi, <b>vật tư hàn</b> cho Hàn, <b>vật tư sơn</b> cho Sơn.
       </div>
 
-      {/* Subtab */}
-      <div style={{ display: 'flex', gap: 6, marginBottom: 16, flexWrap: 'wrap' }}>
-        {subs.map(s => {
-          const active = sub === s.id
-          return (
-            <button key={s.id} onClick={() => setSub(s.id)}
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 14px', fontSize: 13, fontWeight: 600,
-                border: '1px solid', borderColor: active ? ACCENT : 'var(--border)', borderRadius: 8, cursor: 'pointer',
-                background: active ? ACCENT_BG : 'var(--surface)', color: active ? ACCENT : 'var(--text2)',
-              }}>
-              {s.icon}{s.label}
-              {s.id === 'phieu' && cart.lines.length > 0 && (
-                <span style={{ minWidth: 18, height: 18, padding: '0 5px', borderRadius: 20, background: 'var(--bg-c62828)', color: '#fff', fontSize: 10, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{cart.lines.length}</span>
-              )}
-            </button>
-          )
-        })}
-      </div>
+      {/* Tab con = UnderlineTabs (cấp 1); số đỏ ở "Phiếu xuất" = số dòng trong giỏ phiếu. */}
+      <UnderlineTabs ariaLabel="Phân phối nội bộ"
+        items={subs.map(s => ({ key: s.id, label: s.label, shortLabel: s.short === s.label ? undefined : s.short, badge: s.id === 'phieu' && cart.lines.length > 0 ? cart.lines.length : undefined }))}
+        value={sub} onChange={setSub} />
 
       {sub === 'sat' && <XuatSatPage embedded />}
       {sub === 'giao-doan' && handoverOn && handoverList && <GiaoNhanToPage kind="SEGMENT" list={handoverList} refetchList={refetchHandover} />}

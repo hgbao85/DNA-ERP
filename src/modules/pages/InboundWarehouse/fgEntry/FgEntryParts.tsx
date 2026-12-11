@@ -6,6 +6,8 @@
 import { useMemo, useState } from 'react'
 import { useFetch } from '../../../../hooks/useFetch'
 import { useLenhCodeLookup } from '../../../../components/LenhCode'
+import MobileListCards from '../../../../components/MobileListCards'
+import { useIsMobile } from '../../../../hooks/useMediaQuery'
 import { getFgEntryRecent, getFgWorkers, type BeFgWorkers } from '../../../../services/fg-entry-api'
 import {
   buildConfirmRows, emptyWorkersText, fgPickMode, filterFgWorkers, summarizeFgRecent, FG_LOAD_ERROR_TEXT,
@@ -101,6 +103,7 @@ export function FgRecentList({ kind, reloadKey }: { kind: FgKind; reloadKey: num
   const list = summarizeFgRecent(data)
   const lenhOf = useLenhCodeLookup(list.map(r => r.piCode))
   const showPiece = kind === 'TRANSFER_CHECK'
+  const isMobile = useIsMobile()
   const th: React.CSSProperties = { padding: '7px 10px', fontWeight: 600, fontSize: 12, color: 'var(--text2)', textAlign: 'left', whiteSpace: 'nowrap' }
   const td: React.CSSProperties = { padding: '7px 10px', fontSize: 13, whiteSpace: 'nowrap' }
   return (
@@ -109,7 +112,20 @@ export function FgRecentList({ kind, reloadKey }: { kind: FgKind; reloadKey: num
       {error && <div role="alert" style={{ fontSize: 12, color: 'var(--fg-c62828)' }}>{error}</div>}
       {isLoading && !data && <div style={{ fontSize: 12, color: 'var(--text3)' }}>Đang tải…</div>}
       {data && list.length === 0 && <div style={{ fontSize: 12, color: 'var(--text3)' }}>Chưa có lần nhập nào.</div>}
-      {list.length > 0 && (
+      {list.length > 0 && isMobile && (
+        // G-11 (11/12/2026): điện thoại - mỗi lần nhập một thẻ, số (quan trọng nhất) ở bên phải, không phải vuốt ngang.
+        <MobileListCards
+          emptyText=""
+          items={list.map(r => ({
+            key: r.key,
+            title: <span style={{ fontWeight: 600 }}>{showPiece ? (r.pieceName || r.sku) : r.sku}</span>,
+            subtitle: [lenhOf(r.piCode), showPiece && r.pieceName ? r.sku : '', r.time].filter(Boolean).join(' · '),
+            aside: <><span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text3)' }}>Số </span>{r.qty}</>,
+            meta: [{ label: 'Người làm', value: r.worker }, { label: 'Nhập bởi', value: r.enteredBy }],
+          }))}
+        />
+      )}
+      {list.length > 0 && !isMobile && (
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>

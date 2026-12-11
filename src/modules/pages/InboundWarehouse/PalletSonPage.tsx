@@ -21,6 +21,10 @@ import {
 } from '../../../services/pallets-api'
 import LoadingState from '../../../components/LoadingState'
 import { errMsg } from '../../../utils/errors'
+import MobileListCards from '../../../components/MobileListCards'
+import ScrollX from '../../../components/ScrollX'
+import { useIsMobile } from '../../../hooks/useMediaQuery'
+import { Segmented } from '../Boss/bossUi'
 import { printPalletTems } from '../Floor/qrPrint'
 import {
   checkLoad, countByStatus, filterPallets, loadTiles, PALLET_STATUS_LABEL, PALLET_STATUS_ORDER, PALLET_STATUS_TONE, parseQty,
@@ -59,6 +63,7 @@ export default function PalletSonPage({ list, refetchList, loadPis }: {
   loadPis: PalletLoadOptionsList | null
 }) {
   const [status, setStatus] = useState<PalletStatus | 'ALL'>('ALL')
+  const isMobile = useIsMobile()
   const [q, setQ] = useState('')
   const [detailId, setDetailId] = useState<string | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -154,6 +159,59 @@ export default function PalletSonPage({ list, refetchList, loadPis }: {
         </div>
       )}
 
+      {isMobile ? (
+      <div style={card}>
+        {/* Điện thoại (rà giao diện 11/12/2026): hàng tạo pallet riêng, rồi tìm kiếm, rồi lọc trạng thái, rồi danh sách thẻ. */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 14px', borderBottom: '1px solid var(--border)' }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <input value={newCount} onChange={e => setNewCount(qtyDigits(e.target.value).slice(0, 3))} aria-label="Số pallet tạo mới" inputMode="numeric"
+              style={{ ...input, width: 56, height: 36, boxSizing: 'border-box', textAlign: 'right' }} />
+            <button type="button" onClick={() => void create()} disabled={creating || !parseQty(newCount)}
+              style={{ ...smallBtn(true, creating || !parseQty(newCount)), flex: 1, minHeight: 36, justifyContent: 'center' }}>
+              <Plus size={14} /> {creating ? 'Đang tạo…' : 'Tạo pallet + in tem'}
+            </button>
+          </div>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, ...input, padding: '4px 8px', height: 36, boxSizing: 'border-box' }}>
+            <Search size={14} aria-hidden />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Mã pallet, lệnh, SKU, mảnh" aria-label="Tìm pallet"
+              style={{ border: 'none', outline: 'none', fontSize: 13, background: 'transparent', color: 'var(--text)', flex: 1, minWidth: 0 }} />
+          </label>
+          <ScrollX hint={false}>
+            <Segmented ariaLabel="Lọc theo trạng thái" value={status} onChange={setStatus}
+              items={(['ALL', ...PALLET_STATUS_ORDER] as const).map(s => ({ key: s, label: s === 'ALL' ? 'Tất cả' : PALLET_STATUS_LABEL[s], badge: counts[s] }))} />
+          </ScrollX>
+          <button type="button" onClick={() => printList(shown)} disabled={shown.length === 0}
+            style={{ ...smallBtn(false, shown.length === 0), minHeight: 36, justifyContent: 'center' }}>
+            <Printer size={14} /> In tem ({shown.length})
+          </button>
+        </div>
+        <div style={{ padding: 10 }}>
+          <MobileListCards
+            emptyText={list.pallets.length === 0 ? 'Kho chưa có pallet nào - tạo pallet và in tem ở trên.' : 'Không có pallet nào khớp bộ lọc.'}
+            items={shown.map(p => ({
+              key: p.id,
+              title: <b style={{ fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{p.code}</b>,
+              badge: <StatusPill status={p.status} />,
+              subtitle: p.load ? <><span style={{ fontFamily: 'monospace' }}>{p.load.lenhCode ?? '—'}</span> · {p.load.sku ?? '—'} · {p.load.pieceName ?? '—'}</> : undefined,
+              meta: p.load ? [
+                { label: 'Số xếp', value: <>{p.load.qty}{p.load.overCapacity && <span title={`Vượt sức chứa ${p.load.capacity}`} style={{ color: 'var(--fg-b45309)', marginLeft: 4 }}>!</span>}</> },
+                { label: 'Sơn xong', value: <>{p.load.paintedQty ?? '—'}{p.load.shortReason && <span style={{ color: 'var(--fg-dc2626)', marginLeft: 4 }}>thiếu</span>}</> },
+                ...(p.load.slip?.code ? [{ label: 'Phiếu đan', value: <span style={{ fontFamily: 'monospace' }}>{p.load.slip.code}</span> }] : []),
+                { label: 'Cập nhật', value: fmtTime(p.load.paintedAt ?? p.load.loadedAt ?? p.updatedAt) },
+              ] : [{ label: 'Cập nhật', value: fmtTime(p.updatedAt) }],
+              footer: (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button type="button" onClick={() => setDetailId(p.id)} style={{ ...smallBtn(), minHeight: 36, minWidth: 44, justifyContent: 'center' }} aria-label={`Lịch sử ${p.code}`}><History size={14} /></button>
+                  <button type="button" onClick={() => printList([p])} style={{ ...smallBtn(), minHeight: 36, minWidth: 44, justifyContent: 'center' }} aria-label={`In tem ${p.code}`}><Printer size={14} /></button>
+                  {p.status === 'LOADED' && <button type="button" onClick={() => unload(p)} style={{ ...smallBtn(), minHeight: 36 }}>Gỡ</button>}
+                  {p.status === 'PAINTED' && <button type="button" onClick={() => { setClearErr(null); setClearing(p) }} style={{ ...smallBtn(), minHeight: 36 }}>Gỡ pallet đã sơn</button>}
+                </div>
+              ),
+            }))}
+          />
+        </div>
+      </div>
+      ) : (
       <div style={card}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '12px 14px', borderBottom: '1px solid var(--border)' }}>
           <div role="group" aria-label="Lọc theo trạng thái" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -230,6 +288,7 @@ export default function PalletSonPage({ list, refetchList, loadPis }: {
           </table>
         </div>
       </div>
+      )}
 
       {detailId && <PalletHistory id={detailId} onClose={() => setDetailId(null)} />}
       {confirmModal}

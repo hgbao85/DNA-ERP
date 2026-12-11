@@ -55,8 +55,10 @@ type LineTarget =
 
 const REALTIME_TOPICS = ['production-batches', 'qc-reviews', 'production-orders', 'floor']
 
-export default function KcsStagePage({ cfg, stage, showPieceSteps }: {
+export default function KcsStagePage({ cfg, stage, showPieceSteps, hideListTitle }: {
   cfg: StageCfg; stage: ProductionBatchStage
+  /** Trang cha đã có tiêu đề chung (KCS Phôi) - danh sách lệnh chỉ hiện câu phụ. */
+  hideListTitle?: boolean
   /** Hiện sub-row PieceStepBundle (theo công đoạn) gộp chung bảng với ProductionBatch (2026-09-07)
    *  - CHỈ VTTP có dữ liệu này (xem KcsVatTuThanhPhamPage.tsx), Hàn/Sơn không truyền prop này. */
   showPieceSteps?: boolean
@@ -362,7 +364,7 @@ export default function KcsStagePage({ cfg, stage, showPieceSteps }: {
   return (
     <KcsTwoTierScreen cfg={cfg} stageType={stage} rows={rows} notice={notice}
       onReview={onReview} onOpenReview={onOpenReview} onReload={refetchAll}
-      onEditPhoto={onEditPhoto} onDeletePhoto={onDeletePhoto} />
+      onEditPhoto={onEditPhoto} onDeletePhoto={onDeletePhoto} hideListTitle={hideListTitle} />
   )
 }
 

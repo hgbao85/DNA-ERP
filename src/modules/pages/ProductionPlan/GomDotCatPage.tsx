@@ -73,6 +73,8 @@ import { outlineBtn } from './gomDotCat/gomDotCatStyles'
 import { MachineParamsBody, MachineParamsButton } from './gomDotCat/MachineParams'
 import RecheckBanner from './gomDotCat/RecheckBanner'
 import SettingsPanel from './gomDotCat/SettingsPanel'
+import { tabBtn } from '../../../styles/buttons'
+import { BOSS_ACCENT } from '../Boss/bossUi'
 
 /**
  * 2 tình huống cắt KHSX chọn cho đợt sắp tạo. Đặt tên theo NGHIỆP VỤ chứ không theo tham số kỹ
@@ -980,7 +982,8 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
       {/* Lệnh đổi xưởng - KHSX kiểm lại phương án cắt (luồng mới 08/12/2026: trả về KHSX như trước gói 1). */}
       {mode === 'khsx' && <RecheckBanner items={recheck} isMobile={isMobile} ask={ask} onChanged={onRecheckChanged} />}
       {/* 2 tab. Số trên tab kết quả = lượt đang có; chấm xanh = có lượt đã tính xong dùng được để tạo lệnh. */}
-      <div style={{ display: 'flex', gap: 8, margin: '14px 0' }}>
+      {/* Tab cấp 1 dạng gạch chân (cùng dáng UnderlineTabs của màn Giám đốc) nhưng vẫn là nút <button> (e2e tìm theo vai trò nút). */}
+      <div style={{ display: 'flex', columnGap: 4, margin: '14px 0 16px', borderBottom: '1px solid var(--border)', overflowX: 'auto' }}>
         {([
           ...(mode === 'khsx' ? [] : [{ key: 'choose', label: 'Chọn và tính' }] as const),
           { key: 'results', label: mode === 'khsx' ? 'Phương án chờ tạo lệnh' : 'Kết quả đã tính' },
@@ -989,17 +992,13 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
           const count = t.key === 'results' ? solves.length : 0
           // (30/11/2026) Trước đây "4 · xong" khi chỉ 1 lượt xong, 3 lượt còn đang tính - xem resultsTabBadge.
           const tabBadge = resultsTabBadge(solves)
+          // KHSX chỉ có 1 mục: hiện như tiêu đề khối (không phải nút) để không ai tưởng còn tab khác (B-22).
+          const Tag = mode === 'khsx' ? 'div' : 'button'
           return (
-            <button
+            <Tag
               key={t.key}
-              onClick={() => setTab(t.key)}
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 16px', fontSize: 13,
-                fontWeight: 600, borderRadius: 'var(--radius)', cursor: 'pointer',
-                border: `1px solid ${active ? 'var(--fg-e65100)' : 'var(--border)'}`,
-                background: active ? 'rgba(230,81,0,0.08)' : 'var(--surface)',
-                color: active ? 'var(--fg-e65100)' : 'var(--text2)',
-              }}
+              {...(mode === 'khsx' ? {} : { onClick: () => setTab(t.key as 'choose' | 'results') })}
+              style={{ ...tabBtn(active, BOSS_ACCENT), gap: 8, minHeight: 44, padding: '0 14px', fontSize: 14, fontWeight: active ? 650 : 500, color: active ? 'var(--text)' : 'var(--text2)', ...(mode === 'khsx' ? { cursor: 'default', borderBottom: '2px solid transparent' } : {}) }}
             >
               {t.label}
               {t.key === 'results' && count > 0 && (
@@ -1007,7 +1006,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
                   {tabBadge.text}
                 </span>
               )}
-            </button>
+            </Tag>
           )
         })}
       </div>

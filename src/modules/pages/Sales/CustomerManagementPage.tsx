@@ -15,6 +15,7 @@ import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { errMsg } from '../../../utils/errors'
 import { getSalesStaff } from '../../../services/customers-api'
 import { completedPoCount } from './customerPoCount'
+import { fmtQty } from '../../../utils/numberFormat'
 
 // salesOwnerId '' = chưa khai Sales phụ trách (lượt 6c).
 const EMPTY_FORM = { name: '', phone: '', email: '', address: '', note: '', salesOwnerId: '' }
@@ -116,7 +117,7 @@ export default function CustomerManagementPage({ readOnly = false }: { readOnly?
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 8, fontSize: 12, color: 'var(--text2)', wordBreak: 'break-word' }}>
                 {c.email && <span>{c.email}</span>}
                 {c.address && <span>{c.address}</span>}
-                <span>PO đã hoàn thành:<b style={{ color: 'var(--text)' }}>{completedPoCount((pos ?? []).filter((p) => p.customerId === String(c.id))).toLocaleString()}</b></span>
+                <span>PO đã hoàn thành: <b style={{ color: 'var(--text)' }}>{fmtQty(completedPoCount((pos ?? []).filter((p) => p.customerId === String(c.id))))}</b></span>
               </div>
             </div>
           ))}
@@ -138,20 +139,20 @@ export default function CustomerManagementPage({ readOnly = false }: { readOnly?
             {(customers ?? []).map((c) => (
               <tr key={c.id} style={{ borderBottom: '1px solid var(--border)' }}>
                 <td style={{ padding: '10px 12px', fontWeight: 600 }}>{c.name}</td>
-                <td style={{ padding: '10px 12px', fontSize: 13 }}>{c.phone}</td>
+                <td style={{ padding: '10px 12px', fontSize: 13 }}>{c.phone || '—'}</td>
                 <td style={{ padding: '10px 12px', fontSize: 13 }}>{c.email || '—'}</td>
                 <td style={{ padding: '10px 12px', fontSize: 13 }}>{c.address || '—'}</td>
                 <td style={{ padding: '10px 12px', fontSize: 13 }}>{c.salesOwnerName || '—'}</td>
                 <td style={{ padding: '10px 12px', fontSize: 13, fontWeight: 600 }}>
-                  {completedPoCount((pos ?? []).filter((p) => p.customerId === String(c.id))).toLocaleString()}
+                  {fmtQty(completedPoCount((pos ?? []).filter((p) => p.customerId === String(c.id))))}
                 </td>
                 {!readOnly && <td style={{ padding: '10px 12px' }}>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button onClick={() => openEdit(c)} style={{ padding: '4px 8px', border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
-                      <Pencil size={12} />
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button onClick={() => openEdit(c)} title="Sửa" aria-label="Sửa khách hàng" style={{ width: 32, height: 32, padding: 0, border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <Pencil size={14} />
                     </button>
-                    <button onClick={() => handleDelete(c)} style={{ padding: '4px 8px', border: '1px solid var(--fg-fca5a5)', borderRadius: 'var(--radius)', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', color: 'var(--fg-e24b4a)' }}>
-                      <Trash2 size={12} />
+                    <button onClick={() => handleDelete(c)} title="Xoá" aria-label="Xoá khách hàng" style={{ width: 32, height: 32, padding: 0, border: '1px solid var(--fg-fca5a5)', borderRadius: 'var(--radius)', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fg-e24b4a)' }}>
+                      <Trash2 size={14} />
                     </button>
                   </div>
                 </td>}

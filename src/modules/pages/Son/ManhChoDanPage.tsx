@@ -23,7 +23,7 @@
  */
 
 import { useMemo, useState } from 'react'
-import { Layers, Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Layers, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import * as api from '../../../services/api'
 import type { BeProductionBatch } from '../../../services/production-batches-api'
@@ -92,7 +92,7 @@ export default function ManhChoDanPage() {
               {selected.manhs.map(m => (
                 <tr key={m.pieceId} style={{ borderTop: '1px solid var(--border)' }}>
                   <td style={{ ...td, fontWeight: 600 }}>{m.tenVatLieu}</td>
-                  <td style={{ ...tdR, fontWeight: 700, color: 'var(--fg-e65100)' }}>{m.soLuong.toLocaleString('vi-VN')}</td>
+                  <td style={{ ...tdR, fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{m.soLuong.toLocaleString('vi-VN')}</td>
                   <td style={{ ...td, color: 'var(--text3)' }}>cái</td>
                 </tr>
               ))}
@@ -100,7 +100,7 @@ export default function ManhChoDanPage() {
             <tfoot>
               <tr style={{ borderTop: '2px solid var(--border)', background: 'var(--surface2)' }}>
                 <td style={{ ...td, fontWeight: 700 }}>Tổng</td>
-                <td style={{ ...tdR, fontWeight: 700, color: 'var(--fg-e65100)' }}>{selected.tong.toLocaleString('vi-VN')}</td>
+                <td style={{ ...tdR, fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{selected.tong.toLocaleString('vi-VN')}</td>
                 <td style={{ ...td, color: 'var(--text3)' }}>cái</td>
               </tr>
             </tfoot>
@@ -120,7 +120,7 @@ export default function ManhChoDanPage() {
       <StageOutputBlock stage="SON" />
       <h3 style={{ margin: '0 0 4px', fontSize: 15, fontWeight: 700 }}>Kho mảnh chờ đan</h3>
       <div style={{ ...pageSubtitle, marginBottom: 'var(--space-5)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-        <Check size={14} style={{ color: 'var(--fg-16a34a)' }} /> Kho chứa các mảnh Tổ Sơn đã sơn & KCS duyệt đạt — chờ chuyển sang Đan. Bấm vào 1 sản phẩm để xem các mảnh còn tồn. Cùng một sản phẩm có thể hiện nhiều dòng, mỗi dòng là một lệnh (hoặc một đơn PO) khác nhau.
+        Kho chứa các mảnh Tổ Sơn đã sơn & KCS duyệt đạt — chờ chuyển sang Đan. Bấm vào 1 sản phẩm để xem các mảnh còn tồn. Cùng một sản phẩm có thể hiện nhiều dòng, mỗi dòng là một lệnh (hoặc một đơn PO) khác nhau.
       </div>
 
       <div style={card}>
@@ -143,7 +143,7 @@ export default function ManhChoDanPage() {
                   <span style={{ fontWeight: 700 }}>{g.productName}</span>
                   <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 2 }}>{khoFrameSubtitle(g, lenhOf)}</div>
                 </td>
-                <td style={{ ...tdR, fontWeight: 700, color: 'var(--fg-e65100)' }}>{g.tong.toLocaleString('vi-VN')}</td>
+                <td style={{ ...tdR, fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{g.tong.toLocaleString('vi-VN')}</td>
                 <td style={{ ...td, textAlign: 'center', color: 'var(--text3)' }}><ChevronRight size={16} /></td>
               </tr>
             ))}
@@ -154,7 +154,7 @@ export default function ManhChoDanPage() {
           <tfoot>
             <tr style={{ borderTop: '2px solid var(--border)', background: 'var(--surface2)' }}>
               <td style={{ ...td, fontWeight: 700 }}>Tổng</td>
-              <td style={{ ...tdR, fontWeight: 700, color: 'var(--fg-e65100)' }}>{tongTatCa.toLocaleString('vi-VN')}</td>
+              <td style={{ ...tdR, fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{tongTatCa.toLocaleString('vi-VN')}</td>
               <td style={td} />
             </tr>
           </tfoot>

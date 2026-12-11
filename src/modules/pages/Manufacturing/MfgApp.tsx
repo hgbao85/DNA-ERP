@@ -1,12 +1,10 @@
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import FloorStoppedBanner from '../../../components/FloorStoppedBanner'
-import { useCloseNavOnNotification } from '../../../hooks/useCloseNavOnNotification'
-import { QrCode, ClipboardList, Settings, LogOut, Grid, Package, Boxes, Warehouse, ClipboardCheck, Box, CalendarClock, Wrench, Flame, SprayCan, Check, Frame, Layers, Play, Ruler, Menu, X, AlertTriangle, Eye, Scissors, CalendarDays, ArrowLeftRight, PencilLine } from 'lucide-react'
+import { QrCode, ClipboardList, Settings, Grid, Package, Boxes, Warehouse, ClipboardCheck, Box, CalendarClock, Wrench, Flame, SprayCan, Check, Frame, Layers, Play, Ruler, AlertTriangle, Eye, Scissors, CalendarDays, ArrowLeftRight, PencilLine, Factory } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
-import { useIsCompact, useIsMobile } from '../../../hooks/useMediaQuery'
 import { useUrlState } from '../../../hooks/useUrlState'
 import { useWorkQueue } from '../../../context/WorkQueueContext'
-import NotificationCenter from '../../../components/NotificationCenter'
+import AppShell, { type ShellNavGroup } from '../../../components/shell/AppShell'
 import LenhSXPage from '../ProductionPlan/LenhSXPage'
 import SpecSteelPage from './SpecSteelPage'
 import SpecDetailQuotaPage from './SpecDetailQuotaPage'
@@ -34,7 +32,6 @@ import SKUListPage from '../ProductionPlan/SKUListPage'
 import KcsPhoiPage from '../Kcs/KcsPhoiPage'
 import KcsHanPage from '../Kcs/KcsHanPage'
 import KcsSonPage from '../Kcs/KcsSonPage'
-import ThemeToggle from '../../../components/ThemeToggle'
 import QlsxFloorPage from '../Floor/QlsxFloorPage'
 import QlsxKcsPhoiStats from '../Floor/QlsxKcsPhoiStats'
 import StageDailyPage from '../Floor/StageDailyPage'
@@ -105,15 +102,35 @@ const SPEC_ICON = {
   box: <Box size={16} />,
 } as const
 
-// compact: drawer trên màn hẹp - nút cao hơn cho dễ chạm.
-const navBtnStyle = (active: boolean, compact = false): React.CSSProperties => ({
-  display: 'flex', alignItems: 'center', gap: 9, width: '100%',
-  padding: compact ? '11px 10px' : '8px 10px', marginBottom: 2, border: 'none', borderRadius: 'var(--radius)',
-  background: active ? 'var(--bg-fff3e0)' : 'transparent',
-  color: active ? 'var(--fg-e65100)' : 'var(--text2)',
-  fontWeight: active ? 600 : 400,
-  fontSize: 13, textAlign: 'left', cursor: 'pointer', transition: 'background .1s',
-})
+// Nhóm menu (rà giao diện 11/12/2026): giữ nguyên thứ tự + nhãn từng mục, chỉ thêm tiêu đề nhóm (menu từ 6 mục trở lên).
+// Mục cùng nhóm đứng liền nhau trong thứ tự cũ của từng vai nên không đổi chỗ mục nào.
+const NAV_GROUP: Record<string, { key: string; label: string }> = {
+  'nhap-san-luong': { key: 'nhap', label: 'Nhập liệu' },
+  'lenh-sx': { key: 'dieu-hanh', label: 'Điều hành' },
+  'ke-hoach': { key: 'dieu-hanh', label: 'Điều hành' },
+  'toi-uu-cat-sat': { key: 'dieu-hanh', label: 'Điều hành' },
+  'san-luong-xuong': { key: 'xuong', label: 'Theo dõi xưởng' },
+  'so-bao-vuot-doan': { key: 'xuong', label: 'Theo dõi xưởng' },
+  'xem-cac-to': { key: 'xuong', label: 'Theo dõi xưởng' },
+  'tien-do-theo-ngay': { key: 'xuong', label: 'Theo dõi xưởng' },
+  'sat-sku-huy': { key: 'xuong', label: 'Theo dõi xưởng' },
+  'phoi-lenh-sx': { key: 'xuong', label: 'Theo dõi xưởng' },
+  'dong-bo-phoi-han': { key: 'xuong', label: 'Theo dõi xưởng' },
+  'loi-kcs-phoi': { key: 'xuong', label: 'Theo dõi xưởng' },
+  'phoi-huong-dan-cat': { key: 'to', label: 'Việc của tổ' },
+  'phoi-xac-nhan-nhan-sat': { key: 'to', label: 'Việc của tổ' },
+  'phoi-dinh-muc-manh': { key: 'to', label: 'Việc của tổ' },
+  'phoi-kho-phoi': { key: 'to', label: 'Việc của tổ' },
+  'han-khung-han': { key: 'to', label: 'Việc của tổ' },
+  'son-manh-cho-dan': { key: 'to', label: 'Việc của tổ' },
+  'kcs-phoi': { key: 'kcs', label: 'Chấm KCS' },
+  'kcs-han': { key: 'kcs', label: 'Chấm KCS' },
+  'kcs-son': { key: 'kcs', label: 'Chấm KCS' },
+  'sku-list': { key: 'kho', label: 'Danh mục & kho' },
+  'materials': { key: 'kho', label: 'Danh mục & kho' },
+  'warehouses': { key: 'kho', label: 'Danh mục & kho' },
+}
+const NAV_GROUP_MIN_ITEMS = 6
 
 // ── Component ────────────────────────────────────────────────────────────────
 
@@ -159,14 +176,8 @@ export default function MfgApp({ onBack }: MfgAppProps) {
   const [floorSub, setFloorSub] = useState(() => (isProdMgr ? floorTabForUrl(urlTab) : null))
   const [floorNonce, setFloorNonce] = useState(0)
   const urlEffectRan = useRef(false)
-  // Màn hình hẹp (< 900px): sidebar ẩn thành drawer mở qua nút ☰ - cùng idiom SalesApp/PurchasingApp/ProductionPlanApp.
-  const isCompact = useIsCompact()
-  const isMobile = useIsMobile()
-  const [drawerOpen, setDrawerOpen] = useState(false)
-  const closeNav = useCallback(() => setDrawerOpen(false), [])
-  useCloseNavOnNotification(closeNav)
-  // Đổi tab (kể cả nhảy tab từ trang con, vd "Xem hướng dẫn cắt") luôn đóng drawer.
-  const setTab = (id: TabId) => { setTabState(id); setUrlTab(id); setDrawerOpen(false) }
+  // Đổi tab (kể cả nhảy tab từ trang con, vd "Xem hướng dẫn cắt"); AppShell tự đóng ngăn kéo menu khi chọn mục.
+  const setTab = (id: TabId) => { setTabState(id); setUrlTab(id) }
   // Điều hướng TỪ BÊN NGOÀI (NotificationCenter gọi router.push('/?m=production&p=...') từ sâu
   // trong cây) - đổi tab theo urlTab khi nó đổi và khác tab hiện tại.
   useEffect(() => {
@@ -259,123 +270,38 @@ export default function MfgApp({ onBack }: MfgAppProps) {
     : user?.mfgRole === 'SPEC_ACCESSORY' ? (workQueue.specDetailQuota ?? 0) + (workQueue.specMissingLoadCont ?? 0)
     : undefined
 
-  const appTitle = user?.mfgRole === 'SPEC_STEEL' || user?.mfgRole === 'SPEC_ACCESSORY' ? 'Quản lý định mức' : 'Sản xuất MES'
-
-  const sidebar = (
-      <div style={{
-        width: 210, flexShrink: 0, height: '100%', background: 'var(--surface)', borderRight: '1px solid var(--border)',
-        display: 'flex', flexDirection: 'column',
-      }}>
-        <div style={{ padding: '16px 16px 12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            {onBack && (
-              <button
-                onClick={onBack}
-                style={{ padding: 6, background: 'var(--surface2)', border: 'none', borderRadius: 'var(--radius)', display: 'flex', cursor: 'pointer' }}
-                title="Trở về trang chủ"
-              >
-                <Grid size={16} color="var(--text)" />
-              </button>
-            )}
-            <div style={{ fontWeight: 700, fontSize: 14, flex: 1 }}>{appTitle}</div>
-            {isCompact && (
-              <button onClick={() => setDrawerOpen(false)} aria-label="Đóng menu" style={{ padding: 4, background: 'transparent', border: 'none', display: 'flex' }}>
-                <X size={18} />
-              </button>
-            )}
-          </div>
-          <div style={{ fontSize: 11, color: 'var(--text3)' }}>
-            {user?.mfgRole === 'SPEC_STEEL' ? 'Định mức mảnh'
-              : user?.mfgRole === 'SPEC_ACCESSORY' ? 'Định mức chi tiết'
-                : 'Đông Nam Á Corp'}
-          </div>
-        </div>
-
-        <nav style={{ flex: 1, padding: '4px 8px', overflowY: 'auto' }}>
-          {TABS.map(t => {
-            const active = tab === t.id
-
-            // Tab "Quản lý định mức" cho SPEC_* roles → sub-items từ config
-            if (t.id === 'setup' && user?.mfgRole && SPEC_SETUP_ITEMS[user.mfgRole]) {
-              const specItems = SPEC_SETUP_ITEMS[user.mfgRole]
-              const isSetup = tab === 'setup'
-              return (
-                <div key={t.id}>
-                  {specItems.map(s => {
-                    const subActive = isSetup && setupSubTab === s.id
-                    const badge = s.id === 'dinh-muc' ? specQuotaBadge : undefined
-                    return (
-                      <button key={s.id}
-                        onClick={() => { setTab('setup'); setSetupSubTab(s.id) }}
-                        title={s.id === 'dinh-muc' && user?.mfgRole === 'SPEC_ACCESSORY' && badge ? `${workQueue.specDetailQuota ?? 0} SKU chờ nhập định mức · ${workQueue.specMissingLoadCont ?? 0} SKU thiếu số bộ / cont` : undefined}
-                        style={navBtnStyle(subActive, isCompact)}
-                        onMouseEnter={e => { if (!subActive) e.currentTarget.style.background = 'var(--surface2)' }}
-                        onMouseLeave={e => { if (!subActive) e.currentTarget.style.background = 'transparent' }}
-                      >
-                        {SPEC_ICON[s.icon]}
-                        <span style={{ flex: 1 }}>{s.label}</span>
-                        {badge !== undefined && badge > 0 && (
-                          <span style={{ minWidth: 18, height: 18, padding: '0 5px', borderRadius: 20, background: 'var(--bg-c62828)', color: '#fff', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            {badge}
-                          </span>
-                        )}
-                      </button>
-                    )
-                  })}
-                </div>
-              )
-            }
-
-            const badge = badgeByTab[t.id]
-            return (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                style={navBtnStyle(active, isCompact)}
-                onMouseEnter={e => { if (!active) e.currentTarget.style.background = 'var(--surface2)' }}
-                onMouseLeave={e => { if (!active) e.currentTarget.style.background = 'transparent' }}
-              >
-                {t.icon}
-                <span style={{ flex: 1 }}>{t.label}</span>
-                {badge !== undefined && badge > 0 && (
-                  <span style={{ minWidth: 18, height: 18, padding: '0 5px', borderRadius: 20, background: 'var(--bg-c62828)', color: '#fff', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    {badge}
-                  </span>
-                )}
-              </button>
-            )
-          })}
-        </nav>
-
-        <div style={{ padding: '12px 16px', borderTop: '1px solid var(--border)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{
-              width: 28, height: 28, flexShrink: 0, borderRadius: '50%',
-              background: 'var(--bg-fff3e0)', color: 'var(--fg-e65100)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 11, fontWeight: 700,
-            }}>
-              {user?.name.split(' ').pop()?.substring(0, 2).toUpperCase()}
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.name}</div>
-              <div style={{ fontSize: 10, color: 'var(--text3)' }}>{roleLabel}</div>
-            </div>
-            <ThemeToggle />
-            {!isCompact && <NotificationCenter color="var(--text3)" />}
-            <button onClick={logout} style={{ padding: 4, background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex' }} title="Đăng xuất">
-              <LogOut size={16} color="var(--text3)" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-  )
+  // Menu: mục con của "Quản lý định mức" (state, không có URL riêng) thành các mục menu riêng trong 1 nhóm (id 'setup:<mục>').
+  const specSetupItems = user?.mfgRole ? SPEC_SETUP_ITEMS[user.mfgRole] : undefined
+  type NavEntry = { id: string; label: string; icon: React.ReactNode; badge?: number; title?: string; group: { key: string; label: string } }
+  const navEntries: NavEntry[] = TABS.flatMap((t): NavEntry[] => {
+    if (t.id === 'setup' && specSetupItems) {
+      return specSetupItems.map((sItem) => {
+        const badge = sItem.id === 'dinh-muc' ? specQuotaBadge : undefined
+        return {
+          id: `setup:${sItem.id}`, label: sItem.label, icon: SPEC_ICON[sItem.icon], badge,
+          title: sItem.id === 'dinh-muc' && user?.mfgRole === 'SPEC_ACCESSORY' && badge ? `${workQueue.specDetailQuota ?? 0} SKU chờ nhập định mức · ${workQueue.specMissingLoadCont ?? 0} SKU thiếu số bộ / cont` : undefined,
+          group: { key: 'dinh-muc', label: 'Định mức' },
+        }
+      })
+    }
+    return [{ id: t.id, label: t.label, icon: t.icon, badge: badgeByTab[t.id], group: NAV_GROUP[t.id] ?? { key: 'khac', label: '' } }]
+  })
+  const grouped = navEntries.length >= NAV_GROUP_MIN_ITEMS
+  const groups: ShellNavGroup[] = []
+  for (const n of navEntries) {
+    const gKey = grouped ? n.group.key : 'tat-ca'
+    let g = groups.find((x) => x.key === gKey)
+    if (!g) { g = { key: gKey, label: grouped ? n.group.label : undefined, items: [] }; groups.push(g) }
+    g.items.push({ id: n.id, label: n.label, icon: n.icon, badge: n.badge, title: n.title })
+  }
+  const activeId = tab === 'setup' ? `setup:${setupSubTab}` : tab
+  const onSelect = (id: string) => {
+    if (id.startsWith('setup:')) { setTab('setup'); setSetupSubTab(id.slice('setup:'.length) as SetupSubTab) } else setTab(id as TabId)
+  }
 
   // ── Main content ───────────────────────────────────────────────────────
   const content = (
       <>
-        {(isPhoi || isHan || isSon || isKcs) && <FloorStoppedBanner />}
         {tab === 'lenh-sx' && (isDirector || isProdMgr) && <LenhSXPage />}
         {tab === 'san-luong-xuong' && isProdMgr && <QlsxFloorPage key={`${floorSub ?? 'default'}-${floorNonce}`} initialTab={floorSub ?? undefined} />}
         {tab === 'so-bao-vuot-doan' && (isProdMgr || isDirector) && <SoBaoVuotDoanPage canResolve={isProdMgr} />}
@@ -411,40 +337,22 @@ export default function MfgApp({ onBack }: MfgAppProps) {
       </>
   )
 
-  if (!isCompact) {
-    return (
-      <div style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
-        {sidebar}
-        {/* Đệm đáy 72px để nút nổi "Hướng dẫn" (góc phải dưới) không đè dòng cuối bảng khi cuộn hết trang (2026-10-20, mục 53). */}
-        <div style={{ flex: 1, minWidth: 0, overflow: 'auto', padding: 'var(--space-6) var(--space-7) 72px' }}>{content}</div>
-      </div>
-    )
-  }
 
-  // Nhãn thanh trên: vai Định mức hiện mục con đang mở, các vai khác hiện tên tab.
-  const specItem = tab === 'setup' && user?.mfgRole ? SPEC_SETUP_ITEMS[user.mfgRole]?.find(s => s.id === setupSubTab) : undefined
-  const activeLabel = specItem?.label ?? TABS.find(t => t.id === tab)?.label
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'var(--surface)', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
-        <button onClick={() => setDrawerOpen(true)} aria-label="Mở menu" style={{ padding: 6, background: 'transparent', border: 'none', display: 'flex' }}>
-          <Menu size={20} />
-        </button>
-        <div style={{ fontWeight: 700, fontSize: 14, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {appTitle} {activeLabel && <span style={{ color: 'var(--text3)', fontWeight: 400 }}>· {activeLabel}</span>}
-        </div>
-        <NotificationCenter size={20} />
-      </div>
-
-      <div style={{ flex: 1, minWidth: 0, overflow: 'auto', padding: isMobile ? '16px 14px 80px' : '20px 24px 80px' }}>{content}</div>
-
-      {drawerOpen && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 200, display: 'flex' }}>
-          <div onClick={() => setDrawerOpen(false)} className="dna-drawer-backdrop-in" style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.4)' }} />
-          <div className="dna-drawer-panel-in" style={{ position: 'relative', height: '100%', boxShadow: '4px 0 20px rgba(0,0,0,.15)' }}>{sidebar}</div>
-        </div>
-      )}
-    </div>
+    <AppShell
+      module="production"
+      titleOverride={isSpecRole ? 'Quản lý định mức' : undefined}
+      subtitle={user?.mfgRole === 'SPEC_STEEL' ? 'Định mức mảnh' : user?.mfgRole === 'SPEC_ACCESSORY' ? 'Định mức chi tiết' : undefined}
+      moduleIcon={<Factory size={18} />}
+      groups={groups}
+      activeId={activeId}
+      onSelect={onSelect}
+      onBack={onBack}
+      roleLabel={roleLabel}
+      topSlot={(isPhoi || isHan || isSon || isKcs) ? <FloorStoppedBanner /> : undefined}
+      maxWidth={1600}
+    >
+      {content}
+    </AppShell>
   )
 }
-

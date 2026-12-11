@@ -14,7 +14,7 @@
  * 2 tab theo quy ước cutLengthMm = 0 = "đầu mẩu" (SegmentSpec riêng KHSX khai cho mỗi sắt) - xem docs/quy-doi-doan-phoi.md.
  */
 import { useMemo, useState } from 'react'
-import { Warehouse, Check, Scissors } from 'lucide-react'
+import { Warehouse } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
 import { useFetch } from '../../../hooks/useFetch'
 import * as api from '../../../services/api'
@@ -23,6 +23,8 @@ import type { BeWarehouse } from '../../../services/warehouses-api'
 import LoadingState from '../../../components/LoadingState'
 import Modal from '../../../components/Modal'
 import { btnSecondary } from '../../../styles/buttons'
+import { useIsMobile } from '../../../hooks/useMediaQuery'
+import { num, mutedText, wrapText, UnderlineTabs, Segmented } from '../Boss/bossUi'
 import { errMsg } from '../../../utils/errors'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
@@ -103,15 +105,17 @@ export default function KhoPhoiPage({ canStocktake = false, lockedWarehouseCode,
   const whName = warehouses.find(w => w.code === warehouseCode)?.name ?? warehouseCode ?? '—'
   // Thủ kho Hàn (bật giao nhận giữa tổ, nghiệp vụ 27/11): cùng màn, đổi tiêu đề / lời dẫn.
   const laKhoHan = warehouseKindOf(lockedWarehouseCode) === 'HAN'
+  // F-16 (11/12/2026): tiêu đề trang = nhãn menu đã bấm (kho đầu vào: "Tồn đoạn"; Quản trị: "Tồn đoạn kho Phôi"); chữ riêng của kho nằm ở phụ đề.
+  const tieuDe = lockedWarehouseCode ? 'Tồn đoạn' : allPhoiWarehouses ? 'Tồn đoạn kho Phôi' : 'Kho phôi'
 
   return (
     <div>
       <h2 style={{ ...pageTitle, marginBottom: 2, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-        <Warehouse size={20} /> {laKhoHan ? 'Thanh phôi tại kho Hàn' : 'Kho phôi'}
+        <Warehouse size={20} /> {tieuDe}
       </h2>
       <div style={{ ...pageSubtitle, marginBottom: 'var(--space-4)' }}>
         {laKhoHan ? (
-          <>Đoạn sắt kho Phôi đã giao cho tổ Hàn tại <b>{whName}</b> (theo phiếu giao đoạn), tách theo mã đoạn. Hàn báo thì tự trừ phần
+          <><b>Thanh phôi tại kho Hàn.</b> Đoạn sắt kho Phôi đã giao cho tổ Hàn tại <b>{whName}</b> (theo phiếu giao đoạn), tách theo mã đoạn. Hàn báo thì tự trừ phần
             giữ của lệnh. Kiểm kê: đếm thanh phôi còn ở tổ Hàn, chưa hàn vào mảnh.</>
         ) : (
           <>Đoạn sắt tồn tại <b>{whName}</b>, tách theo mã đoạn (cỡ + công đoạn). Phôi KCS đạt thì đoạn tự vào tồn và <b>giữ cho lệnh</b>;
@@ -120,27 +124,17 @@ export default function KhoPhoiPage({ canStocktake = false, lockedWarehouseCode,
       </div>
 
       {!lockedWarehouseCode && warehouses.length > 1 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
-          {warehouses.map(w => (
-            <button key={w.code} onClick={() => setWarehouseCode(w.code)}
-              style={{
-                padding: '6px 12px', fontSize: 12, fontWeight: 600, borderRadius: 20, cursor: 'pointer', border: '1px solid',
-                borderColor: w.code === warehouseCode ? 'var(--fg-e65100)' : 'var(--border)',
-                background: w.code === warehouseCode ? 'var(--bg-fff3e0)' : 'var(--surface)',
-                color: w.code === warehouseCode ? 'var(--fg-e65100)' : 'var(--text2)',
-              }}>
-              {w.name}
-            </button>
-          ))}
-        </div>
+        <UnderlineTabs ariaLabel="Chọn kho" items={warehouses.map(w => ({ key: w.code, label: w.name }))}
+          value={warehouseCode ?? ''} onChange={setWarehouseCode} />
       )}
 
       {/* Tab switch */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
-        <TabBtn active={tab === 'duyet'} onClick={() => setTab('duyet')} icon={<Check size={15} />}
-          label="Đoạn chuẩn" badge={tongDuyet} />
-        <TabBtn active={tab === 'thua'} onClick={() => setTab('thua')} icon={<Scissors size={15} />}
-          label="Đoạn thừa (chờ xử lý)" badge={tongThua} />
+      <div style={{ marginBottom: 16, maxWidth: '100%' }}>
+        <Segmented ariaLabel="Loại đoạn" value={tab} onChange={setTab}
+          items={[
+            { key: 'duyet', label: `Đoạn chuẩn · ${fmt(tongDuyet)}` },
+            { key: 'thua', label: `Đoạn thừa (chờ xử lý) · ${fmt(tongThua)}` },
+          ]} />
       </div>
 
       {canhBao.tonAm && (
@@ -162,24 +156,40 @@ export default function KhoPhoiPage({ canStocktake = false, lockedWarehouseCode,
   )
 }
 
-function TabBtn({ active, onClick, icon, label, badge }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string; badge: number }) {
-  return (
-    <button onClick={onClick}
-      style={{
-        display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 14px', fontSize: 13, fontWeight: 600,
-        border: '1px solid', borderColor: active ? 'var(--fg-e65100)' : 'var(--border)', borderRadius: 8, cursor: 'pointer',
-        background: active ? 'var(--bg-fff3e0)' : 'var(--surface)', color: active ? 'var(--fg-e65100)' : 'var(--text2)',
-      }}>
-      {icon}{label}
-      <span style={{ fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 20, background: active ? 'var(--bg-e65100)' : 'var(--surface2)', color: active ? '#fff' : 'var(--text3)' }}>{fmt(badge)}</span>
-    </button>
-  )
-}
-
 const qtyColor = (n: number, base: string) => (n < 0 ? 'var(--fg-b91c1c)' : n === 0 ? 'var(--text3)' : base)
 
 // ── Bảng: Mã đoạn · Tồn · Giữ cho lệnh · Dư · ĐVT ────────────────
 function KhoTable({ rows, thua, onStocktake }: { rows: BeSegmentBalance[]; thua: boolean; onStocktake?: (r: BeSegmentBalance) => void }) {
+  const isMobile = useIsMobile()
+  if (isMobile) {
+    // Điện thoại: mỗi mã đoạn 1 thẻ - tên đoạn 1 khối đậm, 3 số có nhãn, nút Kiểm kê thấy ngay (rà giao diện 11/12/2026).
+    if (rows.length === 0) {
+      return <div className="card" style={{ padding: 30, textAlign: 'center', color: 'var(--text3)', fontSize: 13 }}>{thua ? 'Chưa có đoạn thừa' : 'Chưa có đoạn nào trong kho'}</div>
+    }
+    const stat = (label: string, value: React.ReactNode, color: string, bold?: boolean) => (
+      <div style={{ minWidth: 0 }}>
+        <div style={mutedText}>{label}</div>
+        <div style={{ fontSize: 14, fontWeight: bold ? 700 : 600, color, ...num }}>{value}</div>
+      </div>
+    )
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {rows.map(r => (
+          <div key={`${r.segmentSpecId}|${r.segmentSteps}`} className="card" style={{ padding: '11px 13px' }}>
+            <div style={{ fontSize: 13, fontWeight: 700, ...wrapText }}>{tenDoan(r)}</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginTop: 8 }}>
+              {stat('Tồn', <>{fmt(r.onHandQty)} <span style={{ ...mutedText, fontWeight: 400 }}>cái</span></>, qtyColor(r.onHandQty, 'var(--text)'), true)}
+              {stat('Giữ cho lệnh', <>{fmt(r.heldQty)}{r.holdingOrderCount > 0 && <span style={{ ...mutedText, fontWeight: 400 }}> ({r.holdingOrderCount} lệnh)</span>}</>, qtyColor(r.heldQty, 'var(--text)'))}
+              {stat('Dư', fmt(r.surplusQty), qtyColor(r.surplusQty, 'var(--text)'))}
+            </div>
+            {onStocktake && (
+              <button onClick={() => onStocktake(r)} style={{ ...btnSecondary, width: '100%', minHeight: 36, marginTop: 10, fontSize: 13 }}>Kiểm kê</button>
+            )}
+          </div>
+        ))}
+      </div>
+    )
+  }
   return (
     <div style={card}>
       <table style={{ width: '100%', minWidth: 520, borderCollapse: 'collapse', tableLayout: 'fixed' }}>
@@ -198,12 +208,12 @@ function KhoTable({ rows, thua, onStocktake }: { rows: BeSegmentBalance[]; thua:
           {rows.map(r => (
             <tr key={`${r.segmentSpecId}|${r.segmentSteps}`} style={{ borderTop: '1px solid var(--border)' }}>
               <td style={{ ...td, fontWeight: 600 }}>{tenDoan(r)}</td>
-              <td style={{ ...tdR, fontWeight: 700, color: qtyColor(r.onHandQty, 'var(--fg-e65100)') }}>{fmt(r.onHandQty)}</td>
-              <td style={{ ...tdR, color: qtyColor(r.heldQty, 'var(--text)') }}
+              <td style={{ ...tdR, ...num, fontWeight: 700, color: qtyColor(r.onHandQty, 'var(--text)') }}>{fmt(r.onHandQty)}</td>
+              <td style={{ ...tdR, ...num, color: qtyColor(r.heldQty, 'var(--text)') }}
                 title={r.holdingOrderCount > 0 ? `${r.holdingOrderCount} lệnh đang giữ` : undefined}>
                 {fmt(r.heldQty)}{r.holdingOrderCount > 0 && <span style={{ color: 'var(--text3)', fontSize: 11 }}> ({r.holdingOrderCount} lệnh)</span>}
               </td>
-              <td style={{ ...tdR, fontWeight: 600, color: qtyColor(r.surplusQty, 'var(--fg-d97706)') }}>{fmt(r.surplusQty)}</td>
+              <td style={{ ...tdR, ...num, fontWeight: 600, color: qtyColor(r.surplusQty, 'var(--text)') }}>{fmt(r.surplusQty)}</td>
               <td style={{ ...td, color: 'var(--text3)' }}>cái</td>
               {onStocktake && (
                 <td style={td}>

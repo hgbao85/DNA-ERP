@@ -23,6 +23,7 @@ import { warehouseFamilyOf, type WarehouseFamily } from '../../../utils/warehous
 import { inWarehouseCatalog } from '../../../utils/warehouseKinds'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
+import { UnderlineTabs, num } from '../Boss/bossUi'
 export { isThanhPhamScope } from '../../../utils/warehouseFamily'
 export type { StockItem } from './mfgWarehousesModel'
 
@@ -408,13 +409,13 @@ function WhCard({ wh, stats, onOpen }: { wh: WhRow; stats: ReturnType<typeof tho
       onMouseLeave={e => { e.currentTarget.style.boxShadow = 'none' }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-        <Warehouse size={18} color="var(--fg-e65100)" />
+        <Warehouse size={18} color="var(--text2)" />
         <span style={{ fontWeight: 700, fontSize: 15 }}>{wh.name}</span>
       </div>
-      <div style={{ fontSize: 12, color: 'var(--text2)' }}>{wh.note || '—'}</div>
+      {wh.note && <div style={{ fontSize: 12, color: 'var(--text2)' }}>{wh.note}</div>}
       <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-end' }}>
         <div style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--fg-e65100)', lineHeight: 1 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)', lineHeight: 1, ...num }}>
             {stats.soMatHang} mặt hàng
           </div>
           <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 2 }}>
@@ -590,19 +591,6 @@ function WarehouseDetail({ wh, items, canWrite, isDeletable, groups, groupsStatu
     it.qty.toLocaleString('vi-VN')
   )
 
-  const tabBtn = (id: 'stock' | 'history', label: string) => (
-    <button
-      onClick={() => setTab(id)}
-      style={{
-        padding: isMobile ? '8px 14px' : '8px 20px', fontSize: 13, fontWeight: tab === id ? 700 : 400, whiteSpace: 'nowrap',
-        background: 'transparent', border: 'none', cursor: 'pointer',
-        color: tab === id ? 'var(--fg-e65100)' : 'var(--text2)',
-        borderBottom: tab === id ? '2px solid var(--fg-e65100)' : '2px solid transparent',
-        marginBottom: -1,
-      }}
-    >{label}</button>
-  )
-
   return (
     <div>
       {/* Header */}
@@ -637,10 +625,8 @@ function WarehouseDetail({ wh, items, canWrite, isDeletable, groups, groupsStatu
       )}
 
       {/* Tabs */}
-      <div style={{ display: 'flex', borderBottom: '1px solid var(--border)', marginBottom: 16, overflowX: 'auto' }}>
-        {tabBtn('stock', 'Tồn kho')}
-        {tabBtn('history', 'Lịch sử Nhập/Xuất')}
-      </div>
+      <UnderlineTabs ariaLabel="Chi tiết kho" value={tab} onChange={setTab}
+        items={[{ key: 'stock', label: 'Tồn kho' }, { key: 'history', label: 'Lịch sử Nhập/Xuất' }]} />
 
       {/* Tồn kho */}
       {tab === 'stock' && isMobile && (

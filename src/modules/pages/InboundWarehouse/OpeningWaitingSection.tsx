@@ -11,6 +11,8 @@ import {
   createOpeningWaiting, getOpeningWaitingPlan, type OpeningWaitingRow,
 } from '../../../services/stage-handover-api'
 import { errMsg } from '../../../utils/errors'
+import { useIsMobile } from '../../../hooks/useMediaQuery'
+import { num, mutedText, wrapText } from '../Boss/bossUi'
 import { openingRowKey, openingWaitingError, parseOpeningQty } from './openingWaitingModel'
 
 const th: React.CSSProperties = { padding: '9px 12px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', textAlign: 'left', whiteSpace: 'nowrap' }
@@ -19,11 +21,14 @@ const td: React.CSSProperties = { padding: '8px 12px', fontSize: 13, verticalAli
 const tdR: React.CSSProperties = { ...td, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }
 const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden', marginBottom: 16 }
 const btn: React.CSSProperties = { padding: '4px 12px', fontSize: 12, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)', cursor: 'pointer', whiteSpace: 'nowrap' }
+// Nút Lưu bị khoá (chưa nhập đủ): trông rõ là khoá, không giống nút bấm được.
+const btnKhoa: React.CSSProperties = { background: 'var(--surface2)', color: 'var(--text3)', cursor: 'not-allowed' }
 const fmt = (n: number) => n.toLocaleString('vi-VN')
 
 export default function OpeningWaitingSection() {
   const { data, error, refetch } = useFetch(() => getOpeningWaitingPlan())
   const [open, setOpen] = useState(true)
+  const isMobile = useIsMobile()
   if (error || !data?.enabled || !data.applicable || data.rows.length === 0) return null
   const pending = data.rows.filter((r) => r.openingWaitingQty == null).length
   return (
@@ -36,6 +41,11 @@ export default function OpeningWaitingSection() {
         </div>
       </button>
       {open && (
+        isMobile ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 10 }}>
+            {data.rows.map((r) => <MobileRow key={openingRowKey(r)} r={r} onSaved={refetch} />)}
+          </div>
+        ) : (
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
             <thead>
@@ -49,12 +59,13 @@ export default function OpeningWaitingSection() {
             </tbody>
           </table>
         </div>
+        )
       )}
     </div>
   )
 }
 
-function Row({ r, onSaved }: { r: OpeningWaitingRow; onSaved: () => void }) {
+function useOpeningRow(r: OpeningWaitingRow, onSaved: () => void) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -68,6 +79,54 @@ function Row({ r, onSaved }: { r: OpeningWaitingRow; onSaved: () => void }) {
     try { await createOpeningWaiting({ productionOrderId: r.productionOrderId, pieceId: r.pieceId, qty }); onSaved() }
     catch (e) { setErr(errMsg(e)) } finally { setBusy(false) }
   }
+  return { text, setText, busy, err, done, bad, save }
+}
+
+/** Điện thoại: mỗi dòng 1 thẻ - Lệnh · SKU · Mảnh, 3 số, ô "Đếm được" cao 36 + nút Lưu thấy ngay (rà giao diện 11/12/2026). */
+function MobileRow({ r, onSaved }: { r: OpeningWaitingRow; onSaved: () => void }) {
+  const { text, setText, busy, err, done, bad, save } = useOpeningRow(r, onSaved)
+  const stat = (label: string, value: string) => (
+    <div style={{ minWidth: 0 }}>
+      <div style={mutedText}>{label}</div>
+      <div style={{ fontSize: 14, fontWeight: 600, ...num }}>{value}</div>
+    </div>
+  )
+  const khoa = busy || !!bad
+  return (
+    <div className="card" style={{ padding: '11px 13px' }}>
+      <div style={{ fontSize: 13, fontWeight: 700, ...wrapText }}>
+        <span style={{ fontFamily: 'monospace' }}>{r.lenhCode}</span> · {r.sku} · {r.pieceName}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginTop: 8 }}>
+        {stat('Hàn đạt KCS', fmt(r.hanPassedQty))}
+        {stat('Sơn đã báo', fmt(r.sonReportedQty))}
+        {stat('Gợi ý', fmt(r.suggestedQty))}
+      </div>
+      <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+        {done ? (
+          <div style={{ fontSize: 13 }}>Đếm được: <b style={num}>{fmt(r.openingWaitingQty ?? 0)}</b> <span style={{ fontSize: 12, color: 'var(--green)' }}>Đã nhập</span></div>
+        ) : (
+          <>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, fontSize: 12, color: 'var(--text2)', fontWeight: 600 }}>
+                <span style={{ whiteSpace: 'nowrap' }}>Đếm được</span>
+                <input aria-label={`Số khung chờ Sơn ${r.sku} ${r.pieceName}`} inputMode="numeric" value={text}
+                  onChange={(e) => setText(e.target.value.replace(/[^\d]/g, ''))}
+                  style={{ flex: 1, minWidth: 0, height: 36, boxSizing: 'border-box', padding: '4px 8px', border: `1px solid ${text && bad ? 'var(--fg-dc2626)' : 'var(--border)'}`, borderRadius: 6, fontSize: 14, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)' }} />
+              </label>
+              <button type="button" style={{ ...btn, minHeight: 36, minWidth: 64, fontSize: 13, ...(khoa ? btnKhoa : null) }} disabled={khoa} title={bad ?? undefined} onClick={() => void save()}>{busy ? 'Đang lưu…' : 'Lưu'}</button>
+            </div>
+            <div style={{ ...mutedText, marginTop: 4 }}>{`Gợi ý: ${fmt(r.suggestedQty)}`}{bad ? ` · ${bad}` : ''}</div>
+          </>
+        )}
+        {err && <div style={{ color: 'var(--red)', fontSize: 12, marginTop: 4 }}>{err}</div>}
+      </div>
+    </div>
+  )
+}
+
+function Row({ r, onSaved }: { r: OpeningWaitingRow; onSaved: () => void }) {
+  const { text, setText, busy, err, done, bad, save } = useOpeningRow(r, onSaved)
   return (
     <tr style={{ borderTop: '1px solid var(--border)' }}>
       <td style={{ ...td, fontFamily: 'monospace' }}>{r.lenhCode}</td>
@@ -86,7 +145,7 @@ function Row({ r, onSaved }: { r: OpeningWaitingRow; onSaved: () => void }) {
       </td>
       <td style={td}>
         {done ? <span style={{ fontSize: 12, color: 'var(--green)' }}>Đã nhập</span> : (
-          <button type="button" style={btn} disabled={busy || !!bad} onClick={() => void save()}>{busy ? 'Đang lưu…' : 'Lưu'}</button>
+          <button type="button" style={{ ...btn, ...(busy || bad ? btnKhoa : null) }} disabled={busy || !!bad} title={bad ?? undefined} onClick={() => void save()}>{busy ? 'Đang lưu…' : 'Lưu'}</button>
         )}
       </td>
     </tr>

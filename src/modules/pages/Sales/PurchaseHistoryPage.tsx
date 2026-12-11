@@ -12,6 +12,7 @@ import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
+import { fmtQty } from '../../../utils/numberFormat'
 
 export default function PurchaseHistoryPage() {
   const { data: customers } = useFetch<SalesCustomer[]>(() => api.getSalesCustomers())
@@ -73,9 +74,9 @@ export default function PurchaseHistoryPage() {
                     {item.skuCode}{item.skuName ? <span style={{ color: 'var(--text3)' }}> — {item.skuName}</span> : ''}
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, marginTop: 8, fontSize: 12 }}>
-                    <div><div style={{ color: 'var(--text3)', fontSize: 10 }}>Tổng số</div>{item.totalQty.toLocaleString()}</div>
-                    <div><div style={{ color: 'var(--text3)', fontSize: 10 }}>Đã xuất</div>{item.shippedQty.toLocaleString()}</div>
-                    <div><div style={{ color: 'var(--text3)', fontSize: 10 }}>Còn lại</div><b>{(item.totalQty - item.shippedQty).toLocaleString()}</b></div>
+                    <div><div style={{ color: 'var(--text3)', fontSize: 10 }}>Tổng số</div>{fmtQty(item.totalQty)}</div>
+                    <div><div style={{ color: 'var(--text3)', fontSize: 10 }}>Đã xuất</div>{fmtQty(item.shippedQty)}</div>
+                    <div><div style={{ color: 'var(--text3)', fontSize: 10 }}>Còn lại</div><b>{fmtQty(item.totalQty - item.shippedQty)}</b></div>
                   </div>
                 </div>
               ))}
@@ -99,9 +100,9 @@ export default function PurchaseHistoryPage() {
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--blue)' }}>{po.orderCode}</td>
                     <td style={{ padding: '10px 12px', fontSize: 12 }}>{format(new Date(po.orderDate), 'dd/MM/yyyy')}</td>
                     <td style={{ padding: '10px 12px', fontSize: 13 }}>{item.skuCode}{item.skuName ? <span style={{ color: 'var(--text3)' }}> — {item.skuName}</span> : ''}</td>
-                    <td style={{ padding: '10px 12px', fontSize: 13 }}>{item.totalQty.toLocaleString()}</td>
-                    <td style={{ padding: '10px 12px', fontSize: 13 }}>{item.shippedQty.toLocaleString()}</td>
-                    <td style={{ padding: '10px 12px', fontSize: 13, fontWeight: 600 }}>{(item.totalQty - item.shippedQty).toLocaleString()}</td>
+                    <td style={{ padding: '10px 12px', fontSize: 13 }}>{fmtQty(item.totalQty)}</td>
+                    <td style={{ padding: '10px 12px', fontSize: 13 }}>{fmtQty(item.shippedQty)}</td>
+                    <td style={{ padding: '10px 12px', fontSize: 13, fontWeight: 600 }}>{fmtQty(item.totalQty - item.shippedQty)}</td>
                     <td style={{ padding: '10px 12px' }}><StatusBadge status={item.status} /></td>
                   </tr>
                 ))}

@@ -13,6 +13,7 @@
  */
 import { emitNotificationNavigate } from '../hooks/useCloseNavOnNotification'
 import { useEffect, useState } from 'react'
+import { useIsMobile } from '../hooks/useMediaQuery'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, Bell, CheckCheck, Info, CheckCircle2, AlertTriangle, AlertCircle } from 'lucide-react'
 import { getNotifications } from '../services/api'
@@ -51,7 +52,9 @@ const CATEGORY_OPTIONS: { value: NotificationCategory | 'all'; label: string }[]
   { value: 'ANNOUNCEMENT', label: 'Thông báo chung' },
 ]
 
+// A-09 (11/12/2026): CSS chung đặt select rộng 100% -> ép width auto để 3 ô lọc xếp cùng một hàng.
 const selectStyle: React.CSSProperties = {
+  width: 'auto', flex: '0 0 auto', maxWidth: '100%', minHeight: 36,
   padding: '7px 10px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 8,
   background: 'var(--surface)', color: 'var(--text)', outline: 'none',
 }
@@ -68,6 +71,7 @@ function Row({ n, onOpen, onResolve }: {
   const { color, Icon } = SEVERITY_STYLE[n.severity] ?? SEVERITY_STYLE.INFO
   const { user } = useAuth()
   const unreachable = isLinkUnreachable(n, user)
+  const isMobile = useIsMobile()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const canResolve = n.manualResolvable === true && !n.isResolved
@@ -76,7 +80,7 @@ function Row({ n, onOpen, onResolve }: {
     try { await onResolve(n) } catch (e) { setErr(errMsg(e, 'Không đóng được thông báo')); setBusy(false) }
   }
   return (
-    <div style={{ borderBottom: '1px solid var(--border)', background: 'var(--surface)', opacity: n.isResolved ? 0.65 : 1 }}>
+    <div style={{ borderBottom: '1px solid var(--border)', background: 'var(--surface)' }}>
       <button
         onClick={() => onOpen(n)}
         style={{
@@ -87,10 +91,10 @@ function Row({ n, onOpen, onResolve }: {
         <Icon size={18} color={color} style={{ flexShrink: 0, marginTop: 2 }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-            <div style={{ fontSize: 14, fontWeight: n.isRead ? 500 : 700, flex: 1, minWidth: 0 }}>{n.title}</div>
+            <div style={{ fontSize: 14, fontWeight: n.isRead ? 500 : 700, flex: 1, minWidth: 0, color: n.isResolved ? 'var(--text2)' : 'var(--text)' }}>{n.title}</div>
             {!n.isRead && <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--fg-1976d2)', flexShrink: 0 }} />}
           </div>
-          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 3 }}>{n.message}</div>
+          <div style={{ fontSize: 13, color: n.isResolved ? 'var(--text3)' : 'var(--text2)', marginTop: 3, overflowWrap: 'anywhere', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: isMobile ? 3 : 2, overflow: 'hidden' }} title={n.message}>{n.message}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 11.5, color: 'var(--text3)', flexWrap: 'wrap' }}>
             <span style={{ padding: '1px 7px', borderRadius: 20, background: 'var(--surface2)' }}>
               {CATEGORY_LABEL[n.category] ?? n.category}
@@ -201,7 +205,8 @@ export default function MyNotificationsPage({ onClose }: MyNotificationsPageProp
         )}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 20px', borderBottom: '1px solid var(--border)', flexWrap: 'wrap' }}>
+      <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', maxWidth: 880, margin: '0 auto' }}>
         <SearchInput value={searchInput} onChange={setSearchInput} placeholder="Tìm theo tiêu đề hoặc nội dung..." />
         <select style={selectStyle} value={category} onChange={e => changeFilter(() => setCategory(e.target.value as NotificationCategory | 'all'))}>
           {CATEGORY_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -216,8 +221,10 @@ export default function MyNotificationsPage({ onClose }: MyNotificationsPageProp
           <option value="true">Đã xử lý xong</option>
         </select>
       </div>
+      </div>
 
       <div style={{ flex: 1, overflowY: 'auto' }}>
+        <div style={{ maxWidth: 880, margin: '0 auto' }}>
         {isLoading ? (
           <LoadingState />
         ) : items.length === 0 ? (
@@ -232,10 +239,13 @@ export default function MyNotificationsPage({ onClose }: MyNotificationsPageProp
         ) : (
           items.map(n => <Row key={n.id} n={n} onOpen={openNotification} onResolve={resolveOne} />)
         )}
+        </div>
       </div>
 
       <div style={{ borderTop: '1px solid var(--border)', flexShrink: 0 }}>
-        <Pagination page={page} pageSize={limit} total={total} onPageChange={setPage} />
+        <div style={{ maxWidth: 880, margin: '0 auto' }}>
+          <Pagination page={page} pageSize={limit} total={total} onPageChange={setPage} />
+        </div>
       </div>
     </div>
   )

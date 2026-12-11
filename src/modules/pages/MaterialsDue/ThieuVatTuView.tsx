@@ -155,7 +155,7 @@ function ShortageCard({ row, today, open, onToggle, horizonDays }: { row: Materi
   )
 }
 
-export default function ThieuVatTuView() {
+export default function ThieuVatTuView({ tabs }: { tabs?: React.ReactNode } = {}) {
   const isCompact = useIsCompact()
   const [horizonDays, setHorizonDays] = useState<number>(DEFAULT_HORIZON)
   const [onlyShort, setOnlyShort] = useState(true)
@@ -170,7 +170,7 @@ export default function ThieuVatTuView() {
 
   const controls = (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
-      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text2)' }}>
+      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text2)', whiteSpace: 'nowrap' }}>
         Nhìn trước
         <select
           value={horizonDays}
@@ -180,8 +180,8 @@ export default function ThieuVatTuView() {
           {HORIZON_OPTIONS.map((d) => <option key={d} value={d}>{d} ngày</option>)}
         </select>
       </label>
-      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text2)', cursor: 'pointer', minHeight: 36 }}>
-        <input type="checkbox" checked={onlyShort} onChange={(e) => setOnlyShort(e.target.checked)} />
+      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text2)', cursor: 'pointer', minHeight: 36, whiteSpace: 'nowrap' }}>
+        <input type="checkbox" style={{ width: 18, height: 18, flexShrink: 0 }} checked={onlyShort} onChange={(e) => setOnlyShort(e.target.checked)} />
         Chỉ vật tư thiếu
       </label>
       <input
@@ -258,6 +258,7 @@ export default function ThieuVatTuView() {
         <div style={pageTitle}>Thiếu vật tư theo ngày</div>
         <div style={pageSubtitle}>Vật tư nào sẽ thiếu cho cả xưởng trong những ngày tới · chỉ xem</div>
       </div>
+      {tabs}
       {controls}
       {fresh && <div style={{ fontSize: 13, fontWeight: 600, color: fresh.rows.some((r) => r.firstShortDay) ? 'var(--fg-c62828)' : 'var(--text2)', marginBottom: 12 }}>{summaryText(fresh.rows, horizonDays)}</div>}
       {body}

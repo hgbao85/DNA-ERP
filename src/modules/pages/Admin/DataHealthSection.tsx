@@ -11,15 +11,31 @@ import {
 } from '../../../services/data-health-api'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
+import { Chip, wrapText, type Tone } from '../Boss/bossUi'
 
 // "Kiểm tra dữ liệu" (2026-10-28, changelog BE 2026-09-25 mục 32.19-32.20): kết quả các phép kiểm CHỈ ĐỌC mà BE tự chạy mỗi
 // ngày 1 lần (hẹn giờ trong app - lần đầu máy chủ chạy trong ngày, từ 32.24 thay lịch GitHub Actions) hoặc khi Admin bấm "Kiểm ngay". Bảng chi tiết dựng theo `columns` BE trả về - thêm phép kiểm mới ở BE
 // không phải sửa FE.
 
-const SEVERITY_META: Record<DataHealthSeverity, { label: string; color: string; bg: string }> = {
-  HIGH: { label: 'Cao', color: 'var(--red)', bg: 'var(--red-bg)' },
-  MEDIUM: { label: 'Trung bình', color: 'var(--amber)', bg: 'var(--amber-bg)' },
-  LOW: { label: 'Thấp', color: 'var(--text2)', bg: 'var(--surface2)' },
+// H-07 (11/12/2026): chip mức chỉ tô màu khi phép kiểm CÓ vấn đề; phép kiểm Ổn / Chưa kiểm thì chip mức trung tính.
+const SEVERITY_META: Record<DataHealthSeverity, { label: string; tone: Tone }> = {
+  HIGH: { label: 'Cao', tone: 'danger' },
+  MEDIUM: { label: 'Trung bình', tone: 'warn' },
+  LOW: { label: 'Thấp', tone: 'neutral' },
+}
+
+/** Thứ tự hiện: có vấn đề / lỗi trước (nhiều dòng mới lên đầu), rồi Chưa kiểm, cuối cùng Ổn. */
+function checkRank(c: DataHealthCheck): number {
+  if (c.lastCount === -1 || c.findings.length > 0) return 0
+  if (c.lastCount === null) return 1
+  return 2
+}
+function sortChecks(checks: DataHealthCheck[]): DataHealthCheck[] {
+  const newOf = (c: DataHealthCheck) => c.findings.filter(f => f.isNew).length
+  return checks
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => checkRank(a.c) - checkRank(b.c) || newOf(b.c) - newOf(a.c) || a.i - b.i)
+    .map(x => x.c)
 }
 
 function formatDateTime(iso: string): string {
@@ -48,29 +64,32 @@ function CheckCard({ check, open, onToggle }: { check: DataHealthCheck; open: bo
   const count = check.findings.length
   const newCount = check.findings.filter(f => f.isNew).length
   const failed = check.lastCount === -1
+  const sevTone: Tone = failed || count > 0 ? sev.tone : 'neutral'
   return (
     <div style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)' }}>
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', flexWrap: 'wrap' }}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
       >
-        {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-        <span style={chip(sev.color, sev.bg)}>{sev.label}</span>
-        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', flex: 1, minWidth: 180 }}>{check.title}</span>
-        {failed ? (
-          <span style={chip('var(--red)', 'var(--red-bg)')}>Lỗi khi kiểm</span>
-        ) : check.lastCount === null ? (
-          <span style={chip('var(--text3)', 'var(--surface2)')}>Chưa kiểm</span>
-        ) : count === 0 ? (
-          <span style={chip('var(--green)', 'var(--green-bg)')}>Ổn</span>
-        ) : (
-          <>
-            {newCount > 0 && <span style={chip('var(--red)', 'var(--red-bg)')}>{newCount} mới</span>}
-            <span style={chip('var(--text)', 'var(--surface2)')}>{count} dòng</span>
-          </>
-        )}
+        <span style={{ flexShrink: 0, display: 'inline-flex' }}>{open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</span>
+        <span style={{ flexShrink: 0, display: 'inline-flex' }}><Chip tone={sevTone}>{sev.label}</Chip></span>
+        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', flex: 1, minWidth: 0, ...wrapText }}>{check.title}</span>
+        <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          {failed ? (
+            <Chip tone="danger">Lỗi khi kiểm</Chip>
+          ) : check.lastCount === null ? (
+            <Chip tone="neutral">Chưa kiểm</Chip>
+          ) : count === 0 ? (
+            <Chip tone="ok">Ổn</Chip>
+          ) : (
+            <>
+              {newCount > 0 && <Chip tone="danger">{newCount} mới</Chip>}
+              <Chip tone="warn">{count} dòng</Chip>
+            </>
+          )}
+        </span>
       </button>
       {open && (
         <div style={{ padding: '0 14px 12px 36px', fontSize: 12, color: 'var(--text2)' }}>
@@ -199,7 +218,7 @@ export default function DataHealthSection() {
             </div>
           )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {current.checks.map(c => {
+            {sortChecks(current.checks).map(c => {
               const open = toggled[c.code] ?? c.findings.some(f => f.isNew)
               return (
                 <CheckCard key={c.code} check={c} open={open} onToggle={() => setToggled(t => ({ ...t, [c.code]: !open }))} />

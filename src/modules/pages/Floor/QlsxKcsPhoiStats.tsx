@@ -18,6 +18,8 @@ import {
 } from './kcsPhoiStats/model'
 import { useKcsPhoiStats } from './kcsPhoiStats/useKcsPhoiStats'
 import type { BeKcsPhoiDaily } from '../../../services/floor-api'
+import { useIsMobile } from '../../../hooks/useMediaQuery'
+import { ListRow, RowList, num } from '../Boss/bossUi'
 
 async function exportKcsXlsx(data: BeKcsPhoiDaily, from: string, to: string): Promise<void> {
   const XLSX = await import('xlsx')
@@ -27,9 +29,9 @@ async function exportKcsXlsx(data: BeKcsPhoiDaily, from: string, to: string): Pr
 }
 
 function Summary({ totals }: { totals: BeKcsPhoiDaily['totals'] }) {
-  const box = { flex: '1 1 140px', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 12px', minWidth: 0 } as const
+  const box = { flex: '1 1 96px', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 12px', minWidth: 0 } as const
   const label = { fontSize: 12, color: 'var(--text2)' } as const
-  const big = { fontSize: 20, fontWeight: 700 } as const
+  const big = { fontSize: 20, fontWeight: 700, ...num } as const
   const sub = shortSubline(totals.short)
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
@@ -37,7 +39,7 @@ function Summary({ totals }: { totals: BeKcsPhoiDaily['totals'] }) {
       <div style={box}>
         <div style={label}>Lỗi (gồm cả thiếu)</div>
         <div style={big}>{fmtQty(totals.defect)}</div>
-        {sub && <div style={{ fontSize: 11, color: 'var(--text2)' }}>{sub}</div>}
+        {sub && <div style={{ fontSize: 12, color: 'var(--text2)' }}>{sub}</div>}
       </div>
       <div style={box}><div style={label}>% lỗi</div><div style={{ ...big, color: pctColor(totals.failPct) }}>{fmtPct(totals.failPct)}</div></div>
     </div>
@@ -46,6 +48,37 @@ function Summary({ totals }: { totals: BeKcsPhoiDaily['totals'] }) {
 
 function DayTable({ data }: { data: BeKcsPhoiDaily }) {
   const t = data.totals
+  const isMobile = useIsMobile()
+  if (isMobile) {
+    // Điện thoại: mỗi ngày 1 dòng, % lỗi (số quan trọng nhất) nằm bên phải - không phải vuốt ngang mới thấy.
+    const pctCell = (pct: number | null | undefined) => (
+      <span style={{ fontSize: 15, fontWeight: 700, color: pctColor(pct), ...num }}>{fmtPct(pct)}</span>
+    )
+    return (
+      <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
+        <RowList>
+          {data.days.map((d) => (
+            <div key={d.date} style={{ opacity: isIdleDay(d) ? 0.5 : 1 }}>
+              <ListRow
+                primary={fmtDate(d.date)}
+                secondary={`Đã chấm ${fmtQty(d.checked)} · Lỗi ${fmtQty(d.failed)} · Thiếu ${fmtQty(d.short)}`}
+                tertiary={`Tổng lỗi ${fmtQty(d.defect)}`}
+                trailing={pctCell(d.failPct)}
+              />
+            </div>
+          ))}
+          <div style={{ fontWeight: 700 }}>
+            <ListRow
+              primary="Tổng"
+              secondary={`Đã chấm ${fmtQty(t.checked)} · Lỗi ${fmtQty(t.failed)} · Thiếu ${fmtQty(t.short)}`}
+              tertiary={`Tổng lỗi ${fmtQty(t.defect)}`}
+              trailing={pctCell(t.failPct)}
+            />
+          </div>
+        </RowList>
+      </div>
+    )
+  }
   return (
     <TableScroll minWidth={460}>
       <thead>

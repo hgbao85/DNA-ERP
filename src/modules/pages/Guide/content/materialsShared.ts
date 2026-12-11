@@ -21,7 +21,7 @@ export const materialsRoleArticle: GuideArticle = {
   id: 'admin-quan-ly-vat-tu-role',
   title: 'Tài khoản "Quản lý vật tư" làm được gì',
   roles: ['materials', 'admin'],
-  purpose: 'Vai trò văn phòng riêng (Admin tạo ở Người dùng > Loại nhân viên Văn phòng > Chức năng "Quản lý vật tư"). Sau đăng nhập vào thẳng danh mục Vật tư — giống hệt tab "Vật tư" của Admin. Thanh tiêu đề chỉ có 2 tab: "Vật tư" (màn làm việc) và "Hướng dẫn" (chính tài liệu này).',
+  purpose: 'Vai trò văn phòng riêng (Admin tạo ở Người dùng > Loại nhân viên Văn phòng > Chức năng "Quản lý vật tư"). Sau đăng nhập vào thẳng danh mục Vật tư — giống hệt tab "Vật tư" của Admin. Menu bên trái có 2 mục: "Vật tư" (màn làm việc) và "Hướng dẫn" (chính tài liệu này); trên điện thoại mở menu bằng nút ☰.',
   tables: [
     {
       title: 'Phạm vi của tài khoản này',
@@ -47,7 +47,7 @@ export const materialsRoleArticle: GuideArticle = {
   result: 'Danh mục vật tư được duy trì mà không cần cấp quyền Admin toàn hệ thống.',
   warnings: [
     'Thay đổi ở đây có tác dụng thật ngay: đổi % hao hụt là đổi số lượng các đề xuất mua sinh ra sau đó; bỏ trống Nhóm vật tư là vật tư biến mất khỏi mọi ô chọn định mức. Đọc kỹ từng bài trước khi sửa hàng loạt.',
-    'Màn này không có chuông thông báo. Hướng dẫn của vai trò này chỉ có ở tab "Hướng dẫn" trên thanh tiêu đề.',
+    'Hướng dẫn của vai trò này nằm ở mục "Hướng dẫn" trong menu bên trái.',
   ],
   tags: ['quản lý vật tư', 'materials manager', 'danh mục vật tư', 'tổng quan'],
   sourceRefs: ['src/modules/pages/MaterialsManager/MaterialsManagerApp.tsx'],

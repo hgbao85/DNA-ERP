@@ -17,6 +17,7 @@ import { useIsMobile } from '../../../hooks/useMediaQuery'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { Segmented } from '../Boss/bossUi'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { ghiChuKhoKhac, nhomTonTheoVatTu, tonMoiKhoThat } from './vatTuStock'
 
@@ -268,7 +269,11 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
   }, [filtered, showLengthColumn, bucketsByMaterialId])
 
   const isLoading = materialsLoading || (!!warehouseCode && !warehousesLoaded)
-  const colCount = (warehouseCode ? 6 : 7) + (showLengthColumn ? 1 : 0)
+  // Cột "Chiều dài" chỉ hiện khi có ít nhất 1 dòng có chiều dài (rà giao diện 11/12/2026) - kho chưa có sắt cây thì khỏi chiếm chỗ.
+  const hienCotDai = showLengthColumn && displayRows.some(r => !!r.stockLengthMm)
+  const colCount = (warehouseCode ? 6 : 7) + (hienCotDai ? 1 : 0)
+  // Số 0 (kể cả vật tư chưa có dòng tồn) màu xám; số dương = màu chữ thường; đỏ chỉ cho số âm (rà giao diện 11/12, gói 5).
+  const availColor = (n: number | null | undefined) => (n == null || n === 0 ? 'var(--text3)' : n < 0 ? 'var(--fg-c62828)' : 'var(--text)')
 
   return (
     <div>
@@ -280,14 +285,12 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
       </div>
 
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <button onClick={() => setFilterGroup('all')} style={tabStyle(filterGroup === 'all', null)}>Tất cả</button>
-          {groupTabs.map(g => (
-            <button key={g.key} onClick={() => setFilterGroup(g.key)} style={tabStyle(filterGroup === g.key, colorFor(g.key))}>
-              {g.label}
-            </button>
-          ))}
-        </div>
+        <Segmented<string>
+          ariaLabel="Lọc theo nhóm vật tư"
+          items={[{ key: 'all', label: 'Tất cả' }, ...groupTabs.map(g => ({ key: g.key, label: g.label }))]}
+          value={filterGroup}
+          onChange={setFilterGroup}
+        />
         <div style={{ position: 'relative', width: isMobile ? '100%' : 280 }}>
           <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text3)', pointerEvents: 'none' }} />
           <input
@@ -330,7 +333,7 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
                 <div style={{ display: 'flex', gap: 16, marginTop: 8, fontSize: 13, flexWrap: 'wrap' }}>
                   {!warehouseCode && <span style={{ color: 'var(--text2)', flex: '1 1 auto', minWidth: 0 }}>{m.warehouseName ?? '—'}</span>}
                   <span style={{ marginLeft: 'auto' }}><span style={{ color: 'var(--text3)', fontSize: 11 }}>Tồn </span><b>{fmtQty(row.qty)}</b></span>
-                  <span><span style={{ color: 'var(--text3)', fontSize: 11 }}>Khả dụng </span><b style={{ color: row.availableQty != null && row.availableQty <= 0 ? 'var(--fg-c62828)' : 'var(--fg-2563eb)' }}>{fmtQty(row.availableQty)}</b></span>
+                  <span><span style={{ color: 'var(--text3)', fontSize: 11 }}>Khả dụng </span><b style={{ color: availColor(row.availableQty), fontVariantNumeric: 'tabular-nums' }}>{fmtQty(row.availableQty)}</b></span>
                 </div>
                 {(() => {
                   const note = ghiChuKhoKhac(row.khoKhac)
@@ -357,7 +360,7 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
               <col style={{ width: 120 }} />
               <col style={{ width: 110 }} />
               {!warehouseCode && <col style={{ width: 128 }} />}
-              {showLengthColumn && <col style={{ width: 90 }} />}
+              {hienCotDai && <col style={{ width: 90 }} />}
               <col style={{ width: 76 }} />
               <col style={{ width: 80 }} />
             </colgroup>
@@ -368,7 +371,7 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
                 <th style={thStyle}>Quy cách</th>
                 <th style={thStyle}>Nhóm vật tư</th>
                 {!warehouseCode && <th style={thStyle}>Kho</th>}
-                {showLengthColumn && <th style={thStyle}>Chiều dài</th>}
+                {hienCotDai && <th style={thStyle}>Chiều dài</th>}
                 <th style={{ ...thStyle, textAlign: 'right' }}>Tồn kho</th>
                 <th style={{ ...thStyle, textAlign: 'right' }}>Khả dụng</th>
               </tr>
@@ -387,7 +390,7 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
                   >
                     <td style={{ ...tdStyle, color: 'var(--text3)' }}>{m.code}</td>
                     <td title={m.name} style={{ ...tdStyle, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</td>
-                    <td style={{ ...tdStyle, color: 'var(--text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <td title={[row.spec || m.spec, m.unit].filter(Boolean).join(' · ') || undefined} style={{ ...tdStyle, color: 'var(--text3)', overflowWrap: 'anywhere' }}>
                       {[row.spec || m.spec, m.unit].filter(Boolean).join(' · ') || '—'}
                     </td>
                     <td style={tdStyle}>
@@ -405,13 +408,13 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
                         </td>
                       )
                     })()}
-                    {showLengthColumn && (
+                    {hienCotDai && (
                       <td style={{ ...tdStyle, color: 'var(--text3)' }}>
                         {row.stockLengthMm ? `${row.stockLengthMm.toLocaleString('vi-VN')} mm` : '—'}
                       </td>
                     )}
-                    <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 600, color: row.qty ? undefined : 'var(--text3)' }}>{fmtQty(row.qty)}</td>
-                    <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 600, color: row.availableQty != null && row.availableQty <= 0 ? 'var(--fg-c62828)' : 'var(--fg-2563eb)' }}>
+                    <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: row.qty ? undefined : 'var(--text3)' }}>{fmtQty(row.qty)}</td>
+                    <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: availColor(row.availableQty) }}>
                       {fmtQty(row.availableQty)}
                     </td>
                   </tr>
@@ -482,15 +485,5 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-function tabStyle(active: boolean, meta: { color: string; bg: string } | null): React.CSSProperties {
-  return {
-    padding: '6px 14px', fontSize: 12, fontWeight: active ? 700 : 500,
-    borderRadius: 20, border: active ? 'none' : '1px solid var(--border)',
-    cursor: 'pointer',
-    background: active ? (meta?.bg ?? 'var(--bg-f1f5f9)') : 'var(--surface)',
-    color: active ? (meta?.color ?? 'var(--fg-334155)') : 'var(--text2)',
-  }
-}
-
-const thStyle: React.CSSProperties = { padding: '12px 16px', fontWeight: 600, fontSize: 12, color: 'var(--text3)' }
+const thStyle: React.CSSProperties = { padding: '12px 16px', whiteSpace: 'nowrap', fontWeight: 600, fontSize: 12, color: 'var(--text3)' }
 const tdStyle: React.CSSProperties = { padding: '12px 16px' }

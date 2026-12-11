@@ -16,8 +16,9 @@ export const TONE: Record<Tone, { fg: string; bg: string; bar: string }> = {
   neutral: { fg: 'var(--text2)',     bg: 'var(--surface2)', bar: 'var(--border2)' },
 }
 
-export const BOSS_ACCENT = 'var(--fg-2e7d32)'
-export const BOSS_ACCENT_BG = 'var(--bg-e8f5e9)'
+// Gói 3 (11/12/2026): khung dùng chung (AppShell) đặt --module-accent theo phân hệ đang mở; màn Giám đốc không đặt -> xanh lá.
+export const BOSS_ACCENT = 'var(--module-accent, var(--fg-2e7d32))'
+export const BOSS_ACCENT_BG = 'var(--module-accent-bg, var(--bg-e8f5e9))'
 
 /** Số luôn thẳng cột. */
 export const num: CSSProperties = { fontVariantNumeric: 'tabular-nums' }
@@ -189,6 +190,11 @@ export function CountBadge({ value }: { value: number }) {
 // ── Thanh tab cấp 1 (gạch chân) và nút chọn cấp 2 (khối liền) ────────────────
 // Hai cấp nhìn KHÁC nhau để người xem biết đâu là mục lớn, đâu là lọc bên trong.
 
+/** Điện thoại: chia đều bề ngang chỉ khi ≤ 4 tab và nhãn hiện ra (nhãn ngắn nếu có) ≤ 10 ký tự; còn lại cuộn ngang theo chữ. */
+export function fillTabs(items: { label: string; shortLabel?: string }[]): boolean {
+  return items.length <= 4 && items.every(it => (it.shortLabel ?? it.label).length <= 10)
+}
+
 export function UnderlineTabs<K extends string>({ items, value, onChange, ariaLabel }: {
   /** `shortLabel`: nhãn ngắn hiện ở điện thoại (< 600 px) để mọi tab nằm 1 hàng chia đều; tên đọc (aria-label) vẫn là `label`. */
   items: { key: K; label: string; shortLabel?: string; badge?: number }[]
@@ -199,7 +205,7 @@ export function UnderlineTabs<K extends string>({ items, value, onChange, ariaLa
   return (
     // Luôn 1 hàng (xuống 2 hàng thì vạch tab đang chọn lơ lửng giữa 2 hàng - người dùng chê 11/12). Điện thoại: tab chia đều
     // bề ngang + nhãn ngắn (lớp boss-tabs / boss-tab ở globals.css); nhãn vẫn quá dài thì cuộn ngang được, không ẩn.
-    <div role="tablist" aria-label={ariaLabel} className="boss-tabs" style={{ display: 'flex', columnGap: 4, borderBottom: '1px solid var(--border)', marginBottom: 20, overflowX: 'auto' }}>
+    <div role="tablist" aria-label={ariaLabel} className={fillTabs(items) ? 'boss-tabs boss-tabs-fill' : 'boss-tabs'} style={{ display: 'flex', columnGap: 4, borderBottom: '1px solid var(--border)', marginBottom: 20, overflowX: 'auto' }}>
       {items.map(it => {
         const active = it.key === value
         return (

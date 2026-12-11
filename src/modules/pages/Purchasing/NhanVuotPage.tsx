@@ -39,7 +39,7 @@ export default function NhanVuotPage() {
   const { data, isLoading, error, refetch } = useFetch(() => getOverReceiptStats(from, to), [from, to])
   useRealtimeRefetch(['purchase-proposals'], refetch)
 
-  const input: React.CSSProperties = { padding: '5px 8px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, background: 'var(--surface)', color: 'var(--text)' }
+  const input: React.CSSProperties = { width: 'auto', minHeight: 36, padding: '5px 8px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, background: 'var(--surface)', color: 'var(--text)' }
 
   return (
     <div>

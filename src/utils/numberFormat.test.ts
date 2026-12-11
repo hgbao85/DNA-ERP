@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fmtBars, fmtMm, fmtNum, fmtPct, fmtPercent } from './numberFormat';
+import { fmtBars, fmtMm, fmtNum, fmtPct, fmtPercent, fmtQty } from './numberFormat';
 
 describe('numberFormat - ghi số kiểu Việt dùng chung', () => {
   it('fmtNum: dấu chấm ngăn nghìn, dấu phẩy thập phân, không ICU', () => {
@@ -42,5 +42,24 @@ describe('numberFormat - ghi số kiểu Việt dùng chung', () => {
     expect(fmtPct(0.38)).toBe('0,38%');
     expect(fmtPct(1, 0)).toBe('1%');
     expect(fmtPct(16.75)).toBe('16,75%');
+  });
+});
+describe('fmtQty (rà giao diện 11/12/2026)', () => {
+  it('dấu phẩy thập phân, dấu chấm ngăn nghìn, tối đa 4 số lẻ', () => {
+    expect(fmtQty(1.1978)).toBe('1,1978');
+    expect(fmtQty(1318.2)).toBe('1.318,2');
+    expect(fmtQty(1129)).toBe('1.129');
+    expect(fmtQty(1200)).toBe('1.200');
+    expect(fmtQty(0.085)).toBe('0,085');
+    expect(fmtQty(2.123456)).toBe('2,1235');
+    expect(fmtQty('392.5')).toBe('392,5');
+  });
+  it('thiếu số -> gạch, số âm, đơn vị, số lẻ tuỳ chọn', () => {
+    expect(fmtQty(null)).toBe('—');
+    expect(fmtQty('')).toBe('—');
+    expect(fmtQty(-1500.5)).toBe('-1.500,5');
+    expect(fmtQty(-0.00001)).toBe('0');
+    expect(fmtQty(20.2, 4, 'Kg')).toBe('20,2 Kg');
+    expect(fmtQty(2.666, 1)).toBe('2,7');
   });
 });

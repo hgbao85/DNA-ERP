@@ -19,6 +19,7 @@ import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { pageSubtitle, pageTitle } from '../../../styles/typography'
 import { errMsg } from '../../../utils/errors'
+import { Segmented } from '../Boss/bossUi'
 import {
   batchKcsText, batchReportText, cancelReasonOk, matchesQuery, monitorTotals, reconcileTotals,
 } from '../Floor/ckdg/ckDgModel'
@@ -30,11 +31,6 @@ const searchInput: CSSProperties = {
   padding: '7px 10px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13, background: 'var(--surface)',
   color: 'var(--text)', minWidth: 220,
 }
-const tabBtn = (on: boolean): CSSProperties => ({
-  padding: '6px 12px', fontSize: 12, fontWeight: 600, borderRadius: 999, cursor: 'pointer',
-  border: `1px solid ${on ? 'var(--blue)' : 'var(--border)'}`, background: on ? 'var(--blue-bg)' : 'var(--surface)',
-  color: on ? 'var(--blue-text)' : 'var(--text2)',
-})
 const when = (iso: string) => format(new Date(iso), 'dd/MM HH:mm')
 
 /** Thủ kho gắn kho chỉ thấy đợt / lần báo ở điểm thuộc kho mình. */
@@ -70,9 +66,8 @@ export function CkMonitorPanel({ warehouseScope }: { warehouseScope?: string | n
         Các đợt công nhân đã báo bằng quét tem và kết quả KCS chuyền kiểm chấm. Số chỉ tính “đã qua chuyền kiểm” khi KCS chấm đạt.
       </p>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 10 }}>
-        {([['AWAITING_KCS', 'Chờ KCS'], ['KCS_DONE', 'Đã chấm'], ['ALL', 'Tất cả']] as const).map(([k, label]) => (
-          <button key={k} type="button" style={tabBtn(status === k)} onClick={() => setStatus(k)}>{label}</button>
-        ))}
+        <Segmented ariaLabel="Lọc đợt chuyền kiểm" value={status} onChange={setStatus}
+          items={[{ key: 'AWAITING_KCS', label: 'Chờ KCS' }, { key: 'KCS_DONE', label: 'Đã chấm' }, { key: 'ALL', label: 'Tất cả' }]} />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm lệnh, SKU, mảnh, người báo…" style={searchInput} aria-label="Tìm đợt chuyền kiểm" />
         <span style={{ fontSize: 12, color: 'var(--text2)' }}>
           {t.awaiting > 0 && <>Chờ KCS: <b>{t.awaiting}</b> đợt ({t.awaitingQty} mảnh) · </>}

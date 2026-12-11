@@ -9,6 +9,7 @@ import { focusAttr } from '../../../../utils/notificationLink'
 import { fmtDay, fmtVnDateTime, vnDayOfIso } from '../../../../utils/bookingDates'
 import type { Booking } from '../../../../types/booking'
 import { CUTOFF_STYLE } from './bookingShared'
+import { TONE } from '../../Boss/bossUi'
 
 type EventKind = 'CUTOFF' | 'PICKUP' | 'ETD' | 'SI'
 interface CalEvent { day: string; kind: EventKind; booking: Booking }
@@ -50,13 +51,14 @@ function chipStyle(ev: CalEvent): React.CSSProperties {
   const b = ev.booking
   let base: React.CSSProperties
   if (ev.kind === 'CUTOFF') base = { ...CUTOFF_STYLE }
-  else if (ev.kind === 'PICKUP') base = { background: 'var(--bg-e3f2fd)', color: 'var(--fg-1565c0)', fontWeight: 600 }
-  else if (ev.kind === 'ETD') base = { background: 'var(--bg-e8f5e9)', color: 'var(--fg-2e7d32)', fontWeight: 500 }
-  else base = { background: 'var(--surface2)', color: 'var(--text3)', fontWeight: 400 }
+  else if (ev.kind === 'PICKUP') base = { background: TONE.info.bg, color: TONE.info.fg, fontWeight: 600 }
+  else if (ev.kind === 'ETD') base = { background: TONE.ok.bg, color: TONE.ok.fg, fontWeight: 500 }
+  // Cắt SI: trung tính có viền, chữ thường (không xám nhạt như việc đã huỷ).
+  else base = { background: 'var(--surface2)', color: 'var(--text)', fontWeight: 500 }
   const cancelled = b.status === 'CANCELLED'
   return {
     ...base,
-    border: b.totals.shortQty > 0 && !cancelled ? '1.5px solid var(--fg-c62828)' : '1px solid transparent',
+    border: b.totals.shortQty > 0 && !cancelled ? '1.5px solid var(--fg-c62828)' : ev.kind === 'SI' ? '1px solid var(--border2)' : '1px solid transparent',
     opacity: cancelled ? 0.55 : 1,
     textDecoration: cancelled ? 'line-through' : 'none',
   }
@@ -194,15 +196,15 @@ const navBtn: React.CSSProperties = {
 
 function Legend() {
   const item = (style: React.CSSProperties, label: string) => (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--text2)' }}>
-      <span style={{ ...style, width: 14, height: 10, borderRadius: 2, display: 'inline-block' }} />{label}
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text2)' }}>
+      <span style={{ border: '1px solid var(--border2)', ...style, width: 18, height: 12, borderRadius: 3, display: 'inline-block' }} />{label}
     </span>
   )
   return (
     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginLeft: 'auto' }}>
-      {item({ background: '#fff59d' }, 'CUT OFF')}
-      {item({ background: 'var(--bg-e3f2fd)' }, 'Lấy cont')}
-      {item({ background: 'var(--bg-e8f5e9)' }, 'ETD')}
+      {item({ background: TONE.warn.bg }, 'CUT OFF')}
+      {item({ background: TONE.info.bg }, 'Lấy cont')}
+      {item({ background: TONE.ok.bg }, 'ETD')}
       {item({ background: 'var(--surface2)', border: '1px solid var(--border)' }, 'Cắt SI')}
       {item({ border: '1.5px solid var(--fg-c62828)' }, 'Thiếu hàng')}
     </div>

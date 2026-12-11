@@ -7,6 +7,7 @@ import WeavingPointsPage from '../Admin/masterData/WeavingPointsPage'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { pageTitle } from '../../../styles/typography'
+import { UnderlineTabs, Chip } from '../Boss/bossUi'
 import { useDieuPhoiDanEnabled } from '../../../hooks/useDieuPhoiDanEnabled'
 
 // ── Màn "Quản lý điểm đan" — 2 tab con: Thông tin điểm đan | Mảnh tại điểm đan ──
@@ -29,21 +30,7 @@ export default function QuanLyDiemDanPage({ readOnly = false }: { readOnly?: boo
     <div>
       <h2 style={{ ...pageTitle, margin: '0 0 var(--space-5)' }}>Quản lý điểm đan</h2>
 
-      <div style={{ display: 'flex', gap: 2, borderBottom: '2px solid var(--border)', marginBottom: 20 }}>
-        {tabs.map((t) => {
-          const active = sub === t.id
-          return (
-            <button key={t.id} onClick={() => setSub(t.id)} style={{
-              padding: '10px 20px', border: 'none', fontSize: 13, cursor: 'pointer',
-              borderRadius: 'var(--radius) var(--radius) 0 0', background: active ? 'var(--surface)' : 'transparent',
-              borderBottom: active ? '2px solid var(--fg-e65100)' : '2px solid transparent', marginBottom: -2,
-              color: active ? 'var(--fg-e65100)' : 'var(--text2)', fontWeight: active ? 700 : 400,
-            }}>
-              {t.label}
-            </button>
-          )
-        })}
-      </div>
+      <UnderlineTabs ariaLabel="Quản lý điểm đan" items={tabs.map(t => ({ key: t.id, label: t.label }))} value={sub} onChange={setSub} />
 
       {sub === 'info' && dieuPhoiDan === true && !readOnly && (
         <div style={{ fontSize: 13, color: 'var(--text2)', background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: '8px 12px', marginBottom: 12 }}>
@@ -87,7 +74,7 @@ function ManhTaiDiemDan() {
           <span style={{ color: 'var(--text3)' }}>Điểm đan: <strong style={{ color: 'var(--text)' }}>{all.length}</strong> <span style={{ color: 'var(--text3)' }}>(đang giữ {holdingCount})</span></span>
           <span style={{ color: 'var(--text3)' }}>Đã giao: <strong style={{ color: 'var(--text)' }}>{totalGiao}</strong></span>
           <span style={{ color: 'var(--text3)' }}>Đã về: <strong style={{ color: 'var(--fg-2e7d32)' }}>{totalVe}</strong></span>
-          <span style={{ color: 'var(--text3)' }}>Đang giữ: <strong style={{ color: 'var(--fg-e65100)' }}>{totalGiu}</strong></span>
+          <span style={{ color: 'var(--text3)' }}>Đang giữ: <strong style={{ color: 'var(--text)' }}>{totalGiu}</strong></span>
         </div>
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 13, color: 'var(--text2)', cursor: 'pointer', userSelect: 'none' }}>
           <input type="checkbox" checked={onlyHolding} onChange={(e) => setOnlyHolding(e.target.checked)} style={{ cursor: 'pointer' }} />
@@ -110,9 +97,9 @@ function ManhTaiDiemDan() {
                 {pt.phone && <span style={{ color: 'var(--text3)', marginLeft: 8, fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}><Phone size={11} />{pt.phone}</span>}
               </div>
               {held ? (
-                <span style={{ fontSize: 12, fontWeight: 700, padding: '3px 10px', borderRadius: 99, background: 'var(--bg-fff3e0)', color: 'var(--fg-e65100)' }}>Đang giữ {pt.totalHolding} mảnh</span>
+                <Chip tone="warn">Đang giữ {pt.totalHolding} mảnh</Chip>
               ) : (
-                <span style={{ fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 99, background: 'var(--bg-e8f5e9)', color: 'var(--fg-2e7d32)', display: 'inline-flex', alignItems: 'center', gap: 5 }}><CheckCircle2 size={12} /> Đã về đủ</span>
+                <Chip tone="ok"><CheckCircle2 size={12} /> Đã về đủ</Chip>
               )}
             </div>
             <div style={{ overflowX: 'auto' }}>
@@ -133,7 +120,7 @@ function ManhTaiDiemDan() {
                       <td style={{ ...td, fontSize: 12 }}>{a.poNumber}<div style={{ color: 'var(--text3)' }}>{a.productLabel}</div></td>
                       <td style={{ ...td, textAlign: 'right' }}>{a.quantity}</td>
                       <td style={{ ...td, textAlign: 'right', color: 'var(--fg-2e7d32)' }}>{a.completed}</td>
-                      <td style={{ ...td, textAlign: 'right', fontWeight: 700, color: a.holding > 0 ? 'var(--fg-e65100)' : 'var(--text3)' }}>{a.holding}</td>
+                      <td style={{ ...td, textAlign: 'right', fontWeight: 700, color: a.holding > 0 ? 'var(--text)' : 'var(--text3)' }}>{a.holding}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -26,21 +26,17 @@ import {
 } from './floorStats'
 import { buildStatsWorkbook } from './floorStatsExport'
 import { card, input, Notice, STAGE_LABEL, td, th } from './qlsxUi'
+import { Segmented } from '../Boss/bossUi'
 
 const MODES: { id: PeriodMode; label: string }[] = [
   { id: 'day', label: 'Ngày' }, { id: 'month', label: 'Tháng' }, { id: 'year', label: 'Năm' }, { id: 'range', label: 'Khoảng' },
 ]
 const STAGES: FloorStage[] = ['PHOI', 'HAN', 'SON']
 
-const pill = (on: boolean): React.CSSProperties => ({
-  minHeight: 36, padding: '0 14px', borderRadius: 999, fontSize: 13, fontWeight: on ? 700 : 500, cursor: 'pointer',
-  border: `1px solid ${on ? 'var(--blue)' : 'var(--border2)'}`,
-  background: on ? 'var(--blue-bg)' : 'var(--surface)', color: on ? 'var(--blue-text)' : 'var(--text)',
-})
 // CSS toàn cục đặt `width: 100%` cho input/select - ô chọn nằm trong hàng bộ lọc phải co theo nội dung.
 const selectStyle: React.CSSProperties = { ...input, width: 'auto' }
 // DatePicker tự đặt `width: 100%` nên phải bọc trong ô có bề rộng cố định, nếu không nó chiếm cả hàng và đẩy ◀ ▶ xuống dòng khác.
-const pickerBox: React.CSSProperties = { width: 150 }
+const pickerBox: React.CSSProperties = { width: 150, minWidth: 0, flexShrink: 1 }
 // Nút ◀ ▶ lùi/tiến một kỳ. CSS toàn cục cho mọi <button> `padding: 7px 14px` nên nút 36px chỉ còn 6px cho icon (mũi tên bị bóp
 // còn một vạch nhỏ) - phải đặt `padding: 0` và không cho icon co lại.
 const STEP_UNIT: Record<'day' | 'month' | 'year', string> = { day: 'ngày', month: 'tháng', year: 'năm' }
@@ -287,14 +283,10 @@ export default function QlsxStats() {
 
       {/* một hàng bộ lọc phía trên mọi thứ nó chi phối */}
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-        <div role="group" aria-label="Xem theo" style={{ display: 'flex', gap: 6 }}>
-          {MODES.map((m) => (
-            <button key={m.id} type="button" aria-pressed={period.mode === m.id} style={pill(period.mode === m.id)} onClick={() => switchMode(m.id)}>{m.label}</button>
-          ))}
-        </div>
+        <Segmented ariaLabel="Xem theo" items={MODES.map((m) => ({ key: m.id, label: m.label }))} value={period.mode} onChange={switchMode} />
 
         {/* ◀ [kỳ] ▶ luôn nằm cùng một hàng (không tách nhau khi màn hẹp); chế độ Khoảng có 2 ô ngày nên được phép xuống dòng */}
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: period.mode === 'range' ? 'wrap' : 'nowrap' }}>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'nowrap', maxWidth: '100%' }}>
           {period.mode !== 'range' && (
             <StepButton dir={-1} unit={STEP_UNIT[period.mode]} disabled={false} onClick={() => setPeriod(stepPeriod(period, -1))} />
           )}

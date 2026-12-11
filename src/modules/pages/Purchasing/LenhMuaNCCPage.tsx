@@ -13,9 +13,22 @@ import { visibleProposalsFor, buildBuyerByMaterialId, splitItemsByOwner, rollupS
 import PurchaseProposalAuditTrail from '../../../components/PurchaseProposalAuditTrail'
 import { ItemCard, ProposalCards, PurchaseTag } from './mobileCards'
 import { purchaseLineLabel } from './purchaseLineLabel'
+import { deadlineKind, deadlineTone, fmtDay } from './deadlineTone'
+import { fmtQty } from '../../../utils/numberFormat'
+import { Chip } from '../Boss/bossUi'
 import { BossApproveModal, CancelSupplierOrderModal, CreateSupplierOrderModal, printSupplierOrderFile } from './SupplierOrderModals'
 import EmptyState from '../../../components/EmptyState'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
+
+/** Hạn của lệnh: quá hạn = nhãn đỏ, hôm nay = nhãn vàng, còn hạn = chữ thường (cùng luật với màn Theo dõi mua hàng). */
+function DeadlineText({ iso, prefix }: { iso?: string | null; prefix?: string }) {
+  if (!iso) return <>—</>
+  const text = `${prefix ?? ''}${fmtDay(iso)}`
+  const kind = deadlineKind(iso)
+  if (kind === 'late') return <Chip tone="danger" title="Đã quá hạn">{text}</Chip>
+  if (kind === 'today') return <Chip tone="warn" title="Hạn là hôm nay">{text}</Chip>
+  return <span style={{ ...deadlineTone(iso), fontWeight: 400 }}>{text}</span>
+}
 
 export default function LenhMuaNCCPage() {
   const { user } = useAuth()
@@ -162,7 +175,7 @@ function OthersSummary({ items }: { items: PurchaseProposalItem[] }) {
                   <tr key={item.itemId ?? idx}>
                     <td style={{ ...cell, fontWeight: 600 }}>{item.name}</td>
                     <td style={{ ...cell, fontSize: 12, color: 'var(--text3)' }}>{item.spec || '—'}</td>
-                    <td style={{ ...cell, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{item.buyQty}</td>
+                    <td style={{ ...cell, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmtQty(item.buyQty)}</td>
                     <td style={{ ...cell, fontSize: 12, color: 'var(--text3)' }}>{item.unit}</td>
                   </tr>
                 ))}
@@ -225,10 +238,10 @@ function OrderQtyCell({ item, onSave, canEdit = true }: {
   if (!editing) {
     return (
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end', whiteSpace: 'nowrap' }}>
-        <b>{item.purchaseQty}</b>
+        <b>{fmtQty(item.purchaseQty)}</b>
         {extra > 0 && (
           <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--fg-2563eb)', background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 6, padding: '1px 6px' }}>
-            Mua dư +{Math.round(extra * 10000) / 10000}
+            Mua dư +{fmtQty(extra)}
           </span>
         )}
         {canEdit && <button
@@ -410,9 +423,9 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
                 spec={item.spec}
                 stockLengthMm={item.stockLengthMm}
                 fields={[
-                  { label: 'Tồn thực', value: <span style={{ color: 'var(--fg-dc2626)' }}>{item.actualStock}</span> },
-                  { label: 'Cần mua', value: <><b style={{ color: 'var(--fg-d97706)' }}>{item.buyQty}</b> <span style={{ color: 'var(--text3)', fontSize: 11 }}>{item.unit}</span></> },
-                  { label: 'Số mua', value: item.itemId ? <OrderQtyCell item={item} onSave={q => onUpdateOrderQty(p.id, item.itemId!, q)} canEdit={canWrite} /> : item.purchaseQty },
+                  { label: 'Tồn thực', value: <span style={{ fontVariantNumeric: 'tabular-nums', color: item.actualStock < 0 ? 'var(--fg-dc2626)' : undefined }}>{fmtQty(item.actualStock)}</span> },
+                  { label: 'Cần mua', value: <><b style={{ color: 'var(--fg-d97706)' }}>{fmtQty(item.buyQty)}</b> <span style={{ color: 'var(--text3)', fontSize: 11 }}>{item.unit}</span></> },
+                  { label: 'Số mua', value: item.itemId ? <OrderQtyCell item={item} onSave={q => onUpdateOrderQty(p.id, item.itemId!, q)} canEdit={canWrite} /> : fmtQty(item.purchaseQty) },
                   { label: 'Hao hụt', value: item.purchaseWastePercentage ? `+${item.purchaseWastePercentage}%` : '—' },
                   { label: 'Hàng về kho', value: warehouseName(item.warehouseCode, item.khoLabel) },
                 ]}
@@ -449,11 +462,11 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
                   <td style={{ ...td, textAlign: 'right', fontSize: 12, fontWeight: item.stockLengthMm != null ? 700 : 400, color: item.stockLengthMm != null ? 'var(--fg-e65100)' : 'var(--text3)' }}>
                     {item.stockLengthMm != null ? `${item.stockLengthMm}mm` : '—'}
                   </td>
-                  <td style={{ ...td, textAlign: 'right', color: 'var(--fg-dc2626)' }}>{item.actualStock}</td>
-                  <td style={{ ...td, textAlign: 'right', fontWeight: 700, color: 'var(--fg-d97706)' }}>{item.buyQty}</td>
+                  <td style={{ ...td, textAlign: 'right', color: item.actualStock < 0 ? 'var(--fg-dc2626)' : undefined, fontVariantNumeric: 'tabular-nums' }}>{fmtQty(item.actualStock)}</td>
+                  <td style={{ ...td, textAlign: 'right', fontWeight: 700, color: 'var(--fg-d97706)', fontVariantNumeric: 'tabular-nums' }}>{fmtQty(item.buyQty)}</td>
                   <td style={{ ...td, textAlign: 'right', fontSize: 12, color: 'var(--text3)' }}>{item.purchaseWastePercentage ? `+${item.purchaseWastePercentage}%` : '—'}</td>
                   <td style={{ ...td, textAlign: 'right' }}>
-                    {item.itemId ? <OrderQtyCell item={item} onSave={q => onUpdateOrderQty(p.id, item.itemId!, q)} canEdit={canWrite} /> : item.purchaseQty}
+                    {item.itemId ? <OrderQtyCell item={item} onSave={q => onUpdateOrderQty(p.id, item.itemId!, q)} canEdit={canWrite} /> : fmtQty(item.purchaseQty)}
                   </td>
                   <td style={{ ...td, color: 'var(--text3)' }}>{item.unit}</td>
                 </tr>
@@ -481,8 +494,8 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
           <div style={{ flex: 1 }} />
           {statusTag(p)}
           {p.deadline && (
-            <span style={{ fontSize: 12, color: 'var(--fg-dc2626)', fontWeight: 600 }}>
-              Deadline: {new Date(p.deadline).toLocaleDateString('vi-VN')}
+            <span style={{ fontSize: 12 }}>
+              <DeadlineText iso={p.deadline} prefix="Deadline: " />
             </span>
           )}
         </div>
@@ -652,7 +665,7 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
           proposals={proposals}
           onSelect={openProposal}
           badge={statusTag}
-          meta={p => p.deadline && <span style={{ color: 'var(--fg-dc2626)', fontWeight: 600 }}>Deadline: {new Date(p.deadline).toLocaleDateString('vi-VN')}</span>}
+          meta={p => p.deadline && <DeadlineText iso={p.deadline} prefix="Deadline: " />}
         />
       ) : (
       <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflowX: 'auto', background: 'var(--surface)' }}>
@@ -683,8 +696,8 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
                     <span style={{ fontWeight: 600 }}>{p.skuCode}</span>
                     {p.skuName && <span style={{ marginLeft: 6, color: 'var(--text3)', fontSize: 12 }}>{p.skuName}</span>}
                   </td>
-                  <td style={{ ...td, color: p.deadline ? 'var(--fg-dc2626)' : 'var(--text3)', fontSize: 12, fontWeight: p.deadline ? 600 : 400 }}>
-                    {p.deadline ? new Date(p.deadline).toLocaleDateString('vi-VN') : '—'}
+                  <td style={{ ...td, color: 'var(--text3)', fontSize: 12 }}>
+                    <DeadlineText iso={p.deadline} />
                   </td>
                   <td style={td}>{statusTag(p)}</td>
                 </tr>

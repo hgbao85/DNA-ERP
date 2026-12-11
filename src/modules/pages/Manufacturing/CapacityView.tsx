@@ -6,6 +6,7 @@ import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { InfoNote } from '../Boss/bossUi'
 import { tableWrap, tableScrollBox, stickyHeaderRow, emptyBox } from '../../../styles/table'
 import { getCapacityBoard, type CapacityBoard, type CapacityDayCell, type CapacityRow } from '../../../services/production-capacity-api'
 import { addDays, ddmm, fmtCap, fmtCont, groupRows, limitWarnings, todayKey, weekdayLabel } from './capacityView.utils'
@@ -29,6 +30,7 @@ export default function CapacityView({ viewSwitch }: { viewSwitch: ReactNode }) 
   const to = addDays(from, SPAN_DAYS - 1)
   const [reloading, setReloading] = useState(false)
   const [showAllWarnings, setShowAllWarnings] = useState(false)
+  const [showMissing, setShowMissing] = useState(false)
   const [selected, setSelected] = useState<{ row: string; day: string } | null>(null)
   const { data, isLoading, error, refetch } = useFetch<CapacityBoard>(
     () => getCapacityBoard(from, to).finally(() => setReloading(false)),
@@ -64,8 +66,8 @@ export default function CapacityView({ viewSwitch }: { viewSwitch: ReactNode }) 
   if (!data) return <div>{header}</div>
 
   const pill: CSSProperties = {
-    padding: '5px 12px', fontSize: 12, fontWeight: 600, borderRadius: 20, border: 'none', cursor: 'pointer',
-    background: 'var(--surface2)', color: 'var(--text)', display: 'inline-flex', alignItems: 'center', gap: 4,
+    padding: '0 14px', minHeight: 36, fontSize: 13, fontWeight: 500, borderRadius: 8, border: '1px solid var(--border)', cursor: 'pointer', whiteSpace: 'nowrap',
+    background: 'var(--surface2)', color: 'var(--text)', display: 'inline-flex', alignItems: 'center', gap: 6,
   }
 
   const selRow = selected ? data.rows.find((r) => rowKey(r) === selected.row) : undefined
@@ -80,7 +82,7 @@ export default function CapacityView({ viewSwitch }: { viewSwitch: ReactNode }) 
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
         <button type="button" onClick={() => move(-7)} style={pill}><ChevronLeft size={13} /> 7 ngày</button>
         <button type="button" onClick={goToday} disabled={from === today} style={{ ...pill, opacity: from === today ? 0.55 : 1, cursor: from === today ? 'default' : 'pointer' }}>Hôm nay</button>
         <button type="button" onClick={() => move(7)} style={pill}>7 ngày <ChevronRight size={13} /></button>
@@ -89,10 +91,10 @@ export default function CapacityView({ viewSwitch }: { viewSwitch: ReactNode }) 
         </button>
       </div>
 
-      <p style={{ margin: '0 0 12px', fontSize: 12, color: 'var(--text3)', lineHeight: 1.5 }}>
+      <InfoNote>
         Trần {fmtCap(data.capacityContPerDay)} cont/ngày mỗi xưởng (Phú An) và mỗi kho đóng gói · Phước An: {data.daysPerContPhuocAn.toLocaleString('vi-VN')} ngày/cont,
         báo khi 2 lệnh cùng chiếm 1 ngày · Chỉ để cảnh báo, không khoá. Sửa ở Cấu hình hệ thống.
-      </p>
+      </InfoNote>
 
       {warn.shown.length > 0 && (
         <div role="alert" style={{ marginBottom: 12, padding: '8px 12px', borderRadius: 8, background: 'var(--red-bg)', color: 'var(--red)', fontSize: 12.5, lineHeight: 1.5 }}>
@@ -113,9 +115,17 @@ export default function CapacityView({ viewSwitch }: { viewSwitch: ReactNode }) 
       )}
 
       {data.missingLoadCont.length > 0 && (
-        <div style={{ marginBottom: 12, padding: '8px 12px', borderRadius: 8, background: 'var(--amber-bg)', color: 'var(--amber)', fontSize: 12.5, lineHeight: 1.5 }}>
-          Chưa tính được (SKU chưa có load cont): {data.missingLoadCont.map((m) => `${m.displayCode} · ${m.skuCode}`).join(', ')}
-        </div>
+        <InfoNote tone="warn">
+          Chưa tính được (SKU chưa có load cont): {data.missingLoadCont.length} lệnh
+          <button type="button" onClick={() => setShowMissing((v) => !v)} aria-expanded={showMissing} style={{ marginLeft: 8, padding: 0, border: 'none', background: 'none', color: 'inherit', fontWeight: 700, fontSize: 13, textDecoration: 'underline', cursor: 'pointer' }}>
+            {showMissing ? 'Thu gọn' : 'Xem danh sách'}
+          </button>
+          {showMissing && (
+            <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+              {data.missingLoadCont.map((m) => <li key={`${m.displayCode}:${m.skuCode}`}>{m.displayCode} · {m.skuCode}</li>)}
+            </ul>
+          )}
+        </InfoNote>
       )}
 
       {groups.length === 0 ? (

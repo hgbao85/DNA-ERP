@@ -9,9 +9,13 @@ import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { getMaterials, uploadDocument } from '../../../services/api'
 import { getSupplierOrders, type SupplierOrder, type SupplierOrderItem } from '../../../services/supplier-orders-api'
 import { buildBuyerByMaterialId, isItemMine, splitItemsByOwner, visibleProposalsFor } from '../../../utils/purchasingRouting'
+import { fmtQty } from '../../../utils/numberFormat'
 import EmptyState from '../../../components/EmptyState'
+import MobileListCards from '../../../components/MobileListCards'
+import { UnderlineTabs, num } from '../Boss/bossUi'
 import { PurchaseTag } from './mobileCards'
 import { purchaseLineLabel } from './purchaseLineLabel'
+import { fmtDay } from './deadlineTone'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import {
   BossApproveModal,
@@ -27,10 +31,12 @@ const td: React.CSSProperties = { padding: '8px 12px', fontSize: 13 }
 const btn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', fontSize: 12, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer' }
 const primary: React.CSSProperties = { ...btn, border: 'none', background: 'var(--bg-2563eb)', color: '#fff' }
 
+/** Số dòng vẽ mỗi lần ở khối "Vật tư chờ vào đơn" (1000+ dòng vẽ hết làm trang dài và chậm). */
+const PAGE_SIZE = 100
+
 const isPending = (item: PurchaseProposalItem) => item.status !== 'purchasing' && item.status !== 'purchased'
 // Dòng của đơn đã ký mà NCC còn nợ hàng - đối tượng của "Đóng phần thiếu" (Đợt 5e, 7.13).
 const isShort = (it: SupplierOrderItem) => it.status === 'PURCHASING' && it.receivedQty < it.purchaseQty
-const fmtDay = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('vi-VN') : '—')
 
 interface LooseRow {
   proposalId: string
@@ -45,11 +51,16 @@ const STATUS_LABEL: Record<SupplierOrder['status'], string> = {
   CANCELLED: 'Đã huỷ',
 }
 
+type Tab = 'loose' | 'mine'
+
 /**
  * "Đơn đặt hàng" (2026-11-04, Đợt 5c - bản v8 mục 7.1–7.8, 7.11): gộp vật tư của NHIỀU lệnh sản xuất
  * vào 1 đơn đặt hàng NCC (cùng 1 nhà cung cấp, 1 số đơn), in phiếu đề xuất theo mẫu, "Sếp đã duyệt"
  * theo đơn, và THAY PHIẾU khi đơn đã ký cần gỡ dòng / sửa số mua. Màn "Lệnh mua vật tư" vẫn tạo được
  * đơn trong phạm vi 1 lệnh như trước.
+ *
+ * Rà giao diện 11/12/2026: 2 phần tách bằng tab (trước đây "Đơn của tôi" nằm dưới cả ngàn dòng vật tư), thanh
+ * hành động dính đáy khi đã tick, chỉ vẽ 100 dòng mỗi lần, điện thoại dùng thẻ.
  */
 export default function DonDatHangPage() {
   const { user } = useAuth()
@@ -62,7 +73,9 @@ export default function DonDatHangPage() {
   useRealtimeRefetch(['purchase-proposals'], refetchOrders)
   const buyerByMaterialId = buildBuyerByMaterialId(materials ?? [])
 
+  const [tab, setTab] = useState<Tab>('loose')
   const [filter, setFilter] = useState('')
+  const [limit, setLimit] = useState(PAGE_SIZE)
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [creating, setCreating] = useState(false)
   const [approving, setApproving] = useState<SupplierOrder | null>(null)
@@ -90,7 +103,11 @@ export default function DonDatHangPage() {
   }, [proposals, user, buyerByMaterialId, materialsLoading])
 
   const q = filter.trim().toLowerCase()
-  const shown = q ? looseRows.filter(r => r.item.name.toLowerCase().includes(q) || r.piCode.toLowerCase().includes(q)) : looseRows
+  const shown = q
+    ? looseRows.filter(r => r.item.name.toLowerCase().includes(q) || r.piCode.toLowerCase().includes(q))
+    : looseRows
+  const visible = shown.slice(0, limit)
+  // Dòng đã tick luôn tính trên TOÀN BỘ danh sách: tick xong mà lọc làm dòng đó ẩn thì vẫn được giữ chọn và được đếm.
   const checkedRows = looseRows.filter(r => checked.has(r.item.itemId!))
   // K6 16/11: chỉ đơn có dòng vật tư mình phụ trách (người mua không gộp chéo, nên 1 đơn thuộc đúng 1 người) - trước đây thấy
   // và thao tác được đơn của người mua khác. Dòng đơn chỉ có mã vật tư nên tra id qua danh mục; mã lạ coi như chưa gán ai (hiện).
@@ -123,6 +140,54 @@ export default function DonDatHangPage() {
 
   const afterOrderChange = () => { refetchOrders() }
 
+  // Nút ở khối đơn: điện thoại cao ≥ 36 px.
+  const btnS: React.CSSProperties = isMobile ? { ...btn, minHeight: 36, padding: '8px 14px', fontSize: 13 } : btn
+  const primaryS: React.CSSProperties = isMobile ? { ...primary, minHeight: 36, padding: '8px 14px', fontSize: 13 } : primary
+  // Ô tick to hơn ô mặc định; bấm ô không kích hoạt lần bấm của cả dòng / cả thẻ.
+  const boxStyle: React.CSSProperties = { width: isMobile ? 22 : 18, height: isMobile ? 22 : 18, flexShrink: 0, cursor: 'pointer' }
+  const rowCheckbox = (r: LooseRow) => (
+    <input
+      type="checkbox"
+      aria-label={`Chọn ${r.item.name} của ${r.piCode}`}
+      checked={checked.has(r.item.itemId!)}
+      onChange={() => toggle(r.item.itemId!)}
+      onClick={e => e.stopPropagation()}
+      style={boxStyle}
+    />
+  )
+  const selectRow = canWrite ? (r: LooseRow) => toggle(r.item.itemId!) : undefined
+
+  const tabs = (
+    <UnderlineTabs<Tab>
+      ariaLabel="Đơn đặt hàng"
+      value={tab}
+      onChange={setTab}
+      items={[
+        { key: 'loose', label: `Vật tư chờ vào đơn (${looseRows.length})` },
+        { key: 'mine', label: `Đơn của tôi (${activeOrders.length})` },
+      ]}
+    />
+  )
+
+  const orderActions = (o: SupplierOrder, draft: boolean) => (
+    <>
+      <button onClick={() => void print(o)} style={btnS}><Printer size={13} /> In phiếu</button>
+      {canWrite && draft && <button onClick={() => setCancelling(o)} style={btnS}>Huỷ đơn</button>}
+      {canWrite && draft && <button onClick={() => setApproving(o)} style={primaryS}><FileCheck2 size={13} /> Sếp đã duyệt</button>}
+      {canWrite && !draft && <button onClick={() => setRevising(o)} style={btnS}><RotateCcw size={13} /> Thay phiếu</button>}
+      {canWrite && !draft && o.items.some(isShort) && <button onClick={() => setClosingShort(o)} style={btnS}>Đóng phần thiếu</button>}
+    </>
+  )
+
+  const closedNote = (it: SupplierOrderItem) => it.shortClosedQty != null && (
+    <span title={it.shortCloseReason ?? ''} style={{ display: 'block', fontSize: 11, color: 'var(--fg-dc2626)' }}>
+      đã đóng thiếu {fmtQty(it.shortClosedQty)}{it.shortCloseReason ? `: ${it.shortCloseReason}` : ''}
+    </span>
+  )
+  const extraNote = (it: SupplierOrderItem) => it.purchaseQty > it.buyQty && (
+    <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--fg-2563eb)' }}>mua dư +{fmtQty(it.purchaseQty - it.buyQty)}</span>
+  )
+
   return (
     <div>
       <h2 style={pageTitle}>Đơn đặt hàng</h2>
@@ -130,155 +195,236 @@ export default function DonDatHangPage() {
         Gộp vật tư của nhiều lệnh sản xuất vào 1 đơn đặt hàng cho cùng nhà cung cấp, in phiếu đề xuất, xin Giám đốc ký rồi bấm &quot;Sếp đã duyệt&quot; ở đúng đơn đó.
       </div>
 
-      {/* ── Vật tư chờ vào đơn ── */}
-      <div style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', overflow: 'hidden', marginBottom: 'var(--space-6)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '10px 14px', background: 'var(--surface2)', borderBottom: '1px solid var(--border)' }}>
-          <ClipboardList size={16} color="var(--fg-d97706)" />
-          <span style={{ fontSize: 14, fontWeight: 700 }}>Vật tư chờ vào đơn</span>
-          <span style={{ fontSize: 12, color: 'var(--text3)' }}>{looseRows.length} dòng, xếp theo vật tư rồi ngày cần về</span>
-          <div style={{ flex: 1 }} />
-          <input
-            value={filter}
-            onChange={e => setFilter(e.target.value)}
-            placeholder="Lọc theo vật tư hoặc lệnh…"
-            aria-label="Lọc vật tư chờ vào đơn"
-            style={{ width: isMobile ? '100%' : 240, padding: '6px 10px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text)' }}
-          />
-        </div>
-        {shown.length === 0 ? (
-          <div style={{ padding: 16, fontSize: 13, color: 'var(--text3)' }}>{looseRows.length === 0 ? 'Không có vật tư nào chờ vào đơn.' : 'Không có vật tư khớp bộ lọc.'}</div>
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr>
-                  {canWrite && <th style={{ ...th, width: 32 }} />}
-                  <th style={th}>Vật tư</th>
-                  <th style={th}>Quy cách</th>
-                  <th style={th}>Lệnh</th>
-                  <th style={{ ...th, textAlign: 'right' }}>Cần mua</th>
-                  <th style={{ ...th, textAlign: 'right' }}>Số mua</th>
-                  <th style={th}>ĐVT</th>
-                  <th style={th}>Cần về</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((r, idx) => {
-                  const sameAsPrev = idx > 0 && shown[idx - 1].item.name === r.item.name
-                  return (
-                    <tr key={r.item.itemId} style={{ borderTop: sameAsPrev ? '1px dashed var(--border)' : '1px solid var(--border)' }}>
-                      {canWrite && <td style={td}>
-                        <input type="checkbox" aria-label={`Chọn ${r.item.name} của ${r.piCode}`} checked={checked.has(r.item.itemId!)} onChange={() => toggle(r.item.itemId!)} />
-                      </td>}
-                      <td style={{ ...td, fontWeight: 600, color: sameAsPrev ? 'var(--text3)' : 'var(--text)' }}>
-                        {r.item.name}
-                        {purchaseLineLabel(r.item) && <PurchaseTag text={purchaseLineLabel(r.item)!} />}
-                        {r.item.stockLengthMm != null && <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--fg-e65100)' }}>· cây {r.item.stockLengthMm}mm</span>}
-                      </td>
-                      <td style={{ ...td, fontSize: 12, color: 'var(--text3)' }}>{r.item.spec || '—'}</td>
-                      <td style={{ ...td, fontFamily: 'monospace', fontSize: 12 }}>{r.piCode}</td>
-                      <td style={{ ...td, textAlign: 'right' }}>{r.item.buyQty}</td>
-                      <td style={{ ...td, textAlign: 'right', fontWeight: 700 }}>{r.item.purchaseQty}</td>
-                      <td style={{ ...td, color: 'var(--text3)' }}>{r.item.unit}</td>
-                      <td style={{ ...td, whiteSpace: 'nowrap' }}>{fmtDay(r.deadline)}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {canWrite && <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10, padding: '10px 14px', borderTop: '1px solid var(--border)' }}>
-          {checkedRows.length > 0 && <span style={{ fontSize: 12, color: 'var(--text3)' }}>Đã chọn {checkedRows.length} dòng của {new Set(checkedRows.map(r => r.proposalId)).size} lệnh</span>}
-          <button
-            onClick={() => setCreating(true)}
-            disabled={checkedRows.length === 0}
-            style={{ ...primary, padding: '7px 16px', fontSize: 13, background: checkedRows.length === 0 ? 'var(--bg-93c5fd)' : 'var(--bg-2563eb)', cursor: checkedRows.length === 0 ? 'default' : 'pointer' }}
-          >
-            <ClipboardList size={14} /> Tạo đơn đặt hàng
-          </button>
-        </div>}
-      </div>
+      {tabs}
 
-      {/* ── Đơn của tôi ── */}
-      <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 'var(--space-3)' }}>Đơn của tôi</div>
-      {printErr && (
-        <div style={{ marginBottom: 12, padding: '8px 10px', fontSize: 12, color: 'var(--fg-991b1b)', background: 'var(--bg-fee2e2)', border: '1px solid var(--fg-fca5a5)', borderRadius: 8 }}>{printErr}</div>
-      )}
-      {activeOrders.length === 0 ? (
-        <EmptyState icon={<ClipboardList size={28} />} message="Chưa có đơn đặt hàng nào" />
-      ) : activeOrders.map(o => {
-        const draft = o.status === 'DRAFT'
-        return (
-          <div key={o.id} style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', overflow: 'hidden', marginBottom: 'var(--space-4)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '10px 14px', background: draft ? 'var(--bg-fffbeb)' : 'var(--surface2)' }}>
-              <span style={{ fontSize: 13, fontWeight: 700 }}>{labelOf(o)}</span>
-              {o.revision > 0 && <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--fg-dc2626)' }}>THAY PHIẾU lần {o.revision}</span>}
-              <span style={{ fontSize: 12, color: 'var(--text3)' }}>{STATUS_LABEL[o.status]}</span>
+      {/* ── Vật tư chờ vào đơn ── */}
+      {tab === 'loose' && (
+        <div>
+          <div style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', overflow: 'hidden' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '10px 14px', background: 'var(--surface2)', borderBottom: '1px solid var(--border)' }}>
+              <ClipboardList size={16} color="var(--fg-d97706)" />
+              <span style={{ fontSize: 12, color: 'var(--text2)', ...num }}>
+                {looseRows.length} dòng, xếp theo vật tư rồi ngày cần về{q ? ` · khớp bộ lọc: ${shown.length} dòng` : ''}
+              </span>
               <div style={{ flex: 1 }} />
-              <button onClick={() => void print(o)} style={btn}><Printer size={13} /> In phiếu</button>
-              {canWrite && draft && <button onClick={() => setCancelling(o)} style={btn}>Huỷ đơn</button>}
-              {canWrite && draft && <button onClick={() => setApproving(o)} style={primary}><FileCheck2 size={13} /> Sếp đã duyệt</button>}
-              {canWrite && !draft && <button onClick={() => setRevising(o)} style={btn}><RotateCcw size={13} /> Thay phiếu</button>}
-              {canWrite && !draft && o.items.some(isShort) && <button onClick={() => setClosingShort(o)} style={btn}>Đóng phần thiếu</button>}
+              <input
+                value={filter}
+                onChange={e => { setFilter(e.target.value); setLimit(PAGE_SIZE) }}
+                placeholder="Lọc theo vật tư hoặc lệnh…"
+                aria-label="Lọc vật tư chờ vào đơn"
+                style={{ width: isMobile ? '100%' : 240, minHeight: isMobile ? 40 : undefined, padding: '6px 10px', fontSize: isMobile ? 14 : 13, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text)' }}
+              />
             </div>
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr>
-                    <th style={th}>Vật tư</th>
-                    <th style={th}>Lệnh</th>
-                    <th style={{ ...th, textAlign: 'right' }}>Cần mua</th>
-                    <th style={{ ...th, textAlign: 'right' }}>Số mua</th>
-                    <th style={{ ...th, textAlign: 'right' }}>Đã nhận</th>
-                    <th style={th}>ĐVT</th>
-                    {canWrite && draft && <th style={{ ...th, width: 40 }} />}
-                  </tr>
-                </thead>
-                <tbody>
-                  {o.items.map(it => (
-                    <tr key={it.id} style={{ borderTop: '1px solid var(--border)' }}>
-                      <td style={{ ...td, fontWeight: 600 }}>{it.materialName}</td>
-                      <td style={{ ...td, fontFamily: 'monospace', fontSize: 12 }}>{it.orderCode ?? '—'}</td>
-                      <td style={{ ...td, textAlign: 'right' }}>{it.buyQty}</td>
-                      <td style={{ ...td, textAlign: 'right', fontWeight: 700 }}>
-                        {it.purchaseQty}
-                        {it.purchaseQty > it.buyQty && <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--fg-2563eb)' }}>mua dư +{Math.round((it.purchaseQty - it.buyQty) * 10000) / 10000}</span>}
-                      </td>
-                      <td style={{ ...td, textAlign: 'right' }}>
-                        {it.receivedQty}
-                        {it.shortClosedQty != null && (
-                          <span title={it.shortCloseReason ?? ''} style={{ display: 'block', fontSize: 11, color: 'var(--fg-dc2626)' }}>
-                            đã đóng thiếu {it.shortClosedQty}{it.shortCloseReason ? `: ${it.shortCloseReason}` : ''}
+            {shown.length === 0 ? (
+              <div style={{ padding: 16, fontSize: 13, color: 'var(--text3)' }}>{looseRows.length === 0 ? 'Không có vật tư nào chờ vào đơn.' : 'Không có vật tư khớp bộ lọc.'}</div>
+            ) : isMobile ? (
+              <div style={{ padding: 10 }}>
+                <MobileListCards
+                  emptyText="Không có vật tư khớp bộ lọc."
+                  items={visible.map(r => {
+                    const tag = purchaseLineLabel(r.item)
+                    return {
+                      key: r.item.itemId!,
+                      onClick: selectRow ? () => selectRow(r) : undefined,
+                      title: (
+                        <span style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                          {canWrite && <span style={{ paddingTop: 1 }}>{rowCheckbox(r)}</span>}
+                          <span style={{ minWidth: 0, fontWeight: 600, color: 'var(--text)' }}>
+                            {r.item.name}
+                            {tag && <PurchaseTag text={tag} />}
+                            {r.item.stockLengthMm != null && <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--fg-e65100)' }}>· cây {fmtQty(r.item.stockLengthMm)}mm</span>}
                           </span>
-                        )}
-                      </td>
-                      <td style={{ ...td, color: 'var(--text3)' }}>{it.unit}</td>
-                      {canWrite && draft && (
-                        <td style={td}>
-                          {it.receivedQty === 0 && (
-                            <button
-                              onClick={() => void removeSupplierOrderItem(o.id, it.id, [it.proposalId]).then(afterOrderChange)}
-                              title="Gỡ khỏi đơn"
-                              aria-label={`Gỡ ${it.materialName} khỏi đơn`}
-                              style={{ display: 'inline-flex', padding: 4, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', cursor: 'pointer', color: 'var(--text3)' }}
-                            >
-                              <X size={12} />
-                            </button>
-                          )}
-                        </td>
-                      )}
+                        </span>
+                      ),
+                      subtitle: r.item.spec || undefined,
+                      aside: <><span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text3)' }}>Số mua </span>{fmtQty(r.item.purchaseQty)} <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text3)' }}>{r.item.unit}</span></>,
+                      meta: [
+                        { label: 'Lệnh', value: <span style={{ fontFamily: 'monospace' }}>{r.piCode}</span> },
+                        { label: 'Cần mua', value: fmtQty(r.item.buyQty) },
+                        { label: 'Cần về', value: r.deadline ? fmtDay(r.deadline) : '—' },
+                      ],
+                    }
+                  })}
+                />
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr>
+                      {canWrite && <th style={{ ...th, width: 32 }} />}
+                      <th style={th}>Vật tư</th>
+                      <th style={th}>Quy cách</th>
+                      <th style={th}>Lệnh</th>
+                      <th style={{ ...th, textAlign: 'right' }}>Cần mua</th>
+                      <th style={{ ...th, textAlign: 'right' }}>Số mua</th>
+                      <th style={th}>ĐVT</th>
+                      <th style={th}>Cần về</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {o.revision > 0 && o.reviseReason && (
-              <div style={{ padding: '8px 14px', fontSize: 12, color: 'var(--text3)', borderTop: '1px solid var(--border)' }}>Lý do thay phiếu: {o.reviseReason}</div>
+                  </thead>
+                  <tbody>
+                    {visible.map((r, idx) => {
+                      const sameAsPrev = idx > 0 && visible[idx - 1].item.name === r.item.name
+                      const on = checked.has(r.item.itemId!)
+                      return (
+                        <tr
+                          key={r.item.itemId}
+                          onClick={selectRow ? () => selectRow(r) : undefined}
+                          style={{ borderTop: sameAsPrev ? '1px dashed var(--border)' : '1px solid var(--border)', cursor: selectRow ? 'pointer' : undefined, background: on ? 'var(--surface2)' : undefined }}
+                        >
+                          {canWrite && <td style={td}>{rowCheckbox(r)}</td>}
+                          <td style={{ ...td, fontWeight: 600, color: 'var(--text)' }}>
+                            {r.item.name}
+                            {purchaseLineLabel(r.item) && <PurchaseTag text={purchaseLineLabel(r.item)!} />}
+                            {r.item.stockLengthMm != null && <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--fg-e65100)' }}>· cây {r.item.stockLengthMm}mm</span>}
+                          </td>
+                          <td style={{ ...td, fontSize: 12, color: 'var(--text3)' }}>{r.item.spec || '—'}</td>
+                          <td style={{ ...td, fontFamily: 'monospace', fontSize: 12 }}>{r.piCode}</td>
+                          <td style={{ ...td, textAlign: 'right', ...num }}>{fmtQty(r.item.buyQty)}</td>
+                          <td style={{ ...td, textAlign: 'right', fontWeight: 700, ...num }}>{fmtQty(r.item.purchaseQty)}</td>
+                          <td style={{ ...td, color: 'var(--text3)' }}>{r.item.unit}</td>
+                          <td style={{ ...td, whiteSpace: 'nowrap' }}>{r.deadline ? fmtDay(r.deadline) : '—'}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {shown.length > visible.length && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 10, padding: '10px 14px', borderTop: '1px solid var(--border)' }}>
+                <span style={{ fontSize: 12, color: 'var(--text3)', ...num }}>Đang hiện {visible.length} / {shown.length} dòng</span>
+                <button type="button" onClick={() => setLimit(l => l + PAGE_SIZE)} style={{ ...btn, minHeight: 36, padding: '6px 16px', fontSize: 13 }}>
+                  Hiện thêm {Math.min(PAGE_SIZE, shown.length - visible.length)}
+                </button>
+              </div>
             )}
           </div>
-        )
-      })}
+
+          {/* Thanh hành động dính đáy: chỉ hiện khi đã tick. */}
+          {canWrite && checkedRows.length > 0 && (
+            <div style={{ position: 'sticky', bottom: -72, zIndex: 5, marginTop: 12, paddingRight: isMobile ? 60 : 64, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 10, paddingTop: isMobile ? 8 : 10, paddingBottom: isMobile ? 8 : 10, paddingLeft: isMobile ? 12 : 14, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, boxShadow: '0 -4px 14px rgba(0,0,0,0.14)' }}>
+              <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: 'var(--text2)', ...num }}>
+                Đã chọn {checkedRows.length} dòng của {new Set(checkedRows.map(r => r.proposalId)).size} lệnh
+              </span>
+              <button
+                onClick={() => setCreating(true)}
+                style={{ ...primary, minHeight: 36, padding: '8px 16px', fontSize: 13, cursor: 'pointer' }}
+              >
+                <ClipboardList size={14} /> Tạo đơn đặt hàng
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Đơn của tôi ── */}
+      {tab === 'mine' && (
+        <div>
+          {printErr && (
+            <div style={{ marginBottom: 12, padding: '8px 10px', fontSize: 12, color: 'var(--fg-991b1b)', background: 'var(--bg-fee2e2)', border: '1px solid var(--fg-fca5a5)', borderRadius: 8 }}>{printErr}</div>
+          )}
+          {activeOrders.length === 0 ? (
+            <EmptyState icon={<ClipboardList size={28} />} message="Chưa có đơn đặt hàng nào" />
+          ) : activeOrders.map(o => {
+            const draft = o.status === 'DRAFT'
+            return (
+              <div key={o.id} style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', overflow: 'hidden', marginBottom: 'var(--space-4)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '10px 14px', background: draft ? 'var(--bg-fffbeb)' : 'var(--surface2)' }}>
+                  <span style={{ fontSize: 13, fontWeight: 700, minWidth: 0, overflowWrap: 'anywhere' }}>{labelOf(o)}</span>
+                  {o.revision > 0 && <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--fg-dc2626)' }}>THAY PHIẾU lần {o.revision}</span>}
+                  <span style={{ fontSize: 12, color: 'var(--text3)' }}>{STATUS_LABEL[o.status]}</span>
+                  {!isMobile && <div style={{ flex: 1 }} />}
+                  {!isMobile && orderActions(o, draft)}
+                </div>
+                {isMobile ? (
+                  <div style={{ padding: 10 }}>
+                    <MobileListCards
+                      emptyText="Đơn chưa có dòng nào."
+                      items={o.items.map(it => ({
+                        key: it.id,
+                        title: <span style={{ fontWeight: 600 }}>{it.materialName}</span>,
+                        subtitle: it.orderCode ? <span style={{ fontFamily: 'monospace' }}>{it.orderCode}</span> : undefined,
+                        aside: <><span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text3)' }}>Số mua </span>{fmtQty(it.purchaseQty)} <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text3)' }}>{it.unit}</span></>,
+                        meta: [
+                          { label: 'Cần mua', value: fmtQty(it.buyQty) },
+                          { label: 'Đã nhận', value: <>{fmtQty(it.receivedQty)}{closedNote(it)}</> },
+                          ...(it.purchaseQty > it.buyQty ? [{ label: 'Mua dư', value: `+${fmtQty(it.purchaseQty - it.buyQty)}` }] : []),
+                        ],
+                        footer: canWrite && draft && it.receivedQty === 0 ? (
+                          <button
+                            onClick={() => void removeSupplierOrderItem(o.id, it.id, [it.proposalId]).then(afterOrderChange)}
+                            aria-label={`Gỡ ${it.materialName} khỏi đơn`}
+                            style={{ ...btnS, width: '100%', justifyContent: 'center' }}
+                          >
+                            <X size={13} /> Gỡ khỏi đơn
+                          </button>
+                        ) : undefined,
+                      }))}
+                    />
+                  </div>
+                ) : (
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                      <thead>
+                        <tr>
+                          <th style={th}>Vật tư</th>
+                          <th style={th}>Lệnh</th>
+                          <th style={{ ...th, textAlign: 'right' }}>Cần mua</th>
+                          <th style={{ ...th, textAlign: 'right' }}>Số mua</th>
+                          <th style={{ ...th, textAlign: 'right' }}>Đã nhận</th>
+                          <th style={th}>ĐVT</th>
+                          {canWrite && draft && <th style={{ ...th, width: 40 }} />}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {o.items.map(it => (
+                          <tr key={it.id} style={{ borderTop: '1px solid var(--border)' }}>
+                            <td style={{ ...td, fontWeight: 600 }}>{it.materialName}</td>
+                            <td style={{ ...td, fontFamily: 'monospace', fontSize: 12 }}>{it.orderCode ?? '—'}</td>
+                            <td style={{ ...td, textAlign: 'right', ...num }}>{fmtQty(it.buyQty)}</td>
+                            <td style={{ ...td, textAlign: 'right', fontWeight: 700, ...num }}>
+                              {fmtQty(it.purchaseQty)}
+                              {extraNote(it)}
+                            </td>
+                            <td style={{ ...td, textAlign: 'right', ...num }}>
+                              {fmtQty(it.receivedQty)}
+                              {closedNote(it)}
+                            </td>
+                            <td style={{ ...td, color: 'var(--text3)' }}>{it.unit}</td>
+                            {canWrite && draft && (
+                              <td style={td}>
+                                {it.receivedQty === 0 && (
+                                  <button
+                                    onClick={() => void removeSupplierOrderItem(o.id, it.id, [it.proposalId]).then(afterOrderChange)}
+                                    title="Gỡ khỏi đơn"
+                                    aria-label={`Gỡ ${it.materialName} khỏi đơn`}
+                                    style={{ display: 'inline-flex', padding: 4, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', cursor: 'pointer', color: 'var(--text3)' }}
+                                  >
+                                    <X size={12} />
+                                  </button>
+                                )}
+                              </td>
+                            )}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                {isMobile && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '10px 14px', borderTop: '1px solid var(--border)' }}>
+                    {orderActions(o, draft)}
+                  </div>
+                )}
+                {o.revision > 0 && o.reviseReason && (
+                  <div style={{ padding: '8px 14px', fontSize: 12, color: 'var(--text3)', borderTop: '1px solid var(--border)' }}>Lý do thay phiếu: {o.reviseReason}</div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
 
       {creating && (
         <CreateSupplierOrderModal

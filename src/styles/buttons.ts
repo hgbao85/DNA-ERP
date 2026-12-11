@@ -18,7 +18,9 @@ export const backBtn: CSSProperties = {
 /** Tab button dùng trong trang kho (active/inactive với accent màu tùy kho). */
 export function tabBtn(active: boolean, accent: string): CSSProperties {
   return {
-    display: 'inline-flex', alignItems: 'center', gap: 5, padding: '7px 16px', fontSize: 13,
+    // Gói 4 (11/12/2026): không bẻ dòng, không co lại trong thanh tab cuộn ngang; cao 40 cho dễ bấm.
+    display: 'inline-flex', alignItems: 'center', gap: 5, padding: '7px 16px', fontSize: 13, minHeight: 40,
+    whiteSpace: 'nowrap', flexShrink: 0,
     fontWeight: active ? 700 : 500, background: 'transparent', border: 'none', cursor: 'pointer',
     color: active ? accent : 'var(--text2)',
     borderBottom: active ? `2px solid ${accent}` : '2px solid transparent',
