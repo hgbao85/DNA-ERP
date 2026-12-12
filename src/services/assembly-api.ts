@@ -24,6 +24,12 @@ export interface AssemblySummary {
 }
 
 export interface AssemblyDetail extends AssemblySummary {
+  /** Số bộ ĐỦ MẢNH đã về kho thành phẩm (12/12/2026); null = không chặn (định mức không có mảnh). */
+  setsReadyByPieces: number | null;
+  /** Mảnh giới hạn số bộ đủ mảnh. */
+  limitingPieceName: string | null;
+  /** Còn báo lắp được tối đa = min(số bộ của lệnh, số bộ đủ mảnh) − đã lắp. */
+  maxAssemblable: number;
   records: AssemblyRecord[];
 }
 

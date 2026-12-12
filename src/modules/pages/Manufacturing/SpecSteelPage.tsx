@@ -1301,6 +1301,11 @@ export default function SpecSteelPage({ subTab }: {
                         >{GROUP_LABELS[g]}</button>
                       ))}
                     </div>
+                    {childGroup === 'go' && (
+                      <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 8 }}>
+                        Vải sofa nhiều màu: khai MỖI MÀU 1 dòng (vật tư phân loại Vải nệm, cùng số lượng). Các màu đó tự thành lựa chọn &quot;Màu vải&quot; Sales chọn theo từng dòng đơn - mua hàng / xuất phụ kiện chỉ tính màu đã chọn.
+                      </div>
+                    )}
                     <div style={{ display: 'flex', gap: isMobile ? 12 : 25, alignItems: 'flex-end', flexWrap: 'wrap' }}>
                       <div style={isMobile ? { width: '100%' } : { width: 240 }}>
                         <FL>Vật tư (nhóm {GROUP_LABELS[childGroup]})</FL>

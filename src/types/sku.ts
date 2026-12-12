@@ -213,6 +213,9 @@ export interface Sku {
     reviewStatus?: QuotaReviewStatus;
     /** Các loại nệm (phụ kiện) tick cho SKU - rỗng = SKU không có lựa chọn nệm. */
     cushionOptions?: SkuMaterialOption[];
+    /** Vải sofa (12/12/2026): màu vải khai ở mảnh gỗ (Định mức mảnh) - cũng là lựa chọn "màu vải" của Sales theo dòng đơn, BE tự
+     *  đồng bộ; màn định mức chi tiết chỉ hiện để biết, không sửa. */
+    woodFabricOptions?: SkuMaterialOption[];
   };
   /** Định mức mảnh — nhánh ĐỘC LẬP với định mức chi tiết (xem quotaManagement), không còn bắt
    *  buộc theo thứ tự nào. Danh sách mảnh, mỗi mảnh gồm children thuộc 5 nhóm vật tư (Sắt/Dây/
