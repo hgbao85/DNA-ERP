@@ -33,6 +33,12 @@ describe('searchArticles (nội dung guide thật)', () => {
     // 14/11/2026: tồn đoạn theo lệnh.
     ['so bao vuot doan', 'mfg-so-bao-vuot-doan'],
     ['kiem ke doan', 'wh-ton-doan'],
+    // 12/12/2026: hàng gỗ / sofa.
+    ['lap rap', 'wh-lap-rap'],
+    ['to go bao manh', 'wh-to-go-bao-manh'],
+    ['phu kien theo lenh', 'wh-phu-kien-theo-lenh'],
+    ['hang go sofa', 'journey-hang-go-sofa'],
+    ['kcs go', 'mfg-kcs-go'],
   ])('"%s" -> %s đứng trong 2 kết quả đầu', (q, id) => {
     expect(ids(q).slice(0, 2)).toContain(id);
   });

@@ -255,6 +255,52 @@ export const journeyGroup: GuideGroup = {
         'src/modules/pages/Sales/OrderManagementPage.tsx',
       ],
     },
+    // Hàng gỗ / sofa (12/12/2026)
+    {
+      id: 'journey-hang-go-sofa',
+      title: 'Hàng gỗ / sofa — mảnh gỗ đi từ định mức tới lắp ráp',
+      roles: ['spec_steel', 'spec_detail', 'sales', 'khsx', 'qlsx', 'kcs', 'warehouse'],
+      purpose:
+        'Hàng gỗ / sofa có mảnh do tổ gỗ ở xưởng Phú An làm (mặt bàn gỗ, chân gỗ, nệm...). Mảnh gỗ không cắt sắt, không qua Hàn / Sơn. Một SKU có thể vừa có mảnh sắt vừa có mảnh gỗ: mảnh sắt vẫn đi Phôi → Hàn → Sơn như cũ, mảnh gỗ đi qua kho Gỗ. Hai đường gặp nhau ở kho Thành phẩm: lắp ráp xong mới chuyền kiểm. Bài này nối các bước để mỗi người biết phần của mình nằm ở đâu.',
+      highlight: {
+        label: 'Quy tắc cốt lõi',
+        text: 'SKU có ít nhất 1 mảnh gỗ thì có bước Lắp ráp. Thủ kho Thành phẩm báo lắp xong bao nhiêu bộ thì chuyền kiểm chỉ kiểm được mảnh của bấy nhiêu bộ.',
+        note: 'SKU không có mảnh gỗ không có bước Lắp ráp, mọi việc chạy như cũ.',
+      },
+      steps: [],
+      tables: [
+        {
+          title: 'Đường đi của hàng gỗ / sofa',
+          intro: 'Theo thứ tự thời gian. Thao tác chi tiết xem bài của từng bộ phận.',
+          columns: ['Bước', 'Ai làm', 'Ở đâu', 'Việc cần làm'],
+          rows: [
+            ['1. Định mức mảnh', 'Chuyên viên định mức mảnh', 'Quản lý định mức > Định mức mảnh', 'Tick "Mảnh gỗ" cho mảnh tổ gỗ làm. Thêm gỗ / vải / mút của mảnh ở nhóm "Gỗ / vải / mút". Vải sofa nhiều màu: mỗi màu 1 dòng.'],
+            ['2. Định mức chi tiết', 'Chuyên viên định mức chi tiết', 'Quản lý định mức > Định mức mới', 'Dòng "Màu vải sofa" chỉ để xem. Không thêm vải sofa ở tab Phụ kiện.'],
+            ['3. Lên đơn', 'Kinh doanh', 'Tạo PO', 'Chọn 1 màu ở ô "Màu vải (nệm / sofa)" cho từng dòng đơn.'],
+            ['4. Tính cắt, tạo lệnh', 'QLSX, KHSX', 'Tối ưu cắt sắt, Lệnh sản xuất mới', 'SKU không có sắt tính ra 0 cây, vẫn tạo lệnh và gửi Sếp duyệt được. KHSX đặt 2 mốc "Bắt đầu lắp ráp" và "Lắp xong".'],
+            ['5. Tổ gỗ làm mảnh', 'Thủ kho kho Gỗ', 'Tab "Tổ gỗ báo mảnh"', 'Nhập số mảnh tổ gỗ làm xong theo lệnh và mảnh, gửi KCS.'],
+            ['6. Chấm mảnh gỗ', 'KCS', 'Tab KCS "Gỗ"', 'Chấm (lấy mẫu được), ghi số không đạt và lý do. Đạt thì mảnh vào kho Gỗ.'],
+            ['7. Chuyển mảnh gỗ', 'Thủ kho kho Gỗ, thủ kho Thành phẩm', 'Xuất theo đơn hàng; Nhập kho > Nhập nội bộ', 'Kho Gỗ lập phiếu chuyển mảnh, kho Thành phẩm xác nhận đã nhận.'],
+            ['8. Cấp phụ kiện', 'Thủ kho kho Phụ kiện', 'Xuất theo đơn hàng (đơn "Phụ kiện theo lệnh")', 'Xuất ốc vít, bulon..., gỗ / vải / mút của mảnh gỗ (vải đúng màu đã chọn) bằng phiếu XK.'],
+            ['9. Lắp ráp', 'Thủ kho Thành phẩm', 'Tab "Lắp ráp"', 'Báo số bộ lắp xong mỗi ngày. Không vượt số bộ đã đủ mảnh trong kho Thành phẩm.'],
+            ['10. Chuyền kiểm, đóng gói', 'Thủ kho Thành phẩm', 'Tab "Chuyền kiểm", "Đóng gói"', 'Chuyền kiểm mỗi mảnh tối đa = số bộ đã lắp × số mảnh / bộ. Đóng gói như cũ.'],
+          ],
+        },
+      ],
+      result: 'Mỗi bộ phận biết việc của mình với hàng gỗ / sofa và bước nào phải xong trước bước nào.',
+      warnings: [
+        'Mảnh gỗ không có Phôi / Hàn / Sơn, không có sắt. Mảnh sắt của cùng SKU vẫn đi Phôi / Hàn / Sơn và chuyển sang kho Thành phẩm như cũ.',
+        'Lắp ráp cần đủ mảnh của bộ (cả mảnh gỗ lẫn mảnh sắt) đã về kho Thành phẩm. Thiếu mảnh nào thì phần mềm báo tên mảnh đó.',
+        'Màu vải chỉ chọn 1 màu cho mỗi dòng đơn, dùng chung cho nệm và vải sofa. Mua hàng và xuất phụ kiện chỉ tính màu đã chọn.',
+      ],
+      tags: ['hàng gỗ', 'sofa', 'mảnh gỗ', 'tổ gỗ', 'kho gỗ', 'lắp ráp', 'vải sofa', 'gỗ vải mút', 'kcs gỗ'],
+      sourceRefs: [
+        'src/modules/pages/Manufacturing/SpecSteelPage.tsx',
+        'src/modules/pages/InboundWarehouse/ToGoBaoManhPage.tsx',
+        'src/modules/pages/InboundWarehouse/KhoLapRapPage.tsx',
+        'DNA-ERP-BE/src/common/utils/assembly-progress.util.ts',
+      ],
+    },
     {
       id: 'journey-10-11-12-weaving-pack',
       title: '10-12. Đan ngoài → Chuyền kiểm → Đóng gói',

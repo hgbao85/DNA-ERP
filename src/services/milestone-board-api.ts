@@ -9,6 +9,7 @@ export type MilestoneKey =
   | 'SON'
   | 'KHUNG'
   | 'DAN'
+  | 'TO_GO'
   | 'LAP_RAP'
   | 'CHUYEN_KIEM'
   | 'MUA_VT_CON_LAI'
