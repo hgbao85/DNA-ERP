@@ -446,6 +446,8 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
 
   // ── Tick loại nệm Sales được chọn ───────────────────────────────────────
   const cushionIdSet = new Set(cushionOptions.map(c => c.materialId))
+  const woodFabricOptions = (selectedBom ? findPf(selectedBom.id)?.quotaManagement?.woodFabricOptions : undefined) ?? []
+  const woodFabricIds = new Set(woodFabricOptions.map(o => o.materialId))
   const isTickedCushion = (l: DetailLine) => l.group === 'vatTuPhuKien' && cushionIdSet.has(String(l.materialId))
   // Loại nệm đã tick nhưng chưa có số lượng > 0: Sales chọn được mà định mức không có số liệu -> mua
   // thiếu nệm. Chặn gửi duyệt cho tới khi nhập.
@@ -726,11 +728,17 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
           <MaterialOptionsPanel
             title="Danh sách màu vải nệm SKU"
             noun="vải nệm"
-            candidates={cushionCandidates}
+            candidates={cushionCandidates.filter(m => !woodFabricIds.has(String(m.id)))}
             selected={cushionOptions}
             onChange={changeCushionOptions}
             disabled={isSubmitted}
           />
+          {/* Vải sofa (12/12/2026): màu vải khai ở mảnh gỗ (Định mức mảnh) tự thành lựa chọn màu vải của Sales - chỉ hiện để biết. */}
+          {woodFabricOptions.length > 0 && (
+            <div style={{ fontSize: 12, color: 'var(--text2)', margin: '-6px 0 14px' }}>
+              Màu vải sofa (khai ở mảnh gỗ, Định mức mảnh): <b>{woodFabricOptions.map(o => o.materialName).join(', ')}</b> - Sales chọn 1 màu vải cho từng dòng đơn cùng danh sách trên; không cần dòng Phụ kiện.
+            </div>
+          )}
 
           {/* Thùng & load cont (Phần A YC9) - thuộc bao bì nhưng KHÔNG đi qua nháp / gửi phê duyệt: lưu thẳng vào sản phẩm
               và sửa được cả khi định mức đã nộp/duyệt, nên đứng riêng ngoài khung nhập dòng (khung đó ẩn khi đã nộp). */}

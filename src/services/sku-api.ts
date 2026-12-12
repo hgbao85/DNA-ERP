@@ -147,6 +147,8 @@ interface BeSku {
     vatTuPhuKien: BeMaterialLine[];
     baoBiDongGoi: BeMaterialLine[];
     cushionOptions?: BeMaterialOption[];
+    /** Vải sofa (12/12/2026): tick CUSHION đến từ dòng vải ở mảnh gỗ - BE tự đồng bộ, KHÔNG nằm trong cushionOptions. */
+    woodFabricOptions?: BeMaterialOption[];
   } | null;
   manhForwardedAt: string | null;
   detailForwardedAt: string | null;
@@ -311,6 +313,7 @@ function toSku(pf: BeSku): Sku {
       entryMeta: toSingleEntryMeta(pf.detailReviews, DETAIL_REVIEW_GROUP),
       reviewStatus: toSingleReviewStatus(pf.detailReviews, DETAIL_REVIEW_GROUP),
       cushionOptions: pf.detailQuota?.cushionOptions ?? [],
+      woodFabricOptions: pf.detailQuota?.woodFabricOptions ?? [],
     },
     manhData: {
       pieces: (pf.manhData?.pieces ?? []).map(toManhRow),

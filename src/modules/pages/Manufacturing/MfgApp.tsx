@@ -268,6 +268,8 @@ export default function MfgApp({ onBack }: MfgAppProps) {
     'kcs-phoi': workQueue.kcsPhoi,
     'kcs-han': workQueue.kcsHan,
     'kcs-son': workQueue.kcsSon,
+    // Tab KCS "Gỗ" (12/12/2026): lô tổ gỗ chờ chấm (BE đếm lô GO AWAITING_QC).
+    'kcs-go': workQueue.kcsGo,
   }
   const specQuotaBadge = user?.mfgRole === 'SPEC_STEEL' ? workQueue.specSteelQuota
     // Việc 6 (Màn Sếp 10/12, Q5): người làm định mức chi tiết thêm số SKU đã duyệt còn trống số bộ / cont mà đang có lệnh chưa xong (BE đếm).

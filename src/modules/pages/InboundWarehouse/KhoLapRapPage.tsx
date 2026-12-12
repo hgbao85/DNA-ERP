@@ -121,8 +121,10 @@ function LapRapDetail({ row, readOnly, poCode, piCode, onBack }: {
   const [msg, setMsg] = useState('')
 
   const remaining = Math.max(0, (data?.orderQty ?? 0) - (data?.assembledSets ?? 0))
+  // 12/12/2026: không lắp quá số bộ đủ mảnh đã về kho thành phẩm (BE tính, chặn lại lúc lưu).
+  const maxNow = Math.min(remaining, data?.maxAssemblable ?? remaining)
   const n = Number(qty)
-  const canSave = !saving && Number.isInteger(n) && n > 0 && n <= remaining
+  const canSave = !saving && Number.isInteger(n) && n > 0 && n <= maxNow
 
   const save = async () => {
     if (!canSave) return
@@ -163,12 +165,22 @@ function LapRapDetail({ row, readOnly, poCode, piCode, onBack }: {
             <span>Tổng: <b>{data.orderQty}</b> bộ</span>
             <span>Đã lắp: <b style={{ color: 'var(--fg-16a34a)' }}>{data.assembledSets}</b></span>
             <span>Còn lại: <b style={{ color: remaining > 0 ? 'var(--fg-d97706)' : 'var(--fg-16a34a)' }}>{remaining}</b></span>
+            {data.setsReadyByPieces != null && (
+              <span title={data.limitingPieceName ? `Mảnh ít nhất so với định mức: ${data.limitingPieceName}` : undefined}>
+                Đủ mảnh ở kho: <b>{data.setsReadyByPieces}</b> bộ · Lắp được tối đa: <b style={{ color: maxNow > 0 ? 'var(--text)' : 'var(--fg-dc2626)' }}>{maxNow}</b>
+              </span>
+            )}
           </div>
+          {remaining > 0 && maxNow < remaining && data.limitingPieceName && (
+            <div style={{ fontSize: 12, color: 'var(--text3)', margin: '-8px 0 12px' }}>
+              Chưa đủ mảnh về kho thành phẩm: mảnh &quot;{data.limitingPieceName}&quot; chỉ đủ cho {data.setsReadyByPieces} bộ. Chuyển thêm mảnh về kho rồi mới lắp tiếp được.
+            </div>
+          )}
 
           {!readOnly && remaining > 0 && (
             <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 16, padding: 12, border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)' }}>
               <div><label style={lbl}>Số bộ lắp xong *</label>
-                <input type="number" min={1} max={remaining} value={qty} onChange={e => setQty(e.target.value)} style={{ ...inp, width: 120 }} placeholder={`≤ ${remaining}`} /></div>
+                <input type="number" min={1} max={maxNow} value={qty} onChange={e => setQty(e.target.value)} style={{ ...inp, width: 120 }} placeholder={`≤ ${maxNow}`} /></div>
               <div><label style={lbl}>Ngày lắp</label>
                 <input type="date" value={day} max={todayVn()} onChange={e => setDay(e.target.value)} style={{ ...inp, width: 160 }} /></div>
               <div style={{ flex: 1, minWidth: 180 }}><label style={lbl}>Ghi chú</label>
@@ -177,6 +189,11 @@ function LapRapDetail({ row, readOnly, poCode, piCode, onBack }: {
                 {saving ? 'Đang lưu...' : 'Lưu'}
               </button>
               {!!qty && n > remaining && <div style={{ width: '100%', color: 'var(--fg-dc2626)', fontSize: 12 }}>Vượt số bộ còn lại ({remaining})</div>}
+              {!!qty && n <= remaining && n > maxNow && (
+                <div style={{ width: '100%', color: 'var(--fg-dc2626)', fontSize: 12 }}>
+                  Vượt số bộ đủ mảnh ở kho thành phẩm - lắp được tối đa {maxNow} bộ{data.limitingPieceName ? ` (thiếu mảnh "${data.limitingPieceName}")` : ''}
+                </div>
+              )}
             </div>
           )}
           {msg && <div role="alert" style={{ color: 'var(--fg-c62828)', fontSize: 13, marginBottom: 12 }}>{msg}</div>}
