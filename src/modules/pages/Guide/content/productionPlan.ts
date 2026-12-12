@@ -19,7 +19,7 @@ export const productionPlanGroup: GuideGroup = {
       title: 'Bảng mốc: SKU nào đang trễ, trễ ở đâu, vì sao',
       roles: ['khsx', 'qlsx', 'boss'],
       purpose:
-        'Xem nhanh mọi SKU đang chạy với 10 mốc (Mua VT khung & đan, Phôi, Hàn, Sơn, Khung CK, Nhập đan, Chuyền kiểm, Mua VT còn lại, Đóng gói, Hạn giao) tô màu theo thực tế so với hạn - thay vì mở từng lệnh.',
+        'Xem nhanh mọi SKU đang chạy với các mốc (Mua VT khung & đan, Phôi, Hàn, Sơn, Khung CK, Nhập đan, Tổ gỗ, Lắp ráp, Chuyền kiểm, Mua VT còn lại, Đóng gói, Hạn giao) tô màu theo thực tế so với hạn - thay vì mở từng lệnh.',
       mock: { title: 'Tổng hợp lệnh SX', buttons: ['Theo lệnh', 'Bảng mốc', 'Năng lực', 'Cần chú ý', 'Tải lại'] },
       steps: [
         'Mở "Tổng hợp lệnh SX" → bấm "Bảng mốc" cạnh tiêu đề (bấm thông báo "tin sáng" hoặc "nguy cơ trễ hạn giao" cũng mở thẳng vào đây).',
@@ -34,6 +34,8 @@ export const productionPlanGroup: GuideGroup = {
         'Mỗi sáng từ 7 giờ hệ thống gửi tin tóm tắt, mỗi người nhận 1 tin riêng: mỗi NV mua nhận "vật tư phải về hôm nay / đã trễ" chỉ gồm vật tư mình phụ trách, mỗi thủ kho nhận phần hàng về kho mình; KHSX + QLSX nhận "mốc trễ, sắp tới hạn, lệnh tới ngày Phôi mà chưa Bắt đầu". Sếp không nhận tin tóm tắt.',
         'Hạn giao còn ≤ 2 ngày (hoặc đã qua) mà chưa đóng gói đủ: KHSX, QLSX và Sếp nhận cảnh báo đỏ "nguy cơ trễ hạn giao" cho từng SKU; chỉ báo lại khi sang ngày mới, tự đóng khi đóng gói đủ hoặc lệnh Kết thúc.',
         'Bảng tự tải lại khi có nhận hàng, báo sản lượng, KCS chấm, Kết thúc lệnh... Riêng đóng thùng chưa tự cập nhật - bấm "Tải lại".',
+        'Cột "Tổ gỗ" (hàng gỗ / sofa): tiến độ mảnh gỗ thủ kho kho Gỗ đã báo (đạt + chờ KCS) so với số mảnh lệnh cần; hạn là ngày "Bắt đầu lắp ráp (hàng gỗ)" - mảnh gỗ phải xong trước khi lắp. Không tính vào "Khung CK" (khung sắt).',
+        'Cột "Lắp ráp" (hàng gỗ / sofa): hạn là ngày "Lắp xong (hàng gỗ)" KHSX đã lưu; rê chuột xem "Đã lắp x/y bộ". SKU không có mảnh gỗ thì ô này ghi "Không cần".',
       ],
       statuses: [
         { name: 'Trễ', meaning: 'Đã qua hạn mà chưa xong.' },
@@ -42,7 +44,7 @@ export const productionPlanGroup: GuideGroup = {
         { name: 'Xong', meaning: 'Đã đủ số (mua hàng: mọi vật tư đã về đủ). Ô "Hạn giao" ghi "Đã đóng đủ" - app chưa theo dõi việc giao.' },
         { name: 'Chưa đặt hạn', meaning: 'Chưa lưu ngày cho mốc này - không báo trễ.' },
         { name: 'Chưa biết', meaning: 'Không tải được số tiến độ của mốc này (bảng hiện băng vàng) - bấm "Tải lại". Không báo trễ cho tới khi có số.' },
-        { name: 'Không cần', meaning: 'SKU không có việc ở mốc này (vd không đan).' },
+        { name: 'Không cần', meaning: 'SKU không có việc ở mốc này (vd không đan; SKU không có mảnh gỗ thì không có Tổ gỗ, Lắp ráp).' },
       ],
       tags: ['bảng mốc', 'trễ hạn', 'sắp tới hạn', 'tin sáng', 'nguy cơ trễ hạn giao', 'tiến độ'],
       sourceRefs: [
@@ -280,6 +282,7 @@ export const productionPlanGroup: GuideGroup = {
         'Dòng chữ vàng dưới loại sắt (nếu có) là lý do hệ thống phải nới số cỡ đoạn trên 1 cây so với luật của xưởng.',
         'SKU đã được Giám đốc duyệt thì không gộp/tính lại được nữa.',
         'Hai dòng cùng một SKU nhưng khác màu dây/màu vải nệm (do Sales chọn ở đơn) vẫn gộp chung một đợt cắt được, vì dây và nệm không ảnh hưởng cắt sắt. Cạnh mã SKU có nhãn màu (ví dụ "Dây nâu SHT08 · Nệm màu be") để phân biệt hai dòng.',
+        'Hàng gỗ / sofa: SKU không có đoạn sắt nào (chỉ có mảnh gỗ) vẫn tính được, ra 0 cây, không mua và không xuất sắt. KHSX vẫn tạo lệnh và gửi Sếp duyệt như thường. Chỉ báo lỗi khi định mức không có mảnh nào.',
       ],
       commonErrors: [
         { issue: '"Không tìm thấy Xưởng Phú An (xưởng có MC Laser)"', cause: 'Chọn MC Laser nhưng danh sách xưởng không có Xưởng Phú An đang hoạt động.', fix: 'Báo Admin kiểm tra danh sách xưởng, hoặc tính bằng MC Tự động.' },
@@ -366,6 +369,7 @@ export const productionPlanGroup: GuideGroup = {
         'Hai mốc vật tư (Sếp chốt 2026-10-27): Mua vật tư khung cơ khí và đan — sắt, la, tán rút, đá cắt, dây hàn, CO2, sơn bột, hoá chất, dây đan, đinh, nút; Mua vật tư còn lại — thùng, xốp, nệm, gỗ, phụ kiện, nhãn. Ô ngày là HẠN CHÓT hàng về kho; dòng "về từ" bên dưới là ngày sớm nhất hàng được về (hạn chót trừ số ngày Admin cấu hình: vật tư khung mặc định 4 ngày, vật tư còn lại mặc định 6 ngày), chỉ để xem, không lưu. Hạn chót vật tư khung = ngày bắt đầu Phôi − 1; hạn chót vật tư còn lại = ngày bắt đầu Đóng gói − 1 (về từ trước ngày bắt đầu Đóng gói 7 ngày). Trên thẻ SKU, cột Mua vật tư còn lại nằm giữa Đan và Đóng gói.',
         'Từ 2026-08-24, không gửi lẻ từng SKU được nữa — luôn gửi cả lệnh một lần (hệ thống tự lọc SKU đủ điều kiện, ví dụ SKU bị từ chối cần gửi lại).',
         'Dòng SKU có màu dây/màu vải nệm hiện kèm nhãn màu Sales đã chọn. Màu này được CHỐT vào lệnh khi Giám đốc duyệt; từ đó mua hàng và xuất đan chỉ tính đúng màu đó (xem bài "Màu dây & màu vải nệm theo từng dòng đơn").',
+        'Hàng gỗ / sofa: trong "Sửa thời hạn" có 2 ô "Bắt đầu lắp ráp (hàng gỗ)" và "Lắp xong (hàng gỗ)", đứng giữa Nhập đan và Chuyền kiểm. Hai ô này chưa có ngày đề xuất, ô trống là chưa đặt - KHSX tự nhập. SKU không có mảnh gỗ thì để trống.',
       ],
       commonErrors: [
         { issue: '"... không còn SKU nào ở trạng thái gửi được (chưa gửi / bị QLSX trả lại)"', cause: 'Mọi SKU trong lệnh đã được gửi và đang chờ xử lý ở bước sau, không còn gì để gửi thêm.', fix: 'Kiểm tra lại trạng thái lệnh — có thể đã gửi thành công trước đó rồi.' },
@@ -576,6 +580,7 @@ export const productionPlanGroup: GuideGroup = {
         'Mốc sai thứ tự thì không lưu được; mốc chưa từng lưu (chỉ là ngày gợi ý) không tự dời.',
         'Trong file Excel chỉ sửa các ô ngày (dd/mm/yyyy); đừng xoá cột ẩn và đừng sắp xếp lại dòng. Ô để trống nghĩa là giữ nguyên mốc, không xoá mốc bằng Excel.',
         'File Excel là bản chụp tại lúc tải. Nếu sau đó mốc của SKU đã bị đổi bằng cách khác thì dòng đó báo lỗi — hãy tải file mới rồi sửa lại.',
+        'File Excel có thêm 2 cột "Bắt đầu lắp ráp (hàng gỗ)" và "Lắp xong (hàng gỗ)" (giữa "Nhập kho (Nhập đan)" và "Chuyền kiểm"). Chỉ điền cho SKU hàng gỗ / sofa; không có ngày đề xuất.',
         'Giám đốc có thể từ chối yêu cầu kèm lý do; khi đó mốc cũ được giữ nguyên và bạn xem lý do trong "Lịch sử đổi mốc".',
       ],
       commonErrors: [
