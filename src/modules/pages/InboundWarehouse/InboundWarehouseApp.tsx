@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import FloorStoppedBanner from '../../../components/FloorStoppedBanner'
-import { Boxes, Warehouse, ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, Box, BarChart3, MapPin, Share2, History, ArrowLeftRight, PenLine, PackageCheck, Scissors, LayoutGrid, Layers, ClipboardList } from 'lucide-react'
+import { Boxes, Warehouse, ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, Box, BarChart3, MapPin, Share2, History, ArrowLeftRight, PenLine, PackageCheck, Scissors, LayoutGrid, Layers, ClipboardList, Hammer, TreePine } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
 import AppShell, { type ShellNavGroup } from '../../../components/shell/AppShell'
 import { useUrlState } from '../../../hooks/useUrlState'
@@ -18,6 +18,8 @@ import MfgAllMaterialsPage from '../Manufacturing/MfgAllMaterialsPage'
 import NhapKhoPage from '../Manufacturing/NhapKhoPage'
 import KhoChuyenKiemPage from './KhoChuyenKiemPage'
 import KhoDongGoiPage from './KhoDongGoiPage'
+import KhoLapRapPage from './KhoLapRapPage'
+import ToGoBaoManhPage from './ToGoBaoManhPage'
 import ViTriKhoPage from './viTriKho/ViTriKhoPage'
 import { useViTriKhoEnabled } from '../../../hooks/useViTriKhoEnabled'
 import { useSegmentStocktakeKinds } from '../../../hooks/useSegmentStocktakeKinds'
@@ -78,13 +80,15 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
   // vào nhánh generic bên dưới (mất tab "Tổng hợp vật tư", lộ nhầm tab đặc thù vat-tu-tp).
   const canSeePacking = scope === null || isThanhPhamScope(scope) || isFamilyScope(scope, 'vat-tu-tp') || isFamilyScope(scope, 'phoi-son-han')
 
-  type TabId = 'materials' | 'warehouses' | 'nhap-kho' | 'xuat-kho' | 'chuyen-tu-do' | 'lich-su-kho' | 'xuat-sat' | 'chuyen-kiem' | 'dong-goi' | 'xuat-dan' | 'nhap-dan' | 'diem-dan' | 'vat-tu-van-phong' | 'vat-tu-can-ve' | 'ton-doan' | 'ton-manh' | 'vi-tri-kho' | 'nhap-san-luong'
+  type TabId = 'materials' | 'warehouses' | 'nhap-kho' | 'xuat-kho' | 'chuyen-tu-do' | 'lich-su-kho' | 'xuat-sat' | 'lap-rap' | 'chuyen-kiem' | 'dong-goi' | 'xuat-dan' | 'nhap-dan' | 'diem-dan' | 'vat-tu-van-phong' | 'vat-tu-can-ve' | 'ton-doan' | 'ton-manh' | 'vi-tri-kho' | 'nhap-san-luong' | 'to-go'
   // Vị trí kho Thành phẩm (25/11/2026, VI_TRI_KHO_ENABLED): tab chỉ hiện cho thủ kho Thành phẩm khi BE bật công tắc.
   const viTriKho = useViTriKhoEnabled() === true && isThanhPhamScope(scope)
   // Tồn đoạn + kiểm kê đoạn: kho Phôi luôn có; kho Hàn chỉ khi BE bật giao nhận giữa tổ (đoạn giao sang kho Hàn bằng phiếu).
   const stocktakeKinds = useSegmentStocktakeKinds()
   const scopeKind = warehouseKindOf(scope)
   const tonDoan = scopeKind === 'PHOI' || (scopeKind === 'HAN' && !!stocktakeKinds?.includes('HAN'))
+  // Tổ gỗ (12/12/2026): thủ kho kho Gỗ báo mảnh gỗ tổ gỗ làm xong, giữ mảnh đạt KCS, chuyển sang kho Thành phẩm.
+  const isGoScope = isFamilyScope(scope, 'go')
   // Badge "việc chờ tôi" (changelog notification 2026-09-25 mục 6.3/27) - gộp vào ĐÚNG 1 tab
   // 'nhap-kho' vì cả 2 việc chờ (hàng mua chờ nhận + phiếu chuyển "Nhập nội bộ" chờ xác nhận) đều
   // là sub-tab BÊN TRONG NhapKhoPage.tsx, không phải 2 tab riêng (khác 'chuyen-tu-do' - đó là màn
@@ -113,9 +117,12 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
     // Tồn đoạn theo lệnh (13/11/2026): thủ kho Phôi xem tồn / giữ cho lệnh / dư theo mã đoạn và kiểm kê đoạn. Thủ kho Hàn thấy khi
     // bật giao nhận giữa tổ (nghiệp vụ 27/11: Hàn cũng đếm thanh phôi).
     ...(tonDoan ? [{ id: 'ton-doan' as TabId, label: 'Tồn đoạn', icon: <Scissors size={16} /> }] : []),
-    // Tồn mảnh + kiểm kê mảnh (28/11/2026 - nghiệp vụ 27/11: Sơn chỉ đếm mảnh): thủ kho Sơn.
-    ...(scopeKind === 'SON' ? [{ id: 'ton-manh' as TabId, label: 'Tồn mảnh', icon: <Layers size={16} /> }] : []),
+    // Tồn mảnh + kiểm kê mảnh (28/11/2026 - nghiệp vụ 27/11: Sơn chỉ đếm mảnh): thủ kho Sơn; kho Gỗ (12/12/2026) giữ mảnh gỗ.
+    ...(scopeKind === 'SON' || isGoScope ? [{ id: 'ton-manh' as TabId, label: 'Tồn mảnh', icon: <Layers size={16} /> }] : []),
+    ...(isGoScope ? [{ id: 'to-go' as TabId, label: 'Tổ gỗ báo mảnh', icon: <TreePine size={16} /> }] : []),
     ...(canSeePacking ? [
+      // Hàng gỗ/sofa (11/12/2026): thủ kho báo số bộ lắp ráp xong.
+      { id: 'lap-rap' as TabId, label: 'Lắp ráp', icon: <Hammer size={16} /> },
       { id: 'chuyen-kiem' as TabId, label: 'Chuyền kiểm', icon: <ClipboardCheck size={16} /> },
       { id: 'dong-goi'    as TabId, label: 'Đóng gói',    icon: <Box size={16} /> },
     ] : []),
@@ -141,7 +148,9 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
     // xuất sắt cho SX qua "Phân phối nội bộ" (xuat-sat), không tự ý chuyển vật tư đi kho khác.
     // Đợt 7: riêng kho Phôi mở "Chuyển kho" để chuyển đá cắt sang kho Hàn cùng xưởng (trang tự giới hạn kho đích).
     if (isFamilyScope(scope, 'phoi-son-han')) return ALL_TABS.filter(t => ['materials','nhap-kho','xuat-kho', ...(warehouseKindOf(scope) === 'PHOI' ? ['chuyen-tu-do'] : []),'lich-su-kho','xuat-sat','ton-doan','ton-manh','vat-tu-van-phong','vat-tu-can-ve'].includes(t.id))
-    if (isThanhPhamScope(scope)) return ALL_TABS.filter(t => ['materials','nhap-kho','xuat-kho','chuyen-tu-do','lich-su-kho','chuyen-kiem','dong-goi','vi-tri-kho','nhap-dan','vat-tu-van-phong','vat-tu-can-ve'].includes(t.id))
+    // Kho Gỗ: báo mảnh tổ gỗ (gửi KCS), tồn mảnh, chuyển mảnh đạt sang kho Thành phẩm (Xuất theo đơn hàng), sổ kho.
+    if (isGoScope) return ALL_TABS.filter(t => ['to-go','ton-manh','warehouses','xuat-kho','lich-su-kho','vat-tu-van-phong','vat-tu-can-ve'].includes(t.id))
+    if (isThanhPhamScope(scope)) return ALL_TABS.filter(t => ['materials','nhap-kho','xuat-kho','chuyen-tu-do','lich-su-kho','lap-rap','chuyen-kiem','dong-goi','vi-tri-kho','nhap-dan','vat-tu-van-phong','vat-tu-can-ve'].includes(t.id))
     if (scope) return ALL_TABS.filter(t => t.id !== 'materials')
     // 19/11/2026: tổng kho / Giám đốc (scope null) không có kho cụ thể -> bỏ 2 tab chỉ vẽ được với kho thành phẩm / vật tư TP
     // (trước đây hiện mục nhưng bấm vào trang trắng). Link ?p=nhap-dan|diem-dan không thuộc TABS -> isValidTab false -> về tab mặc định.
@@ -155,7 +164,7 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
     ? [{ id: 'nhap-san-luong' as TabId, label: 'Nhập sản lượng', icon: <ClipboardList size={16} /> }, ...baseTabs] // 10/12/2026: đứng đầu menu
     : baseTabs
 
-  const defaultTab: TabId = isFamilyScope(scope, 'vat-tu-tp') || isFamilyScope(scope, 'phoi-son-han') || isThanhPhamScope(scope) ? 'materials' : scope ? 'warehouses' : 'materials'
+  const defaultTab: TabId = isGoScope ? 'to-go' : isFamilyScope(scope, 'vat-tu-tp') || isFamilyScope(scope, 'phoi-son-han') || isThanhPhamScope(scope) ? 'materials' : scope ? 'warehouses' : 'materials'
   // `p` trong query string - cho NotificationCenter mở đúng tab (vd PURCHASE_PROPOSAL_ITEM_RECEIVED
   // không gắn link vì đa vai trò, nhưng luồng "Hàng về" khác trong tương lai có thể trỏ tới đây) -
   // cùng cơ chế ProductionPlanApp/MfgApp/BossApp/PurchasingApp đã làm (mục 6.2/16 changelog
@@ -170,7 +179,7 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
     if (isValidTab(urlTab) && urlTab !== tab) setTabState(urlTab)
     // tonDoan: tab "Tồn đoạn" của thủ kho Hàn chỉ có sau khi hỏi BE xong - link ?p=ton-doan mở trước lúc đó phải vào lại đúng tab.
     // G-04 (11/12/2026): Vị trí kho / Tồn mảnh / Chuyền kiểm / Nhập sản lượng cũng chỉ có sau khi BE trả công tắc -> phải theo dõi cả các giá trị này, không thì F5 hoặc mở link ?p=vi-tri-kho bị rơi về Tổng hợp vật tư.
-  }, [urlTab, tonDoan, viTriKho, canStatsEntry, scopeKind, canSeePacking])
+  }, [urlTab, tonDoan, viTriKho, canStatsEntry, scopeKind, canSeePacking, isGoScope])
   // Nhãn chức vụ dưới chân sidebar
   const roleLabel = user?.role === 'BOSS'
     ? 'Giám đốc'
@@ -183,8 +192,8 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
 
   // G-07 (11/12/2026): menu chia nhóm có tiêu đề; thứ tự các mục TRONG nhóm giữ như cũ, nhãn không đổi.
   const GROUP_OF: Record<TabId, string> = {
-    'nhap-san-luong': 'nhap-lieu', 'nhap-kho': 'nhap-xuat', 'xuat-kho': 'nhap-xuat', 'chuyen-tu-do': 'nhap-xuat', 'xuat-sat': 'nhap-xuat',
-    'chuyen-kiem': 'chuyen', 'dong-goi': 'chuyen', 'vi-tri-kho': 'chuyen', 'xuat-dan': 'chuyen', 'nhap-dan': 'chuyen', 'diem-dan': 'chuyen',
+    'nhap-san-luong': 'nhap-lieu', 'to-go': 'nhap-lieu', 'nhap-kho': 'nhap-xuat', 'xuat-kho': 'nhap-xuat', 'chuyen-tu-do': 'nhap-xuat', 'xuat-sat': 'nhap-xuat',
+    'lap-rap': 'chuyen', 'chuyen-kiem': 'chuyen', 'dong-goi': 'chuyen', 'vi-tri-kho': 'chuyen', 'xuat-dan': 'chuyen', 'nhap-dan': 'chuyen', 'diem-dan': 'chuyen',
     'materials': 'ton', 'warehouses': 'ton', 'lich-su-kho': 'ton', 'ton-doan': 'ton', 'ton-manh': 'ton', 'vat-tu-van-phong': 'ton', 'vat-tu-can-ve': 'ton',
   }
   // Thứ tự nhóm (Lead 11/12): Nhập sản lượng đứng đầu như chốt 10/12; trang mặc định Tổng hợp vật tư ở nhóm kế tiếp.
@@ -274,7 +283,9 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
         {tab === 'chuyen-tu-do' && <ChuyenKhoTuDoPage scope={scope} readOnly={viewOnly} />}
         {tab === 'xuat-sat'   && isFamilyScope(scope, 'phoi-son-han') && <PhanPhoiNoiBoPage />}
         {tab === 'ton-doan'   && scope && tonDoan && <KhoPhoiPage canStocktake lockedWarehouseCode={scope} />}
-        {tab === 'ton-manh'   && scope && scopeKind === 'SON' && <KiemKeManhPage lockedWarehouseCode={scope} />}
+        {tab === 'ton-manh'   && scope && (scopeKind === 'SON' || isGoScope) && <KiemKeManhPage lockedWarehouseCode={scope} />}
+        {tab === 'to-go'      && isGoScope && <ToGoBaoManhPage readOnly={viewOnly} />}
+        {tab === 'lap-rap'     && canSeePacking && <KhoLapRapPage warehouseScope={scope} readOnly={viewOnly} />}
         {tab === 'chuyen-kiem' && canSeePacking && <KhoChuyenKiemPage warehouseScope={scope} readOnly={viewOnly} />}
         {tab === 'dong-goi'    && canSeePacking && <KhoDongGoiPage warehouseScope={scope} readOnly={viewOnly} />}
         {tab === 'vi-tri-kho'  && viTriKho && <ViTriKhoPage />}

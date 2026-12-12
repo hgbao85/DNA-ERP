@@ -5,13 +5,15 @@
  * (xem isThanhPhamScope() cũ ở MfgWarehousesPage.tsx), nay mở rộng cho cả 3. Mirror đúng
  * D:\DNA-ERP-BE\src\common\utils\warehouse-family.util.ts.
  */
-export const WAREHOUSE_FAMILIES = ['phoi-son-han', 'vat-tu-tp', 'thanh-pham'] as const
+// 'go' (12/12/2026): kho Gỗ Phú An 'go-pa' - giữ mảnh gỗ tổ gỗ làm xong đã qua KCS, chuyển thẳng sang kho Thành phẩm.
+export const WAREHOUSE_FAMILIES = ['phoi-son-han', 'vat-tu-tp', 'thanh-pham', 'go'] as const
 export type WarehouseFamily = (typeof WAREHOUSE_FAMILIES)[number]
 
 /** Chặng kế tiếp - chỉ để biết gia đình nào hợp lệ tiếp theo, KHÔNG suy ra 1 kho đích cụ thể (từ
  *  2026-09-03 người tạo phiếu tự chọn kho đích cụ thể, xem WarehouseXuatPage.tsx). */
 export const FAMILY_ROUTES: Partial<Record<WarehouseFamily, WarehouseFamily>> = {
   'phoi-son-han': 'thanh-pham',
+  go: 'thanh-pham',
 }
 
 export function warehouseFamilyOf(code?: string | null): WarehouseFamily | null {

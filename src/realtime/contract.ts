@@ -21,6 +21,7 @@ export type RealtimeEntity =
   | 'QC_REVIEW'
   | 'MATERIAL_ISSUE'
   | 'PACKAGING_ISSUE'
+  | 'ACCESSORY_ISSUE'
   | 'MATERIAL_YIELD_ISSUE'
   | 'WEAVING_ISSUE'
   | 'STOCK'

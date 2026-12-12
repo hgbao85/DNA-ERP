@@ -1013,7 +1013,7 @@ function DetailLinesTable({ rows }: { rows: DetailRow[] }) {
 
 const CHILD_GROUP_LABELS: Record<ManhChildGroup, string> = {
   sat: 'Sắt', day: 'Dây', dinh: 'Đinh', tanRut: 'Tán rút', nutNhua: 'Nút nhựa',
-  vatTuTP: 'Tự tính', vatTuThanhPham: 'Vật tư thành phẩm',
+  vatTuTP: 'Tự tính', vatTuThanhPham: 'Vật tư thành phẩm', go: 'Gỗ / vải / mút',
 }
 const CHILD_GROUP_BADGE: Record<ManhChildGroup, { bg: string; fg: string }> = {
   sat: { bg: 'var(--bg-e3f2fd)', fg: 'var(--fg-1565c0)' },
@@ -1023,6 +1023,7 @@ const CHILD_GROUP_BADGE: Record<ManhChildGroup, { bg: string; fg: string }> = {
   nutNhua: { bg: 'var(--bg-fce4ec)', fg: 'var(--fg-ad1457)' },
   vatTuTP: { bg: 'var(--bg-ede7f6)', fg: 'var(--fg-4527a0)' },
   vatTuThanhPham: { bg: 'var(--bg-e0f2f1)', fg: 'var(--fg-00695c)' },
+  go: { bg: 'var(--bg-fff3e0)', fg: 'var(--fg-ef6c00)' },
 }
 
 // "Mảnh có đan" = phải có cả nhóm Dây VÀ nhóm Đinh (Nút nhựa/Tán rút không bắt buộc, khôi phục lại
@@ -1114,6 +1115,7 @@ function ManhPiecesSection({
                 <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
                   {r.needsHan && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--fg-ef6c00)', background: 'var(--bg-fff3e0)', borderRadius: 4, padding: '2px 7px' }}>Hàn</span>}
                   {r.needsSon && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--fg-00695c)', background: 'var(--bg-e0f2f1)', borderRadius: 4, padding: '2px 7px' }}>Sơn</span>}
+                  {r.needsGo && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--fg-4527a0)', background: 'var(--bg-ede7f6)', borderRadius: 4, padding: '2px 7px' }}>Mảnh gỗ</span>}
                   {(() => {
                     const { isWoven, missing } = wovenStatus(r)
                     return isWoven ? (

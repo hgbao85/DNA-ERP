@@ -179,7 +179,7 @@ export const entryLabel = (e: Pick<DeadlineEntryCheck, 'lenhCode' | 'skuCode'>):
 /** Ô ngày của form (trừ hạn giao) - khớp EditVals ở LenhSXPage. */
 export type DeadlineFormField =
   | 'materialDeadline' | 'finishedMaterialDeadline'
-  | 'PHOI_START' | 'PHOI' | 'HAN' | 'SON' | 'FRAME' | 'WEAVING' | 'TRANSFER_CHECK' | 'PACKAGING_START' | 'PACKAGING'
+  | 'PHOI_START' | 'PHOI' | 'HAN' | 'SON' | 'FRAME' | 'WEAVING' | 'ASSEMBLY_START' | 'ASSEMBLY_DONE' | 'TRANSFER_CHECK' | 'PACKAGING_START' | 'PACKAGING'
 
 /** Ô của form → khoá mốc của luật (deadlineRules). Hạn giao không thuộc luật. */
 export const FORM_FIELD_KEY: Record<DeadlineFormField, DeadlineFieldKey> = {
@@ -191,6 +191,9 @@ export const FORM_FIELD_KEY: Record<DeadlineFormField, DeadlineFieldKey> = {
   SON: 'stage.FRAME_SON',
   FRAME: 'stage.FRAME',
   WEAVING: 'stage.WEAVING',
+  // Hàng gỗ/sofa (11/12/2026)
+  ASSEMBLY_START: 'stage.ASSEMBLY_START',
+  ASSEMBLY_DONE: 'stage.ASSEMBLY_DONE',
   TRANSFER_CHECK: 'stage.TRANSFER_CHECK',
   PACKAGING_START: 'stage.PACKAGING_START',
   PACKAGING: 'stage.PACKAGING',

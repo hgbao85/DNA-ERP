@@ -95,6 +95,8 @@ const CHAIN: { key: DeadlineFieldKey | 'deliveryDeadline'; label: string }[] = [
   { key: 'stage.FRAME_SON', label: 'Sơn' },
   { key: 'stage.FRAME', label: 'Khung' },
   { key: 'stage.WEAVING', label: 'Nhập đan' },
+  { key: 'stage.ASSEMBLY_START', label: 'Bắt đầu lắp ráp' },
+  { key: 'stage.ASSEMBLY_DONE', label: 'Lắp xong' },
   { key: 'stage.TRANSFER_CHECK', label: 'Chuyền kiểm' },
   { key: 'stage.PACKAGING_START', label: 'Bắt đầu đóng gói' },
   { key: 'stage.PACKAGING', label: 'Đóng gói' },

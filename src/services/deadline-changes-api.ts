@@ -17,6 +17,9 @@ export const DEADLINE_FIELDS = [
   { key: 'stage.FRAME_SON', label: 'Sơn' },
   { key: 'stage.FRAME', label: 'Khung' },
   { key: 'stage.WEAVING', label: 'Nhập đan' },
+  // Hàng gỗ/sofa (11/12/2026)
+  { key: 'stage.ASSEMBLY_START', label: 'Bắt đầu lắp ráp' },
+  { key: 'stage.ASSEMBLY_DONE', label: 'Lắp xong' },
   { key: 'stage.TRANSFER_CHECK', label: 'Chuyền kiểm' },
   { key: 'finishedMaterialDeadline', label: 'Mua VT còn lại' },
   { key: 'stage.PACKAGING_START', label: 'Bắt đầu đóng gói' },

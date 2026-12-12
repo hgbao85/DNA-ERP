@@ -92,6 +92,8 @@ export interface WarehouseTransfer {
 // 09/11/2026 (nghiệp vụ): mảnh không đan chuyển thẳng kho Phôi/Hàn/Sơn -> kho Thành phẩm; mảnh cần đan xuất đan bằng phiếu XK.
 export const TRANSFER_ROUTES: Record<string, string> = {
   'phoi-son-han': 'thanh-pham',
+  // Tổ gỗ (12/12/2026): mảnh gỗ đã qua KCS chuyển từ kho Gỗ sang kho Thành phẩm.
+  go: 'thanh-pham',
 }
 
 export function isValidTransferRoute(fromCode: string, toCode: string): boolean {

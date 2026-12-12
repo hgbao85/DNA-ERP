@@ -76,7 +76,9 @@ export default function KcsStagePage({ cfg, stage, showPieceSteps, hideListTitle
     () => showPieceSteps ? api.getQcReviewsForPieceStepBundles() : Promise.resolve([]), [showPieceSteps],
   )
   // P1: đợt ĐANG MỞ + stoppedPis. 403 trả { forbidden } (không ném, không console.error); lỗi khác không làm vỡ màn - hiện câu báo.
-  const { data: floorReview, error: floorReviewError, refetch: refetchFloorReview } = useFetch(() => getKcsFloorReview(stage), [stage])
+  // Tổ gỗ (GO, 12/12/2026): thủ kho Gỗ báo là gửi KCS ngay (lô AWAITING_QC), không có đợt đang mở / màn xưởng - không hỏi /floor/review.
+  const { data: floorReview, error: floorReviewError, refetch: refetchFloorReview } = useFetch(
+    () => (stage === 'GO' ? Promise.resolve(null) : getKcsFloorReview(stage)), [stage])
   const refetchAll = () => { void refetch(); void refetchReviews(); void refetchBundles(); void refetchBundleReviews(); void refetchFloorReview() }
   // Sự kiện dồn dập (công nhân báo liên tục) gom 3 giây thành 1 lần tải lại.
   useRealtimeRefetch(REALTIME_TOPICS, refetchAll, { debounceMs: 3000 })

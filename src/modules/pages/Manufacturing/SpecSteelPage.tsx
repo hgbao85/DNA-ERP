@@ -60,10 +60,10 @@ type ManChild = {
    *  WeavingIssuesService.getWovenMaterialLinesByPiece ở BE) nên không cần checkbox cho 2 nhóm đó. */
   includeInWeaving: boolean
 }
-type Manh = { id: number; tenManh: string; soLuong: string; needsHan: boolean; needsSon: boolean; children: ManChild[] }
+type Manh = { id: number; tenManh: string; soLuong: string; needsHan: boolean; needsSon: boolean; needsGo: boolean; children: ManChild[] }
 type BomItem = { id: string; ten: string; maKhachHang: string; thoiGian: string }
 
-const CHILD_GROUPS: ManhChildGroup[] = ['sat', 'day', 'dinh', 'tanRut', 'nutNhua', 'vatTuTP', 'vatTuThanhPham']
+const CHILD_GROUPS: ManhChildGroup[] = ['sat', 'day', 'dinh', 'tanRut', 'nutNhua', 'vatTuTP', 'vatTuThanhPham', 'go']
 // Form "Thêm vật tư" (nhập mới dòng vào 1 mảnh) ẩn tab "Tự tính" (vatTuTP) theo yêu cầu người
 // dùng, 2026-10-19 - CHỈ ẩn ở đây, không đụng CHILD_GROUPS gốc (vẫn dùng cho tab catalog "Danh
 // sách vật tư" và cho editing dòng Tự tính đã có sẵn - startEditChild() không phụ thuộc list này).
@@ -77,6 +77,8 @@ const GROUP_LABELS: Record<ManhChildGroup, string> = {
   // tính" (tỷ lệ cắt cố định, vd tấm sắt lá -> Pat), 'vatTuThanhPham' là nhóm con MỚI (vd chân
   // nhôm) - cả 3 đều thuộc CÙNG 1 MaterialGroup "Sắt", phân biệt qua Material.steelSubGroup.
   vatTuTP: 'Tự tính', vatTuThanhPham: 'Vật tư thành phẩm',
+  // Hàng gỗ/sofa (12/12/2026, Nhân câu 11b): gỗ / vải / mút khai theo từng mảnh gỗ.
+  go: 'Gỗ / vải / mút',
 }
 // Nhóm con Sắt tương ứng từng tab - dùng để lọc MaterialPicker (steelSubGroup prop) và catalog.
 const STEEL_SUB_GROUP_OF: Partial<Record<ManhChildGroup, 'SOFTWARE' | 'SELF_CALC' | 'FINISHED_COMPONENT'>> = {
@@ -102,11 +104,12 @@ const GROUP_BADGE_COLORS: Record<ManhChildGroup, { bg: string; fg: string }> = {
   nutNhua: { bg: 'var(--bg-fce4ec)', fg: 'var(--fg-ad1457)' },
   vatTuTP: { bg: 'var(--bg-ede7f6)', fg: 'var(--fg-4527a0)' },
   vatTuThanhPham: { bg: 'var(--bg-e0f2f1)', fg: 'var(--fg-00695c)' },
+  go: { bg: 'var(--bg-fff3e0)', fg: 'var(--fg-ef6c00)' },
 }
 
 const toManh = (r: ManhRow): Manh => ({
   id: r.id, tenManh: r.name, soLuong: r.qtyPerSku ?? '1',
-  needsHan: r.needsHan ?? true, needsSon: r.needsSon ?? true,
+  needsHan: r.needsHan ?? true, needsSon: r.needsSon ?? true, needsGo: r.needsGo ?? false,
   children: r.children.map((c, i) => ({
     // id dòng chỉ là khoá React/thao tác trong form (BE không đọc lại) - đánh lại theo thứ tự trong mảnh vì
     // id từ BE lấy từ 3 bảng khác nhau (PieceBom/PieceMaterialItem/PieceMaterialYield) nên Sắt và Dây có thể
@@ -124,7 +127,7 @@ const toManh = (r: ManhRow): Manh => ({
 })
 const toManhRow = (m: Manh): ManhRow => ({
   id: m.id, name: m.tenManh, qtyPerSku: m.soLuong,
-  needsHan: m.needsHan, needsSon: m.needsSon,
+  needsHan: m.needsHan, needsSon: m.needsSon, needsGo: m.needsGo,
   children: m.children.map((c): ManhChildRow => ({
     id: c.id, group: c.group, materialId: String(c.materialId), name: c.loaiSatName,
     specs: c.specs || undefined, length: c.cutLengthMm || undefined, qty: c.soLuong || undefined,
@@ -224,7 +227,7 @@ export default function SpecSteelPage({ subTab }: {
   const materials = materialsData ?? []
   const {
     steel: steelGroupId, wire: wireGroupId, nail: nailGroupId,
-    rivet: rivetGroupId, plasticButton: plasticButtonGroupId,
+    rivet: rivetGroupId, plasticButton: plasticButtonGroupId, other: otherGroupId,
   } = useMaterialGroupIds()
   // 2026-10-01: sat/vatTuTP/vatTuThanhPham đều thuộc CÙNG 1 MaterialGroup "Sắt" (3 nhóm con,
   // không phải 3 nhóm ngang hàng) - phân biệt thêm qua steelSubGroupOf() truyền cho MaterialPicker.
@@ -233,6 +236,7 @@ export default function SpecSteelPage({ subTab }: {
     if (g === 'day') return wireGroupId
     if (g === 'dinh') return nailGroupId
     if (g === 'tanRut') return rivetGroupId
+    if (g === 'go') return otherGroupId
     return plasticButtonGroupId
   }
   const steelSubGroupOf = (g: ManhChildGroup) => STEEL_SUB_GROUP_OF[g]
@@ -289,6 +293,8 @@ export default function SpecSteelPage({ subTab }: {
   const [formSoLuong, setFormSoLuong] = useState('1')
   const [formNeedsHan, setFormNeedsHan] = useState(true)
   const [formNeedsSon, setFormNeedsSon] = useState(true)
+  // Hàng gỗ/sofa (11/12/2026): mảnh tổ gỗ làm - không Hàn/Sơn, không khai sắt.
+  const [formNeedsGo, setFormNeedsGo] = useState(false)
   const [addingTo, setAddingTo] = useState<number | null>(null)
   const [childGroup, setChildGroup] = useState<ManhChildGroup>('sat')
   const [childMaterial, setChildMaterial] = useState<PickedMaterial | null>(null)
@@ -528,12 +534,13 @@ export default function SpecSteelPage({ subTab }: {
       id: nextId,
       tenManh: formTenManh.trim(),
       soLuong: sl,
-      needsHan: formNeedsHan,
-      needsSon: formNeedsSon,
+      needsHan: formNeedsGo ? false : formNeedsHan,
+      needsSon: formNeedsGo ? false : formNeedsSon,
+      needsGo: formNeedsGo,
       children: copiedChildren,
     }])
     setNextId(n => n + 1 + copiedChildren.length)
-    setShowManhForm(false); setCopyingFrom(null); setFormTenManh(''); setFormSoLuong('1'); setFormNeedsHan(true); setFormNeedsSon(true)
+    setShowManhForm(false); setCopyingFrom(null); setFormTenManh(''); setFormSoLuong('1'); setFormNeedsHan(true); setFormNeedsSon(true); setFormNeedsGo(false)
   }
 
   const startCopyManh = (source: Manh) => {
@@ -542,6 +549,7 @@ export default function SpecSteelPage({ subTab }: {
     setFormSoLuong(source.soLuong)
     setFormNeedsHan(source.needsHan)
     setFormNeedsSon(source.needsSon)
+    setFormNeedsGo(source.needsGo)
     setShowManhForm(true)
     setAddingTo(null)
     resetChildForm()
@@ -553,6 +561,7 @@ export default function SpecSteelPage({ subTab }: {
     setFormSoLuong('1')
     setFormNeedsHan(true)
     setFormNeedsSon(true)
+    setFormNeedsGo(false)
     setShowManhForm(true)
   }
 
@@ -563,10 +572,16 @@ export default function SpecSteelPage({ subTab }: {
     setFormSoLuong('1')
     setFormNeedsHan(true)
     setFormNeedsSon(true)
+    setFormNeedsGo(false)
   }
 
-  const toggleManhFlag = (manhId: number, flag: 'needsHan' | 'needsSon') => {
-    setManhs(ms => ms.map(m => m.id === manhId ? { ...m, [flag]: !m[flag] } : m))
+  const toggleManhFlag = (manhId: number, flag: 'needsHan' | 'needsSon' | 'needsGo') => {
+    setManhs(ms => ms.map(m => {
+      if (m.id !== manhId) return m
+      // Tick Mảnh gỗ thì bỏ Hàn/Sơn (tổ gỗ làm, không qua tổ sắt).
+      if (flag === 'needsGo') return !m.needsGo ? { ...m, needsGo: true, needsHan: false, needsSon: false } : { ...m, needsGo: false }
+      return { ...m, [flag]: !m[flag] }
+    }))
   }
 
   const resetChildForm = () => {
@@ -627,6 +642,8 @@ export default function SpecSteelPage({ subTab }: {
     }))
     if (!editing) setNextId(n => n + 1)
     resetChildForm()
+    // Mảnh gỗ không có nhóm Sắt - thêm xong thì form về lại nhóm Gỗ / vải / mút (resetChildForm mặc định Sắt).
+    if (manhs.find(m => m.id === manhId)?.needsGo) setChildGroup('go')
   }
 
   const startEditChild = (manhId: number, child: ManChild) => {
@@ -993,12 +1010,16 @@ export default function SpecSteelPage({ subTab }: {
                   <FL>Routing</FL>
                   <div style={{ display: 'flex', gap: 10, paddingTop: 4 }}>
                     <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 13, color: 'var(--text2)', cursor: 'pointer' }}>
-                      <input type="checkbox" checked={formNeedsHan} onChange={e => setFormNeedsHan(e.target.checked)} />
+                      <input type="checkbox" checked={formNeedsHan && !formNeedsGo} disabled={formNeedsGo} onChange={e => setFormNeedsHan(e.target.checked)} />
                       Cần Hàn
                     </label>
                     <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 13, color: 'var(--text2)', cursor: 'pointer' }}>
-                      <input type="checkbox" checked={formNeedsSon} onChange={e => setFormNeedsSon(e.target.checked)} />
+                      <input type="checkbox" checked={formNeedsSon && !formNeedsGo} disabled={formNeedsGo} onChange={e => setFormNeedsSon(e.target.checked)} />
                       Cần Sơn
+                    </label>
+                    <label title="Mảnh tổ gỗ làm (mặt bàn gỗ, chân gỗ, nệm...) - không cắt sắt, không qua Hàn / Sơn" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 13, color: 'var(--text2)', cursor: 'pointer' }}>
+                      <input type="checkbox" checked={formNeedsGo} onChange={e => setFormNeedsGo(e.target.checked)} />
+                      Mảnh gỗ
                     </label>
                   </div>
                 </div>
@@ -1065,23 +1086,28 @@ export default function SpecSteelPage({ subTab }: {
                       <div style={{ display: 'flex', gap: 8 }}>
                         {m.needsHan && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--fg-ef6c00)', background: 'var(--bg-fff3e0)', borderRadius: 4, padding: '2px 7px' }}>Hàn</span>}
                         {m.needsSon && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--fg-00695c)', background: 'var(--bg-e0f2f1)', borderRadius: 4, padding: '2px 7px' }}>Sơn</span>}
+                        {m.needsGo && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--fg-4527a0)', background: 'var(--bg-ede7f6)', borderRadius: 4, padding: '2px 7px' }}>Mảnh gỗ</span>}
                       </div>
                     ) : (
                       <div style={{ display: 'flex', gap: 10 }}>
                         <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--text2)', cursor: 'pointer' }}>
-                          <input type="checkbox" checked={m.needsHan} onChange={() => toggleManhFlag(m.id, 'needsHan')} />
+                          <input type="checkbox" checked={m.needsHan} disabled={m.needsGo} onChange={() => toggleManhFlag(m.id, 'needsHan')} />
                           Hàn
                         </label>
                         <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--text2)', cursor: 'pointer' }}>
-                          <input type="checkbox" checked={m.needsSon} onChange={() => toggleManhFlag(m.id, 'needsSon')} />
+                          <input type="checkbox" checked={m.needsSon} disabled={m.needsGo} onChange={() => toggleManhFlag(m.id, 'needsSon')} />
                           Sơn
+                        </label>
+                        <label title="Mảnh tổ gỗ làm - không cắt sắt, không qua Hàn / Sơn" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--text2)', cursor: 'pointer' }}>
+                          <input type="checkbox" checked={m.needsGo} onChange={() => toggleManhFlag(m.id, 'needsGo')} />
+                          Mảnh gỗ
                         </label>
                       </div>
                     )}
                     {!isSubmitted && (
                       <div style={{ display: 'flex', gap: 8 }}>
                         <button
-                          onClick={() => addingTo === m.id ? (setAddingTo(null), resetChildForm()) : (setAddingTo(m.id), resetChildForm())}
+                          onClick={() => addingTo === m.id ? (setAddingTo(null), resetChildForm()) : (setAddingTo(m.id), resetChildForm(), m.needsGo && setChildGroup('go'))}
                           style={{
                             display: 'flex', alignItems: 'center', gap: 4, padding: '5px 10px',
                             border: '1px solid var(--border)', borderRadius: 'var(--radius)',
@@ -1263,7 +1289,7 @@ export default function SpecSteelPage({ subTab }: {
                     {/* Chọn nhóm vật tư — quyết định materialGroupId lọc MaterialPicker và có hiện
                         Chiều dài cắt hay không (chỉ nhóm Sắt có khái niệm đoạn cắt). */}
                     <div style={{ display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap' }}>
-                      {ADD_CHILD_GROUPS.map(g => (
+                      {ADD_CHILD_GROUPS.filter(g => m.needsGo ? g !== 'sat' && g !== 'vatTuTP' : g !== 'go').map(g => (
                         <button key={g}
                           onClick={() => { setChildGroup(g); setChildMaterial(null); setChildSpec(''); setChildCutLengthMm(''); setChildProcessSteps((g === 'sat' || g === 'vatTuTP') ? ['CAT'] : []); setChildPiecesPerBar(''); setChildSoLuong(''); setChildPhotoUrl(''); setChildPhotoFile(null); setChildPhotoPreview(''); setChildIncludeInWeaving(false) }}
                           style={{

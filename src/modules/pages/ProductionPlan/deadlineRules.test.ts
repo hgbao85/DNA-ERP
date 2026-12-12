@@ -31,7 +31,8 @@ describe('resolveAutoShift (Q9-1)', () => {
     expect(r.values['stage.PACKAGING']).toBe('2026-11-27')
     expect(r.values.materialDeadline).toBe('2026-11-09')
     expect(r.values.finishedMaterialDeadline).toBe('2026-11-15')
-    expect(r.autoKeys).toEqual(AUTO_SHIFT_KEYS.slice(1))
+    // Mốc trống (2 mốc lắp ráp của hàng sắt) không có gì để dời.
+    expect(r.autoKeys).toEqual(AUTO_SHIFT_KEYS.slice(1).filter(k => OLD[k] != null))
   })
 
   it('nhiều ô gõ: theo ô gõ gần nhất phía trước; gõ lại ngày cũ = đứng yên', () => {

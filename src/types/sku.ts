@@ -76,7 +76,8 @@ export interface MaterialType {
  *  ở BE). `sat`/`vatTuTP`/`vatTuThanhPham` đều thuộc CÙNG 1 MaterialGroup "Sắt", phân biệt qua
  *  Material.steelSubGroup chứ KHÔNG qua materialGroupId riêng (bài học từ nỗ lực tách nhóm hệ
  *  thống thứ 7 "SAT_TU_TINH" ngày 2026-09-30, đã bị revert cùng ngày). */
-export type ManhChildGroup = 'sat' | 'day' | 'dinh' | 'tanRut' | 'nutNhua' | 'vatTuTP' | 'vatTuThanhPham';
+/** 'go' (12/12/2026): gỗ / vải / mút của mảnh gỗ (hàng gỗ/sofa) - vật tư nhóm "Vật tư khác", BE group WOOD. */
+export type ManhChildGroup = 'sat' | 'day' | 'dinh' | 'tanRut' | 'nutNhua' | 'vatTuTP' | 'vatTuThanhPham' | 'go';
 
 /** 7 công đoạn phôi chi tiết có thể áp dụng cho 1 thanh sắt (group='sat') - đa chọn, vd 1 thanh
  *  vừa tán vừa dập. Khớp enum ProcessStep ở BE (schema.prisma). */
@@ -151,6 +152,8 @@ export interface ManhRow {
   qtyPerSku?: string | null;
   needsHan?: boolean;
   needsSon?: boolean;
+  /** Hàng gỗ/sofa (11/12/2026): mảnh do tổ gỗ làm - không cắt sắt, không Hàn/Sơn. */
+  needsGo?: boolean;
   children: ManhChildRow[];
 }
 

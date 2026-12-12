@@ -10,6 +10,8 @@ export type IssueSlipLineKind =
   | 'STEEL' | 'CONSUMABLE' | 'SHARED' | 'WEAVING_PIECE' | 'WEAVING_MATERIAL'
   /** 09/11/2026: xuất vật tư đóng gói, vật tư TP cho Phôi (theo SKU / theo công thức của lệnh) cũng đi phiếu XK. */
   | 'PACKAGING' | 'MATERIAL_YIELD' | 'MATERIAL_YIELD_RECIPE'
+  /** 12/12/2026: phụ kiện theo lệnh (ốc vít, bulon; gỗ / vải / mút mảnh gỗ) - kho Phụ kiện. */
+  | 'ACCESSORY'
   /** 24/11/2026 giao nhận giữa tổ: kho Phôi giao đoạn cho Hàn / Sơn, kho Hàn giao mảnh đã hàn cho Sơn. */
   | 'SEGMENT_HANDOVER' | 'FRAME_HANDOVER';
 export type IssueSlipStatus = 'DRAFT' | 'ISSUED' | 'CANCELLED';

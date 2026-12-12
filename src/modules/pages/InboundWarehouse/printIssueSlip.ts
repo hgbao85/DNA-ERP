@@ -58,7 +58,7 @@ export function printIssueSlip(slip: IssueSlip): void {
         l.kind === 'WEAVING_PIECE' ? 'Mảnh đi đan' : l.kind === 'WEAVING_MATERIAL' ? `Kèm mảnh ${l.pieceName ?? ''}`.trim() : '',
         l.palletCodes?.length ? `Pallet ${l.palletCodes.join(', ')}` : '',
         handoverPrintNote(l),
-        l.kind === 'PACKAGING' ? 'Đóng gói' : l.kind === 'MATERIAL_YIELD' || l.kind === 'MATERIAL_YIELD_RECIPE' ? 'Tổ phôi (vật tư TP)' : '',
+        l.kind === 'PACKAGING' ? 'Đóng gói' : l.kind === 'ACCESSORY' ? 'Phụ kiện theo lệnh' : l.kind === 'MATERIAL_YIELD' || l.kind === 'MATERIAL_YIELD_RECIPE' ? 'Tổ phôi (vật tư TP)' : '',
         l.note,
       ].filter(Boolean).join(' - ')),
     ]),
