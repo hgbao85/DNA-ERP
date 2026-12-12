@@ -478,7 +478,7 @@ export function KcsTwoTierScreen({ cfg, stageType, rows, notice, onReview, onOpe
   /** Trang cha đã có tiêu đề chung (KCS Phôi > Vật tư TP) thì danh sách lệnh chỉ hiện câu phụ. */
   hideListTitle?: boolean
   /** Loại lỗi lấy theo tổ của lô (PHOI cho Vật tư TP, HAN, SON) - KHÔNG suy từ cfg.label (Vật tư TP từng lấy nhầm lỗi của Sơn). */
-  stageType: 'PHOI' | 'HAN' | 'SON'
+  stageType: 'PHOI' | 'HAN' | 'SON' | 'GO'
   rows: KcsRow[]
   /** Câu hiện phía trên danh sách (vd 403 của danh sách đợt đang mở). */
   notice?: ReactNode

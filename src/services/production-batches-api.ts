@@ -23,7 +23,8 @@ import type { ProcessStep } from '../types/sku';
 /** PHOI ở đây là "Phôi tự báo cắt xong vật tư thành phẩm" (needsHan=false, vd chân nhôm - cắt
  *  xong là hết, không hàn) - thêm 21/08/2026, khác hẳn công đoạn cắt sắt cho mảnh needsHan=true
  *  (steel-issues-api.ts, dùng SteelIssue chứ không phải ProductionBatch). */
-export type ProductionBatchStage = 'PHOI' | 'HAN' | 'SON';
+/** GO (12/12/2026): lô tổ gỗ - thủ kho Gỗ báo (go-batches-api.ts), KCS chấm ở tab Gỗ. */
+export type ProductionBatchStage = 'PHOI' | 'HAN' | 'SON' | 'GO';
 
 export interface BeProductionBatch {
   id: string;

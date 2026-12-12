@@ -226,7 +226,7 @@ export function segmentCartConflict(
 // ─── Phiếu xuất: nhãn ────────────────────────────────────────────────────────
 
 const KIND_LABEL: Record<IssueSlipLineKind, string> = {
-  STEEL: 'Sắt', CONSUMABLE: 'Tiêu hao', SHARED: 'Dùng chung', WEAVING_PIECE: 'Mảnh đan', WEAVING_MATERIAL: 'Kèm đan', PACKAGING: 'Đóng gói',
+  STEEL: 'Sắt', CONSUMABLE: 'Tiêu hao', SHARED: 'Dùng chung', WEAVING_PIECE: 'Mảnh đan', WEAVING_MATERIAL: 'Kèm đan', PACKAGING: 'Đóng gói', ACCESSORY: 'Phụ kiện',
   MATERIAL_YIELD: 'Vật tư TP', MATERIAL_YIELD_RECIPE: 'Vật tư TP', SEGMENT_HANDOVER: 'Giao', FRAME_HANDOVER: 'Giao',
 }
 

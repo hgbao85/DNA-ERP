@@ -155,6 +155,7 @@ export {
   receiveMaterialYieldIssue,
 } from './material-yield-issues-api';
 export { getPackagingIssuePlan } from './packaging-issues-api';
+export { getAccessoryIssuePlan } from './accessory-issues-api';
 export {
   getProductionBatchesByStage, getProductionBatchesForOrder, reviewProductionBatch,
   listProductionOrdersForStage, getProductionBatchPlan, getProductionBatchPlanBatch, reportProductionBatch,

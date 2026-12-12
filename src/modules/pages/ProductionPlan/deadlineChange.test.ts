@@ -121,7 +121,7 @@ describe('summarizeSave', () => {
 
 const NONE: Record<DeadlineFormField, string | null> = {
   materialDeadline: null, finishedMaterialDeadline: null, PHOI_START: null, PHOI: null, HAN: null, SON: null, FRAME: null,
-  WEAVING: null, TRANSFER_CHECK: null, PACKAGING_START: null, PACKAGING: null,
+  WEAVING: null, ASSEMBLY_START: null, ASSEMBLY_DONE: null, TRANSFER_CHECK: null, PACKAGING_START: null, PACKAGING: null,
 }
 const toVals = (s: Record<DeadlineFormField, string | null>) => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v ?? ''])) as Record<DeadlineFormField, string>
 const SAVED = {

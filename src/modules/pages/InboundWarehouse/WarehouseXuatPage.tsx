@@ -11,6 +11,7 @@ import { useFetch } from '../../../hooks/useFetch'
 import * as api from '../../../services/api'
 import type { BePieceTransferPlanItem } from '../../../services/warehouse-transfers-api'
 import type { BePackagingIssuePlanItem } from '../../../services/packaging-issues-api'
+import { accessoryItemsToOrders } from './accessoryIssueModel'
 import { isFamilyScope, warehouseFamilyOf } from '../../../utils/warehouseFamily'
 import { safeArr } from '../../../utils/array'
 import { errMsg } from '../../../utils/errors'
@@ -45,7 +46,11 @@ interface OrderLine {
 // không còn giới hạn 1 gia đình cố định (xem PACKAGING_SCOPE ở dưới), 1 trang có thể hiện lẫn đơn
 // packaging VÀ đơn ship cùng lúc (vd thủ kho scope 'thanh-pham'), nên confirmLine()/banner/cột
 // bảng không còn suy được loại đơn chỉ từ cờ isXScope của cả trang - phải đọc field này.
-type OrderKind = 'piece' | 'packaging' | 'ship'
+// 'accessory' (12/12/2026): phụ kiện theo lệnh - kho Phụ kiện lập phiếu XK như đóng gói (ốc vít, bulon; gỗ / vải / mút mảnh gỗ).
+type OrderKind = 'piece' | 'packaging' | 'accessory' | 'ship'
+
+/** Đơn xuất bằng phiếu XK (nhập số nhiều dòng rồi "Lập phiếu xuất") - không có nút xác nhận từng dòng. */
+const isSlipKind = (kind: OrderKind) => kind === 'packaging' || kind === 'accessory'
 
 interface Order {
   id: string
@@ -59,6 +64,8 @@ interface Order {
   piCode?: string
   /** Đơn 'piece': kho Thành phẩm của lệnh. */
   finishedWarehouseCode?: string | null
+  /** Đơn 'accessory': id lệnh SX thật (id đơn có tiền tố để không trùng đơn đóng gói cùng lệnh). */
+  productionOrderId?: string
   lines: OrderLine[]
 }
 
@@ -202,7 +209,9 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
   const isMobile = useIsMobile()
   // 2026-09-03: so khớp theo GIA ĐÌNH thay vì đúng 1 literal - kho phụ (phoi-son-han-2,
   // vat-tu-tp-2...) giờ cũng chạy đúng nhánh nghiệp vụ của gia đình mình.
-  const isPieceScope = isFamilyScope(scope, PIECE_TRANSFER_SCOPE)
+  // Tổ gỗ (12/12/2026): kho Gỗ chuyển mảnh gỗ đã qua KCS sang kho Thành phẩm - cùng màn chuyển mảnh với kho Phôi/Hàn/Sơn.
+  const isGoScope = isFamilyScope(scope, 'go')
+  const isPieceScope = isFamilyScope(scope, PIECE_TRANSFER_SCOPE) || isGoScope
   const isShipScope = isFamilyScope(scope, SHIP_SCOPE)
 
   const [orders, setOrders]         = useState<Order[]>([])
@@ -250,17 +259,26 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
     return packagingItemsToOrders(summaries, mine)
   }, [scope])
 
+  // Phụ kiện theo lệnh (12/12/2026, anh Nhân chốt): ốc vít, bulon của hàng sắt + gỗ / vải / mút của mảnh gỗ - cùng cách lọc
+  // theo mã kho thật của vật tư như đóng gói (accessoryItemsToOrders).
+  const { data: accessoryOrders, error: accessoryOrdersError, refetch: refetchAccessoryOrders } = useFetch<Order[]>(async () => {
+    const summaries = await api.listProductionOrdersForStage()
+    if (summaries.length === 0) return []
+    const plan = await api.getAccessoryIssuePlan(summaries.map(o => o.id))
+    return accessoryItemsToOrders(summaries, plan, scope)
+  }, [scope])
 
   // Realtime: đơn xuất / đợt đóng gói / tồn đổi -> làm mới đúng danh sách tương ứng. Các hàm refetch này
   // đã gộp giữ số lượng đang gõ dở (xem comment phía trên), nên an toàn khi dữ liệu remote đổi.
   useRealtimeRefetch(['packaging-issues'], () => { void refetchPackagingOrders() })
+  useRealtimeRefetch(['accessory-issues'], () => { void refetchAccessoryOrders() })
   useRealtimeRefetch(['stock'], () => { void refetchPieceOrders() })
   // useFetch nuốt lỗi vào state `error` riêng, không throw ra ngoài — trước đây không màn nào đọc
   // field này nên 1 lỗi BE (vd ConflictException của getPieceTransferPlan) khiến danh sách chỉ
   // hiện trắng trơn "Không có lệnh xuất nào đang chờ xử lý" mà không có gợi ý gì (Critical C2).
   // packagingOrdersError giờ luôn có thể liên quan (không còn gán theo 1 scope cố định).
-  const activeListError = pieceOrdersError ?? packagingOrdersError
-  const retryActiveList = () => { refetchPieceOrders(); refetchPackagingOrders() }
+  const activeListError = pieceOrdersError ?? packagingOrdersError ?? accessoryOrdersError
+  const retryActiveList = () => { refetchPieceOrders(); refetchPackagingOrders(); refetchAccessoryOrders() }
 
   // Gộp CẢ 3 nguồn vào 1 state duy nhất trong CÙNG 1 effect (2026-09-04) - trước đây 3 effect
   // riêng, mỗi cái tự setOrders() ĐÈ TOÀN BỘ state bằng đúng slice của mình (mergeInputQty trả về
@@ -270,9 +288,9 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
   // effect nào chạy sau cùng "thắng" và xoá mất dữ liệu của effect kia. Gộp lại + giữ nguyên inputQty
   // đang gõ dở (cùng idiom TwoTierScreen ở components/sanxuat/core.tsx).
   useEffect(() => {
-    const next = [...(pieceOrders ?? []), ...(packagingOrders ?? [])]
+    const next = [...(pieceOrders ?? []), ...(packagingOrders ?? []), ...(accessoryOrders ?? [])]
     setOrders(prev => mergeInputQty(prev, next))
-  }, [pieceOrders, packagingOrders])
+  }, [pieceOrders, packagingOrders, accessoryOrders])
 
   const [transferBusyLine, setTransferBusyLine] = useState<string | null>(null)
   const [transferErrors, setTransferErrors] = useState<Record<string, string>>({})
@@ -347,6 +365,8 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
   // "Phiếu chờ ký" bên dưới rồi mới trừ tồn (cùng cách phiếu xuất sắt / vật tư hàn, sơn).
   const [slipBusy, setSlipBusy] = useState(false)
   const [slipMsg, setSlipMsg] = useState<{ ok: boolean; text: string; slip?: IssueSlip } | null>(null)
+  // Phụ kiện theo lệnh: người nhận ghi trên phiếu (chuyền / tổ gỗ...) - BE bắt buộc có người nhận.
+  const [accessoryRecipient, setAccessoryRecipient] = useState('')
   const createPackagingSlip = async (order: Order) => {
     // Cùng điều kiện với số "(n dòng)" trên nút: dòng nhập vượt không vào phiếu (trước bị hạ ngầm về mức tối đa - 13/11/2026).
     const lines = order.lines
@@ -355,9 +375,15 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
     if (lines.length === 0) return
     setSlipBusy(true); setSlipMsg(null)
     try {
+      const accessory = order.kind === 'accessory'
       const slip = await createIssueSlip({
-        recipientName: 'Chuyền kiểm / đóng gói',
-        lines: lines.map(({ l, q }) => ({ kind: 'PACKAGING', materialId: l.id, productionOrderId: order.id, qty: q })),
+        recipientName: accessory ? accessoryRecipient.trim() : 'Chuyền kiểm / đóng gói',
+        lines: lines.map(({ l, q }) => ({
+          kind: accessory ? 'ACCESSORY' : 'PACKAGING',
+          materialId: l.id,
+          productionOrderId: order.productionOrderId ?? order.id,
+          qty: q,
+        })),
       })
       const issued = new Set(lines.map(x => x.l.id))
       setOrders(prev => prev.map(o => o.id !== order.id ? o : { ...o, lines: o.lines.map(l => issued.has(l.id) ? { ...l, inputQty: '' } : l) }))
@@ -428,6 +454,11 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
         {selected.kind === 'packaging' && (
           <div style={{ marginBottom: 14, padding: '8px 14px', background: 'var(--bg-ede7f6)', border: '1px solid var(--fg-d1c4e9)', borderRadius: 8, fontSize: 12, color: 'var(--fg-4527a0)' }}>
             Nhập số rồi bấm &quot;Lập phiếu xuất&quot; → in phiếu, người nhận ký → tải ảnh ở &quot;Phiếu chờ ký&quot; bên dưới rồi xác nhận xuất - lúc đó mới trừ tồn. Số xuất không vượt số bộ đã qua Chuyền kiểm.
+          </div>
+        )}
+        {selected.kind === 'accessory' && (
+          <div style={{ marginBottom: 14, padding: '8px 14px', background: 'var(--bg-ede7f6)', border: '1px solid var(--fg-d1c4e9)', borderRadius: 8, fontSize: 12, color: 'var(--fg-4527a0)' }}>
+            Phụ kiện theo lệnh: ốc vít, bulon… theo định mức của SKU, và gỗ / vải / mút của mảnh gỗ. Nhập số rồi bấm &quot;Lập phiếu xuất&quot; → in phiếu, người nhận ký → tải ảnh ở &quot;Phiếu chờ ký&quot; bên dưới rồi xác nhận xuất - lúc đó mới trừ tồn. Số xuất không vượt định mức còn lại và tồn kho.
           </div>
         )}
         {/* phoi-son-han (piece transfer): mảnh không đan về kho Thành phẩm của lệnh (09/11/2026) - lệnh đã có kho thì cố định,
@@ -511,7 +542,7 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
                               disabled={transferBusyLine === l.id}
                               style={{ width: 72, padding: '4px 8px', border: `1px solid ${overAvail ? 'var(--fg-dc2626)' : 'var(--border)'}`, borderRadius: 6, fontSize: 13, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)' }}
                             />
-                            {selected.kind !== 'packaging' && <button onClick={() => confirmLine(selected.id, l.id)} disabled={!can || transferBusyLine === l.id}
+                            {!isSlipKind(selected.kind) && <button onClick={() => confirmLine(selected.id, l.id)} disabled={!can || transferBusyLine === l.id}
                               style={{ padding: '4px 12px', fontSize: 12, fontWeight: 600, border: 'none', borderRadius: 6, background: can ? ACCENT : 'var(--surface2)', color: can ? '#fff' : 'var(--text3)', cursor: can && transferBusyLine !== l.id ? 'pointer' : 'not-allowed', whiteSpace: 'nowrap' }}>
                               {transferBusyLine === l.id ? 'Đang gửi...' : 'Xác nhận'}
                             </button>}
@@ -519,7 +550,7 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
                           {/* 13/11/2026 (tổng duyệt 11/11): nhập vượt thì trước chỉ viền đỏ + nút khoá, không nói vì sao. */}
                           {overAvail && (
                             <div style={{ marginTop: 4, fontSize: 11, color: 'var(--fg-dc2626)' }}>
-                              Tối đa {l.availableQty.toLocaleString('vi-VN')}{selected.kind === 'packaging' ? ' (theo số bộ đã qua Chuyền kiểm và tồn kho)' : ''}
+                              Tối đa {l.availableQty.toLocaleString('vi-VN')}{selected.kind === 'packaging' ? ' (theo số bộ đã qua Chuyền kiểm và tồn kho)' : selected.kind === 'accessory' ? ' (theo định mức còn lại và tồn kho)' : ''}
                             </div>
                           )}
                           {transferErrors[l.id] && (
@@ -537,9 +568,11 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
             </tbody>
           </table>
         </div>
-        {selected.kind === 'packaging' && (() => {
+        {isSlipKind(selected.kind) && (() => {
           const n = selected.lines.filter(l => Number(l.inputQty) > 0 && Number(l.inputQty) <= l.availableQty).length
           const nOver = selected.lines.filter(l => Number(l.inputQty) > l.availableQty).length
+          const needRecipient = selected.kind === 'accessory' && !accessoryRecipient.trim()
+          const canSlip = n > 0 && !slipBusy && !needRecipient
           return (
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 12 }}>
               <span style={{ fontSize: 12, color: nOver > 0 ? 'var(--fg-dc2626)' : 'var(--text3)' }}>
@@ -548,20 +581,29 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
                   : 'Nhập số ở cột “Xuất” cho các vật tư cần cấp rồi lập 1 phiếu xuất cho cả lệnh.'}
               </span>
               <div style={{ flex: 1 }} />
+              {selected.kind === 'accessory' && (
+                <input
+                  value={accessoryRecipient}
+                  onChange={e => setAccessoryRecipient(e.target.value)}
+                  placeholder="Người nhận (bắt buộc)"
+                  maxLength={100}
+                  style={{ width: 180, padding: '7px 10px', fontSize: 13, border: `1px solid ${needRecipient && n > 0 ? 'var(--fg-dc2626)' : 'var(--border)'}`, borderRadius: 8, background: 'var(--surface)', color: 'var(--text)' }}
+                />
+              )}
               {slipMsg?.slip && (
                 <button onClick={() => printIssueSlip(slipMsg.slip!)} style={{ padding: '7px 12px', fontSize: 12, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer' }}>
                   In {slipMsg.slip.code}
                 </button>
               )}
-              <button onClick={() => void createPackagingSlip(selected)} disabled={n === 0 || slipBusy}
-                style={{ padding: '8px 18px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, background: n > 0 && !slipBusy ? ACCENT : 'var(--surface2)', color: n > 0 && !slipBusy ? '#fff' : 'var(--text3)', cursor: n > 0 && !slipBusy ? 'pointer' : 'not-allowed' }}>
+              <button onClick={() => void createPackagingSlip(selected)} disabled={!canSlip}
+                style={{ padding: '8px 18px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, background: canSlip ? ACCENT : 'var(--surface2)', color: canSlip ? '#fff' : 'var(--text3)', cursor: canSlip ? 'pointer' : 'not-allowed' }}>
                 {slipBusy ? 'Đang lập…' : `Lập phiếu xuất${n > 0 ? ` (${n} dòng)` : ''}`}
               </button>
               {slipMsg && <div style={{ width: '100%', fontSize: 12, color: slipMsg.ok ? 'var(--fg-2e7d32)' : 'var(--fg-dc2626)' }}>{slipMsg.text}</div>}
             </div>
           )
         })()}
-        {selected.kind === 'packaging' && (
+        {isSlipKind(selected.kind) && (
           <div style={{ marginTop: 20 }}>
             <IssueSlipCartProvider><PhieuXuatPage listOnly /></IssueSlipCartProvider>
           </div>
@@ -593,7 +635,7 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
         ) : orders.length === 0 ? (
           <div style={emptyBox}>Không có lệnh xuất nào đang chờ xử lý</div>
         ) : isMobile ? (
-          <MobileListCards emptyText="Không có lệnh xuất nào" items={orders.map(order => { const cfg = STATUS[getStatus(order)]; return { key: String(order.id), onClick: () => setSelectedId(order.id), title: order.skuCode ? <><b>{order.skuCode}</b>{order.skuName && <span style={{ color: 'var(--text3)' }}> — {order.skuName}</span>}</> : <b>{order.skuName ?? '—'}</b>, badge: <span style={{ ...badge, color: cfg.color, background: cfg.bg }}>{cfg.label}</span>, meta: [{ label: 'PO', value: order.poNumber ?? order.ref }, { label: 'Lệnh', value: <LenhCode piCode={order.piCode} /> }, { label: order.kind === 'ship' ? 'Số SKU' : 'Số lượng vật tư', value: order.lines.length }] } })} />
+          <MobileListCards emptyText="Không có lệnh xuất nào" items={orders.map(order => { const cfg = STATUS[getStatus(order)]; return { key: String(order.id), onClick: () => setSelectedId(order.id), title: order.skuCode ? <><b>{order.skuCode}</b>{order.skuName && <span style={{ color: 'var(--text3)' }}> — {order.skuName}</span>}</> : <b>{order.skuName ?? '—'}</b>, badge: <span style={{ ...badge, color: cfg.color, background: cfg.bg }}>{cfg.label}</span>, meta: [{ label: 'PO', value: order.poNumber ?? order.ref }, { label: 'Lệnh', value: <LenhCode piCode={order.piCode} /> }, { label: order.kind === 'ship' ? 'Số SKU' : 'Số lượng vật tư', value: order.lines.length }, ...(isSlipKind(order.kind) ? [{ label: 'Loại', value: order.kind === 'accessory' ? 'Phụ kiện theo lệnh' : 'Đóng gói' }] : [])] } })} />
         ) : (
           // PO | PI | SKU | Số lượng vật tư | Trạng thái — mọi kho (không có hạn giao). Đơn nội bộ
           // (piece/packaging) có cả PO lẫn PI thật; đơn ship (xuất thẳng cho khách) chỉ có PO (mã
@@ -625,6 +667,8 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
                           {order.skuCode
                             ? <><span style={{ fontWeight: 600 }}>{order.skuCode}</span>{order.skuName && <span style={{ color: 'var(--text3)', marginLeft: 6 }}>{order.skuName}</span>}</>
                             : <span style={{ fontWeight: 600 }}>{order.skuName ?? '—'}</span>}
+                          {/* 12/12/2026: 1 lệnh có thể có cả đơn đóng gói lẫn đơn phụ kiện - ghi loại để phân biệt. */}
+                          {isSlipKind(order.kind) && <span style={{ color: 'var(--text3)', marginLeft: 6, fontSize: 12 }}>· {order.kind === 'accessory' ? 'Phụ kiện theo lệnh' : 'Đóng gói'}</span>}
                         </div>
                       </td>
                       <td style={{ ...td, textAlign: 'right', color: 'var(--text3)' }}>{order.lines.length}</td>
@@ -639,12 +683,12 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
       )}
       {/* 09/11/2026: phiếu chuyển mảnh đã lập, chờ kho nhận - in phiếu để người nhận ký (v8 4.1/4.2). */}
       {/* Đổi xưởng (10/11/2026): hàng đang giữ cho lệnh ở kho này cần chuyển sang kho xưởng mới. */}
-      {isPieceScope && <div style={{ marginTop: 24 }}><WorkshopMovePanel /></div>}
+      {isPieceScope && !isGoScope && <div style={{ marginTop: 24 }}><WorkshopMovePanel /></div>}
       {isPieceScope && <OutgoingTransfersPanel warehouseId={myWarehouse?.id ?? null} />}
       {isPieceScope && <DoneTransfersPanel warehouseId={myWarehouse?.id ?? null} />}
       {/* Phiếu xuất đóng gói chờ ký / đã xuất của kho (09/11/2026). */}
       {/* 07/12/2026 (V15): kho thành phẩm chỉ có booking cũng thấy danh sách phiếu (gồm phiếu XK của booking). */}
-      {!isPieceScope && ((packagingOrders ?? []).length > 0 || isShipScope || scope == null) && (
+      {!isPieceScope && ((packagingOrders ?? []).length > 0 || (accessoryOrders ?? []).length > 0 || isShipScope || scope == null) && (
         <div style={{ marginTop: 24 }}>
           <IssueSlipCartProvider><PhieuXuatPage listOnly /></IssueSlipCartProvider>
         </div>

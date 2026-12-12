@@ -46,6 +46,7 @@ export const AUDIT_TABLE_LABEL: Record<string, string> = {
   ProductionBatch: 'Lô sản xuất',
   MaterialIssue: 'Xuất vật tư tiêu hao',
   PackagingIssue: 'Xuất vật tư đóng gói',
+  AccessoryIssue: 'Xuất phụ kiện theo lệnh',
   MaterialYieldRecipe: 'Công thức vật tư thành phẩm',
   MaterialYieldIssue: 'Xuất vật tư theo định mức cắt',
   MaterialYieldRecipeIssue: 'Xuất vật tư theo công thức',

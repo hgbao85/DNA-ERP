@@ -5,7 +5,7 @@
  */
 import { warehouseFamilyOf } from './warehouseFamily'
 
-export type WarehouseKind = 'PHOI' | 'HAN' | 'SON' | 'PHU_KIEN' | 'THANH_PHAM'
+export type WarehouseKind = 'PHOI' | 'HAN' | 'SON' | 'PHU_KIEN' | 'THANH_PHAM' | 'GO'
 export type WorkshopKey = 'PHU_AN' | 'PHUOC_AN'
 
 export const FIXED_WAREHOUSES: Record<string, { name: string; kind: WarehouseKind; workshop: WorkshopKey | null }> = {
@@ -15,6 +15,8 @@ export const FIXED_WAREHOUSES: Record<string, { name: string; kind: WarehouseKin
   'phoi-son-han-phoi-pha': { name: 'Kho Phôi Phước An', kind: 'PHOI', workshop: 'PHUOC_AN' },
   'phoi-son-han-han-pha': { name: 'Kho Hàn Phước An', kind: 'HAN', workshop: 'PHUOC_AN' },
   'vat-tu-tp': { name: 'Kho Phụ kiện', kind: 'PHU_KIEN', workshop: null },
+  // Tổ gỗ (12/12/2026, BE migration 20261212110000_to_go).
+  'go-pa': { name: 'Kho Gỗ Phú An', kind: 'GO', workshop: 'PHU_AN' },
 }
 
 /** Loại kho theo mã: kho cố định ở trên, kho phụ Admin tạo thêm theo nhóm (vat-tu-tp-* = Phụ kiện, thanh-pham-* = Thành phẩm).
@@ -26,6 +28,7 @@ export function warehouseKindOf(code: string | null | undefined): WarehouseKind 
   const family = warehouseFamilyOf(code)
   if (family === 'vat-tu-tp') return 'PHU_KIEN'
   if (family === 'thanh-pham') return 'THANH_PHAM'
+  if (family === 'go') return 'GO'
   return null
 }
 

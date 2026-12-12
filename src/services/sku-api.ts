@@ -106,6 +106,7 @@ interface BePiece {
   qtyPerUnit: number;
   needsHan: boolean;
   needsSon: boolean;
+  needsGo?: boolean;
   steel: BeSteelSegment[];
   wire: BePieceMaterialLine[];
   nail: BePieceMaterialLine[];
@@ -114,6 +115,8 @@ interface BePiece {
   /** Vật tư thành phẩm (2026-10-01, vd chân nhôm) - nhóm con FINISHED_COMPONENT của Sắt, phẳng
    *  như plasticButton (PieceMaterialItem), KHÁC materialYields bên dưới (không tự nó là PieceMaterialYield). */
   finishedComponent: BePieceMaterialLine[];
+  /** Hàng gỗ/sofa (12/12/2026): gỗ / vải / mút của mảnh gỗ. */
+  wood?: BePieceMaterialLine[];
   materialYields: BePieceMaterialYieldLine[];
 }
 
@@ -185,6 +188,7 @@ const CHILD_GROUP_TO_BE: Record<Exclude<ManhChildGroup, 'sat' | 'vatTuTP'>, stri
   tanRut: 'RIVET',
   nutNhua: 'PLASTIC_BUTTON',
   vatTuThanhPham: 'FINISHED_COMPONENT',
+  go: 'WOOD',
 };
 
 function toManhRow(p: BePiece): ManhRow {
@@ -235,6 +239,7 @@ function toManhRow(p: BePiece): ManhRow {
     qtyPerSku: String(p.qtyPerUnit),
     needsHan: p.needsHan,
     needsSon: p.needsSon,
+    needsGo: p.needsGo ?? false,
     children: [
       ...steelChildren,
       ...lineChildren(p.wire, 'day'),
@@ -242,6 +247,7 @@ function toManhRow(p: BePiece): ManhRow {
       ...lineChildren(p.rivet, 'tanRut'),
       ...lineChildren(p.plasticButton, 'nutNhua'),
       ...lineChildren(p.finishedComponent, 'vatTuThanhPham'),
+      ...lineChildren(p.wood ?? [], 'go'),
       ...yieldChildren,
     ],
   };
@@ -414,8 +420,9 @@ export async function updateSkuManhQuota(
     pieces: rows.map((r) => ({
       name: r.name,
       qtyPerUnit: Number(r.qtyPerSku) || 1,
-      needsHan: r.needsHan,
-      needsSon: r.needsSon,
+      needsHan: r.needsGo ? false : r.needsHan,
+      needsSon: r.needsGo ? false : r.needsSon,
+      needsGo: r.needsGo ?? false,
       segments: r.children
         .filter((c) => c.group === 'sat')
         .map((c) => ({

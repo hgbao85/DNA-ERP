@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import FloorStoppedBanner from '../../../components/FloorStoppedBanner'
-import { QrCode, ClipboardList, Settings, Grid, Package, Boxes, Warehouse, ClipboardCheck, Box, CalendarClock, Wrench, Flame, SprayCan, Check, Frame, Layers, Play, Ruler, AlertTriangle, Eye, Scissors, CalendarDays, ArrowLeftRight, PencilLine, Factory } from 'lucide-react'
+import { QrCode, ClipboardList, Settings, Grid, Package, Boxes, Warehouse, ClipboardCheck, Box, CalendarClock, Wrench, Flame, SprayCan, Check, Frame, Layers, Play, Ruler, AlertTriangle, Eye, Scissors, CalendarDays, ArrowLeftRight, PencilLine, Factory, TreePine } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
 import { useUrlState } from '../../../hooks/useUrlState'
 import { useWorkQueue } from '../../../context/WorkQueueContext'
@@ -32,6 +32,7 @@ import SKUListPage from '../ProductionPlan/SKUListPage'
 import KcsPhoiPage from '../Kcs/KcsPhoiPage'
 import KcsHanPage from '../Kcs/KcsHanPage'
 import KcsSonPage from '../Kcs/KcsSonPage'
+import KcsGoPage from '../Kcs/KcsGoPage'
 import QlsxFloorPage from '../Floor/QlsxFloorPage'
 import QlsxKcsPhoiStats from '../Floor/QlsxKcsPhoiStats'
 import StageDailyPage from '../Floor/StageDailyPage'
@@ -48,7 +49,7 @@ type TabId =
   | 'han-khung-han' | 'son-manh-cho-dan'
   | 'weaving-points' | 'sku-list'
   | 'materials' | 'warehouses' | 'setup'
-  | 'kcs-phoi' | 'kcs-han' | 'kcs-son' | 'loi-kcs-phoi'
+  | 'kcs-phoi' | 'kcs-han' | 'kcs-son' | 'kcs-go' | 'loi-kcs-phoi'
   | 'san-luong-xuong' | 'so-bao-vuot-doan' | 'xem-cac-to' | 'sat-sku-huy' | 'tien-do-theo-ngay' | 'dong-bo-phoi-han' | 'nhap-san-luong'
   | 'toi-uu-cat-sat'
 
@@ -57,7 +58,7 @@ const TAB_VALUES: TabId[] = [
   'han-khung-han', 'son-manh-cho-dan',
   'weaving-points', 'sku-list',
   'materials', 'warehouses', 'setup',
-  'kcs-phoi', 'kcs-han', 'kcs-son', 'loi-kcs-phoi', 'san-luong-xuong', 'so-bao-vuot-doan', 'xem-cac-to', 'sat-sku-huy', 'tien-do-theo-ngay',
+  'kcs-phoi', 'kcs-han', 'kcs-son', 'kcs-go', 'loi-kcs-phoi', 'san-luong-xuong', 'so-bao-vuot-doan', 'xem-cac-to', 'sat-sku-huy', 'tien-do-theo-ngay',
   'dong-bo-phoi-han', 'nhap-san-luong', 'toi-uu-cat-sat',
 ]
 const isTabId = (v: string | null): v is TabId => !!v && (TAB_VALUES as string[]).includes(v)
@@ -126,6 +127,7 @@ const NAV_GROUP: Record<string, { key: string; label: string }> = {
   'kcs-phoi': { key: 'kcs', label: 'Chấm KCS' },
   'kcs-han': { key: 'kcs', label: 'Chấm KCS' },
   'kcs-son': { key: 'kcs', label: 'Chấm KCS' },
+  'kcs-go': { key: 'kcs', label: 'Chấm KCS' },
   'sku-list': { key: 'kho', label: 'Danh mục & kho' },
   'materials': { key: 'kho', label: 'Danh mục & kho' },
   'warehouses': { key: 'kho', label: 'Danh mục & kho' },
@@ -237,6 +239,8 @@ export default function MfgApp({ onBack }: MfgAppProps) {
     ...(isKcs ? [{ id: 'kcs-phoi' as TabId, label: 'Phôi', icon: <Wrench size={16} /> }] : []),
     ...(isKcs ? [{ id: 'kcs-han' as TabId, label: 'Hàn', icon: <Flame size={16} /> }] : []),
     ...(isKcs ? [{ id: 'kcs-son' as TabId, label: 'Sơn', icon: <SprayCan size={16} /> }] : []),
+    // Tổ gỗ (12/12/2026): mảnh gỗ thủ kho Gỗ báo - KCS chấm lấy mẫu.
+    ...(isKcs ? [{ id: 'kcs-go' as TabId, label: 'Gỗ', icon: <TreePine size={16} /> }] : []),
     ...((isKcs || isDirector) ? [{ id: 'loi-kcs-phoi' as TabId, label: 'Lỗi KCS Phôi', icon: <AlertTriangle size={16} /> }] : []),
     ...(isProdMgr ? [{ id: 'sku-list' as TabId, label: 'Danh sách SKU', icon: <Package size={16} /> }] : []),
     ...(canSeeWarehouses ? [{ id: 'materials' as TabId, label: 'Tổng hợp vật tư', icon: <Boxes size={16} /> }] : []),
@@ -325,6 +329,7 @@ export default function MfgApp({ onBack }: MfgAppProps) {
         {tab === 'kcs-phoi' && isKcs && <KcsPhoiPage />}
         {tab === 'kcs-han' && isKcs && <KcsHanPage />}
         {tab === 'kcs-son' && isKcs && <KcsSonPage />}
+        {tab === 'kcs-go' && isKcs && <KcsGoPage />}
         {tab === 'loi-kcs-phoi' && (isKcs || isDirector) && <QlsxKcsPhoiStats />}
         {tab === 'weaving-points' && canManageBom && <WeavingPointsPage readOnly />}
         {tab === 'sku-list' && isProdMgr && <SKUListPage readOnly />}
