@@ -273,6 +273,36 @@ export const warehouseGroup: GuideGroup = {
       sourceRefs: ['src/modules/pages/InboundWarehouse/ToGoBaoManhPage.tsx', 'src/modules/pages/InboundWarehouse/toGoModel.ts', 'DNA-ERP-BE/src/modules/production-batches/go-batches.service.ts'],
     },
     {
+      id: 'wh-phu-tai-nhap-khung',
+      title: 'Phú Tài nhập khung (xưởng gia công ngoài)',
+      roles: ['warehouse'],
+      purpose: 'Xưởng Phú Tài cắt + hàn khung theo phương án cắt của mình rồi giao khung về Kho Sơn Phú An. Tài khoản Phú Tài chỉ nhập số khung hàn xong theo từng lệnh; KCS của mình chấm 1 lần khi khung về (không qua KCS Phôi).',
+      preconditions: ['Tài khoản Phú Tài: thủ kho, kho đang làm là Kho Hàn Phú Tài (nhận sắt thì đổi sang Kho Phôi Phú Tài).', 'QLSX đã bấm "Bắt đầu" cho lệnh và lệnh không tạm dừng.'],
+      mock: {
+        title: 'Phú Tài nhập khung',
+        columns: ['Khung / mảnh', 'Cần', 'Đã nhập', 'Chờ KCS', 'Đạt', 'Lỗi (đã chấm)', 'Còn nhập được', 'Nhập lần này (gửi KCS)'],
+        rows: [['Khung ghế', '750', '300', '100', '195', '5', '450', '___']],
+        buttons: ['Chỉ lệnh còn việc', 'Gửi KCS'],
+      },
+      steps: [
+        'Sắt của lệnh: NCC giao về Kho Phôi Phú An; thủ kho Phôi Phú An lập phiếu chuyển kho của lệnh sang Kho Phôi Phú Tài (mục "Xuất theo đơn hàng" > Chuyển hàng của lệnh). Phú Tài nhận ở "Nhập kho > Nhập nội bộ". Que hàn xuất thẳng từ Kho Hàn Phú An bằng phiếu XK theo lệnh.',
+        'Mở tab "Phú Tài nhập khung". Danh sách chỉ có lệnh của Phú Tài, có cột "Hạn giao khung" (mốc KHSX đặt).',
+        { text: 'Bấm vào lệnh, nhập số khung hàn xong ở ô "Nhập lần này (gửi KCS)" rồi bấm "Gửi KCS".', critical: true },
+        'Khung về Phú An: KCS chấm ở tab "Hàn". Đạt thì khung vào Kho Hàn Phú Tài; lập phiếu chuyển sang Kho Sơn Phú An ở "Xuất theo đơn hàng", thủ kho Sơn nhận theo phiếu có ký + ảnh.',
+        'Phú Tài giao đủ khung: KHSX bấm "Kết thúc lệnh Phú Tài (xoá sắt dư)" ở màn Lệnh SX - sắt còn ở Kho Phôi Phú Tài ghi là đã dùng + hao hụt.',
+      ],
+      result: 'Bảng mốc có cột "Phú Tài giao khung" (đếm khung KCS đạt) và báo trễ theo mốc KHSX đặt.',
+      warnings: [
+        'Không nhập vượt số còn nhập được. Phần KCS chấm lỗi / thiếu bị trừ - Phú Tài làm bù rồi nhập lại.',
+        'Kết thúc lệnh không hoàn tác được - chỉ bấm khi đã giao đủ khung.',
+      ],
+      commonErrors: [
+        { issue: '"Chỉ tài khoản của xưởng gia công ngoài ... được nhập khung"', cause: 'Kho đang làm không phải kho của Phú Tài.', fix: 'Đổi "Kho đang làm" sang Kho Hàn Phú Tài.' },
+      ],
+      tags: ['phú tài', 'gia công ngoài', 'nhập khung', 'giao khung'],
+      sourceRefs: ['src/modules/pages/InboundWarehouse/PhuTaiNhapKhungPage.tsx', 'DNA-ERP-BE/src/modules/production-batches/outsource-batches.service.ts'],
+    },
+    {
       id: 'wh-kho-go-ton-chuyen',
       title: 'Kho Gỗ — Tồn mảnh và chuyển mảnh gỗ sang kho Thành phẩm',
       roles: ['warehouse'],

@@ -30,6 +30,7 @@ import ChangeWorkshopDialog from '../../../components/ChangeWorkshopDialog'
 import { canChangeWorkshop, itemApprovalStatuses, workshopChangeAction, WORKSHOP_LOCKED_TEXT } from '../../../components/changeWorkshopRules'
 import LenhCodeText from '../../../components/LenhCodeText'
 import { getWorkshops } from '../../../services/workshops-api'
+import OutsourceCloseButton from './OutsourceCloseButton'
 import type { Workshop, WorkshopRef } from '../../../types/workshop'
 import { fmtMm, fmtPercent } from '../../../utils/numberFormat'
 import { getCuttingDefaults } from '../../../services/cutting-batch-api'
@@ -106,6 +107,7 @@ const savedFormValues = (item: any): Record<DeadlineFormField, string | null> =>
   SON: savedStageDay(item, 'FRAME_SON') ?? null,
   FRAME: savedStageDay(item, 'FRAME') ?? null,
   WEAVING: savedStageDay(item, 'WEAVING') ?? null,
+  OUTSOURCE_FRAME: savedStageDay(item, 'OUTSOURCE_FRAME') ?? null,
   ASSEMBLY_START: savedStageDay(item, 'ASSEMBLY_START') ?? null,
   ASSEMBLY_DONE: savedStageDay(item, 'ASSEMBLY_DONE') ?? null,
   TRANSFER_CHECK: savedStageDay(item, 'TRANSFER_CHECK') ?? null,
@@ -147,17 +149,19 @@ type EditVals = {
   WEAVING: string; TRANSFER_CHECK: string; PACKAGING_START: string; PACKAGING: string
   /** Hàng gỗ/sofa (11/12/2026): 2 mốc lắp ráp - không có công thức gợi ý, nhập tay. */
   ASSEMBLY_START: string; ASSEMBLY_DONE: string
+  /** Phú Tài (14/12/2026): ngày xưởng gia công ngoài giao đủ khung - nhập tay, chỉ lệnh làm ở Phú Tài. */
+  OUTSOURCE_FRAME: string
 }
 type EditField = keyof EditVals
 type EditEst = Record<EditField, boolean>
 const EMPTY_EDIT_VALS: EditVals = {
   materialDeadline: '', finishedMaterialDeadline: '', deliveryDeadline: '',
   PHOI_START: '', PHOI: '', HAN: '', SON: '', FRAME: '', WEAVING: '', TRANSFER_CHECK: '', PACKAGING_START: '', PACKAGING: '',
-  ASSEMBLY_START: '', ASSEMBLY_DONE: '',
+  ASSEMBLY_START: '', ASSEMBLY_DONE: '', OUTSOURCE_FRAME: '',
 }
 /** Phần A – Đợt 9: ô của form -> loại mốc công đoạn khi so với giá trị đã lưu (dòng Sếp đã duyệt chỉ gửi ô đã đổi). */
-const APPROVED_STAGE_FIELDS: [EditField, 'FRAME' | 'WEAVING' | 'TRANSFER_CHECK' | 'PACKAGING' | 'FRAME_PHOI' | 'FRAME_HAN' | 'FRAME_SON' | 'PHOI_START' | 'PACKAGING_START' | 'ASSEMBLY_START' | 'ASSEMBLY_DONE'][] = [
-  ['PHOI_START', 'PHOI_START'], ['PHOI', 'FRAME_PHOI'], ['HAN', 'FRAME_HAN'], ['SON', 'FRAME_SON'], ['FRAME', 'FRAME'],
+const APPROVED_STAGE_FIELDS: [EditField, 'FRAME' | 'WEAVING' | 'TRANSFER_CHECK' | 'PACKAGING' | 'FRAME_PHOI' | 'FRAME_HAN' | 'FRAME_SON' | 'PHOI_START' | 'PACKAGING_START' | 'ASSEMBLY_START' | 'ASSEMBLY_DONE' | 'OUTSOURCE_FRAME'][] = [
+  ['PHOI_START', 'PHOI_START'], ['PHOI', 'FRAME_PHOI'], ['HAN', 'FRAME_HAN'], ['OUTSOURCE_FRAME', 'OUTSOURCE_FRAME'], ['SON', 'FRAME_SON'], ['FRAME', 'FRAME'],
   ['WEAVING', 'WEAVING'], ['ASSEMBLY_START', 'ASSEMBLY_START'], ['ASSEMBLY_DONE', 'ASSEMBLY_DONE'], ['TRANSFER_CHECK', 'TRANSFER_CHECK'], ['PACKAGING_START', 'PACKAGING_START'], ['PACKAGING', 'PACKAGING'],
 ]
 /** Ô của form -> khoá ngày của suggestTimeline. */
@@ -730,6 +734,7 @@ export default function LenhSXPage() {
         // 2 mốc lắp ráp (hàng gỗ) không có ngày gợi ý - không gắn nhãn "đề xuất", ô trống là chưa đặt.
         ASSEMBLY_START: false,
         ASSEMBLY_DONE: false,
+        OUTSOURCE_FRAME: false,
         PACKAGING_START: !hasStage(item, 'PACKAGING_START'),
         PACKAGING: !hasStage(item, 'PACKAGING'),
       }
@@ -746,6 +751,7 @@ export default function LenhSXPage() {
         TRANSFER_CHECK: savedStageDay(item, 'TRANSFER_CHECK') ?? '',
         ASSEMBLY_START: savedStageDay(item, 'ASSEMBLY_START') ?? '',
         ASSEMBLY_DONE: savedStageDay(item, 'ASSEMBLY_DONE') ?? '',
+        OUTSOURCE_FRAME: savedStageDay(item, 'OUTSOURCE_FRAME') ?? '',
         PACKAGING_START: savedStageDay(item, 'PACKAGING_START') ?? '',
         PACKAGING: savedStageDay(item, 'PACKAGING') ?? '',
       }
@@ -808,7 +814,7 @@ export default function LenhSXPage() {
   })()
 
   // Phần A – Đợt 9 phần 2: dựng payload từng dòng SẼ GỬI - dùng chung cho Lưu và cho việc kiểm thứ tự mốc ngược (Q9-2) ngay trên form.
-  type StageOut = { stageType: 'FRAME' | 'WEAVING' | 'TRANSFER_CHECK' | 'PACKAGING' | 'FRAME_PHOI' | 'FRAME_HAN' | 'FRAME_SON' | 'PHOI_START' | 'PACKAGING_START' | 'ASSEMBLY_START' | 'ASSEMBLY_DONE'; deadline: string }
+  type StageOut = { stageType: 'FRAME' | 'WEAVING' | 'TRANSFER_CHECK' | 'PACKAGING' | 'FRAME_PHOI' | 'FRAME_HAN' | 'FRAME_SON' | 'PHOI_START' | 'PACKAGING_START' | 'ASSEMBLY_START' | 'ASSEMBLY_DONE' | 'OUTSOURCE_FRAME'; deadline: string }
   type ItemOut = { itemId: string; materialDeadline?: string; finishedMaterialDeadline?: string; deliveryDeadline?: string; stages?: StageOut[] }
   const buildItemsOut = (): { idx: number; out: ItemOut; sent: DeadlineValues; delivery: string | null }[] => {
     if (!editingPI) return []
@@ -845,7 +851,7 @@ export default function LenhSXPage() {
       if (vals.materialDeadline && isCommittable(idx, 'materialDeadline')) putTop('materialDeadline')
       if (vals.finishedMaterialDeadline && isCommittable(idx, 'finishedMaterialDeadline')) putTop('finishedMaterialDeadline')
       if (vals.deliveryDeadline && isCommittable(idx, 'deliveryDeadline')) { out.deliveryDeadline = iso(vals.deliveryDeadline); delivery = vals.deliveryDeadline }
-      for (const field of ['FRAME', 'WEAVING', 'ASSEMBLY_START', 'ASSEMBLY_DONE', 'TRANSFER_CHECK', 'PACKAGING'] as const) {
+      for (const field of ['FRAME', 'WEAVING', 'ASSEMBLY_START', 'ASSEMBLY_DONE', 'OUTSOURCE_FRAME', 'TRANSFER_CHECK', 'PACKAGING'] as const) {
         if (vals[field] && isCommittable(idx, field)) putStage(field, field)
       }
       // Phần A – Đợt 3 (V4-4): Bắt đầu Phôi (M2) và Bắt đầu đóng gói (M4) LUÔN được lưu khi bấm Lưu, kể cả đang là đề xuất.
@@ -1459,6 +1465,10 @@ export default function LenhSXPage() {
                       Mở Tối ưu cắt sắt <ChevronRight size={13}/>
                     </Link>}
                   </div>
+                )}
+                {/* Phú Tài (14/12/2026, câu 7b): lệnh xưởng gia công ngoài đã duyệt - KHSX / Admin kết thúc lệnh, xoá sắt dư ở Kho Phôi Phú Tài. */}
+                {canConfirmRecheck && items.some((it: any) => it.workshop?.code === 'PHU_TAI' && it.prodApproval?.status === 'APPROVED') && (
+                  <OutsourceCloseButton piId={pi.id} onDone={() => refetch()} />
                 )}
               </div>
 
@@ -2529,6 +2539,8 @@ export default function LenhSXPage() {
                         </div>
                       )}
                       <div style={{ display:'grid', gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))', gap:8 }}>
+                        {/* Chỉ lệnh Phú Tài mới có mốc này; lệnh khác lỡ có ngày cũ thì vẫn hiện để còn thấy/sửa. */}
+                        {(item.workshop?.code === 'PHU_TAI' || !!vals.OUTSOURCE_FRAME) && dateInput('Phú Tài giao khung', 'OUTSOURCE_FRAME')}
                         {dateInput('Nhập đan', 'WEAVING')}
                         {dateInput('Bắt đầu lắp ráp (hàng gỗ)', 'ASSEMBLY_START')}
                         {dateInput('Lắp xong (hàng gỗ)', 'ASSEMBLY_DONE')}

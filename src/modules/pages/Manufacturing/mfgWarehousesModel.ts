@@ -55,7 +55,7 @@ export function thongKeTheKho(items: Pick<StockItem, 'materialId' | 'qty'>[]): {
 }
 
 /** 7 kho cố định không xoá được (BE PROTECTED_WAREHOUSE_CODES). */
-export const BASE_CODES = new Set(['phoi-son-han', 'vat-tu-tp', 'thanh-pham', 'phoi-son-han-han-pa', 'phoi-son-han-son-pa', 'phoi-son-han-phoi-pha', 'phoi-son-han-han-pha'])
+export const BASE_CODES = new Set(['phoi-son-han', 'vat-tu-tp', 'thanh-pham', 'phoi-son-han-han-pa', 'phoi-son-han-son-pa', 'phoi-son-han-phoi-pha', 'phoi-son-han-han-pha', 'phoi-son-han-phoi-pt', 'phoi-son-han-han-pt'])
 
 /** Kho ảo (SUPPLIER / PRODUCTION / SCRAP / OPENING_BALANCE) không sửa tồn, không thêm vật tư, không xoá. */
 export function quyenTrenKho(isAdmin: boolean, wh: WhQuyen): { canWrite: boolean; isDeletable: boolean } {
