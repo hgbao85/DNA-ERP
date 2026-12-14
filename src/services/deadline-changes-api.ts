@@ -14,6 +14,8 @@ export const DEADLINE_FIELDS = [
   { key: 'stage.PHOI_START', label: 'Bắt đầu Phôi' },
   { key: 'stage.FRAME_PHOI', label: 'Phôi' },
   { key: 'stage.FRAME_HAN', label: 'Hàn' },
+  // Phú Tài (14/12/2026): xưởng gia công ngoài giao đủ khung - SKU không làm ở Phú Tài để trống.
+  { key: 'stage.OUTSOURCE_FRAME', label: 'Phú Tài giao khung' },
   { key: 'stage.FRAME_SON', label: 'Sơn' },
   { key: 'stage.FRAME', label: 'Khung' },
   { key: 'stage.WEAVING', label: 'Nhập đan' },

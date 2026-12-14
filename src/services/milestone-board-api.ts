@@ -6,6 +6,7 @@ export type MilestoneKey =
   | 'MUA_VT_KHUNG'
   | 'PHOI'
   | 'HAN'
+  | 'PHU_TAI_GIAO'
   | 'SON'
   | 'KHUNG'
   | 'DAN'

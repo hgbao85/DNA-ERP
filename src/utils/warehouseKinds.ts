@@ -6,7 +6,7 @@
 import { warehouseFamilyOf } from './warehouseFamily'
 
 export type WarehouseKind = 'PHOI' | 'HAN' | 'SON' | 'PHU_KIEN' | 'THANH_PHAM' | 'GO'
-export type WorkshopKey = 'PHU_AN' | 'PHUOC_AN'
+export type WorkshopKey = 'PHU_AN' | 'PHUOC_AN' | 'PHU_TAI'
 
 export const FIXED_WAREHOUSES: Record<string, { name: string; kind: WarehouseKind; workshop: WorkshopKey | null }> = {
   'phoi-son-han': { name: 'Kho Phôi Phú An', kind: 'PHOI', workshop: 'PHU_AN' },
@@ -14,6 +14,9 @@ export const FIXED_WAREHOUSES: Record<string, { name: string; kind: WarehouseKin
   'phoi-son-han-son-pa': { name: 'Kho Sơn Phú An', kind: 'SON', workshop: 'PHU_AN' },
   'phoi-son-han-phoi-pha': { name: 'Kho Phôi Phước An', kind: 'PHOI', workshop: 'PHUOC_AN' },
   'phoi-son-han-han-pha': { name: 'Kho Hàn Phước An', kind: 'HAN', workshop: 'PHUOC_AN' },
+  // Phú Tài - xưởng gia công ngoài (14/12/2026, BE migration 20261214100000_phu_tai).
+  'phoi-son-han-phoi-pt': { name: 'Kho Phôi Phú Tài', kind: 'PHOI', workshop: 'PHU_TAI' },
+  'phoi-son-han-han-pt': { name: 'Kho Hàn Phú Tài', kind: 'HAN', workshop: 'PHU_TAI' },
   'vat-tu-tp': { name: 'Kho Phụ kiện', kind: 'PHU_KIEN', workshop: null },
   // Tổ gỗ (12/12/2026, BE migration 20261212110000_to_go).
   'go-pa': { name: 'Kho Gỗ Phú An', kind: 'GO', workshop: 'PHU_AN' },
@@ -52,4 +55,10 @@ export function inWarehouseCatalog(warehouseCode: string, materialWarehouseCode:
   const kind = warehouseKindOf(warehouseCode)
   if (family === 'phoi-son-han' && kind) return warehouseKindOf(materialWarehouseCode) === kind
   return warehouseFamilyOf(materialWarehouseCode) === family
+}
+
+/** Phú Tài (14/12/2026): kho của xưởng gia công ngoài - tài khoản Phú Tài (thủ kho có kho đang làm là kho này) chỉ nhập khung,
+ *  nhận phiếu chuyển sắt và chuyển khung sang Kho Sơn Phú An. */
+export function isOutsourcedWarehouse(code: string | null | undefined): boolean {
+  return !!code && FIXED_WAREHOUSES[code]?.workshop === 'PHU_TAI'
 }
