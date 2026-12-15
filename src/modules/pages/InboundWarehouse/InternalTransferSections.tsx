@@ -494,12 +494,14 @@ export function WorkshopMovePanel() {
 
   return (
     <div style={{ marginBottom: 20 }}>
-      <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>Hàng của lệnh đổi xưởng — cần chuyển sang kho xưởng mới</h3>
+      {/* Phú Tài (14/12/2026): cùng mục cho lệnh xưởng gia công ngoài (hàng giữ ở kho Phôi xưởng cấp, chuyển sang kho xưởng ngoài). */}
+      <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>Hàng của lệnh cần chuyển sang kho xưởng khác (đổi xưởng / xưởng gia công ngoài)</h3>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {plans.map(p => {
           const key = `${p.productionInvoiceId}:${p.fromWarehouseId}:${p.part}`
           return (
-            <div key={key} style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden', background: 'var(--surface)' }}>
+            // Neo cho thông báo WORKSHOP_MOVE_NEEDED (entityId = "<lệnh>:<kho giao>") - bấm thông báo cuộn tới đúng thẻ.
+            <div key={key} {...focusAttr('PRODUCTION_INVOICE', `${p.productionInvoiceId}:${p.fromWarehouseId}`)} style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden', background: 'var(--surface)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', background: 'var(--surface2)', borderBottom: '1px solid var(--border)' }}>
                 <b style={{ fontFamily: 'monospace' }}>{p.lenhCode}</b>
                 <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: p.part === 'STEEL' ? 'var(--bg-fef3c7, #fef3c7)' : 'var(--bg-e0f2fe, #e0f2fe)', color: p.part === 'STEEL' ? 'var(--fg-b45309)' : 'var(--fg-0369a1, #0369a1)' }}>
