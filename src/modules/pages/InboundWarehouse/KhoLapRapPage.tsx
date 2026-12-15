@@ -5,7 +5,6 @@
  */
 import { useMemo, useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
-import { format } from 'date-fns'
 import { useFetch } from '../../../hooks/useFetch'
 import * as api from '../../../services/api'
 import { usePoInfoFloorGate } from '../../../hooks/usePoInfoFloorGate'
@@ -18,7 +17,10 @@ import type { Sku } from '../../../types/sku'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import LenhCode from '../../../components/LenhCode'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import EmptyState from '../../../components/EmptyState'
+import { buttonStyle } from '../../../components/ui/Button'
+import { BossPageHeader } from '../Boss/bossUi'
+import { fmtDate } from '../../../utils/dateFormat'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { todayVn } from '../../../utils/bookingDates'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
@@ -64,18 +66,18 @@ export default function KhoLapRapPage({ readOnly = false, warehouseScope }: Prop
 
   return (
     <div>
-      <h2 style={{ ...pageTitle, margin: 0 }}>Lắp ráp</h2>
-      <p style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
-        Hàng gỗ / sofa: báo số bộ lắp ráp xong mỗi ngày. Lắp xong mới sang chuyền kiểm.
-      </p>
+      <BossPageHeader title="Lắp ráp" subtitle="Hàng gỗ / sofa: báo số bộ lắp ráp xong mỗi ngày. Lắp xong mới sang chuyền kiểm." />
       {isLoading || rowsLoading ? <LoadingState /> : error ? <LoadErrorState error={error} onRetry={refetch} /> : isMobile ? (
-        <MobileListCards emptyText="Không có lệnh hàng gỗ / sofa nào đang chạy" items={(rows ?? []).map(r => ({
+        <MobileListCards emptyText="Không có lệnh hàng gỗ / sofa nào đang chạy" metaInline items={(rows ?? []).map(r => ({
           key: productionOrderRowKey(r.pf),
           onClick: () => setSelected(r),
-          title: <><b>{r.pf.mfgProduct?.factoryCode}</b>{r.pf.mfgProduct?.name && <span style={{ color: 'var(--text3)' }}> — {r.pf.mfgProduct.name}</span>}</>,
+          title: <><b>{r.pf.mfgProduct?.factoryCode}</b>{r.pf.mfgProduct?.name && r.pf.mfgProduct.name !== r.pf.mfgProduct.factoryCode && <span style={{ color: 'var(--text2)' }}> — {r.pf.mfgProduct.name}</span>}</>,
+          asideLabel: 'Đã lắp / Tổng',
           aside: <b style={{ color: r.sum.assembledSets >= r.sum.orderQty ? 'var(--fg-16a34a)' : 'var(--text)' }}>{r.sum.assembledSets} / {r.sum.orderQty}</b>,
           meta: [{ label: 'PO', value: poInfoFor(r.pf)?.poCode ?? '—' }, { label: 'Lệnh', value: <LenhCode piCode={poInfoFor(r.pf)?.piCode} fallback="—" /> }],
         }))} />
+      ) : (rows ?? []).length === 0 ? (
+        <EmptyState message="Không có lệnh hàng gỗ / sofa nào đang chạy" />
       ) : (
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflowX: 'auto' }}>
           <table style={{ width: '100%', minWidth: 560, borderCollapse: 'collapse', fontSize: 13 }}>
@@ -88,19 +90,14 @@ export default function KhoLapRapPage({ readOnly = false, warehouseScope }: Prop
             <tbody>
               {(rows ?? []).map(r => (
                 <tr key={productionOrderRowKey(r.pf)} onClick={() => setSelected(r)} style={{ borderTop: '1px solid var(--border)', cursor: 'pointer' }}>
-                  <td style={{ ...td, color: 'var(--text3)' }}>{poInfoFor(r.pf)?.poCode ?? '—'}</td>
+                  <td style={{ ...td, fontWeight: 600, color: 'var(--text2)' }}>{poInfoFor(r.pf)?.poCode ?? '—'}</td>
                   <td style={{ ...td, fontWeight: 600 }}><LenhCode piCode={poInfoFor(r.pf)?.piCode} fallback="—" /></td>
-                  <td style={td}><b>{r.pf.mfgProduct?.factoryCode}</b>{r.pf.mfgProduct?.name && <span style={{ color: 'var(--text3)' }}> — {r.pf.mfgProduct.name}</span>}</td>
+                  <td style={td}><b>{r.pf.mfgProduct?.factoryCode}</b>{r.pf.mfgProduct?.name && r.pf.mfgProduct.name !== r.pf.mfgProduct.factoryCode && <span style={{ color: 'var(--text2)' }}> — {r.pf.mfgProduct.name}</span>}</td>
                   <td style={{ ...td, textAlign: 'right', fontWeight: 700, color: r.sum.assembledSets >= r.sum.orderQty ? 'var(--fg-16a34a)' : 'var(--text)' }}>
                     {r.sum.assembledSets} / {r.sum.orderQty}
                   </td>
                 </tr>
               ))}
-              {(rows ?? []).length === 0 && (
-                <tr><td colSpan={4} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}>
-                  <div className="table-empty-msg">Không có lệnh hàng gỗ / sofa nào đang chạy</div>
-                </td></tr>
-              )}
             </tbody>
           </table>
         </div>
@@ -149,19 +146,19 @@ function LapRapDetail({ row, readOnly, poCode, piCode, onBack }: {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
-        <button onClick={onBack} style={backBtn}><ChevronLeft size={15} /> Quay lại</button>
+        <button onClick={onBack} style={{ ...buttonStyle('secondary', 'md'), flexShrink: 0 }}><ChevronLeft size={15} /> Quay lại</button>
         <div>
           <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
             {row.pf.mfgProduct?.factoryCode}
             {row.pf.mfgProduct?.name && <span style={{ fontWeight: 400, color: 'var(--text2)', marginLeft: 6 }}>— {row.pf.mfgProduct.name}</span>}
           </h2>
-          <div style={{ fontSize: 13, color: 'var(--text3)', marginTop: 2 }}>PO: {poCode} · Lệnh: <LenhCode piCode={piCode} fallback="—" /></div>
+          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2 }}>PO: {poCode} · Lệnh: <LenhCode piCode={piCode} fallback="—" /></div>
         </div>
       </div>
 
       {isLoading ? <LoadingState /> : error ? <LoadErrorState error={error} onRetry={refetch} /> : data && (
         <>
-          <div style={{ display: 'flex', gap: 24, marginBottom: 16, fontSize: 14 }}>
+          <div style={{ display: 'flex', gap: '8px 24px', flexWrap: 'wrap', marginBottom: 16, fontSize: 14 }}>
             <span>Tổng: <b>{data.orderQty}</b> bộ</span>
             <span>Đã lắp: <b style={{ color: 'var(--fg-16a34a)' }}>{data.assembledSets}</b></span>
             <span>Còn lại: <b style={{ color: remaining > 0 ? 'var(--fg-d97706)' : 'var(--fg-16a34a)' }}>{remaining}</b></span>
@@ -172,7 +169,7 @@ function LapRapDetail({ row, readOnly, poCode, piCode, onBack }: {
             )}
           </div>
           {remaining > 0 && maxNow < remaining && data.limitingPieceName && (
-            <div style={{ fontSize: 12, color: 'var(--text3)', margin: '-8px 0 12px' }}>
+            <div style={{ fontSize: 12, color: 'var(--text2)', margin: '-8px 0 12px' }}>
               Chưa đủ mảnh về kho thành phẩm: mảnh &quot;{data.limitingPieceName}&quot; chỉ đủ cho {data.setsReadyByPieces} bộ. Chuyển thêm mảnh về kho rồi mới lắp tiếp được.
             </div>
           )}
@@ -185,7 +182,7 @@ function LapRapDetail({ row, readOnly, poCode, piCode, onBack }: {
                 <input type="date" value={day} max={todayVn()} onChange={e => setDay(e.target.value)} style={{ ...inp, width: 160 }} /></div>
               <div style={{ flex: 1, minWidth: 180 }}><label style={lbl}>Ghi chú</label>
                 <input value={note} onChange={e => setNote(e.target.value)} style={inp} maxLength={500} /></div>
-              <button onClick={() => { void save() }} disabled={!canSave} style={{ ...primaryBtn, opacity: canSave ? 1 : 0.5, cursor: canSave ? 'pointer' : 'not-allowed' }}>
+              <button onClick={() => { void save() }} disabled={!canSave} style={buttonStyle('primary', 'md', !canSave)}>
                 {saving ? 'Đang lưu...' : 'Lưu'}
               </button>
               {!!qty && n > remaining && <div style={{ width: '100%', color: 'var(--fg-dc2626)', fontSize: 12 }}>Vượt số bộ còn lại ({remaining})</div>}
@@ -199,13 +196,15 @@ function LapRapDetail({ row, readOnly, poCode, piCode, onBack }: {
           {msg && <div role="alert" style={{ color: 'var(--fg-c62828)', fontSize: 13, marginBottom: 12 }}>{msg}</div>}
 
           {isMobile ? (
-            <MobileListCards emptyText="Chưa báo lắp ráp lần nào" items={data.records.map(r => ({
+            <MobileListCards emptyText="Chưa báo lắp ráp lần nào" metaInline items={data.records.map(r => ({
               key: r.id,
-              title: <span style={{ textDecoration: r.cancelledAt ? 'line-through' : undefined, color: r.cancelledAt ? 'var(--text3)' : undefined }}>{format(new Date(`${r.assembledOn}T00:00:00`), 'dd/MM/yyyy')} · <b>{r.setsAssembled} bộ</b></span>,
+              title: <span style={{ textDecoration: r.cancelledAt ? 'line-through' : undefined, color: r.cancelledAt ? 'var(--text3)' : undefined }}>{fmtDate(`${r.assembledOn}T00:00:00`)} · <b>{r.setsAssembled} bộ</b></span>,
               aside: !readOnly && !r.cancelledAt ? <button onClick={() => { void cancel(r.id) }} style={linkBtn}>Huỷ</button> : undefined,
               subtitle: r.cancelledAt ? `Đã huỷ: ${r.cancelReason ?? ''}` : (r.note || undefined),
               meta: [{ label: 'Người báo', value: r.reportedByName }],
             }))} />
+          ) : data.records.length === 0 ? (
+            <EmptyState message="Chưa báo lắp ráp lần nào" />
           ) : (
           <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflowX: 'auto' }}>
             <table style={{ width: '100%', minWidth: 560, borderCollapse: 'collapse', fontSize: 13 }}>
@@ -215,7 +214,7 @@ function LapRapDetail({ row, readOnly, poCode, piCode, onBack }: {
               <tbody>
                 {data.records.map(r => (
                   <tr key={r.id} style={{ borderTop: '1px solid var(--border)', color: r.cancelledAt ? 'var(--text3)' : undefined, textDecoration: r.cancelledAt ? 'line-through' : undefined }}>
-                    <td style={td}>{format(new Date(`${r.assembledOn}T00:00:00`), 'dd/MM/yyyy')}</td>
+                    <td style={td}>{fmtDate(`${r.assembledOn}T00:00:00`)}</td>
                     <td style={{ ...td, textAlign: 'right', fontWeight: 700 }}>{r.setsAssembled}</td>
                     <td style={td}>{r.reportedByName}</td>
                     <td style={td}>{r.cancelledAt ? `Đã huỷ: ${r.cancelReason ?? ''}` : (r.note ?? '')}</td>
@@ -224,9 +223,6 @@ function LapRapDetail({ row, readOnly, poCode, piCode, onBack }: {
                     )}</td>
                   </tr>
                 ))}
-                {data.records.length === 0 && (
-                  <tr><td colSpan={5} style={{ padding: 24, textAlign: 'center', color: 'var(--text3)' }}>Chưa báo lắp ráp lần nào</td></tr>
-                )}
               </tbody>
             </table>
           </div>
@@ -241,6 +237,5 @@ const th: React.CSSProperties = { padding: '9px 12px', fontWeight: 600, fontSize
 const td: React.CSSProperties = { padding: '8px 12px', color: 'var(--text)' }
 const lbl: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text2)', marginBottom: 4 }
 const inp: React.CSSProperties = { width: '100%', padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13, background: 'var(--surface)', color: 'var(--text)', boxSizing: 'border-box' }
-const backBtn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface2)', color: 'var(--text)', cursor: 'pointer' }
-const primaryBtn: React.CSSProperties = { padding: '8px 20px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, background: 'var(--bg-e65100)', color: '#fff' }
-const linkBtn: React.CSSProperties = { background: 'none', border: 'none', color: 'var(--fg-c62828)', cursor: 'pointer', fontSize: 12, fontWeight: 600 }
+// Nút "Huỷ" lần báo: nút chữ đỏ cỡ nhỏ (chuẩn C2 - không phải nút chính).
+const linkBtn: React.CSSProperties = { ...buttonStyle('ghost', 'sm'), color: 'var(--fg-c62828)' }
