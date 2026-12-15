@@ -5,8 +5,7 @@
  * sang kho Thành phẩm ở "Xuất theo đơn hàng"); không đạt / thiếu thì bị trừ khỏi số đã báo - tổ gỗ làm bù, thủ kho báo lại ở đây.
  */
 import { useMemo, useState } from 'react'
-import { ChevronLeft, TreePine } from 'lucide-react'
-import { format } from 'date-fns'
+import { ChevronLeft } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
@@ -16,7 +15,10 @@ import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import LenhCode from '../../../components/LenhCode'
 import MobileListCards from '../../../components/MobileListCards'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import EmptyState from '../../../components/EmptyState'
+import { buttonStyle } from '../../../components/ui/Button'
+import { BossPageHeader } from '../Boss/bossUi'
+import { fmtDateTimeShort } from '../../../utils/dateFormat'
 import { errMsg } from '../../../utils/errors'
 import { GO_ORDER_STATE, goOrderState, goOrderTotals, goQtyError, visibleGoOrders } from './toGoModel'
 
@@ -38,23 +40,27 @@ export default function ToGoBaoManhPage({ readOnly = false }: { readOnly?: boole
 
   return (
     <div>
-      <h2 style={{ ...pageTitle, margin: 0, display: 'inline-flex', alignItems: 'center', gap: 8 }}><TreePine size={20} /> Tổ gỗ báo mảnh</h2>
-      <p style={{ ...pageSubtitle, marginBottom: 'var(--space-4)' }}>
-        Nhập số mảnh gỗ tổ gỗ làm xong theo từng lệnh - mỗi lần báo gửi KCS ngay. KCS chấm đạt thì mảnh vào kho Gỗ; không đạt thì tổ gỗ
-        làm bù rồi báo lại ở đây. Mảnh đạt chuyển sang kho Thành phẩm ở mục <b>Xuất theo đơn hàng</b>.
-      </p>
+      <BossPageHeader title="Tổ gỗ báo mảnh" subtitle="Nhập số mảnh gỗ tổ gỗ làm xong theo từng lệnh - mỗi lần báo gửi KCS ngay." />
+      <details style={{ margin: '0 0 12px' }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 13, color: 'var(--text2)' }}>Cách làm</summary>
+        <div style={{ maxWidth: 720, fontSize: 13, color: 'var(--text2)', marginTop: 6 }}>
+          KCS chấm đạt thì mảnh vào kho Gỗ; không đạt thì tổ gỗ làm bù rồi báo lại ở đây. Mảnh đạt chuyển sang kho Thành phẩm ở mục{' '}
+          <b>Xuất theo đơn hàng</b>.
+        </div>
+      </details>
       <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, marginBottom: 12, cursor: 'pointer' }}>
         <input type="checkbox" checked={onlyOpen} onChange={e => setOnlyOpen(e.target.checked)} /> Chỉ lệnh còn việc
       </label>
       {isLoading && !data ? <LoadingState /> : error ? <LoadErrorState error={error} onRetry={refetch} /> : isMobile ? (
-        <MobileListCards emptyText="Không có lệnh nào có mảnh gỗ" items={orders.map(o => {
+        <MobileListCards emptyText="Không có lệnh nào có mảnh gỗ" metaInline items={orders.map(o => {
           const st = GO_ORDER_STATE[goOrderState(o)]
           const t = goOrderTotals(o.pieces)
           return {
             key: o.productionOrderId,
             onClick: () => setSelectedId(o.productionOrderId),
-            title: <><b>{o.sku}</b><span style={{ color: 'var(--text3)' }}> — {o.productName}</span></>,
+            title: <><b>{o.sku}</b>{o.productName !== o.sku && <span style={{ color: 'var(--text2)' }}> — {o.productName}</span>}</>,
             badge: <span style={{ ...badge, color: st.color, background: st.bg }}>{st.label}</span>,
+            asideLabel: 'Đạt / Cần',
             aside: <span>{t.passed} / {t.planned}</span>,
             meta: [
               { label: 'Lệnh', value: <LenhCode piCode={o.piCode} fallback="—" /> },
@@ -64,6 +70,8 @@ export default function ToGoBaoManhPage({ readOnly = false }: { readOnly?: boole
             ],
           }
         })} />
+      ) : orders.length === 0 ? (
+        <EmptyState message="Không có lệnh nào có mảnh gỗ" />
       ) : (
         <div style={card}>
           <table style={{ width: '100%', minWidth: 720, borderCollapse: 'collapse', fontSize: 13 }}>
@@ -80,22 +88,17 @@ export default function ToGoBaoManhPage({ readOnly = false }: { readOnly?: boole
                 return (
                   <tr key={o.productionOrderId} onClick={() => setSelectedId(o.productionOrderId)} style={{ borderTop: '1px solid var(--border)', cursor: 'pointer' }}>
                     <td style={{ ...td, fontWeight: 600 }}><LenhCode piCode={o.piCode} fallback="—" /></td>
-                    <td style={td}><b>{o.sku}</b><span style={{ color: 'var(--text3)' }}> — {o.productName}</span></td>
+                    <td style={td}><b>{o.sku}</b>{o.productName !== o.sku && <span style={{ color: 'var(--text2)' }}> — {o.productName}</span>}</td>
                     <td style={tdR}>{o.orderQty}</td>
                     <td style={{ ...tdR, fontWeight: 700 }}>{t.passed} / {t.planned}</td>
                     <td style={tdR}>{t.awaiting || '—'}</td>
                     <td style={td}>
                       <span style={{ ...badge, color: st.color, background: st.bg }}>{st.label}</span>
-                      {!o.canReport && <span style={{ marginLeft: 6, fontSize: 12, color: 'var(--text3)' }}>· xưởng chưa bắt đầu / tạm dừng</span>}
+                      {!o.canReport && <span style={{ marginLeft: 6, fontSize: 12, color: 'var(--text2)' }}>· xưởng chưa bắt đầu / tạm dừng</span>}
                     </td>
                   </tr>
                 )
               })}
-              {orders.length === 0 && (
-                <tr><td colSpan={6} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}>
-                  <div className="table-empty-msg">Không có lệnh nào có mảnh gỗ</div>
-                </td></tr>
-              )}
             </tbody>
           </table>
         </div>
@@ -136,7 +139,7 @@ function GoOrderDetail({ order, readOnly, onBack, onChanged }: {
 
   const inputCell = (p: GoPlanPiece) => {
     if (!canWrite) return null
-    if (p.remainingQty <= 0) return <span style={{ fontSize: 12, color: 'var(--text3)' }}>Đã báo đủ</span>
+    if (p.remainingQty <= 0) return <span style={{ fontSize: 12, color: 'var(--text2)' }}>Đã báo đủ</span>
     const raw = inputs[p.pieceId] ?? ''
     const err = goQtyError(raw, p.remainingQty)
     return (
@@ -146,7 +149,7 @@ function GoOrderDetail({ order, readOnly, onBack, onChanged }: {
             aria-label={`Số ${p.pieceName} làm xong`}
             onChange={e => setInputs(i => ({ ...i, [p.pieceId]: e.target.value }))} style={{ ...inp, width: 72 }} />
           <button onClick={() => { void report(p) }} disabled={busy !== null || !!err || raw.trim() === ''}
-            style={{ ...primaryBtn, opacity: busy !== null || !!err || raw.trim() === '' ? 0.5 : 1 }}>
+            style={buttonStyle('primary', 'md', busy !== null || !!err || raw.trim() === '')}>
             {busy === p.pieceId ? 'Đang gửi...' : 'Gửi KCS'}
           </button>
         </div>
@@ -159,12 +162,12 @@ function GoOrderDetail({ order, readOnly, onBack, onChanged }: {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
-        <button onClick={onBack} style={backBtn}><ChevronLeft size={15} /> Quay lại</button>
+        <button onClick={onBack} style={{ ...buttonStyle('secondary', 'md'), flexShrink: 0 }}><ChevronLeft size={15} /> Quay lại</button>
         <div>
           <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
-            {order.sku}<span style={{ fontWeight: 400, color: 'var(--text2)', marginLeft: 6 }}>— {order.productName}</span>
+            {order.sku}{order.productName !== order.sku && <span style={{ fontWeight: 400, color: 'var(--text2)', marginLeft: 6 }}>— {order.productName}</span>}
           </h2>
-          <div style={{ fontSize: 13, color: 'var(--text3)', marginTop: 2 }}>
+          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2 }}>
             Lệnh: <LenhCode piCode={order.piCode} fallback="—" /> · {order.orderQty} bộ
           </div>
         </div>
@@ -176,9 +179,10 @@ function GoOrderDetail({ order, readOnly, onBack, onChanged }: {
       )}
 
       {isMobile ? (
-        <MobileListCards emptyText="Lệnh không có mảnh gỗ" items={order.pieces.map(p => ({
+        <MobileListCards emptyText="Lệnh không có mảnh gỗ" metaInline items={order.pieces.map(p => ({
           key: p.pieceId,
-          title: <><b>{p.pieceName}</b> <span style={{ color: 'var(--text3)' }}>{p.pieceCode}</span></>,
+          title: <><b>{p.pieceName}</b> <span style={{ color: 'var(--text2)' }}>{p.pieceCode}</span></>,
+          asideLabel: 'Đạt / Cần',
           aside: <span>{p.passedQty} / {p.plannedQty}</span>,
           meta: [
             { label: 'Cần', value: `${p.plannedQty} (${p.qtyPerUnit}/bộ)` },
@@ -199,8 +203,8 @@ function GoOrderDetail({ order, readOnly, onBack, onChanged }: {
             <tbody>
               {order.pieces.map(p => (
                 <tr key={p.pieceId} style={{ borderTop: '1px solid var(--border)', verticalAlign: 'top' }}>
-                  <td style={td}><b>{p.pieceName}</b> <span style={{ color: 'var(--text3)' }}>{p.pieceCode}</span>
-                    <div style={{ fontSize: 12, color: 'var(--text3)' }}>{p.qtyPerUnit} mảnh / bộ</div></td>
+                  <td style={td}><b>{p.pieceName}</b> <span style={{ color: 'var(--text2)' }}>{p.pieceCode}</span>
+                    <div style={{ fontSize: 12, color: 'var(--text2)' }}>{p.qtyPerUnit} mảnh / bộ</div></td>
                   <td style={tdR}>{p.plannedQty}</td>
                   <td style={tdR}>{p.reportedQty}</td>
                   <td style={{ ...tdR, color: p.awaitingQcQty ? 'var(--fg-d97706)' : undefined }}>{p.awaitingQcQty}</td>
@@ -217,15 +221,17 @@ function GoOrderDetail({ order, readOnly, onBack, onChanged }: {
 
       <h3 style={{ margin: '24px 0 10px', fontSize: 15, fontWeight: 650 }}>Các lần báo gần đây</h3>
       {isMobile ? (
-        <MobileListCards emptyText="Chưa báo lần nào" items={order.history.map(h => ({
+        <MobileListCards emptyText="Chưa báo lần nào" metaInline items={order.history.map(h => ({
           key: h.id,
           title: <><b>{h.pieceName}</b> · {h.status === 'QC_DONE' ? `đạt ${h.qty}` : `báo ${h.qty}`}</>,
           badge: <HistoryBadge status={h.status} failedQty={h.failedQty} />,
-          subtitle: `${format(new Date(h.reportedAt), 'dd/MM HH:mm')} · ${h.reportedByName}`,
+          subtitle: `${fmtDateTimeShort(h.reportedAt)} · ${h.reportedByName}`,
           meta: h.status === 'QC_DONE' && (h.failedQty || h.shortQty)
             ? [{ label: 'Lỗi', value: `${h.failedQty}${h.defectReason ? ` (${h.defectReason})` : ''}` }, ...(h.shortQty ? [{ label: 'Thiếu', value: h.shortQty }] : [])]
             : undefined,
         }))} />
+      ) : order.history.length === 0 ? (
+        <EmptyState message="Chưa báo lần nào" />
       ) : (
         <div style={card}>
           <table style={{ width: '100%', minWidth: 640, borderCollapse: 'collapse', fontSize: 13 }}>
@@ -235,7 +241,7 @@ function GoOrderDetail({ order, readOnly, onBack, onChanged }: {
             <tbody>
               {order.history.map(h => (
                 <tr key={h.id} style={{ borderTop: '1px solid var(--border)' }}>
-                  <td style={td}>{format(new Date(h.reportedAt), 'dd/MM HH:mm')}</td>
+                  <td style={td}>{fmtDateTimeShort(h.reportedAt)}</td>
                   <td style={td}>{h.pieceName}</td>
                   <td style={tdR}>{h.status === 'QC_DONE' ? h.qty + h.failedQty + h.shortQty : h.qty}</td>
                   <td style={td}>
@@ -247,9 +253,6 @@ function GoOrderDetail({ order, readOnly, onBack, onChanged }: {
                   <td style={td}>{h.reportedByName}</td>
                 </tr>
               ))}
-              {order.history.length === 0 && (
-                <tr><td colSpan={5} style={{ padding: 24, textAlign: 'center', color: 'var(--text3)' }}>Chưa báo lần nào</td></tr>
-              )}
             </tbody>
           </table>
         </div>
@@ -272,5 +275,3 @@ const td: React.CSSProperties = { padding: '8px 12px', color: 'var(--text)' }
 const tdR: React.CSSProperties = { ...td, textAlign: 'right', whiteSpace: 'nowrap' }
 const badge: React.CSSProperties = { display: 'inline-block', padding: '2px 8px', borderRadius: 999, fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }
 const inp: React.CSSProperties = { padding: '7px 9px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13, background: 'var(--surface)', color: 'var(--text)', boxSizing: 'border-box', minHeight: 36 }
-const backBtn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface2)', color: 'var(--text)', cursor: 'pointer' }
-const primaryBtn: React.CSSProperties = { padding: '8px 12px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, background: 'var(--bg-e65100)', color: '#fff', cursor: 'pointer', whiteSpace: 'nowrap', minHeight: 36 }

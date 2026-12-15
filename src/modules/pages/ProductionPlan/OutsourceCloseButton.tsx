@@ -5,6 +5,7 @@
  */
 import { useState } from 'react'
 import { useConfirm } from '../../../hooks/useConfirm'
+import { buttonStyle } from '../../../components/ui/Button'
 import { closeOutsourceOrder, type OutsourceCloseResult } from '../../../services/outsource-batches-api'
 
 export default function OutsourceCloseButton({ piId, onDone }: { piId: string | number; onDone?: () => void }) {
@@ -30,8 +31,8 @@ export default function OutsourceCloseButton({ piId, onDone }: { piId: string | 
   const written = result?.lines.reduce((s, l) => s + l.writtenOffQty, 0) ?? 0
   return (
     <div style={{ flexBasis: '100%', display: 'flex', alignItems: 'center', gap: '6px 12px', flexWrap: 'wrap', fontSize: 12.5 }}>
-      <button type="button" onClick={onClick}
-        style={{ padding: '6px 12px', fontSize: 12.5, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface2)', color: 'var(--text)', cursor: 'pointer', minHeight: 36 }}>
+      {/* Chuẩn C2 (14/12): việc không hoàn tác được -> nút viền đỏ (như nút mở "Trả lại" phương án); nền đỏ đặc chỉ trong hộp xác nhận. */}
+      <button type="button" onClick={onClick} style={buttonStyle('danger', 'md')}>
         Kết thúc lệnh Phú Tài (xoá sắt dư)
       </button>
       {result && (
