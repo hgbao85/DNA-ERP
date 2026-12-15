@@ -116,6 +116,7 @@ export {
   updateSkuManhQuota, updateSkuDetailQuota, getSkuOrderOptions, reviewSkuManhQuota, reviewSkuDetailQuota,
   saveSkuManhDraft, clearSkuManhDraft, saveSkuDetailDraft, clearSkuDetailDraft,
   approvePartsSku, approveDetailSku, rejectSkuByBoss, approveFullSku,
+  reopenSkuQuota, cancelSkuReopen,
 } from './sku-api';
 export {
   getProductionInvoices, getProductionInvoice, updateProductionInvoiceItem, recomputeNonSteelPurchase,

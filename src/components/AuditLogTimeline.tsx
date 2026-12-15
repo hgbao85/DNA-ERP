@@ -34,6 +34,8 @@ const ACTION_ICON: Record<AuditAction, LucideIcon> = {
   'sku.boss_approved':           Factory,
   'sku.boss_rejected':           X,
   'sku.admin_override':          Pencil,
+  'sku.reopened':                RotateCcw,
+  'sku.reopen_cancelled':        History,
 
   'kcs.issued':   Send,
   'kcs.reported': Inbox,

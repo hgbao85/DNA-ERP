@@ -42,6 +42,8 @@ export const AUDIT_ACTIONS = {
   'sku.boss_approved':           { label: 'Giám đốc duyệt — bắt đầu sản xuất',                 color: 'var(--fg-2e7d32)' },
   'sku.boss_rejected':           { label: 'Giám đốc từ chối — trả về cho KHSX duyệt lại',      color: 'var(--fg-c62828)' },
   'sku.admin_override':          { label: 'Admin ghi đè định mức đã duyệt',                    color: 'var(--fg-d97706)' },
+  'sku.reopened':                { label: 'Mở lại mã đã duyệt để sửa — chờ duyệt lại',         color: 'var(--fg-3949ab)' },
+  'sku.reopen_cancelled':        { label: 'Huỷ sửa lại — giữ định mức đang dùng',              color: 'var(--fg-3949ab)' },
 
   // ─── KCS (Phôi/Hàn/Sơn) — lịch sử một lô: xuất → báo sản lượng → KCS duyệt ─────
   'kcs.issued':   { label: 'Kho xuất',                color: 'var(--fg-2563eb)' },

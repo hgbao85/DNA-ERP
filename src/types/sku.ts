@@ -170,6 +170,9 @@ export interface Sku {
    *  khi CẢ HAI khác null thì status tự chuyển WAITING_BOSS_APPROVAL (xem SKUDetail.tsx). */
   manhForwardedAt?: string | null;
   detailForwardedAt?: string | null;
+  /** 15/12/2026: đang sửa lại mã đã duyệt ("Mở lại để sửa") - bản định mức cũ vẫn dùng cho lệnh / bán hàng tới khi Sếp
+   *  duyệt bản mới. Nhánh đang mở có review REJECTED với lý do mở lại. */
+  reopened?: boolean;
   /** Lý do Sếp từ chối ở lần gần nhất — null nếu chưa từng bị từ chối hoặc đã duyệt xong sau đó. */
   bossRejectReason?: string | null;
   note?: string | null;

@@ -63,6 +63,10 @@ export function SkuStatusBadge({ pf }: { pf: Sku }) {
       return <GenericStatusBadge label={label} {...tone} />
     }
     // Không nhánh nào chờ duyệt nhưng có nhánh bị từ chối -> đang chờ nhân viên định mức sửa (điểm 4).
+    // 15/12/2026: nhánh "bị từ chối" do tài khoản định mức tự "Mở lại để sửa" mã đã duyệt - không phải KHSX trả về.
+    if (pf.reopened && (isManhRejected(pf) || isDetailRejected(pf))) {
+      return <GenericStatusBadge label="Đang sửa lại – chờ nhập" color="var(--fg-3949ab)" bg="var(--bg-eef2ff)" />
+    }
     if (isManhRejected(pf) || isDetailRejected(pf)) {
       return <GenericStatusBadge label="Bị từ chối – chờ sửa" color="var(--fg-b45309)" bg="var(--bg-fef3c7)" />
     }
@@ -433,6 +437,13 @@ export function SKUDetail({
         <div style={{ display: 'flex', gap: 8, marginBottom: 20, padding: '10px 16px', background: 'var(--bg-fef2f2)', border: '1px solid var(--fg-fecaca)', borderRadius: 8, fontSize: 13, color: 'var(--fg-b91c1c)' }}>
           <strong style={{ flexShrink: 0 }}>⚠ Sếp đã từ chối lần gần nhất:</strong>
           <span>{pf.bossRejectReason}</span>
+        </div>
+      )}
+
+      {/* 15/12/2026: mã ĐÃ DUYỆT được tài khoản định mức "Mở lại để sửa" - nói rõ cho KHSX / Sếp đây là bản sửa, bản cũ vẫn chạy. */}
+      {pf.reopened && (
+        <div style={{ marginBottom: 20, padding: '10px 16px', background: 'var(--bg-eef2ff)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13, color: 'var(--text)' }}>
+          <strong>Sửa lại mã đã duyệt.</strong>{' '}Định mức cũ vẫn chạy cho lệnh sản xuất và bán hàng tới khi Sếp duyệt bản này. Duyệt xong, lệnh duyệt sau dùng định mức mới; lệnh đang chạy giữ số cũ (QLSX bấm &quot;Nạp lại định mức&quot; nếu muốn đổi).
         </div>
       )}
 
