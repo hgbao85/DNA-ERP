@@ -9,6 +9,8 @@ import Modal from '../../../components/Modal'
 import { useFetch } from '../../../hooks/useFetch'
 import { useConfirm } from '../../../hooks/useConfirm'
 import { buttonStyle } from '../../../components/ui/Button'
+import FilterPills from '../../../components/FilterPills'
+import { QUOTA_LIST_FILTERS, matchQuotaFilter, type QuotaListFilter } from './quotaListFilter'
 import { useMaterialGroupIds } from '../../../hooks/useMaterialGroupIds'
 import * as api from '../../../services/api'
 import { useAuth } from '../../../context/AuthContext'
@@ -338,6 +340,7 @@ export default function SpecSteelPage({ subTab }: {
   const [childIncludeInWeaving, setChildIncludeInWeaving] = useState(false)
   const [editingChild, setEditingChild] = useState<{ manhId: number; childId: number } | null>(null)
   const [manhBomSearch, setManhBomSearch] = useState('')
+  const [manhListFilter, setManhListFilter] = useState<QuotaListFilter>('all')
   const [catalogSearch, setCatalogSearch] = useState('')
   const [catalogGroup, setCatalogGroup] = useState<ManhChildGroup>('sat')
   // Tạm lưu (nháp trên server) - xem saveDraftNow/resolvePendingPhotos phía trên.
@@ -809,7 +812,9 @@ export default function SpecSteelPage({ subTab }: {
       {/* ══ ĐỊNH MỨC: LIST ══ */}
       {subTab === 'dinh-muc' && !selectedBom && (
         <div>
-          <div style={{ marginBottom: 16 }}>
+          <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <FilterPills options={QUOTA_LIST_FILTERS} active={manhListFilter} onChange={setManhListFilter}
+              countFor={k => manhBoms.filter(b => matchQuotaFilter(manhBomStatus(b.id), k)).length} />
             <input
               value={manhBomSearch}
               onChange={e => setManhBomSearch(e.target.value)}
@@ -820,7 +825,7 @@ export default function SpecSteelPage({ subTab }: {
           {isMobile ? (
             <MobileListCards
               emptyText="Không có SKU nào."
-              items={manhBoms.filter(b => `${b.ten} ${b.maKhachHang}`.toLowerCase().includes(manhBomSearch.toLowerCase())).map(item => {
+              items={manhBoms.filter(b => `${b.ten} ${b.maKhachHang}`.toLowerCase().includes(manhBomSearch.toLowerCase()) && matchQuotaFilter(manhBomStatus(b.id), manhListFilter)).map(item => {
                 const st = manhBomStatus(item.id)
                 const rejectReason = st === 'rejected' && !reopenedOf(item.id) ? findPf(item.id)?.manhReviewStatus?.reason : undefined
                 const draft = (() => { const pf = findPf(item.id); return !!pf && resolveManhSource(pf).isDraft })()
@@ -853,7 +858,7 @@ export default function SpecSteelPage({ subTab }: {
                 </tr>
               </thead>
               <tbody>
-                {manhBoms.filter(b => `${b.ten} ${b.maKhachHang}`.toLowerCase().includes(manhBomSearch.toLowerCase())).map(item => {
+                {manhBoms.filter(b => `${b.ten} ${b.maKhachHang}`.toLowerCase().includes(manhBomSearch.toLowerCase()) && matchQuotaFilter(manhBomStatus(b.id), manhListFilter)).map(item => {
                   const st = manhBomStatus(item.id)
                   const rejectReason = st === 'rejected' && !reopenedOf(item.id) ? findPf(item.id)?.manhReviewStatus?.reason : undefined
                   return (

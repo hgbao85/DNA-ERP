@@ -9,6 +9,8 @@ import Modal from '../../../components/Modal'
 import { useFetch } from '../../../hooks/useFetch'
 import { useConfirm } from '../../../hooks/useConfirm'
 import { buttonStyle } from '../../../components/ui/Button'
+import FilterPills from '../../../components/FilterPills'
+import { QUOTA_LIST_FILTERS, matchQuotaFilter, type QuotaListFilter } from './quotaListFilter'
 import { useMaterialGroupIds } from '../../../hooks/useMaterialGroupIds'
 import * as api from '../../../services/api'
 import { useAuth } from '../../../context/AuthContext'
@@ -248,6 +250,7 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
   // Dòng đang sửa (đổ ngược vào form thêm) - null = form đang ở chế độ thêm mới.
   const [editingId, setEditingId] = useState<number | null>(null)
   const [bomSearch, setBomSearch] = useState('')
+  const [bomListFilter, setBomListFilter] = useState<QuotaListFilter>('all')
   // Việc 6 (Màn Sếp 10/12, Q5): SKU đã duyệt mà còn trống số bộ / cont - người làm định mức chi tiết nhập bù; lọc riêng + số đếm.
   const [onlyMissingLoadCont, setOnlyMissingLoadCont] = useState(false)
   // Tạm lưu (nháp trên server, CHƯA gửi phê duyệt) - cùng cơ chế với "định mức mảnh"
@@ -542,6 +545,8 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
       {subTab === 'dinh-muc' && !selectedBom && (
         <div>
           <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <FilterPills options={QUOTA_LIST_FILTERS} active={bomListFilter} onChange={setBomListFilter}
+              countFor={k => boms.filter(b => matchQuotaFilter(bomStatus(b.id), k)).length} />
             <input
               value={bomSearch}
               onChange={e => setBomSearch(e.target.value)}
@@ -575,7 +580,7 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
           {isMobile ? (
             <MobileListCards
               emptyText="Không có SKU nào."
-              items={boms.filter(b => `${b.ten} ${b.maKhachHang}`.toLowerCase().includes(bomSearch.toLowerCase()) && (onlyMissingLoadCont ? isApprovedMissingLoadCont(b.id) : true)).map(item => {
+              items={boms.filter(b => `${b.ten} ${b.maKhachHang}`.toLowerCase().includes(bomSearch.toLowerCase()) && (onlyMissingLoadCont ? isApprovedMissingLoadCont(b.id) : matchQuotaFilter(bomStatus(b.id), bomListFilter))).map(item => {
                 const st = bomStatus(item.id)
                 const rejectReason = st === 'rejected' && !reopenedOf(item.id) ? findPf(item.id)?.quotaManagement?.reviewStatus?.reason : undefined
                 const draft = (() => { const pf = findPf(item.id); return !!pf && resolveDetailSource(pf).isDraft })()
@@ -610,7 +615,7 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
                 </tr>
               </thead>
               <tbody>
-                {boms.filter(b => `${b.ten} ${b.maKhachHang}`.toLowerCase().includes(bomSearch.toLowerCase()) && (onlyMissingLoadCont ? isApprovedMissingLoadCont(b.id) : true)).map(item => {
+                {boms.filter(b => `${b.ten} ${b.maKhachHang}`.toLowerCase().includes(bomSearch.toLowerCase()) && (onlyMissingLoadCont ? isApprovedMissingLoadCont(b.id) : matchQuotaFilter(bomStatus(b.id), bomListFilter))).map(item => {
                   const st = bomStatus(item.id)
                   const rejectReason = st === 'rejected' && !reopenedOf(item.id) ? findPf(item.id)?.quotaManagement?.reviewStatus?.reason : undefined
                   return (
