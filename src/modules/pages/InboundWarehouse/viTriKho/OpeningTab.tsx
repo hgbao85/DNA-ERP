@@ -21,6 +21,9 @@ import {
 } from '../../../../services/vi-tri-kho-api'
 import LoadingState from '../../../../components/LoadingState'
 import LoadErrorState from '../../../../components/LoadErrorState'
+import MobileListCards from '../../../../components/MobileListCards'
+import { useIsMobile } from '../../../../hooks/useMediaQuery'
+import { fmtNum } from '../../../../utils/numberFormat'
 import { errMsg } from '../../../../utils/errors'
 import { toQty } from './viTriKhoModel'
 import { box, btn, inputStyle, note, numStyle, panel, ScanInput, sub, tabBtn, td, tdR, th, thR } from './vtkUi'
@@ -33,6 +36,7 @@ type Pick = '' | 'none' | string
 export default function OpeningTab() {
   const { user } = useAuth()
   const isAdmin = user?.role === 'ADMIN'
+  const isMobile = useIsMobile()
   // Admin / Giám đốc không gắn kho: chọn kho Thành phẩm để xem (Admin "Mở lại" sau khi chốt). Đếm + chốt là việc thủ kho.
   const noScope = !user?.warehouseScope
   const [fgWhs, setFgWhs] = useState<BeWarehouse[]>([])
@@ -169,7 +173,7 @@ export default function OpeningTab() {
               ? <span>SKU <b>{sku.sku}</b> <span style={sub}>{sku.productName}</span>
                 <button type="button" onClick={() => { setSku(null); setQ('') }} style={{ ...btn(false), marginLeft: 8 }}>Đổi SKU</button></span>
               : <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Gõ mã / tên SKU (ít nhất 2 ký tự)"
-                aria-label="Tìm SKU" style={{ ...inputStyle, minWidth: 260 }} />}
+                aria-label="Tìm SKU" style={{ ...inputStyle, width: '100%', maxWidth: 320, minHeight: 36, boxSizing: 'border-box' }} />}
           </div>
           {!sku && skus.length > 0 && (
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -208,6 +212,20 @@ export default function OpeningTab() {
       <div>
         <b>Hàng “chưa rõ PO” ({data.unassigned.reduce((s, u) => s + u.qty, 0)} bộ)</b>
         <span style={{ ...sub, marginLeft: 8 }}>Sales gán PO ở màn “Hàng chưa rõ PO”</span>
+        {isMobile ? (
+          <div style={{ marginTop: 6 }}>
+            <MobileListCards
+              emptyText="Không có"
+              items={data.unassigned.map((u) => ({
+                key: u.id,
+                title: <>{u.locationCode} · {u.sku}</>,
+                subtitle: `${u.productName} · ${when(u.updatedAt)}`,
+                aside: fmtNum(u.qty),
+                asideLabel: 'Số bộ',
+              }))}
+            />
+          </div>
+        ) : (
         <div style={{ ...box, marginTop: 6 }}>
           <table style={{ width: '100%', minWidth: 520, borderCollapse: 'collapse' }}>
             <thead><tr><th style={th}>Ô</th><th style={th}>SKU</th><th style={thR}>Số bộ</th><th style={th}>Cập nhật</th></tr></thead>
@@ -217,17 +235,36 @@ export default function OpeningTab() {
                 <tr key={u.id} style={{ borderTop: '1px solid var(--border)' }}>
                   <td style={td}><b>{u.locationCode}</b></td>
                   <td style={td}>{u.sku} <span style={sub}>{u.productName}</span></td>
-                  <td style={tdR}>{u.qty}</td>
+                  <td style={tdR}>{fmtNum(u.qty)}</td>
                   <td style={td}>{when(u.updatedAt)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        )}
       </div>
 
       <div>
         <b>Đã đếm ({data.lines.length} lần)</b>
+        {isMobile ? (
+          <div style={{ marginTop: 6 }}>
+            <MobileListCards
+              emptyText="Chưa đếm ô nào"
+              items={data.lines.map((l) => ({
+                key: l.id,
+                title: <>{l.locationCode} · {l.sku}</>,
+                subtitle: `${when(l.createdAt)}${l.countedByName ? ` · ${l.countedByName}` : ''}`,
+                aside: fmtNum(l.qty),
+                asideLabel: 'Số bộ',
+                meta: [
+                  { label: 'Lệnh / PO', value: l.unassigned ? 'Chưa rõ PO' : `Lệnh ${l.lenhCode} · PO ${l.poCode ?? '—'}` },
+                  { label: 'Đóng gói đầu kỳ', value: l.openingPackedQty > 0 ? fmtNum(l.openingPackedQty) : null },
+                ],
+              }))}
+            />
+          </div>
+        ) : (
         <div style={{ ...box, marginTop: 6 }}>
           <table style={{ width: '100%', minWidth: 760, borderCollapse: 'collapse' }}>
             <thead>
@@ -244,19 +281,20 @@ export default function OpeningTab() {
                   <td style={td}><b>{l.locationCode}</b></td>
                   <td style={td}>{l.sku}</td>
                   <td style={td}>{l.unassigned ? <i>Chưa rõ PO</i> : <>Lệnh {l.lenhCode} · PO {l.poCode ?? '—'}</>}</td>
-                  <td style={tdR}>{l.qty}</td>
-                  <td style={tdR}>{l.openingPackedQty > 0 ? l.openingPackedQty : '—'}</td>
+                  <td style={tdR}>{fmtNum(l.qty)}</td>
+                  <td style={tdR}>{l.openingPackedQty > 0 ? fmtNum(l.openingPackedQty) : '—'}</td>
                   <td style={td}>{l.countedByName ?? '—'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        )}
       </div>
 
       {!closed && !noScope && (
         <div>
-          <button type="button" onClick={() => void close()} style={btn(true, false, 'var(--fg-16a34a)')}>Chốt đầu kỳ</button>
+          <button type="button" onClick={() => void close()} style={btn(true)}>Chốt đầu kỳ</button>
         </div>
       )}
     </div>

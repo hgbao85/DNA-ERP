@@ -12,6 +12,7 @@ import {
 } from '../../../services/stage-handover-api'
 import { errMsg } from '../../../utils/errors'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
+import { buttonStyle } from '../../../components/ui/Button'
 import { num, mutedText, wrapText } from '../Boss/bossUi'
 import { openingRowKey, openingWaitingError, parseOpeningQty } from './openingWaitingModel'
 
@@ -25,6 +26,9 @@ const btn: React.CSSProperties = { padding: '4px 12px', fontSize: 12, fontWeight
 const btnKhoa: React.CSSProperties = { background: 'var(--surface2)', color: 'var(--text3)', cursor: 'not-allowed' }
 const fmt = (n: number) => n.toLocaleString('vi-VN')
 
+/** Chữ giải thích phần Đầu kỳ - hiện trong "Cách làm" của tab Giao khung cho Sơn (GiaoNhanToPage), không còn hộp Cách làm riêng. */
+export const OPENING_WAITING_HOW = 'Ngày bật giao nhận: đếm số khung đã Hàn đạt nhưng chưa sơn đang nằm ở tổ Sơn, nhập theo từng SKU, mảnh. Sơn coi như đã nhận số này, khung vào tồn kho Sơn. Mỗi dòng nhập 1 lần.'
+
 export default function OpeningWaitingSection() {
   const { data, error, refetch } = useFetch(() => getOpeningWaitingPlan())
   const [open, setOpen] = useState(true)
@@ -34,11 +38,8 @@ export default function OpeningWaitingSection() {
   return (
     <div style={card}>
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-        style={{ width: '100%', textAlign: 'left', padding: '10px 14px', background: 'var(--surface2)', border: 'none', borderBottom: open ? '1px solid var(--border)' : 'none', cursor: 'pointer', color: 'var(--text)' }}>
+        style={{ width: '100%', textAlign: 'left', padding: '10px 14px', background: 'var(--surface2)', border: 'none', cursor: 'pointer', color: 'var(--text)' }}>
         <div style={{ fontSize: 14, fontWeight: 700 }}>Đầu kỳ: khung Hàn đạt đang chờ ở tổ Sơn {pending > 0 ? `(còn ${pending} dòng chưa nhập)` : '(đã nhập hết)'}</div>
-        <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 2 }}>
-          Ngày bật giao nhận: đếm số khung đã Hàn đạt nhưng chưa sơn đang nằm ở tổ Sơn, nhập theo từng SKU, mảnh. Sơn coi như đã nhận số này, khung vào tồn kho Sơn. Mỗi dòng nhập 1 lần.
-        </div>
       </button>
       {open && (
         isMobile ? (
@@ -95,7 +96,7 @@ function MobileRow({ r, onSaved }: { r: OpeningWaitingRow; onSaved: () => void }
   return (
     <div className="card" style={{ padding: '11px 13px' }}>
       <div style={{ fontSize: 13, fontWeight: 700, ...wrapText }}>
-        <span style={{ fontFamily: 'monospace' }}>{r.lenhCode}</span> · {r.sku} · {r.pieceName}
+        <span style={{ fontWeight: 600 }}>{r.lenhCode}</span> · {r.sku} · {r.pieceName}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginTop: 8 }}>
         {stat('Hàn đạt KCS', fmt(r.hanPassedQty))}
@@ -129,7 +130,7 @@ function Row({ r, onSaved }: { r: OpeningWaitingRow; onSaved: () => void }) {
   const { text, setText, busy, err, done, bad, save } = useOpeningRow(r, onSaved)
   return (
     <tr style={{ borderTop: '1px solid var(--border)' }}>
-      <td style={{ ...td, fontFamily: 'monospace' }}>{r.lenhCode}</td>
+      <td style={{ ...td, fontWeight: 600 }}>{r.lenhCode}</td>
       <td style={td}>{r.sku}</td>
       <td style={td}>{r.pieceName}</td>
       <td style={tdR}>{fmt(r.hanPassedQty)}</td>
@@ -139,13 +140,13 @@ function Row({ r, onSaved }: { r: OpeningWaitingRow; onSaved: () => void }) {
         {done ? <b>{fmt(r.openingWaitingQty ?? 0)}</b> : (
           <input aria-label={`Số khung chờ Sơn ${r.sku} ${r.pieceName}`} inputMode="numeric" value={text} placeholder={String(r.suggestedQty)}
             onChange={(e) => setText(e.target.value.replace(/[^\d]/g, ''))}
-            style={{ width: 80, padding: '4px 8px', border: `1px solid ${text && bad ? 'var(--fg-dc2626)' : 'var(--border)'}`, borderRadius: 6, fontSize: 13, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)' }} />
+            style={{ width: 80, height: 32, boxSizing: 'border-box', padding: '4px 8px', border: `1px solid ${text && bad ? 'var(--fg-dc2626)' : 'var(--border)'}`, borderRadius: 6, fontSize: 13, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)' }} />
         )}
         {err && <div style={{ color: 'var(--red)', fontSize: 12, textAlign: 'left', marginTop: 4, maxWidth: 260 }}>{err}</div>}
       </td>
       <td style={td}>
         {done ? <span style={{ fontSize: 12, color: 'var(--green)' }}>Đã nhập</span> : (
-          <button type="button" style={{ ...btn, ...(busy || bad ? btnKhoa : null) }} disabled={busy || !!bad} title={bad ?? undefined} onClick={() => void save()}>{busy ? 'Đang lưu…' : 'Lưu'}</button>
+          <button type="button" style={buttonStyle('secondary', 'sm', !!(busy || bad))} disabled={busy || !!bad} title={bad ?? undefined} onClick={() => void save()}>{busy ? 'Đang lưu…' : 'Lưu'}</button>
         )}
       </td>
     </tr>

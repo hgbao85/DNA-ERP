@@ -1,8 +1,8 @@
 'use client'
 import { useMemo, useState } from 'react'
-import { AlertTriangle, CalendarClock, MessageSquarePlus, Package, Phone, Rows3 } from 'lucide-react'
+import { MessageSquarePlus, Phone, Rows3 } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
-import { useIsCompact } from '../../../hooks/useMediaQuery'
+import { useIsCompact, useIsMobile } from '../../../hooks/useMediaQuery'
 import { useUrlState } from '../../../hooks/useUrlState'
 import { getWeavingBoard, type WeavingBoardRow } from '../../../services/weaving-coordination-api'
 import FilterPills from '../../../components/FilterPills'
@@ -10,8 +10,9 @@ import LoadErrorState from '../../../components/LoadErrorState'
 import LoadingState from '../../../components/LoadingState'
 import RefreshButton from '../../../components/RefreshButton'
 import SearchInput from '../../../components/SearchInput'
-import { pageSubtitle, pageTitle } from '../../../styles/typography'
-import { badge, compactTd, compactTh, emptyBox, stickyHeaderRow, tableScrollBox, tableWrap } from '../../../styles/table'
+import EmptyState from '../../../components/EmptyState'
+import { AllClear, BossPageHeader, KpiTile } from '../Boss/bossUi'
+import { badge, compactTd, compactTh, stickyHeaderRow, tableScrollBox, tableWrap } from '../../../styles/table'
 import { focusAttr } from '../../../utils/notificationLink'
 import FollowUpModal from './FollowUpModal'
 import {
@@ -34,6 +35,7 @@ import {
  */
 export default function TheoDoiDiemDanPage({ canWrite }: { canWrite: boolean }) {
   const isCompact = useIsCompact()
+  const isMobile = useIsMobile()
   const [pointParam, setPointParam] = useUrlState('point')
   const [status, setStatus] = useState<StatusFilter>('OPEN')
   const [search, setSearch] = useState('')
@@ -57,34 +59,20 @@ export default function TheoDoiDiemDanPage({ canWrite }: { canWrite: boolean }) 
   const today = data.today
   const point = pointId ? points.find((p) => p.id === pointId) : null
 
-  const tiles = [
-    { label: 'Mảnh đang ở điểm đan', value: data.tiles.piecesOut, sub: `${data.tiles.openRows} dòng còn giữ`, icon: <Package size={18} />, color: 'var(--blue)', bg: 'var(--blue-bg)' },
-    { label: 'Dòng trễ hạn', value: data.tiles.overdueRows, sub: 'quá mốc Nhập đan', icon: <AlertTriangle size={18} />, color: 'var(--red)', bg: 'var(--red-bg)' },
-    { label: 'Hẹn trả hôm nay', value: data.tiles.promisesDueToday, sub: fmtDay(today), icon: <CalendarClock size={18} />, color: 'var(--amber)', bg: 'var(--amber-bg)' },
-  ]
-
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 'var(--space-5)' }}>
-        <div>
-          <h2 style={{ ...pageTitle, margin: 0 }}>Theo dõi điểm đan</h2>
-          <div style={pageSubtitle}>Số đã gửi / đã trả lấy từ phiếu xuất đan và nhập đan - màn này chỉ xem, ghi chú bấm vào từng dòng.</div>
-        </div>
-        <RefreshButton onRefresh={refetch} />
-      </div>
+      <BossPageHeader
+        title="Theo dõi điểm đan"
+        subtitle="Số đã gửi / đã trả lấy từ phiếu xuất đan và nhập đan - màn này chỉ xem, ghi chú bấm vào từng dòng."
+        actions={<RefreshButton onRefresh={refetch} />}
+      />
 
       {/* Ô tổng (mọi điểm đan) */}
-      <div style={{ display: 'grid', gridTemplateColumns: isCompact ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: 12, marginBottom: 'var(--space-5)' }}>
-        {tiles.map((t) => (
-          <div key={t.label} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12 }}>
-            <div style={{ width: 38, height: 38, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', background: t.bg, color: t.color, flexShrink: 0 }}>{t.icon}</div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 12, color: 'var(--text3)' }}>{t.label}</div>
-              <div style={{ fontSize: 22, fontWeight: 700, color: t.value > 0 ? t.color : 'var(--text)', lineHeight: 1.2 }}>{t.value.toLocaleString('vi-VN')}</div>
-              <div style={{ fontSize: 11, color: 'var(--text3)' }}>{t.sub}</div>
-            </div>
-          </div>
-        ))}
+      {/* Điện thoại: lưới 2 cột, ô thứ 3 trải hết hàng để không mồ côi nửa hàng (rà giao diện 14/12/2026). */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 12, marginBottom: 20 }}>
+        <KpiTile label="Mảnh đang ở điểm đan" value={data.tiles.piecesOut} tone={data.tiles.piecesOut > 0 ? 'info' : 'neutral'} hint={`${data.tiles.openRows} dòng còn giữ`} />
+        <KpiTile label="Dòng trễ hạn" value={data.tiles.overdueRows} tone={data.tiles.overdueRows > 0 ? 'danger' : 'neutral'} hint="quá mốc Nhập đan" />
+        <div style={{ display: 'grid', gridColumn: isMobile ? '1 / -1' : undefined }}><KpiTile label="Hẹn trả hôm nay" value={data.tiles.promisesDueToday} tone={data.tiles.promisesDueToday > 0 ? 'warn' : 'neutral'} hint={fmtDay(today)} /></div>
       </div>
 
       {/* Bộ lọc */}
@@ -93,7 +81,7 @@ export default function TheoDoiDiemDanPage({ canWrite }: { canWrite: boolean }) 
           aria-label="Điểm đan"
           value={pointId ?? ''}
           onChange={(e) => setPointParam(e.target.value || null)}
-          style={{ padding: '7px 10px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--surface)', color: 'var(--text)', minWidth: 200 }}
+          style={{ height: 36, boxSizing: 'border-box', padding: '0 10px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text)', maxWidth: isCompact ? '100%' : 280, ...(isCompact ? null : { minWidth: 200 }) }}
         >
           <option value="">Tất cả điểm đan</option>
           {points.map((p) => (
@@ -102,9 +90,9 @@ export default function TheoDoiDiemDanPage({ canWrite }: { canWrite: boolean }) 
             </option>
           ))}
         </select>
-        <SearchInput value={search} onChange={setSearch} placeholder="Tìm lệnh, PO, mảnh..." width={240} />
-      </div>
-      <div style={{ marginBottom: 14 }}>
+        <div style={{ flex: '1 1 200px', maxWidth: 280, minWidth: 0 }}>
+          <SearchInput value={search} onChange={setSearch} placeholder="Tìm lệnh, PO, mảnh..." width={280} />
+        </div>
         <FilterPills
           options={STATUS_FILTERS.map((f) => (f.key === 'OPEN' ? f : { ...f, color: STATUS_META[f.key].color, bg: STATUS_META[f.key].bg }))}
           active={status}
@@ -127,9 +115,13 @@ export default function TheoDoiDiemDanPage({ canWrite }: { canWrite: boolean }) 
       )}
 
       {rows.length === 0 ? (
-        <div style={emptyBox}>
-          {showDone ? 'Chưa có dòng nào đã trả đủ.' : (data.rows.length === 0 ? 'Không điểm đan nào đang giữ mảnh.' : 'Không có dòng nào khớp bộ lọc.')}
-        </div>
+        !showDone && data.rows.length === 0 ? (
+          <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12 }}>
+            <AllClear>Không điểm đan nào đang giữ mảnh.</AllClear>
+          </div>
+        ) : (
+          <EmptyState message={showDone ? 'Chưa có dòng nào đã trả đủ.' : 'Không có dòng nào khớp bộ lọc.'} />
+        )
       ) : (
         <div style={tableWrap}>
           <div style={tableScrollBox}>
@@ -161,7 +153,7 @@ export default function TheoDoiDiemDanPage({ canWrite }: { canWrite: boolean }) 
                     >
                       <td style={compactTd}>
                         <div style={{ fontWeight: 600 }}>{r.weavingPointName}</div>
-                        {r.weavingPointName !== r.weavingPointCode && <div style={{ fontSize: 11, color: 'var(--text3)' }}>{r.weavingPointCode}</div>}
+                        {r.weavingPointName !== r.weavingPointCode && <div style={{ fontSize: 12, color: 'var(--text2)' }}>{r.weavingPointCode}</div>}
                       </td>
                       <td style={compactTd}>
                         <div style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
@@ -171,18 +163,18 @@ export default function TheoDoiDiemDanPage({ canWrite }: { canWrite: boolean }) 
                             <span title='Lệnh đã huỷ - điểm đan còn giữ hàng, cần đòi về' style={{ marginLeft: 6, padding: '1px 7px', borderRadius: 10, fontSize: 10, fontWeight: 700, background: 'var(--red-bg)', color: 'var(--red)' }}>Đã huỷ</span>
                           )}
                         </div>
-                        <div style={{ fontSize: 11, color: 'var(--text3)' }}>{r.salesOrderCode ?? r.poNumber}{r.productName ? ` · ${r.productName}` : ''}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text2)' }}>{r.salesOrderCode ?? r.poNumber}{r.productName ? ` · ${r.productName}` : ''}</div>
                       </td>
                       <td style={compactTd}>
                         <div>{r.pieceName}</div>
-                        <div style={{ fontSize: 11, color: 'var(--text3)' }}>{r.pieceCode}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text2)' }}>{r.pieceCode}</div>
                       </td>
                       <td style={{ ...compactTd, textAlign: 'right' }}>{r.sent}</td>
                       <td style={{ ...compactTd, textAlign: 'right', color: 'var(--green)' }}>{r.returned}</td>
                       <td style={{ ...compactTd, textAlign: 'right', fontWeight: 700, color: r.held > 0 ? 'var(--fg-e65100)' : 'var(--text3)' }}>{r.held}</td>
                       <td style={compactTd}>
                         <div style={{ whiteSpace: 'nowrap' }}>{fmtDay(r.dueDate)}</div>
-                        {hint && <div style={{ fontSize: 11, color: r.status === 'LATE' ? 'var(--red)' : 'var(--text3)' }}>{hint}</div>}
+                        {hint && <div style={{ fontSize: 12, color: r.status === 'LATE' ? 'var(--red)' : 'var(--text2)' }}>{hint}</div>}
                       </td>
                       <td style={compactTd}>
                         <span style={{ ...badge, background: meta.bg, color: meta.color }}>{meta.label}</span>

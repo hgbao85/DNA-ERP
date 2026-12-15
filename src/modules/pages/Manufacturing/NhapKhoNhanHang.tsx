@@ -1,10 +1,11 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, HelpCircle, Paperclip, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, HelpCircle, Paperclip, X } from 'lucide-react'
 import { format } from 'date-fns'
 import { useInspection, type PurchaseProposal, type PurchaseProposalItem, type PurchaseReceiptLog } from '../../../context/InspectionContext'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import MobileListCards from '../../../components/MobileListCards'
+import EmptyState from '../../../components/EmptyState'
 import { compactTh as th, compactTd as td } from '../../../styles/table'
 import { uploadDocument } from '../../../services/uploads-api'
 import { newUuid } from '../../../services/core/uuid'
@@ -103,7 +104,7 @@ export default function NhapKhoNhanHang({ lockedGroup, readOnly = false }: { loc
 
   return (
     <div>
-      <div style={{ color: 'var(--text3)', fontSize: 13, marginBottom: 16 }}>
+      <div style={{ color: 'var(--text2)', fontSize: 13, marginBottom: 16 }}>
         Hàng mua đã được Giám đốc duyệt, chờ về kho. Đơn gộp nhiều lệnh chỉ nhập 1 lần - hệ thống tự chia cho các lệnh.
       </div>
       {isMobile ? (
@@ -113,13 +114,21 @@ export default function NhapKhoNhanHang({ lockedGroup, readOnly = false }: { loc
             key: g.key,
             onClick: () => setSelectedKey(g.key),
             title: <b>{materialLabel(g.first)}</b>,
+            // Số thủ kho cần (đã nhận / đặt mua) đặt bên phải; Đơn + Lệnh gộp 1 dòng phụ (rà giao diện 14/12/2026, G-10).
+            aside: (
+              <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1.2 }}>
+                <span style={{ fontSize: 16, fontWeight: 700 }}>{fmtQty(g.receivedQty)} / {fmtQty(g.purchaseQty)}</span>
+                <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text2)' }}>{g.first.unit}</span>
+              </span>
+            ),
+            asideLabel: 'Đã nhận / Đặt mua',
+            subtitle: orderLabel(g.first),
             meta: [
-              { label: 'Đơn', value: orderLabel(g.first) },
               { label: 'Lệnh', value: lenhLabel(g) },
-              { label: 'Đã nhận', value: `${fmtQty(g.receivedQty)} / ${fmtQty(g.purchaseQty)} ${g.first.unit}` },
               { label: 'Hạn cần', value: fmtDate(g.deadline) },
             ],
           }))}
+          metaInline
         />
       ) : (
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflowX: 'auto' }}>
@@ -130,6 +139,7 @@ export default function NhapKhoNhanHang({ lockedGroup, readOnly = false }: { loc
               <col style={{ width: 170 }} />
               <col style={{ width: 150 }} />
               <col style={{ width: 100 }} />
+              <col style={{ width: 36 }} />
             </colgroup>
             <thead>
               <tr style={{ background: 'var(--surface2)', textAlign: 'left' }}>
@@ -138,6 +148,7 @@ export default function NhapKhoNhanHang({ lockedGroup, readOnly = false }: { loc
                 <th style={th}>Lệnh</th>
                 <th style={{ ...th, textAlign: 'right' }}>Đã nhận / Đặt mua</th>
                 <th style={th}>Hạn cần</th>
+                <th style={th} aria-hidden />
               </tr>
             </thead>
             <tbody>
@@ -157,19 +168,20 @@ export default function NhapKhoNhanHang({ lockedGroup, readOnly = false }: { loc
                 >
                   <td style={{ ...td, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{orderLabel(g.first)}</td>
                   <td style={{ ...td, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{materialLabel(g.first)}</td>
-                  <td style={{ ...td, fontFamily: 'monospace', color: 'var(--text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <td style={{ ...td, fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={lenhLabel(g)}>
                     {lenhLabel(g)}{g.lines.length > 1 && <span style={{ fontFamily: 'inherit', fontSize: 11 }}> ({g.lines.length} lệnh)</span>}
                   </td>
                   <td style={{ ...td, textAlign: 'right' }}>
                     <b style={{ color: g.receivedQty > 0 ? 'var(--fg-d97706)' : 'var(--text)' }}>{fmtQty(g.receivedQty)}</b> / {fmtQty(g.purchaseQty)} {g.first.unit}
                   </td>
                   <td style={td}>{fmtDate(g.deadline)}</td>
+                  <td style={{ ...td, paddingLeft: 0, paddingRight: 8 }}><ChevronRight size={16} color="var(--text3)" aria-hidden /></td>
                 </tr>
               ))}
               {groups.length === 0 && (
                 <tr>
-                  <td colSpan={5} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}>
-                    <div className="table-empty-msg">Không có hàng nào đang chờ nhập kho</div>
+                  <td colSpan={6} style={{ padding: 0 }}>
+                    <EmptyState bare message="Không có hàng nào đang chờ nhập kho" />
                   </td>
                 </tr>
               )}

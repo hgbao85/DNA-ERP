@@ -1,8 +1,9 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
-import { Hash } from 'lucide-react'
 import MobileListCards from '../../../../components/MobileListCards'
 import { useIsMobile } from '../../../../hooks/useMediaQuery'
+import { buttonStyle } from '../../../../components/ui/Button'
+import { Panel } from '../../Boss/bossUi'
 import {
   getSupplierOrderCounters,
   setSupplierOrderCounter,
@@ -15,13 +16,10 @@ const vnYear = () => new Date(Date.now() + 7 * 60 * 60 * 1000).getUTCFullYear()
 const th: React.CSSProperties = { padding: '8px 12px', fontWeight: 600, fontSize: 12, color: 'var(--text2)', textAlign: 'left' }
 const td: React.CSSProperties = { padding: '8px 12px', fontSize: 13 }
 
-// I-15 (11/12/2026): nút Lưu theo màu chủ của Admin; chưa sửa thì xám rõ là đang tắt (không xanh nhạt như nút hỏng).
+// Nút Lưu theo chuẩn nút: đã sửa thì màu phân hệ; chưa sửa thì kiểu nút bị khoá (xám) để khỏi trông như bấm được.
 const saveBtn = (dirty: boolean, mobile: boolean): React.CSSProperties => ({
-  padding: '4px 14px', minHeight: mobile ? 36 : 32, fontSize: 12, fontWeight: 600, borderRadius: 6,
-  border: dirty ? '1px solid var(--fg-3949ab)' : '1px solid var(--border)',
-  background: dirty ? 'var(--fg-3949ab)' : 'var(--surface2)',
-  color: dirty ? '#fff' : 'var(--text3)',
-  cursor: dirty ? 'pointer' : 'default',
+  ...buttonStyle('primary', 'sm', !dirty),
+  minHeight: mobile ? 36 : 32,
 })
 
 /**
@@ -76,19 +74,24 @@ export default function SupplierOrderCountersPanel() {
   }
 
   return (
-    <div style={{ marginTop: 'var(--space-6)', border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '12px 14px', borderBottom: '1px solid var(--border)', background: 'var(--surface2)' }}>
-        <Hash size={16} color="var(--fg-3949ab)" />
-        <span style={{ fontSize: 14, fontWeight: 700 }}>Số đơn đặt hàng theo nhà cung cấp</span>
-        <div style={{ flex: 1 }} />
-        <label htmlFor="so-year" style={{ fontSize: 12, color: 'var(--text2)' }}>Năm</label>
-        <select id="so-year" value={year} onChange={e => { setLoading(true); setYear(Number(e.target.value)) }} style={{ width: 'auto', flex: 'none', padding: '4px 8px', minHeight: isMobile ? 36 : undefined, fontSize: 13, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)' }}>
-          {[vnYear() - 1, vnYear(), vnYear() + 1].map(y => <option key={y} value={y}>{y}</option>)}
-        </select>
-      </div>
-      <div style={{ padding: '10px 14px', fontSize: 12, color: 'var(--text3)' }}>
+    <div style={{ marginTop: 'var(--space-6)' }}>
+    <Panel
+      title="Số đơn đặt hàng theo nhà cung cấp"
+      action={(
+        <>
+          <label htmlFor="so-year" style={{ fontSize: 12, color: 'var(--text2)' }}>Năm</label>
+          <select id="so-year" value={year} onChange={e => { setLoading(true); setYear(Number(e.target.value)) }} style={{ width: 'auto', flex: 'none', padding: '4px 8px', minHeight: isMobile ? 36 : undefined, fontSize: 13, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)' }}>
+            {[vnYear() - 1, vnYear(), vnYear() + 1].map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
+        </>
+      )}
+    >
+      <details style={{ padding: '10px 14px', fontSize: 12, color: 'var(--text2)' }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách làm</summary>
+        <div style={{ marginTop: 6 }}>
         Nhập số đơn cuối cùng phòng mua đã dùng với từng nhà cung cấp trong năm (vd Kim Phát đã tới đơn 52 thì nhập 52). Đơn người mua tạo tiếp theo trên hệ thống sẽ là số đó + 1. Đơn huỷ khi chưa có phiếu Giám đốc ký thì số của nó được cấp lại cho đơn kế tiếp (cột &quot;Đơn tiếp theo&quot;); số từ mốc nạp trở xuống không cấp lại. Nhà cung cấp chưa có đơn nào trong năm để 0.
-      </div>
+        </div>
+      </details>
       {isMobile ? (
         <div style={{ padding: '0 10px 12px' }}>
           <MobileListCards
@@ -158,7 +161,7 @@ export default function SupplierOrderCountersPanel() {
                       value={draft ?? String(row.lastSeq)}
                       onChange={e => setDrafts(prev => ({ ...prev, [row.supplierId]: e.target.value }))}
                       onKeyDown={e => { if (e.key === 'Enter' && dirty) void save(row) }}
-                      style={{ width: 90, padding: '4px 6px', fontSize: 13, textAlign: 'right', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)' }}
+                      style={{ width: 80, padding: '4px 6px', fontSize: 13, textAlign: 'right', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)' }}
                     />
                   </td>
                   <td style={{ ...td, textAlign: 'right', color: 'var(--text3)' }}>{row.maxIssuedSeq > 0 ? `${row.maxIssuedSeq}/${year}` : '—'}</td>
@@ -184,6 +187,7 @@ export default function SupplierOrderCountersPanel() {
         </table>
       </div>
       )}
+    </Panel>
     </div>
   )
 }

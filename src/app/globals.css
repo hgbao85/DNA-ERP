@@ -135,7 +135,7 @@ input[type='checkbox'], input[type='radio'] {
   padding: 0;
   flex: none;
   cursor: pointer;
-  accent-color: var(--blue);
+  accent-color: var(--module-accent, var(--blue));
 }
 input[type='checkbox']:focus, input[type='radio']:focus { box-shadow: none; }
 
@@ -237,7 +237,7 @@ input[type='checkbox']:focus, input[type='radio']:focus { box-shadow: none; }
 .boss-scroll-x { scrollbar-width: none; }
 .boss-scroll-x::-webkit-scrollbar { display: none; }
 .boss-page-subtitle { margin-top: 4px; }
-@media (max-width: 899px) { .boss-page-title { display: none; } .boss-page-subtitle { margin-top: 0; } }
+@media (max-width: 899px) { .boss-page-title { display: none; } .boss-page-subtitle { margin-top: 0; } .boss-page-header--bare { display: none !important; } .boss-page-header { align-items: center !important; } .boss-page-header-main { flex: 1 1 150px !important; } }
 /* Tab cấp 1 màn Giám đốc (UnderlineTabs): điện thoại 1 hàng chia đều + nhãn ngắn (11/12). */
 .boss-tab-short { display: none; }
 @media (max-width: 599px) {
@@ -247,4 +247,16 @@ input[type='checkbox']:focus, input[type='radio']:focus { box-shadow: none; }
   .boss-tabs-fill .boss-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0 4px !important; gap: 4px !important; }
   .boss-tab-long.has-short { display: none; }
   .boss-tab-short { display: inline; }
+}
+
+/* D-15: iPhone tự phóng to khi chạm ô nhập chữ < 16 px. */
+@media (max-width: 599px) {
+  input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px; }
+}
+
+/* Khung xương khi tải (LoadingState variant 'skeleton'). */
+@keyframes dna-pulse { 0% { opacity: 1; } 50% { opacity: .45; } 100% { opacity: 1; } }
+.dna-skeleton { animation: dna-pulse 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .dna-skeleton { animation: none; }
 }

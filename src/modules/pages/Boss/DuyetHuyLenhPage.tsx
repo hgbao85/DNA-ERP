@@ -3,7 +3,6 @@
 // SKU dừng hẳn (xưởng hết thấy), KCS chấm nốt, đoạn đã cắt vào dư kho Phôi, hàng đóng gói / khung đan KHSX chuyển sang đơn khác, dòng đơn bán về "chưa lên lệnh" để lên lệnh lại, dòng mua
 // chưa ký tự giảm, dòng đã ký: người mua liên hệ NCC. BE kiểm hết (đã giao hàng, còn nằm trong booking...). Không hiện mã PI.
 import { useState } from 'react'
-import { Ban } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import { useWorkQueue } from '../../../context/WorkQueueContext'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
@@ -18,10 +17,12 @@ import Modal from '../../../components/Modal'
 import CancelImpactPanel from './CancelImpactPanel'
 import LoadErrorState from '../../../components/LoadErrorState'
 import LoadingState from '../../../components/LoadingState'
+import EmptyState from '../../../components/EmptyState'
+import { buttonStyle } from '../../../components/ui/Button'
 import ReasonModal from '../../../components/ReasonModal'
 import RefreshButton from '../../../components/RefreshButton'
 import { th, td } from '../../../styles/table'
-import { Chip, InfoNote, Panel, Segmented, num, wrapText, type Tone } from './bossUi'
+import { AllClear, Chip, InfoNote, Panel, Segmented, num, wrapText, type Tone } from './bossUi'
 import { errMsg } from '../../../utils/errors'
 import { fmtDateTimeVN } from './duyetDoiMoc'
 
@@ -87,18 +88,18 @@ export default function DuyetHuyLenhPage() {
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
       <button
         onClick={() => { setActionError(null); setApproveTarget(r) }}
-        style={{ minHeight: 40, padding: '0 16px', borderRadius: 8, border: 'none', background: 'var(--bg-c62828)', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+        style={{ ...buttonStyle('primary', 'md'), background: 'var(--bg-c62828)' }}
       >Duyệt huỷ</button>{/* nền đỏ: duyệt huỷ là dừng xưởng làm SKU - cùng màu nút xác nhận trong hộp thoại (QA V4, 11/12) */}
       <button
         onClick={() => { setActionError(null); setReason(''); setRejectTarget(r) }}
-        style={{ minHeight: 40, padding: '0 16px', borderRadius: 8, border: '1px solid var(--fg-c62828)', background: 'transparent', color: 'var(--fg-c62828)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+        style={buttonStyle('danger', 'md')}
       >Từ chối</button>
     </div>
   ) : (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start', ...wrapText }}>
       <Chip tone={STATUS_TONE[r.status]}>{STATUS_TEXT[r.status]}</Chip>
       {r.decisionNote && <div style={{ fontSize: 12, color: 'var(--text2)', ...wrapText }}>{r.status === 'REJECTED' ? 'Lý do: ' : ''}{r.decisionNote}</div>}
-      {r.decidedByName && <div style={{ fontSize: 12, color: 'var(--text3)', ...num }}>{r.decidedByName} · {fmtDateTimeVN(r.decidedAt)}</div>}
+      {r.decidedByName && <div style={{ fontSize: 12, color: 'var(--text2)', ...num }}>{r.decidedByName} · {fmtDateTimeVN(r.decidedAt)}</div>}
       {r.status === 'APPROVED' && (
         <button onClick={() => setViewTarget(r)} style={{ minHeight: 36, padding: 0, border: 'none', background: 'none', color: 'var(--blue-text)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Xem sắt / mua / hàng</button>
       )}
@@ -110,13 +111,20 @@ export default function DuyetHuyLenhPage() {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 16 }}>
         <Segmented<View> ariaLabel="Lọc" value={view} onChange={v => { setView(v); setNotice(null) }} items={[{ key: 'PENDING', label: 'Chờ duyệt' }, { key: 'DECIDED', label: 'Đã quyết' }]} />
         <span style={{ flex: 1 }} />
-        <RefreshButton onRefresh={refetch} loading={isLoading} style={{ minHeight: 40 }} />
+        <RefreshButton onRefresh={refetch} loading={isLoading} />
       </div>
       {view === 'PENDING' && (
         <InfoNote>
-          Kế hoạch SX xin huỷ SKU của lệnh đã duyệt. Duyệt thì xưởng dừng làm SKU đó (KCS chấm nốt đợt đã báo), đoạn đã cắt vào dư kho
-          Phôi, hàng đã đóng gói Kế hoạch SX chuyển sang đơn khác được, khung đã đan vào tồn kho Thành phẩm cho lệnh sau cùng mảnh + màu dây
-          tự lấy, SKU về &quot;chưa lên lệnh&quot; để lên lệnh lại.
+          <div>Kế hoạch SX xin huỷ SKU của lệnh đã duyệt.</div>
+          {/* Đoạn giải thích hệ quả dài: gập lại, giữ nguyên chữ (rà giao diện 14/12/2026, A-13). */}
+          <details style={{ marginTop: 4 }}>
+            <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách làm</summary>
+            <div style={{ marginTop: 4 }}>
+              Duyệt thì xưởng dừng làm SKU đó (KCS chấm nốt đợt đã báo), đoạn đã cắt vào dư kho
+              Phôi, hàng đã đóng gói Kế hoạch SX chuyển sang đơn khác được, khung đã đan vào tồn kho Thành phẩm cho lệnh sau cùng mảnh + màu dây
+              tự lấy, SKU về &quot;chưa lên lệnh&quot; để lên lệnh lại.
+            </div>
+          </details>
         </InfoNote>
       )}
       {notice && <InfoNote tone="ok">{notice}</InfoNote>}
@@ -127,10 +135,9 @@ export default function DuyetHuyLenhPage() {
         <LoadingState />
       ) : rows.length === 0 ? (
         <Panel title="Đề nghị huỷ lệnh">
-          <div style={{ padding: '36px 24px', textAlign: 'center', color: 'var(--text3)', fontSize: 13 }}>
-            <Ban size={28} style={{ opacity: 0.4, marginBottom: 8 }} />
-            <div>{view === 'PENDING' ? 'Không có đề nghị huỷ lệnh nào chờ duyệt.' : 'Chưa có đề nghị huỷ lệnh nào đã quyết.'}</div>
-          </div>
+          {view === 'PENDING'
+            ? <AllClear>Không có đề nghị huỷ lệnh nào chờ duyệt.</AllClear>
+            : <EmptyState bare message="Chưa có đề nghị huỷ lệnh nào đã quyết." />}
         </Panel>
       ) : isMobile ? (
         <Panel title="Đề nghị huỷ lệnh" count={rows.length}>
@@ -139,10 +146,10 @@ export default function DuyetHuyLenhPage() {
               <div key={r.id} className="boss-row" style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
                   <span style={{ fontWeight: 700, fontSize: 13, ...wrapText }}>{lenhOf(r)}</span>
-                  <span style={{ fontSize: 12, color: 'var(--text3)', whiteSpace: 'nowrap', ...num }}>{r.factoryCode} × {r.quantity}</span>
+                  <span style={{ fontSize: 12, color: 'var(--text2)', whiteSpace: 'nowrap', ...num }}>{r.factoryCode} × {r.quantity}</span>
                 </div>
                 <div style={{ fontSize: 13, whiteSpace: 'normal', ...wrapText }}>{r.reason}</div>
-                <div style={{ fontSize: 12, color: 'var(--text3)', ...num }}>{r.requestedByName} · {fmtDateTimeVN(r.requestedAt)}</div>
+                <div style={{ fontSize: 12, color: 'var(--text2)', ...num }}>{r.requestedByName} · {fmtDateTimeVN(r.requestedAt)}</div>
                 {renderAction(r)}
               </div>
             ))}
@@ -171,7 +178,7 @@ export default function DuyetHuyLenhPage() {
                   <td style={{ ...td, maxWidth: 320, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{r.reason}</td>
                   <td style={td}>
                     <div>{r.requestedByName}</div>
-                    <div style={{ fontSize: 12, color: 'var(--text3)', ...num }}>{fmtDateTimeVN(r.requestedAt)}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text2)', ...num }}>{fmtDateTimeVN(r.requestedAt)}</div>
                   </td>
                   <td style={td}>{renderAction(r)}</td>
                 </tr>

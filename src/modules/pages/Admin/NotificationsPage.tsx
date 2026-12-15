@@ -13,7 +13,6 @@ import { useMemo, useState } from 'react'
 import { useRetrySafeKey } from '../../../hooks/useRetrySafeKey'
 import { Bell, Plus, X } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
-import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { getSentAnnouncements, createNotification } from '../../../services/api'
 import type { Announcement } from '../../../types/admin'
 import Modal from '../../../components/Modal'
@@ -22,9 +21,9 @@ import EmptyState from '../../../components/EmptyState'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import Pagination from '../../../components/Pagination'
-import { btnSecondary } from '../../../styles/buttons'
+import { buttonStyle } from '../../../components/ui/Button'
+import { BossPageHeader } from '../Boss/bossUi'
 import { tableWrap, tbl, th, td, row, tableScrollBox, stickyHeaderRow } from '../../../styles/table'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
 
 const AUDIENCE_LABEL: Record<string, string> = {
   all: 'Tất cả',
@@ -102,11 +101,11 @@ function CreateAnnouncementModal({ open, onClose, onCreated }: { open: boolean; 
       </div>
       {error && <div style={{ fontSize: 12, color: 'var(--fg-c62828)', marginBottom: 12 }}>{error}</div>}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-        <button style={btnSecondary} onClick={close}>Hủy</button>
+        <button style={buttonStyle('secondary', 'md')} onClick={close}>Hủy</button>
         <button
           onClick={submit}
           disabled={saving}
-          style={{ padding: '8px 18px', fontSize: 13, fontWeight: 600, color: '#fff', background: 'var(--fg-3949ab)', border: 'none', borderRadius: 8, cursor: saving ? 'default' : 'pointer', opacity: saving ? 0.7 : 1 }}
+          style={{ ...buttonStyle('primary', 'md'), cursor: saving ? 'default' : 'pointer', opacity: saving ? 0.7 : 1 }}
         >
           {saving ? 'Đang gửi...' : 'Gửi thông báo'}
         </button>
@@ -118,7 +117,6 @@ function CreateAnnouncementModal({ open, onClose, onCreated }: { open: boolean; 
 export default function NotificationsPage() {
   const { data, isLoading, error, refetch } = useFetch(() => getSentAnnouncements(1, 100))
   const announcements = useMemo(() => data?.data ?? [], [data])
-  const isMobile = useIsMobile()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [showCreate, setShowCreate] = useState(false)
@@ -137,31 +135,33 @@ export default function NotificationsPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 'var(--space-2)', flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: isMobile ? '100%' : 0 }}>
-          <Bell size={18} color="var(--fg-3949ab)" />
-          <h2 style={{ ...pageTitle, margin: 0 }}>Thông báo chung</h2>
-          <span style={{ fontSize: 12, color: 'var(--text3)' }}>({filtered.length})</span>
-        </div>
+      <BossPageHeader
+        title="Thông báo chung"
+        subtitle={`${filtered.length} thông báo`}
+        actions={
+          <button onClick={() => setShowCreate(true)} style={buttonStyle('primary', 'md')}>
+            <Plus size={14} /> Tạo thông báo
+          </button>
+        }
+      />
+      <div style={{ marginBottom: 12 }}>
         <SearchInput value={search} onChange={v => { setSearch(v); setPage(1) }} placeholder="Tìm theo tiêu đề hoặc nội dung..." />
-        <button
-          onClick={() => setShowCreate(true)}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 16px', fontSize: 13, fontWeight: 600, color: '#fff', background: 'var(--fg-3949ab)', border: 'none', borderRadius: 8, cursor: 'pointer' }}
-        >
-          <Plus size={14} /> Tạo thông báo
-        </button>
       </div>
-      <div style={{ ...pageSubtitle, marginBottom: 'var(--space-4)' }}>
-        Chỉ dùng cho tin nhắn chung (thông báo lịch nghỉ, thay đổi quy trình...) — thông báo về từng
-        lệnh sản xuất/đơn hàng cụ thể do hệ thống tự phát khi có việc cần xử lý, không tạo tay ở đây.
-      </div>
+      <details style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 'var(--space-4)' }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách làm</summary>
+        <div style={{ marginTop: 6 }}>
+          Chỉ dùng cho tin nhắn chung (thông báo lịch nghỉ, thay đổi quy trình...) — thông báo về từng
+          lệnh sản xuất/đơn hàng cụ thể do hệ thống tự phát khi có việc cần xử lý, không tạo tay ở đây.
+        </div>
+      </details>
 
       {isLoading ? (
         <LoadingState />
       ) : error || !data ? (
         <LoadErrorState error={error ?? 'Không rõ nguyên nhân'} onRetry={refetch} />
       ) : filtered.length === 0 ? (
-        <EmptyState icon={<Bell size={32} style={{ marginBottom: 8, opacity: 0.4 }} />} message={search ? 'Không tìm thấy thông báo nào khớp.' : 'Chưa có thông báo chung nào.'} />
+        <EmptyState icon={<Bell size={32} style={{ marginBottom: 8, opacity: 0.4 }} />} message={search ? 'Không tìm thấy thông báo nào khớp.' : 'Chưa có thông báo chung nào.'}
+          action={search ? undefined : <button onClick={() => setShowCreate(true)} style={buttonStyle('secondary', 'md')}><Plus size={14} /> Tạo thông báo</button>} />
       ) : (
         <>
           <div style={{ ...tableWrap, ...tableScrollBox }}>
@@ -182,7 +182,7 @@ export default function NotificationsPage() {
                     <td style={{ ...td, color: 'var(--text2)' }}>{n.message}</td>
                     <td style={td}>{n.audience ? (AUDIENCE_LABEL[n.audience] ?? n.audience) : '—'}</td>
                     <td style={{ ...td, textAlign: 'right' }}>{n.readCount}/{n.recipientCount}</td>
-                    <td style={{ ...td, color: 'var(--text3)', fontSize: 12 }}>{new Date(n.createdAt).toLocaleString('vi-VN')}</td>
+                    <td style={{ ...td, color: 'var(--text2)', fontSize: 12, whiteSpace: 'nowrap' }}>{new Date(n.createdAt).toLocaleString('vi-VN')}</td>
                   </tr>
                 ))}
               </tbody>

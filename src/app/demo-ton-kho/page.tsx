@@ -14,6 +14,7 @@
  */
 
 import { useMemo, useState } from 'react';
+import { useIsMobile } from '../../hooks/useMediaQuery';
 import {
   Boxes, PackagePlus, Truck, Factory, RotateCcw, Sparkles, Trash2,
   ShoppingCart, ClipboardList, CheckCircle2,
@@ -100,6 +101,7 @@ const STEPS = [
 ];
 
 export default function DemoTonKhoPage() {
+  const isMobile = useIsMobile();
   const [materials, setMaterials] = useState<Material[]>(seedMaterials);
   const [orders, setOrders] = useState<Order[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -248,9 +250,9 @@ export default function DemoTonKhoPage() {
     : pos.length ? 4 : openReqGroups.length ? 2 : orders.length ? 1 : 1;
 
   return (
-    <div style={{ maxWidth: 1600, margin: '0 auto', padding: '24px 28px 60px' }}>
+    <div style={{ maxWidth: 1600, margin: '0 auto', padding: isMobile ? 16 : '24px 28px 60px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-        <Boxes size={22} color="var(--blue)" />
+        <Boxes size={22} color="var(--blue)" style={{ flexShrink: 0 }} />
         <h1 style={{ fontSize: 22, fontWeight: 800 }}>Demo · Quy trình Giữ chỗ → Mua hàng → Nhập kho → Sản xuất</h1>
       </div>
       <div style={{ color: 'var(--text3)', fontSize: 13, marginBottom: 18 }}>
@@ -277,7 +279,7 @@ export default function DemoTonKhoPage() {
 
       {/* Danh mục tồn */}
       <Section title="Tồn kho theo mã vật tư">
-        <table style={tbl}>
+        <div style={{ overflowX: 'auto' }}><table style={tbl}>
           <thead><tr style={trh}>
             <th style={th}>Mã</th><th style={th}>Nhóm</th><th style={th}>Tên · Quy cách</th><th style={th}>ĐVT</th>
             <th style={thR}>Tồn vật lý</th><th style={thR}>Đã giữ</th><th style={thR}>Khả dụng</th><th style={thR}>Chờ về</th>
@@ -288,7 +290,7 @@ export default function DemoTonKhoPage() {
               return (
                 <tr key={m.id} style={trb}>
                   <td style={{ ...td, fontWeight: 700 }}>MÃ-{m.id}</td>
-                  <td style={td}><span className="chip">{GROUP_LABEL[m.group]}</span></td>
+                  <td style={td}><span className="chip" style={{ whiteSpace: 'nowrap' }}>{GROUP_LABEL[m.group]}</span></td>
                   <td style={td}>{m.name} <span style={{ color: 'var(--text3)' }}>· {m.spec}</span></td>
                   <td style={td}>{m.unit}</td>
                   <td style={tdR}>{m.onHand}</td>
@@ -299,15 +301,15 @@ export default function DemoTonKhoPage() {
               );
             })}
           </tbody>
-        </table>
+        </table></div>
       </Section>
 
       {/* BƯỚC 1 + 2/3 — hai ô ngang nhau */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 18, alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: 18, alignItems: 'start' }}>
       {/* BƯỚC 1 — Tạo lệnh */}
       <Section title="① Tạo lệnh sản xuất" style={{ marginBottom: 0 }}>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-          <select value={productId} onChange={e => setProductId(e.target.value)} style={{ width: 240 }}>
+          <select value={productId} onChange={e => setProductId(e.target.value)} style={{ width: 240, maxWidth: '100%' }}>
             {PRODUCTS.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -316,7 +318,7 @@ export default function DemoTonKhoPage() {
             <span style={{ fontSize: 13, color: 'var(--text3)' }}>cái</span>
           </div>
           <button className="primary" onClick={() => { if (qty) createOrder(productId, Number(qty)); }} style={btnPrimary}><PackagePlus size={14} /> Tạo lệnh</button>
-          <div style={{ width: 1, height: 28, background: 'var(--border)' }} />
+          {!isMobile && <div style={{ width: 1, height: 28, background: 'var(--border)' }} />}
           <button onClick={loadScenario} style={btn}><Sparkles size={14} /> Nạp kịch bản (J55×20 + IEA-3×15)</button>
           <button onClick={resetAll} style={btn}><RotateCcw size={14} /> Đặt lại</button>
         </div>
@@ -332,7 +334,7 @@ export default function DemoTonKhoPage() {
                   {!waiting && !allDone && <button className="primary" onClick={() => produceOrder(o.id)} style={btnSm}><Factory size={13} /> Xuất SX</button>}
                 </div>
               </div>
-              <table style={tbl}>
+              <div style={{ overflowX: 'auto' }}><table style={tbl}>
                 <thead><tr style={trh}><th style={th}>Vật tư</th><th style={thR}>Cần</th><th style={thR}>Giữ từ kho</th><th style={thR}>Phải mua</th><th style={th}>Dòng</th></tr></thead>
                 <tbody>
                   {lines.map(({ m, need, fromStock, toBuy, waiting: lw }) => (
@@ -345,7 +347,7 @@ export default function DemoTonKhoPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             </div>
           ))}
         </div>
@@ -354,7 +356,7 @@ export default function DemoTonKhoPage() {
       {/* BƯỚC 2+3 — Đề xuất mua → tạo đơn mua */}
       <Section title="② Đề xuất mua (gộp theo mã) → ③ Chọn NCC & tạo đơn mua" style={{ marginBottom: 0 }}>
         {openReqGroups.length === 0 ? <Empty>Không có vật tư thiếu cần mua.</Empty> : (
-          <table style={tbl}>
+          <div style={{ overflowX: 'auto' }}><table style={tbl}>
             <thead><tr style={trh}>
               <th style={th}>Vật tư</th><th style={thR}>Tổng cần mua</th><th style={th}>Từ lệnh</th><th style={th}>Chọn NCC</th><th style={thR}>Đơn giá</th><th style={thR}>Thành tiền</th><th style={th}></th>
             </tr></thead>
@@ -367,7 +369,7 @@ export default function DemoTonKhoPage() {
                   <tr key={m.id} style={trb}>
                     <td style={td}><b>MÃ-{m.id}</b> · {m.name} <span style={{ color: 'var(--text3)' }}>{m.spec}</span></td>
                     <td style={{ ...tdR, fontWeight: 700, color: 'var(--red)' }}>{totalQty} {m.unit}</td>
-                    <td style={td}>{fromOrders.map((c, i) => <span key={i} className="chip">{c}</span>)}</td>
+                    <td style={td}>{fromOrders.map((c, i) => <span key={i} className="chip" style={{ whiteSpace: 'nowrap' }}>{c}</span>)}</td>
                     <td style={td}>
                       <select value={sid} onChange={e => setSupplierSel(s => ({ ...s, [m.id]: Number(e.target.value) }))} style={{ width: 180 }}>
                         {suppliersFor(m.id).map(s => (
@@ -382,7 +384,7 @@ export default function DemoTonKhoPage() {
                 );
               })}
             </tbody>
-          </table>
+          </table></div>
         )}
       </Section>
 
@@ -391,7 +393,7 @@ export default function DemoTonKhoPage() {
       {/* BƯỚC 4 — Đơn mua & nhập kho */}
       <Section title="④ Đơn mua hàng & nhập kho">
         {pos.length === 0 ? <Empty>Chưa có đơn mua nào.</Empty> : (
-          <table style={tbl}>
+          <div style={{ overflowX: 'auto' }}><table style={tbl}>
             <thead><tr style={trh}>
               <th style={th}>Mã PO</th><th style={th}>NCC</th><th style={th}>Vật tư</th><th style={thR}>SL</th><th style={th}>Dự kiến về</th><th style={th}>Trạng thái</th><th style={th}></th>
             </tr></thead>
@@ -413,7 +415,7 @@ export default function DemoTonKhoPage() {
                 );
               })}
             </tbody>
-          </table>
+          </table></div>
         )}
       </Section>
 

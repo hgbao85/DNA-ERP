@@ -22,7 +22,7 @@ import {
   type PalletWeavingLine,
 } from './palletModel'
 
-const ACCENT = 'var(--fg-4527a0)'
+const ACCENT = 'var(--module-accent, var(--blue))'
 const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }
 const th: React.CSSProperties = { padding: '9px 12px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', textAlign: 'left', whiteSpace: 'nowrap' }
 const td: React.CSSProperties = { padding: '8px 12px', fontSize: 13, verticalAlign: 'middle' }

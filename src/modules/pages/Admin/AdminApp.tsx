@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { LayoutDashboard, Users, History, Database, Bell, Settings, Briefcase, Activity, Warehouse, Image as ImageIcon, Paperclip, Wrench, Ruler, BookOpen, Scissors, QrCode, PencilLine } from 'lucide-react'
+import { LayoutDashboard, Users, History, Database, Bell, Settings, Briefcase, Activity, Warehouse, Image as ImageIcon, Package, Wrench, Ruler, BookOpen, Boxes, QrCode, PencilLine } from 'lucide-react'
 import { useUrlState } from '../../../hooks/useUrlState'
 import { useWorkQueue } from '../../../context/WorkQueueContext'
 import AppShell, { type ShellNavGroup } from '../../../components/shell/AppShell'
@@ -41,12 +41,12 @@ function buildGroups(badgeById: Partial<Record<AdminPage, number>>): ShellNavGro
     ] },
     { key: 'kho-xuong', label: 'Kho & xưởng', items: [
       it('warehouses', 'Quản lý kho', <Warehouse size={ICON} />),
-      it('ton-doan-phoi', 'Tồn đoạn kho Phôi', <Scissors size={ICON} />),
+      it('ton-doan-phoi', 'Tồn đoạn kho Phôi', <Boxes size={ICON} />),
       // 21/11/2026: Admin cũng thêm / đổi mã / tắt máy ở xưởng (cùng màn "Máy & tem QR" của QLSX).
       it('may-tem-qr', 'Máy & tem QR', <QrCode size={ICON} />),
       // 09/12/2026: Admin nhập số thay công nhân ở mọi tổ (BE cho Admin mọi tổ, không cần gán tổ).
       it('nhap-san-luong', 'Nhập sản lượng', <PencilLine size={ICON} />),
-      it('office-supplies', 'Văn phòng phẩm', <Paperclip size={ICON} />),
+      it('office-supplies', 'Văn phòng phẩm', <Package size={ICON} />),
     ] },
     { key: 'sua-du-lieu', label: 'Sửa dữ liệu', items: [
       it('phoi-sku', 'Sửa SKU đợt Phôi', <Wrench size={ICON} />),

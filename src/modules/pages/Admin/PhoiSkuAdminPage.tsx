@@ -19,13 +19,14 @@ import type { BeCutBundle, BeStepBundle, BeSteelIssue, BePiOrderSummary } from '
 import { PROCESS_STEP_LABELS } from '../../../constants/processSteps'
 import { useConfirm } from '../../../hooks/useConfirm'
 import LoadingState from '../../../components/LoadingState'
+import EmptyState from '../../../components/EmptyState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle } from '../../../styles/typography'
+import { BossPageHeader } from '../Boss/bossUi'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
+import { buttonStyle } from '../../../components/ui/Button'
 
-const ACCENT = 'var(--fg-3949ab)'
 const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }
-const th: React.CSSProperties = { padding: '9px 12px', fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '.04em', textAlign: 'left', background: 'var(--surface2)', whiteSpace: 'nowrap' }
+const th: React.CSSProperties = { padding: '9px 12px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', textAlign: 'left', background: 'var(--surface2)', whiteSpace: 'nowrap' }
 const td: React.CSSProperties = { padding: '9px 12px', fontSize: 13, borderTop: '1px solid var(--border)', verticalAlign: 'middle' }
 
 interface BundleRow {
@@ -52,15 +53,18 @@ export default function PhoiSkuAdminPage() {
 
   return (
     <div>
-      <h2 style={{ ...pageTitle, margin: 0 }}>Sửa SKU đợt Phôi</h2>
-      <p style={{ margin: 'var(--space-2) 0 var(--space-5)', fontSize: 13, color: 'var(--text3)', maxWidth: 760 }}>
+      <BossPageHeader title="Sửa SKU đợt Phôi" />
+      <details style={{ fontSize: 13, color: 'var(--text2)', margin: '0 0 var(--space-4)', maxWidth: 760 }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách làm</summary>
+        <div style={{ marginTop: 6 }}>
         Mỗi đợt Cắt / Uốn / Dập… của Phôi thuộc đúng 1 SKU. Đợt cũ chưa có SKU do Phôi tự gán (1 lần); nếu gán nhầm, chỉ Quản trị viên sửa được tại đây.
         Mọi lần đổi đều được ghi lại (ai, lúc nào, từ SKU nào sang SKU nào). Chỉ PI có từ 2 SKU trở lên mới cần sửa.
-      </p>
+        </div>
+      </details>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 'var(--space-4)' }}>
-        <span style={{ fontSize: 13, fontWeight: 600, flexShrink: 0 }}>Chọn PI:</span>
-        <select value={piId} onChange={e => setPiId(e.target.value)} disabled={isLoading} style={{ padding: '6px 10px', fontSize: 13, flex: 1, minWidth: 0, maxWidth: 360 }}>
+      <div style={{ marginBottom: 'var(--space-4)' }}>
+        <label htmlFor="phoi-sku-pi" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Chọn PI</label>
+        <select id="phoi-sku-pi" value={piId} onChange={e => setPiId(e.target.value)} disabled={isLoading} style={{ padding: '0 10px', minHeight: 36, fontSize: 13, width: '100%', maxWidth: 360 }}>
           <option value="">{isLoading ? 'Đang tải…' : '— Chọn PI —'}</option>
           {multi.length > 0 && (
             <optgroup label="PI có từ 2 SKU">
@@ -76,7 +80,7 @@ export default function PhoiSkuAdminPage() {
       </div>
 
       {piId ? <PiPanel key={piId} piId={piId} /> : (
-        <div style={{ ...card, padding: 24, textAlign: 'center', color: 'var(--text3)', fontSize: 13 }}>Chọn một PI để xem các đợt Phôi và SKU của từng đợt</div>
+        <EmptyState message="Chọn một PI để xem các đợt Phôi và SKU của từng đợt" />
       )}
     </div>
   )
@@ -187,7 +191,7 @@ function PiPanel({ piId }: { piId: string }) {
                           {orderList.filter(o => o.productionOrderId !== r.orderId).map(o => <option key={o.productionOrderId} value={o.productionOrderId}>{o.poNumber} · {o.sku}</option>)}
                         </select>
                         <button onClick={() => change(r)} disabled={!pending[r.key] || busyKey === r.key}
-                          style={{ padding: '4px 12px', fontSize: 12, fontWeight: 600, border: 'none', borderRadius: 6, background: ACCENT, color: '#fff', cursor: !pending[r.key] || busyKey === r.key ? 'not-allowed' : 'pointer', opacity: !pending[r.key] ? 0.5 : 1 }}>
+                          style={{ ...buttonStyle('primary', 'sm'), cursor: !pending[r.key] || busyKey === r.key ? 'not-allowed' : 'pointer', opacity: !pending[r.key] ? 0.5 : 1 }}>
                           {busyKey === r.key ? '...' : 'Đổi'}
                         </button>
                       </div>

@@ -141,8 +141,8 @@ export default function DeadlinePlanImportModal({ file, onClose, onCommitted }: 
                         return (
                           <tr key={`${r.rowNumber}-${r.itemId}`} style={{ background: isError ? 'var(--bg-fef2f2)' : undefined }}>
                             <td style={{ ...cell, fontVariantNumeric:'tabular-nums', whiteSpace:'nowrap' }}>{r.rowNumber}</td>
-                            <td style={{ ...cell, fontFamily:'monospace', fontWeight:700, whiteSpace:'nowrap' }}>{r.lenhCode || '—'}</td>
-                            <td style={{ ...cell, fontFamily:'monospace', whiteSpace:'nowrap' }}>{r.skuCode || '—'}</td>
+                            <td style={{ ...cell, fontWeight:700, whiteSpace:'nowrap' }}>{r.lenhCode || '—'}</td>
+                            <td style={{ ...cell, whiteSpace:'nowrap' }}>{r.skuCode || '—'}</td>
                             <td style={cell}>
                               <span style={{ fontSize:11, fontWeight:700, padding:'2px 9px', borderRadius:10, color:tone.color, background:tone.background, whiteSpace:'nowrap' }}>
                                 {ENTRY_KIND_LABEL[r.kind] ?? r.kind}
@@ -197,7 +197,7 @@ export default function DeadlinePlanImportModal({ file, onClose, onCommitted }: 
           {!done && (
             <button onClick={confirm} disabled={committing || loading || !!error || writable === 0}
               title={writable === 0 && !loading && !error ? 'Không có dòng nào ghi được' : undefined}
-              style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'9px 20px', background:'var(--bg-1976d2)', border:'none', borderRadius:'var(--radius)', fontSize:13, fontWeight:700, color:'#fff',
+              style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'9px 20px', background:'var(--module-accent-solid, var(--bg-2563eb))', border:'none', borderRadius:'var(--radius)', fontSize:13, fontWeight:700, color:'#fff',
                 cursor: (committing || loading || error || writable === 0) ? 'not-allowed' : 'pointer', opacity: (committing || loading || error || writable === 0) ? 0.5 : 1 }}>
               {committing ? <><Loader2 size={13} className="spin"/> Đang ghi...</> : `Xác nhận${writable > 0 ? ` (${writable} SKU)` : ''}`}
             </button>

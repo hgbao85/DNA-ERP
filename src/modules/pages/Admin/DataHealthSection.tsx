@@ -11,6 +11,7 @@ import {
 } from '../../../services/data-health-api'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
+import { buttonStyle } from '../../../components/ui/Button'
 import { Chip, wrapText, type Tone } from '../Boss/bossUi'
 
 // "Kiểm tra dữ liệu" (2026-10-28, changelog BE 2026-09-25 mục 32.19-32.20): kết quả các phép kiểm CHỈ ĐỌC mà BE tự chạy mỗi
@@ -66,7 +67,7 @@ function CheckCard({ check, open, onToggle }: { check: DataHealthCheck; open: bo
   const failed = check.lastCount === -1
   const sevTone: Tone = failed || count > 0 ? sev.tone : 'neutral'
   return (
-    <div style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)' }}>
+    <div style={{ borderBottom: '1px solid var(--border)' }}>
       <button
         type="button"
         onClick={onToggle}
@@ -74,13 +75,15 @@ function CheckCard({ check, open, onToggle }: { check: DataHealthCheck; open: bo
         style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
       >
         <span style={{ flexShrink: 0, display: 'inline-flex' }}>{open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</span>
-        <span style={{ flexShrink: 0, display: 'inline-flex' }}><Chip tone={sevTone}>{sev.label}</Chip></span>
-        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', flex: 1, minWidth: 0, ...wrapText }}>{check.title}</span>
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', ...wrapText }}>{check.title}</span>
+          <Chip tone={sevTone}>{sev.label}</Chip>
+        </span>
         <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           {failed ? (
             <Chip tone="danger">Lỗi khi kiểm</Chip>
           ) : check.lastCount === null ? (
-            <Chip tone="neutral">Chưa kiểm</Chip>
+            <span style={{ ...chip('var(--text2)', 'transparent'), border: '1px dashed var(--border)', fontWeight: 500 }}>Chưa kiểm</span>
           ) : count === 0 ? (
             <Chip tone="ok">Ổn</Chip>
           ) : (
@@ -156,18 +159,18 @@ export default function DataHealthSection() {
   return (
     <div style={{ marginBottom: 'var(--space-5)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
-        <ShieldCheck size={16} color="var(--fg-3949ab)" />
+        <ShieldCheck size={16} color="var(--module-accent, var(--blue))" />
         <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', flex: 1 }}>Kiểm tra dữ liệu</span>
         <button
           type="button"
           onClick={handleRun}
           disabled={running}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 14px', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, color: '#fff', background: 'var(--fg-3949ab)', cursor: running ? 'default' : 'pointer', opacity: running ? 0.7 : 1 }}
+          style={{ ...buttonStyle('primary', 'md'), cursor: running ? 'default' : 'pointer', opacity: running ? 0.7 : 1 }}
         >
           <Play size={12} /> {running ? 'Đang kiểm...' : 'Kiểm ngay'}
         </button>
       </div>
-      <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 10 }}>
+      <div style={{ fontSize: 12, color: 'var(--text2)', marginBottom: 10 }}>
         Hệ thống tự kiểm tồn kho, hàng đang giữ, mốc thời gian, người mua phụ trách vật tư, công nhân và máy chưa gắn xưởng mỗi ngày 1 lần (chỉ đọc, không sửa gì). Có dòng bất thường mới hoặc phép kiểm bị lỗi thì Admin nhận thông báo.
       </div>
 
@@ -217,7 +220,7 @@ export default function DataHealthSection() {
               Có phép kiểm bị lỗi ở lần kiểm gần nhất (báo kỹ thuật):{'\n'}{current.lastRun.error}
             </div>
           )}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface)', overflow: 'hidden' }}>
             {sortChecks(current.checks).map(c => {
               const open = toggled[c.code] ?? c.findings.some(f => f.isNew)
               return (

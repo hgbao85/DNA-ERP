@@ -1,3 +1,5 @@
+import { fmtQty as fmtQtyVi } from '../../../utils/numberFormat'
+
 /**
  * V21 (07/12/2026): tài khoản không gắn kho (Giám đốc, Admin) vào Kho đầu vào phải tự chọn kho để xem
  * (lịch sử kho, văn phòng phẩm). Logic thuần: lọc kho thật, nhớ lựa chọn, gộp phiếu xuất vật tư với phiếu xuất booking
@@ -52,7 +54,7 @@ export interface PhieuDaXuatRow {
   kind: 'ISSUE' | 'BOOKING'
 }
 
-const fmtQty = (n: number) => String(Math.round(n * 10_000) / 10_000)
+const fmtQty = (n: number) => fmtQtyVi(n)
 
 export function issueSlipContent(s: IssueSlip): string {
   return s.lines

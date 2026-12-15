@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { ArrowLeftRight, Printer, Send } from 'lucide-react'
+import { Printer, Send } from 'lucide-react'
 import { printTransferSlip } from './printTransferSlip'
 import { DoneTransfersPanel } from './InternalTransferSections'
 import { useFetch } from '../../../hooks/useFetch'
@@ -12,11 +12,13 @@ import LoadErrorState from '../../../components/LoadErrorState'
 import { safeArr } from '../../../utils/array'
 import { warehouseFamilyOf } from '../../../utils/warehouseFamily'
 import { errMsg } from '../../../utils/errors'
-import { compactTh as th, compactTd as td, emptyBox } from '../../../styles/table'
+import { compactTh as th, compactTd as td } from '../../../styles/table'
+import EmptyState from '../../../components/EmptyState'
+import { buttonStyle } from '../../../components/ui/Button'
+import { BossPageHeader } from '../Boss/bossUi'
+import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRetrySafeKey } from '../../../hooks/useRetrySafeKey'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
 
-const ACCENT = 'var(--fg-4527a0)'
 
 interface MaterialOption {
   id: number
@@ -39,6 +41,7 @@ interface MaterialOption {
  * 01/12/2026: `readOnly` (Giám đốc thuần chỉ xem) - ẩn cả form lập phiếu, chỉ giữ ô chọn kho nguồn để xem phiếu đang chờ / đã nhận.
  */
 export default function ChuyenKhoTuDoPage({ scope, readOnly = false }: { scope: string | null; readOnly?: boolean }) {
+  const isMobile = useIsMobile()
   const { data: warehouses } = useFetch<BeWarehouse[]>(() => api.getWarehouses(), [])
   // Kho ảo (OPENING_BALANCE, SCRAP, PRODUCTION, SUPPLIER...) không phải điểm đến/nguồn hợp lệ cho
   // chuyển kho tự do (thủ kho thao tác tay) - chỉ hiện kho thật.
@@ -156,20 +159,21 @@ export default function ChuyenKhoTuDoPage({ scope, readOnly = false }: { scope: 
 
   return (
     <div>
-      <h2 style={{ ...pageTitle, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 8 }}>
-        <ArrowLeftRight size={20} color={ACCENT} /> Chuyển kho ngoài đơn hàng
-      </h2>
-      {readOnly && (
-        <p style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
-          Giám đốc chỉ xem. Xem các phiếu chuyển kho theo kho nguồn, không lập phiếu ở đây.
-        </p>
+      <BossPageHeader
+        title="Chuyển kho ngoài đơn hàng"
+        subtitle={readOnly ? 'Giám đốc chỉ xem. Xem các phiếu chuyển kho theo kho nguồn, không lập phiếu ở đây.' : undefined}
+      />
+      {!readOnly && (
+        <details style={{ marginBottom: 'var(--space-5)' }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 12, color: 'var(--text2)' }}>Cách làm</summary>
+          <p style={{ margin: '6px 0 0', maxWidth: 720, fontSize: 13, color: 'var(--text2)' }}>
+            Dùng khi chuyển vật tư KHÔNG gắn với đơn hàng (PO/lệnh) cụ thể nào — chọn vật tư đang có tồn,
+            nhập số lượng, chọn kho đích, không cần theo đúng thứ tự chuỗi kho. Nếu xuất cho 1 đơn hàng cụ
+            thể (đóng gói, giao khách...), dùng tab &quot;Xuất theo đơn hàng&quot; để tiến độ đơn được cập
+            nhật đúng. Tồn kho chỉ thay đổi sau khi kho đích xác nhận đã nhận hàng.
+          </p>
+        </details>
       )}
-      {!readOnly && <p style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
-        Dùng khi chuyển vật tư KHÔNG gắn với đơn hàng (PO/lệnh) cụ thể nào — chọn vật tư đang có tồn,
-        nhập số lượng, chọn kho đích, không cần theo đúng thứ tự chuỗi kho. Nếu xuất cho 1 đơn hàng cụ
-        thể (đóng gói, giao khách...), dùng tab &quot;Xuất theo đơn hàng&quot; để tiến độ đơn được cập
-        nhật đúng. Tồn kho chỉ thay đổi sau khi kho đích xác nhận đã nhận hàng.
-      </p>}
 
       {readOnly && !scope && (
         <div style={{ maxWidth: 320, marginBottom: 20 }}>
@@ -185,8 +189,8 @@ export default function ChuyenKhoTuDoPage({ scope, readOnly = false }: { scope: 
           />
         </div>
       )}
-      {!readOnly && <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 18, marginBottom: 24, maxWidth: 640 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+      {!readOnly && <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 18, marginBottom: 24, maxWidth: 560 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 14, marginBottom: 14 }}>
           <div>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text2)', marginBottom: 6 }}>Kho nguồn</label>
             {scope ? (
@@ -244,7 +248,7 @@ export default function ChuyenKhoTuDoPage({ scope, readOnly = false }: { scope: 
           />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 14, marginBottom: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 2fr', gap: 14, marginBottom: 16 }}>
           <div>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text2)', marginBottom: 6 }}>
               Số lượng {material && <span style={{ fontWeight: 400, color: 'var(--text3)' }}>(tối đa {material.availableQty.toLocaleString('vi-VN')} {material.unit})</span>}
@@ -253,14 +257,14 @@ export default function ChuyenKhoTuDoPage({ scope, readOnly = false }: { scope: 
               type="number" min={0} value={qty}
               onChange={e => setQty(e.target.value)}
               disabled={!material}
-              style={{ width: '100%', padding: '8px 10px', border: `1px solid ${overAvail ? 'var(--fg-dc2626)' : 'var(--border)'}`, borderRadius: 6, fontSize: 13, background: 'var(--surface)', color: 'var(--text)' }}
+              style={{ width: '100%', minHeight: isMobile ? 44 : undefined, padding: '8px 10px', border: `1px solid ${overAvail ? 'var(--fg-dc2626)' : 'var(--border)'}`, borderRadius: 6, fontSize: 13, background: 'var(--surface)', color: 'var(--text)' }}
             />
           </div>
           <div>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text2)', marginBottom: 6 }}>Ghi chú (tuỳ chọn)</label>
             <input
               value={note} onChange={e => setNote(e.target.value)}
-              style={{ width: '100%', padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, background: 'var(--surface)', color: 'var(--text)' }}
+              style={{ width: '100%', minHeight: isMobile ? 44 : undefined, padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, background: 'var(--surface)', color: 'var(--text)' }}
             />
           </div>
         </div>
@@ -273,11 +277,7 @@ export default function ChuyenKhoTuDoPage({ scope, readOnly = false }: { scope: 
         <button
           onClick={submit}
           disabled={!canSubmit}
-          style={{
-            display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 20px', fontSize: 13, fontWeight: 600,
-            border: 'none', borderRadius: 8, background: canSubmit ? ACCENT : 'var(--surface2)',
-            color: canSubmit ? '#fff' : 'var(--text3)', cursor: canSubmit ? 'pointer' : 'not-allowed',
-          }}
+          style={buttonStyle('primary', isMobile ? 'lg' : 'md', !canSubmit)}
         >
           <Send size={14} /> {busy ? 'Đang gửi…' : 'Tạo phiếu chuyển kho'}
         </button>
@@ -285,7 +285,7 @@ export default function ChuyenKhoTuDoPage({ scope, readOnly = false }: { scope: 
 
       <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>Phiếu đang chờ kho đích xác nhận</h3>
       {myPending.length === 0 ? (
-        <div style={emptyBox}>Chưa có phiếu nào đang chờ</div>
+        <EmptyState bare message="Chưa có phiếu nào đang chờ" />
       ) : (
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflowX: 'auto' }}>
           <table style={{ width: '100%', minWidth: 560, borderCollapse: 'collapse', fontSize: 13 }}>
@@ -301,13 +301,13 @@ export default function ChuyenKhoTuDoPage({ scope, readOnly = false }: { scope: 
             <tbody>
               {myPending.map(t => (
                 <tr key={t.id} style={{ borderTop: '1px solid var(--border)' }}>
-                  <td style={{ ...td, fontWeight: 700, fontFamily: 'monospace' }}>{t.code}</td>
+                  <td style={{ ...td, fontWeight: 600, whiteSpace: 'nowrap' }}>{t.code}</td>
                   <td style={td}>{t.toWarehouseName}</td>
-                  <td style={{ ...td, color: 'var(--text3)' }}>{t.items.map(it => `${it.materialName} (${it.quantity} ${it.unit})`).join(', ')}</td>
-                  <td style={{ ...td, color: 'var(--text3)' }}>{new Date(t.createdAt).toLocaleDateString('vi-VN')}</td>
+                  <td style={{ ...td, color: 'var(--text2)' }}>{t.items.map(it => `${it.materialName} (${it.quantity} ${it.unit})`).join(', ')}</td>
+                  <td style={{ ...td, color: 'var(--text2)' }}>{new Date(t.createdAt).toLocaleDateString('vi-VN')}</td>
                   <td style={td}>
                     {/* 09/11/2026 (v8 4.1/4.2): in phiếu CK để người nhận ký; kho nhận chụp tải lên khi xác nhận. */}
-                    <button onClick={() => printTransferSlip(t)} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 10px', fontSize: 12, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                    <button onClick={() => printTransferSlip(t)} style={buttonStyle('secondary', 'sm')}>
                       <Printer size={13} /> In phiếu
                     </button>
                   </td>

@@ -15,6 +15,7 @@
  */
 
 import { focusAttr } from '../../../utils/notificationLink'
+import { buttonStyle } from '../../../components/ui/Button'
 import { Fragment, useEffect, useState } from 'react'
 import { AlertTriangle, Check, ChevronDown, ChevronRight, ChevronUp, Loader2, X } from 'lucide-react'
 import type { CuttingBatchSolve, CuttingSolveLine } from '../../../services/cutting-batch-api'
@@ -28,8 +29,8 @@ import { fmtBars, fmtMm, fmtNum, fmtPercent } from '../../../utils/numberFormat'
 import { stockLengthBreakdown } from '../../../utils/stockLengthBreakdown'
 
 const TH: React.CSSProperties = {
-  textAlign: 'left', fontSize: 11, fontWeight: 700, letterSpacing: '.04em',
-  textTransform: 'uppercase', color: 'var(--text3)', padding: '7px 10px',
+  textAlign: 'left', fontSize: 12, fontWeight: 600,
+  color: 'var(--text2)', padding: '7px 10px',
   borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap',
 }
 const TD: React.CSSProperties = {
@@ -323,18 +324,24 @@ export function SolveLinesTable({
   const totalBuyAll = totalBarsAll != null ? totalBarsAll - totalLeftover : null
 
   // ── Nội dung từng ô, dùng chung cho bảng (máy tính) và thẻ (điện thoại) ──
-  const barsCell = (l: SolveLineLike) => (
+  // Bảng (máy tính): số cây đứng riêng ở cột, câu diễn giải đặt dưới tên loại sắt (barsNote). Thẻ điện thoại: gộp như cũ (withNote).
+  const barsNote = (l: SolveLineLike) => (
     <>
-      {l.feasible && l.totalBars != null ? <b>{fmtNum(l.totalBars - leftoverBarsOf(l))}</b> : '—'}
       {l.feasible && l.totalBars != null && leftoverBarsOf(l) > 0 && (
-        <div style={{ fontSize: 12, color: 'var(--text2)', whiteSpace: isMobile ? 'normal' : 'nowrap' }}>
+        <div style={{ fontSize: 12, color: 'var(--text2)', textAlign: 'left', marginTop: 3 }}>
           cắt {fmtNum(l.totalBars)} cây, {fmtNum(leftoverBarsOf(l))} cây lẻ có sẵn
         </div>
       )}
       {/* MC Tự động: cây cắt theo bó + cây cắt tay = số lần cắt máy phải làm. */}
       {l.feasible && l.machine === 'tu_dong' && fmtBundleSummary(l.bundleSummary) && (
-        <div style={{ fontSize: 12, color: 'var(--text2)', whiteSpace: isMobile ? 'normal' : 'nowrap'}}>{fmtBundleSummary(l.bundleSummary)}</div>
+        <div style={{ fontSize: 12, color: 'var(--text2)', textAlign: 'left', marginTop: 3 }}>{fmtBundleSummary(l.bundleSummary)}</div>
       )}
+    </>
+  )
+  const barsCell = (l: SolveLineLike, withNote = false) => (
+    <>
+      {l.feasible && l.totalBars != null ? <b>{fmtNum(l.totalBars - leftoverBarsOf(l))}</b> : '—'}
+      {withNote && barsNote(l)}
     </>
   )
   const lengthCell = (l: SolveLineLike) => (
@@ -361,13 +368,16 @@ export function SolveLinesTable({
       </>
     ) : '—'
   )
-  const wasteCell = (l: SolveLineLike) => (
+  // Mọi dòng cùng 1 ngưỡng thì ghi ngưỡng 1 lần ở đầu cột "Hao hụt" (bảng), không lặp ở từng ô.
+  const thresholdOf = (l: SolveLineLike) => l.normalWastePctThreshold ?? l.maxWastePctThreshold
+  const headThreshold = lines.length > 0 && lines.every((l) => thresholdOf(l) != null && thresholdOf(l) === thresholdOf(lines[0])) ? thresholdOf(lines[0]) : null
+  const wasteCell = (l: SolveLineLike, inline = false) => (
     <>
       {l.feasible && l.wastePercentage != null ? `${fmtPercent(l.wastePercentage)}%` : '—'}
       {/* Ngưỡng MẶC ĐỊNH của công ty, không phải trần đã gửi solver (đợt đơn gấp là 100% - vô nghĩa với người đọc). */}
-      {(l.normalWastePctThreshold ?? l.maxWastePctThreshold) != null && (
-        <div style={{ fontSize: 11, color: 'var(--text3)' }}>ngưỡng {fmtNum(l.normalWastePctThreshold ?? l.maxWastePctThreshold)}%</div>
-      )}
+      {thresholdOf(l) != null && (inline
+        ? <span style={{ fontSize: 11, color: 'var(--text2)' }}> (ngưỡng {fmtNum(thresholdOf(l))}%)</span>
+        : headThreshold == null && <div style={{ fontSize: 11, color: 'var(--text2)' }}>ngưỡng {fmtNum(thresholdOf(l))}%</div>)}
     </>
   )
   /** Lý do + nới số cỡ + nhãn máy: nằm dưới tên loại sắt. */
@@ -410,30 +420,32 @@ export function SolveLinesTable({
   const totalText = (totalSolveSeconds != null ? `giải ${fmtNum(Number(totalSolveSeconds), 1)}s` : '')
 
   if (isMobile) {
-    const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, fontSize: 13, padding: '5px 0' }
-    const lab: React.CSSProperties = { fontSize: 12, color: 'var(--text3)', flexShrink: 0 }
-    const val: React.CSSProperties = { textAlign: 'right', fontVariantNumeric: 'tabular-nums', minWidth: 0 }
+    const sub: React.CSSProperties = { fontSize: 12, color: 'var(--text2)', marginTop: 4, fontVariantNumeric: 'tabular-nums' }
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 10 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', padding: '0 12px' }}>
         {lines.map((l) => {
           const hasDetail = (l.pieceSummary?.length ?? 0) > 0 || (l.patterns?.length ?? 0) > 0
           const open = openMaterial === l.materialId
+          // Chỉ vẽ "Kết quả" khi không đạt / vượt ngưỡng / cao hơn mặc định; dòng đạt thì khỏi lặp.
+          const showResult = !l.feasible || l.overThreshold || !!l.usedWasteOverride
           return (
             <div
               key={l.materialId}
               onClick={hasDetail ? () => setOpenMaterial(open ? null : l.materialId) : undefined}
-              style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: open ? 'var(--surface2)' : 'var(--surface)', padding: '8px 12px', minWidth: 0, cursor: hasDetail ? 'pointer' : 'default' }}
+              style={{ border: 'none', borderBottom: '1px solid var(--border)', background: open ? 'var(--surface2)' : 'transparent', padding: '10px 0', minWidth: 0, cursor: hasDetail ? 'pointer' : 'default' }}
             >
-              <div style={{ fontSize: 13 }}>
-                {hasDetail ? toggleBtn(l, open) : nameBlock(l)}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, fontSize: 13 }}>
+                <div style={{ minWidth: 0 }}>{hasDetail ? toggleBtn(l, open) : nameBlock(l)}</div>
+                <span aria-label="Số cây mua" style={{ flexShrink: 0, textAlign: 'right', fontSize: 14, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{barsCell(l)}</span>
               </div>
+              {barsNote(l)}
               {notes(l)}
-              <div style={{ borderTop: '1px solid var(--border)', marginTop: 6, paddingTop: 4 }}>
-                <div style={row}><span style={lab}>Số cây mua</span><span style={val}>{barsCell(l)}</span></div>
-                <div style={row}><span style={lab}>Chiều dài cây</span><span style={val}>{lengthCell(l)}</span></div>
-                <div style={row}><span style={lab}>Hao hụt</span><span style={val}>{wasteCell(l)}</span></div>
-                <div style={row}><span style={lab}>Kết quả</span><span style={val}>{lineResult(l)}</span></div>
+              <div style={sub}>
+                <span aria-label="Chiều dài cây">{lengthCell(l)}</span>
+                {' · hao '}
+                <span aria-label="Hao hụt">{wasteCell(l, true)}</span>
               </div>
+              <div style={{ fontSize: 12, marginTop: 4, color: showResult ? undefined : 'var(--text2)' }} aria-label="Kết quả">{lineResult(l)}</div>
               {open && hasDetail && (
                 <div style={{ marginTop: 8 }} onClick={(e) => e.stopPropagation()}>
                   <LineDetail line={l} laserAllowed={laserAllowed} />
@@ -460,7 +472,7 @@ export function SolveLinesTable({
             <th style={TH}>Loại sắt</th>
             <th style={{ ...TH, textAlign: 'right' }}>Số cây mua</th>
             <th style={TH}>Chiều dài cây</th>
-            <th style={{ ...TH, textAlign: 'right' }}>Hao hụt</th>
+            <th style={{ ...TH, textAlign: 'right' }}>Hao hụt{headThreshold != null && <span style={{ fontWeight: 400 }}> (ngưỡng {fmtNum(headThreshold)}%)</span>}</th>
             <th style={TH}>Kết quả</th>
           </tr>
         </thead>
@@ -478,6 +490,7 @@ export function SolveLinesTable({
               <td style={TD}>
                 {hasDetail ? toggleBtn(l, open) : nameBlock(l)}
                 {notes(l)}
+                {barsNote(l)}
               </td>
               <td style={NUM}>{barsCell(l)}</td>
               <td style={TD}>{lengthCell(l)}</td>
@@ -562,25 +575,17 @@ export function solveMachine(s: CuttingBatchSolve): MachineMode | null {
 }
 
 /** "Hao hụt tối đa 1%, chỉ cây chuẩn" - để KHSX biết lượt này chạy với cài đặt nào trước khi đổi. */
-function settingsSummary(s: CuttingBatchSolve, workshops: { id: string; name: string }[]): string {
-  const thresholds = (s.lines ?? []).map((l) => l.maxWastePctThreshold).filter((n): n is number => n != null)
+function settingsSummary(s: CuttingBatchSolve): string[] {
+  // Máy cắt · xưởng · hao hụt đã ghi ở dòng tóm tắt đầu thẻ (summaryText) và ngưỡng ở đầu cột "Hao hụt" - không lặp lại ở đây.
   const parts: string[] = []
-  const machine = machineModeLabel(solveMachine(s))
-  if (machine) parts.push(`máy cắt: ${machine}`)
-  // Xưởng đã chọn lúc Tính (13/11/2026). Lượt cũ chưa có xưởng thì không in gì; có id mà chưa tra được tên thì nói "xưởng đã chọn".
-  const wsId = s.solverOptions?.workshopId
-  if (wsId) parts.push(`xưởng: ${solveWorkshopName(s, workshops) ?? 'đã chọn'}`)
   const over = s.solverOptions?.solverMaxWastePctOverride
   // Chế độ đơn gấp không đặt trần (trần gửi solver = 100% chỉ là quy ước) - đừng in "hao hụt tối đa 100%".
   if (over != null) parts.push('chế độ: chấp nhận hao hụt cao hơn (đơn gấp, không đặt trần)')
-  else {
-    if (thresholds.length > 0) parts.push(`hao hụt tối đa ${Math.max(...thresholds)}%`)
-    parts.push('chế độ: bình thường')
-  }
+  else parts.push('chế độ: bình thường')
   parts.push(s.solverOptions?.solverAllowCustomLength === false ? 'giữ chiều dài đã định' : 'được đặt cây riêng')
   const n = Object.keys(s.solverOptions?.solverStockLengthsByMaterial ?? {}).length
   if (n > 0) parts.push(`chiều dài cây tự chọn cho ${n} quy cách`)
-  return parts.join(' · ')
+  return parts
 }
 
 /** Tên xưởng đã chọn lúc Tính; chưa tra được tên thì null (lượt cũ chưa có xưởng cũng null). */
@@ -686,6 +691,32 @@ export default function CuttingSolvePanel({
         // QLSX/Sếp sẽ thấy để KHSX không bất ngờ.
         const warning = ready ? (s.invoiceReadiness?.warning ?? null) : null
         const skuCount = (s.items ?? []).length
+        const showReturn = canCreate && !!onReturn && (s.status === 'DRAFT' || s.status === 'FAILED') && s.displayStatus !== 'CALCULATING'
+        const showCreate = ready && canCreate && !!s.solverOptions?.workshopId
+        // Cả 2 dải cùng hiện và không đang nhập lý do trả lại -> gộp 1 hàng chân thẻ.
+        const merged = showReturn && showCreate && returnFor !== s.id
+        const returnBtn = (
+          <button
+            onClick={() => { setReturnFor(s.id); setReturnText(''); setReturnError(null) }}
+            style={{ ...buttonStyle('danger', isMobile ? 'lg' : 'md'), fontWeight: 600 }}
+          >
+            Trả lại
+          </button>
+        )
+        const createBtn = (
+          <button
+            onClick={() => onCreateInvoice(s)}
+            disabled={creating}
+            style={{
+              ...buttonStyle('primary', isMobile ? 'lg' : 'md'),
+              width: isMobile ? '100%' : undefined,
+              cursor: creating ? 'not-allowed' : 'pointer', opacity: creating ? 0.5 : 1,
+            }}
+          >
+            {creating && <Loader2 size={14} className="spin" />}
+            {skuCount >= 2 ? `Tạo lệnh sản xuất (gộp ${skuCount} SKU)` : 'Tạo lệnh sản xuất'}
+          </button>
+        )
         return (
           <div key={s.id} data-solve-id={s.id} {...focusAttr('CUTTING_PROPOSAL', s.id)} style={{ background: 'var(--surface)', border: `1px solid ${ready ? 'var(--fg-86efac)' : 'var(--border)'}`, borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
             <button
@@ -710,17 +741,26 @@ export default function CuttingSolvePanel({
                   <div style={{ padding: '9px 14px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', borderBottom: '1px solid var(--border)', background: 'var(--surface2)' }}>
                     {/* flex-basis 260px: nếu để flex:1 + minWidth:0 thì ở điện thoại chữ bị ép thành cột 19px, 2 nút không xuống dòng. */}
                     <span style={{ fontSize: 12, color: 'var(--text2)', flex: '1 1 260px', minWidth: 0 }}>
-                      Cài đặt đã dùng: <b>{settingsSummary(s, workshops ?? [])}</b>
+                      Cài đặt đã dùng:{' '}
+                      {settingsSummary(s).map((p, i) => {
+                        const k = p.indexOf(': ')
+                        return (
+                          <span key={p}>
+                            {i > 0 && ' · '}
+                            {k >= 0 ? <>{p.slice(0, k + 2)}<b>{p.slice(k + 2)}</b></> : <b>{p}</b>}
+                          </span>
+                        )
+                      })}
                     </span>
                     {!readOnly && <button
                       onClick={() => onRecalc(s)}
-                      style={{ fontSize: 12, fontWeight: 600, padding: '4px 12px', minHeight: isMobile ? 40 : undefined, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', cursor: 'pointer', color: 'var(--text)' }}
+                      style={buttonStyle('secondary', isMobile ? 'lg' : 'sm')}
                     >
                       Tính lại với chế độ khác
                     </button>}
                     {!readOnly && <button
                       onClick={() => onDiscard(s)}
-                      style={{ fontSize: 12, fontWeight: 600, padding: '4px 12px', minHeight: isMobile ? 40 : undefined, background: 'var(--surface)', border: '1px solid var(--fg-fca5a5)', borderRadius: 'var(--radius)', cursor: 'pointer', color: 'var(--fg-991b1b)' }}
+                      style={buttonStyle('danger', isMobile ? 'lg' : 'sm')}
                     >
                       Xóa lượt tính này
                     </button>}
@@ -741,7 +781,7 @@ export default function CuttingSolvePanel({
                       {/* 30/11/2026: trước đây không có cách dừng lượt tính, lượt treo/không cần nữa phải chờ hết giờ. */}
                       <button
                         onClick={() => onCancel(s)}
-                        style={{ fontSize: 12, fontWeight: 600, padding: '4px 12px', minHeight: isMobile ? 40 : undefined, background: 'var(--surface)', border: '1px solid var(--fg-fca5a5)', borderRadius: 'var(--radius)', cursor: 'pointer', color: 'var(--fg-991b1b)' }}
+                        style={buttonStyle('danger', isMobile ? 'lg' : 'sm')}
                       >
                         Huỷ lượt tính
                       </button>
@@ -801,7 +841,7 @@ export default function CuttingSolvePanel({
                 )}
 
                 {/* Gói 1 (câu 2a): KHSX thấy phương án chưa ổn (hao cao, sai máy, sai chiều dài cây) thì trả lại kèm lý do. */}
-                {canCreate && onReturn && (s.status === 'DRAFT' || s.status === 'FAILED') && s.displayStatus !== 'CALCULATING' && (
+                {showReturn && !merged && (
                   <div style={{ padding: '11px 14px', borderTop: '1px solid var(--border)' }}>
                     {returnFor === s.id ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -822,14 +862,14 @@ export default function CuttingSolvePanel({
                           <button
                             onClick={() => { setReturnFor(null); setReturnError(null) }}
                             disabled={returnBusy}
-                            style={{ fontSize: 12.5, fontWeight: 600, padding: '6px 14px', minHeight: isMobile ? 40 : undefined, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', cursor: 'pointer', color: 'var(--text)' }}
+                            style={{ ...buttonStyle('secondary', isMobile ? 'lg' : 'md'), fontWeight: 600 }}
                           >
                             Thôi
                           </button>
                           <button
                             onClick={() => void submitReturn(s)}
                             disabled={returnBusy || !returnText.trim()}
-                            style={{ fontSize: 12.5, fontWeight: 600, padding: '6px 14px', minHeight: isMobile ? 40 : undefined, background: 'var(--surface)', border: '1px solid var(--fg-fca5a5)', borderRadius: 'var(--radius)', color: 'var(--fg-991b1b)', cursor: returnBusy || !returnText.trim() ? 'not-allowed' : 'pointer', opacity: returnBusy || !returnText.trim() ? 0.5 : 1, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                            style={{ ...buttonStyle('danger', isMobile ? 'lg' : 'md'), fontWeight: 600, opacity: returnBusy || !returnText.trim() ? 0.5 : 1, cursor: returnBusy || !returnText.trim() ? 'not-allowed' : 'pointer' }}
                           >
                             {returnBusy && <Loader2 size={13} className="spin" />}
                             Gửi trả lại QLSX
@@ -838,15 +878,10 @@ export default function CuttingSolvePanel({
                       </div>
                     ) : (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: 12, color: 'var(--text3)', flex: '1 1 240px', minWidth: 0 }}>
+                        <span style={{ fontSize: 12, color: 'var(--text2)', flex: '1 1 240px', minWidth: 0 }}>
                           Phương án chưa ổn (hao cao, sai máy, sai chiều dài cây)? Trả lại để QLSX tính lại.
                         </span>
-                        <button
-                          onClick={() => { setReturnFor(s.id); setReturnText(''); setReturnError(null) }}
-                          style={{ fontSize: 12.5, fontWeight: 600, padding: '6px 14px', minHeight: isMobile ? 40 : undefined, background: 'var(--surface)', border: '1px solid var(--fg-fca5a5)', borderRadius: 'var(--radius)', cursor: 'pointer', color: 'var(--fg-991b1b)' }}
-                        >
-                          Trả lại
-                        </button>
+                        {returnBtn}
                       </div>
                     )}
                   </div>
@@ -874,8 +909,7 @@ export default function CuttingSolvePanel({
                         onClick={() => void submitRework(s)}
                         disabled={!reworkWs[s.id] || reworkBusy !== null}
                         style={{
-                          padding: '9px 18px', border: 'none', borderRadius: 'var(--radius)', fontSize: 13, fontWeight: 600, color: '#fff',
-                          background: 'var(--bg-2e7d32)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+                          ...buttonStyle('primary', isMobile ? 'lg' : 'md'),
                           width: isMobile ? '100%' : undefined,
                           cursor: !reworkWs[s.id] || reworkBusy !== null ? 'not-allowed' : 'pointer',
                           opacity: !reworkWs[s.id] || reworkBusy !== null ? 0.5 : 1,
@@ -890,25 +924,26 @@ export default function CuttingSolvePanel({
                 )}
 
                 {/* Nút CHỈ hiện khi tạo được - không bày nút mờ gây thắc mắc "vì sao bấm không được". */}
-                {ready && canCreate && !!s.solverOptions?.workshopId && (
+                {showCreate && !merged && (
                   <div style={{ padding: '11px 14px', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 12, color: 'var(--text3)', flex: 1, minWidth: isMobile ? 0 : 240 }}>
+                    <span style={{ fontSize: 12, color: 'var(--text2)', flex: 1, minWidth: isMobile ? 0 : 240 }}>
                       Lệnh làm ở <b>{solveWorkshopName(s, workshops ?? []) ?? 'xưởng đã chọn'}</b>. Sếp sẽ duyệt đúng phương án này — bộ giải không chạy lại sau khi duyệt.
                     </span>
-                    <button
-                      onClick={() => onCreateInvoice(s)}
-                      disabled={creating}
-                      style={{
-                        padding: '9px 18px', border: 'none', borderRadius: 'var(--radius)', fontSize: 13,
-                        fontWeight: 600, color: '#fff', background: 'var(--bg-2e7d32)',
-                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
-                        width: isMobile ? '100%' : undefined,
-                        cursor: creating ? 'not-allowed' : 'pointer', opacity: creating ? 0.5 : 1,
-                      }}
-                    >
-                      {creating && <Loader2 size={14} className="spin" />}
-                      {skuCount >= 2 ? `Tạo lệnh sản xuất (gộp ${skuCount} SKU)` : 'Tạo lệnh sản xuất'}
-                    </button>
+                    {createBtn}
+                  </div>
+                )}
+
+                {/* Gộp 2 dải chân thẻ (Trả lại + Tạo lệnh sản xuất) thành 1 hàng khi chưa nhập lý do trả lại. */}
+                {merged && (
+                  <div style={{ padding: '11px 14px', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 12, color: 'var(--text2)', flex: 1, minWidth: isMobile ? 0 : 240 }}>
+                      Lệnh làm ở <b>{solveWorkshopName(s, workshops ?? []) ?? 'xưởng đã chọn'}</b>. Sếp sẽ duyệt đúng phương án này — bộ giải không chạy lại sau khi duyệt.
+                      {' '}Phương án chưa ổn (hao cao, sai máy, sai chiều dài cây)? Trả lại để QLSX tính lại.
+                    </span>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', width: isMobile ? '100%' : undefined, flexDirection: isMobile ? 'column' : 'row' }}>
+                      {returnBtn}
+                      {createBtn}
+                    </div>
                   </div>
                 )}
               </div>

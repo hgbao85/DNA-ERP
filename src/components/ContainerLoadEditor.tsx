@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2 } from 'lucide-react'
+import { buttonStyle } from './ui/Button'
 import { updateSkuContainerLoad } from '../services/sku-api'
 import { getPlanningParams } from '../services/system-config-api'
 import { computeContainerLoad, fmtM3 } from '../utils/containerLoad'
@@ -208,10 +209,7 @@ export default function ContainerLoadEditor({ skuId, value, canEdit, onSaved }: 
             type="button"
             onClick={() => void save()}
             disabled={saving || !dirty || parsed.err !== null}
-            style={{
-              padding: '7px 16px', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, color: '#fff', background: 'var(--bg-3949ab)',
-              cursor: saving || !dirty || parsed.err !== null ? 'not-allowed' : 'pointer', opacity: saving || !dirty || parsed.err !== null ? 0.5 : 1,
-            }}
+            style={buttonStyle('primary', 'md', saving || !dirty || parsed.err !== null)}
           >
             {saving ? 'Đang lưu...' : 'Lưu'}
           </button>

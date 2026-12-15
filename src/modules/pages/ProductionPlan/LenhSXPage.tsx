@@ -17,7 +17,6 @@ import CuttingPlanNote from './CuttingPlanNote'
 import ApprovalBlocks from './lenhDuyet/ApprovalBlocks'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import { useRealtimeRefetch, useRealtimeStatus } from '../../../realtime/hooks'
 import { overdueDays } from '../../../utils/overdue'
 import ContainerLoadHint from '../../../components/ContainerLoadHint'
@@ -48,7 +47,8 @@ import { cancelDeadlineChangeRequest, downloadDeadlinePlan } from '../../../serv
 import { DEADLINE_FORM_FIELDS, FORM_FIELD_KEY, TONE_STYLE, applyFormAutoShift, autoShiftLabel, fmtChange, fmtDateTime, isRunningPi, itemDeadlineState, planFileName, projectedOrderErrors, summarizeSave, type DeadlineFormField, type SaveSummary } from './deadlineChange'
 import { FLOOR_STARTED_TEXT, isFloorStarted } from './deadlineRules'
 import type { DeadlineValues } from '../../../services/deadline-changes-api'
-import { UnderlineTabs } from '../Boss/bossUi'
+import { UnderlineTabs, AllClear, BossPageHeader } from '../Boss/bossUi'
+import { ACCENT_SOLID, buttonStyle } from '../../../components/ui/Button'
 
 // Nhãn các cột mốc thời gian SKU - trên điện thoại hiện kèm từng ô ngày (không còn hàng tiêu đề bảng). Sếp duyệt 2026-10-27:
 // "Mua hàng" đổi thành "Mua VT khung & đan", thêm "Mua VT còn lại" GIỮA Đan và Đóng gói (vật tư đứng trước công đoạn dùng nó,
@@ -247,7 +247,7 @@ function LenhCode({ pi, size = 14, inline = false }: { pi: any; size?: number; i
   const shown: string = pi.displayCode || pi.code
   return (
     <span style={{ display: inline ? 'inline' : 'block', minWidth: 0 }}>
-      <span style={{ fontFamily:'monospace', fontWeight:700, fontSize:size, color:'var(--text)', wordBreak:'normal' }}><LenhCodeText code={shown} /></span>
+      <span style={{ fontWeight:700, fontSize:size, color:'var(--text)', wordBreak:'normal' }}><LenhCodeText code={shown} /></span>
     </span>
   )
 }
@@ -300,7 +300,8 @@ function CalculatingBadge({ requestedAt }: { requestedAt: string }) {
   )
 }
 
-export default function LenhSXPage() {
+/** `embedded`: nhúng trong Tổng hợp chờ duyệt của Giám đốc - không vẽ tiêu đề trang thứ hai / dòng đếm trùng, rỗng dùng khối chung. */
+export default function LenhSXPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { user, isBoss } = useAuth()
   const isQlsx = user?.mfgRole === 'PRODUCTION_MANAGER'
   // QLSX theo xưởng (2026-11-12): QLSX có phạm vi chỉ thấy lệnh của xưởng mình. Đổi xưởng của lệnh là việc của KHSX (16/11/2026), QLSX không đổi.
@@ -386,7 +387,7 @@ export default function LenhSXPage() {
     : { display:'contents' }
   // Review UI 12/11: ô ngày căn giữa theo chiều dọc nên ô có dòng phụ (về từ / đề xuất / quá hạn / từ PO) cao hơn và ngày chính bị
   // đẩy lên -> các ngày lệch hàng. Desktop: dòng phụ treo ngay dưới ngày chính (absolute), mọi ô cao đúng 1 dòng ngày -> thẳng hàng.
-  const dateCell: React.CSSProperties = isMobile ? { textAlign:'center' } : { textAlign:'center', position:'relative' }
+  const dateCell: React.CSSProperties = isMobile ? { textAlign:'center', whiteSpace:'nowrap' } : { textAlign:'center', position:'relative', whiteSpace:'nowrap' }
   const dateSub: React.CSSProperties | undefined = isMobile ? undefined : { position:'absolute', top:'100%', left:0, right:0 }
   // Nhãn "MUA VT KHUNG & ĐAN" xuống 2 dòng ở khổ điện thoại - chừa sẵn 2 dòng cho MỌI nhãn để ngày cùng hàng thẳng nhau.
   const mobileLabel = (i: number) => isMobile && (
@@ -399,13 +400,13 @@ export default function LenhSXPage() {
     return from && <div style={{ fontSize:10, color:'var(--text3)' }} title={`Ngày sớm nhất hàng được về (hạn chót − ${n})`}>về từ {format(from, 'dd/MM')}</div>
   }
   const searchBox = (
-    <div style={{ position:'relative', width: isMobile ? '100%' : undefined }}>
+    <div style={{ position:'relative', width: isMobile ? '100%' : undefined, flex: isMobile ? '1 1 100%' : undefined, minWidth: 0 }}>
       <Search size={14} style={{ position:'absolute', left:10, top:'50%', transform:'translateY(-50%)', color:'var(--text3)', pointerEvents:'none' }} />
       <input
         value={search}
         onChange={e => setSearch(e.target.value)}
         placeholder="Tìm số LSX..."
-        style={{ padding:'7px 10px 7px 32px', border:'1px solid var(--border)', borderRadius:'var(--radius)', fontSize:13, background:'var(--surface)', color:'var(--text)', width: isMobile ? '100%' : 200, outline:'none' }}
+        style={{ height:36, boxSizing:'border-box', padding:'0 10px 0 32px', border:'1px solid var(--border)', borderRadius:'var(--radius)', fontSize:13, background:'var(--surface)', color:'var(--text)', width: isMobile ? '100%' : embedded ? 280 : 200, outline:'none' }}
       />
     </div>
   )
@@ -1080,7 +1081,7 @@ export default function LenhSXPage() {
                       <div style={{ fontSize:11.5, color:'var(--fg-c2410c)', marginTop:3 }}>Chờ KHSX kiểm lại phương án cắt - tới lúc đó Giám đốc chưa duyệt được</div>
                     )}
                     {pi.isMerged && (
-                      <div style={{ fontSize:11, fontWeight:700, color:'var(--fg-6b21a8)', marginTop:3 }}>
+                      <div style={{ fontSize:11, fontWeight:700, color:'var(--text2)', marginTop:3 }}>
                         ĐỢT GỘP · {items.length} SKU
                       </div>
                     )}
@@ -1108,7 +1109,7 @@ export default function LenhSXPage() {
                     {isBoss ? (
                       <>
                         <button onClick={() => setApproveTarget(pi)} disabled={busy || recheckBlocked} title={recheckBlocked ? recheckReason : undefined}
-                          style={{ display:'inline-flex', alignItems:'center', gap:6, minHeight:40, padding:'0 18px', background:'var(--bg-2e7d32)', border:'none', borderRadius:8, fontSize:13, fontWeight:600, cursor: busy || recheckBlocked ? 'not-allowed' : 'pointer', color:'#fff', opacity: busy || recheckBlocked ? 0.5 : 1 }}>
+                          style={{ display:'inline-flex', alignItems:'center', gap:6, minHeight:40, padding:'0 18px', background:ACCENT_SOLID, border:'none', borderRadius:8, fontSize:13, fontWeight:600, cursor: busy || recheckBlocked ? 'not-allowed' : 'pointer', color:'#fff', opacity: busy || recheckBlocked ? 0.5 : 1 }}>
                           <ThumbsUp size={13}/> {busy ? 'Đang duyệt...' : pi.isMerged ? `Duyệt cả đợt (${items.length} SKU)` : 'Duyệt'}
                         </button>
                         <button onClick={() => { setRejectTarget(pi); setRejectReason(''); setRejectAsKhsxReturn(false) }} disabled={busy}
@@ -1131,7 +1132,7 @@ export default function LenhSXPage() {
                           // Phần A – Đợt 2: gửi một phần trước đó thì chọn sẵn xưởng đã có (mọi SKU cùng 1 xưởng).
                           setQlsxWorkshopId((Array.isArray(pi.items) ? pi.items : []).find((it: any) => it.workshop)?.workshop?.id ?? '')
                         }}
-                          style={{ display:'inline-flex', alignItems:'center', gap:5, padding:'8px 16px', background:'var(--bg-2e7d32)', border:'none', borderRadius:6, fontSize:13, fontWeight:600, cursor:'pointer', color:'#fff' }}>
+                          style={{ display:'inline-flex', alignItems:'center', gap:5, padding:'8px 16px', background:ACCENT_SOLID, border:'none', borderRadius:6, fontSize:13, fontWeight:600, cursor:'pointer', color:'#fff' }}>
                           <Warehouse size={13}/> Chọn kho & xưởng{items.length > 1 ? ` (${items.length} SKU)` : ''}
                         </button>
                         <button onClick={() => { setRejectTarget(pi); setRejectReason(''); setRejectAsKhsxReturn(false) }}
@@ -1192,19 +1193,19 @@ export default function LenhSXPage() {
                     const deliveryPast = overdueDays(iDelivery ?? piDeadline) > 0
                     return (
                       <div key={item.id ?? idx} style={{ ...(isMobile ? { padding:'12px 14px' } : { display:'grid', gridTemplateColumns:APPROVAL_COLS, minWidth:APPROVAL_MIN_W, padding:'12px 18px', alignItems:'center' }), borderBottom: isLast ? 'none' : '1px solid var(--border)' }}>
-                        <span style={{ fontFamily:'monospace', fontWeight:700, fontSize:13, color:'var(--fg-0369a1)', display: isMobile ? 'block' : undefined, marginBottom: isMobile ? 4 : undefined }}>
+                        <span style={{ fontWeight:700, fontSize:13, color:'var(--fg-0369a1)', display: isMobile ? 'block' : undefined, marginBottom: isMobile ? 4 : undefined }}>
                           {item.salesOrderCode ?? getDisplayCode(pi)}
                         </span>
                         <div>
                           <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
-                            <span style={{ fontFamily:'monospace', fontWeight:700, fontSize:14 }}>{code}</span>
+                            <span style={{ fontWeight:700, fontSize:14 }}>{code}</span>
                             {item.status && <StatusBadge status={item.status as SalesOrderStatus} />}
                           </div>
                           {/* Tên trùng y mã (thường gặp) thì khỏi in 2 lần */}
                           {name && name.trim().toLowerCase() !== String(code).trim().toLowerCase() && <div style={{ fontSize:13, color:'var(--text2)', marginTop:3 }}>{name}</div>}
                           <div style={{ marginTop:3 }}><ContainerLoadHint containerLoad={item.containerLoad} qty={qty} /></div>
                           {item.lsxCode && (
-                            <div style={{ marginTop:4 }}><span style={{ fontFamily:'monospace', fontSize:12, fontWeight:700, color:'var(--fg-1d4ed8)', background:'var(--bg-dbeafe)', padding:'2px 8px', borderRadius:10, wordBreak:'break-word' }} title="Số lệnh sản xuất của nhà máy">LSX {item.lsxCode}</span></div>
+                            <div style={{ marginTop:4 }}><span style={{ fontSize:12, fontWeight:700, color:'var(--fg-1d4ed8)', background:'var(--bg-dbeafe)', padding:'2px 8px', borderRadius:10, wordBreak:'break-word' }} title="Số lệnh sản xuất của nhà máy">LSX {item.lsxCode}</span></div>
                           )}
                           {(item.wireMaterial || item.cushionMaterial) && (
                             <div style={{ display:'flex', gap:6, flexWrap:'wrap', marginTop:4 }}><MaterialChoiceTags wire={item.wireMaterial} cushion={item.cushionMaterial} /></div>
@@ -1253,23 +1254,33 @@ export default function LenhSXPage() {
         ) : (
           /* ── DANH SÁCH PI (Boss/QLSX) — thu gọn, bấm vào để xem chi tiết + thao tác ── */
           <div>
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:10, flexWrap:'wrap', marginBottom: isMobile ? 14 : 'var(--space-5)' }}>
-              <div>
-                <h2 style={{ ...pageTitle, margin: 0 }}>{isBoss ? 'Duyệt lệnh sản xuất' : 'Xử lý lệnh sản xuất'}</h2>
-                <p style={{ ...pageSubtitle, margin: '2px 0 0' }}>
+            {embedded ? (
+              <div style={{ display:'flex', justifyContent:'flex-end', alignItems:'center', gap:10, flexWrap:'wrap', marginBottom: isMobile ? 14 : 'var(--space-5)' }}>
+                {(() => {
+                  const late = piGroups.filter(({ pi }: { pi: any }) => overdueDays(new Date(pi.deadline)) > 0).length
+                  return late > 0 ? <span style={{ marginRight:'auto', color:'var(--red)', fontWeight:700, fontSize:13 }}>⚠ {late} quá hạn</span> : null
+                })()}
+                {searchBox}
+              </div>
+            ) : (
+              <BossPageHeader
+                title={isBoss ? 'Duyệt lệnh sản xuất' : 'Xử lý lệnh sản xuất'}
+                subtitle={<>
                   {piGroups.length} lệnh chờ {isBoss ? 'duyệt' : 'xử lý'}
                   {(() => {
                     const late = piGroups.filter(({ pi }: { pi: any }) => overdueDays(new Date(pi.deadline)) > 0).length
                     return late > 0 ? <> · <span style={{ color:'var(--red)', fontWeight:700 }}>⚠ {late} quá hạn</span></> : null
                   })()}
-                </p>
-              </div>
-              {searchBox}
-            </div>
+                </>}
+                actions={isMobile ? undefined : searchBox}
+              />
+            )}
+            {!embedded && isMobile && <div style={{ marginBottom:12 }}>{searchBox}</div>}
 
-            <div style={{ border:'1px solid var(--border)', borderRadius:'var(--radius-lg)', overflow:'hidden' }}>
-              {piGroups.length === 0 ? (
-                <div style={{ padding:40, textAlign:'center', color:'var(--text3)' }}>Không có lệnh chờ {isBoss ? 'duyệt' : 'xử lý'}</div>
+            <div style={{ border:'1px solid var(--border)', borderRadius:'var(--radius-lg)', overflow:'hidden', background:'var(--surface)' }}>
+              {piGroups.length === 0 ? (embedded
+                ? <AllClear>Không có lệnh chờ {isBoss ? 'duyệt' : 'xử lý'}</AllClear>
+                : <div style={{ padding:40, textAlign:'center', color:'var(--text3)' }}>Không có lệnh chờ {isBoss ? 'duyệt' : 'xử lý'}</div>
               ) : piGroups.map(({ pi, items }: { pi: any; items: any[] }, i: number) => (
                 <button key={pi.id} {...focusAttr('PRODUCTION_INVOICE', pi.id)} onClick={() => setViewingApprovalPiId(pi.id)}
                   style={{ display:'flex', alignItems:'center', gap: isMobile ? 8 : 14, padding: isMobile ? '12px' : '13px 16px', width:'100%', background:'var(--surface)', border:'none', borderBottom: i === piGroups.length - 1 ? 'none' : '1px solid var(--border)', cursor:'pointer', textAlign:'left' }}
@@ -1281,7 +1292,7 @@ export default function LenhSXPage() {
                         Nhãn nằm nhóm trái cạnh mã lệnh (13/11/2026) để cột "Hạn hoàn thành" của mọi dòng thẳng hàng. */}
                     {pi.cuttingRecheckRequired && <RecheckBadge style={{ marginLeft:8 }} />}
                     {pi.isMerged && (
-                      <span style={{ marginLeft:8, fontSize:10, fontWeight:700, padding:'1px 7px', borderRadius:20, background:'var(--bg-f3e8ff)', color:'var(--fg-6b21a8)' }}>
+                      <span style={{ marginLeft:8, fontSize:10, fontWeight:700, padding:'1px 7px', borderRadius:20, background:'var(--surface2)', color:'var(--text2)' }}>
                         ĐỢT GỘP
                       </span>
                     )}
@@ -1290,10 +1301,10 @@ export default function LenhSXPage() {
                   {(() => {
                     const late = overdueDays(new Date(pi.deadline))
                     return (
-                      <div style={{ display:'flex', alignItems:'center', gap:5, flexWrap:'wrap', justifyContent:'flex-end' }}>
-                        <CalendarClock size={13} color={late > 0 ? 'var(--red)' : 'var(--text3)'}/>
+                      <div style={{ display:'flex', alignItems:'center', gap:5, justifyContent:'flex-end', flexWrap: isMobile ? 'nowrap' : 'wrap' }}>
+                        {!isMobile && <CalendarClock size={13} color={late > 0 ? 'var(--red)' : 'var(--text3)'}/>}
                         {!isMobile && <span style={{ fontSize:12, color:'var(--text3)' }}>Hạn hoàn thành</span>}
-                        <PiDeadlineText pi={pi} showCount={false} style={{ fontWeight:700, fontSize:13, color: late > 0 ? 'var(--red)' : 'var(--text)' }} />
+                        <PiDeadlineText pi={pi} showCount={false} style={{ fontWeight:700, fontSize: isMobile ? 12 : 13, whiteSpace:'nowrap', color: late > 0 ? 'var(--red)' : isMobile ? 'var(--text2)' : 'var(--text)' }} />
                         {late > 0 && <OverdueBadge days={late} />}
                       </div>
                     )
@@ -1303,7 +1314,7 @@ export default function LenhSXPage() {
                       Chỉ xem
                     </span>
                   )}
-                  <span style={{ fontSize:12, color:'var(--text3)', background:'var(--surface2)', border:'1px solid var(--border)', padding:'3px 10px', borderRadius:12, whiteSpace:'nowrap' }}>
+                  <span style={{ fontSize:12, color:'var(--text2)', whiteSpace:'nowrap' }}>
                     {items.length} SKU
                   </span>
                   <ChevronRight size={16} color="var(--text3)"/>
@@ -1413,7 +1424,7 @@ export default function LenhSXPage() {
                 )}
                 {canConfirmProd && hasSendableItems && (
                   <button onClick={() => { setConfirmProdTarget(pi); setKhsxWorkshopId(''); setKhsxWarehouseByItemId({}) }}
-                    style={{ display:'inline-flex', alignItems:'center', gap:5, padding:'7px 14px', background:'var(--bg-2e7d32)', border:'none', borderRadius:6, fontSize:13, fontWeight:600, cursor:'pointer', color:'#fff' }}>
+                    style={{ display:'inline-flex', alignItems:'center', gap:5, padding:'7px 14px', background:ACCENT_SOLID, border:'none', borderRadius:6, fontSize:13, fontWeight:600, cursor:'pointer', color:'#fff' }}>
                     <Play size={13}/> Gửi Sếp
                   </button>
                 )}
@@ -1433,7 +1444,7 @@ export default function LenhSXPage() {
                     {pi.cuttingRecheckRequired && <RecheckBadge />}
                   </div>
                   {pi.isMerged && (
-                    <div style={{ fontSize:11, fontWeight:700, color:'var(--fg-6b21a8)', marginTop:3 }}>
+                    <div style={{ fontSize:11, fontWeight:700, color:'var(--text2)', marginTop:3 }}>
                       ĐỢT GỘP · cắt chung {items.length} SKU
                     </div>
                   )}
@@ -1477,12 +1488,12 @@ export default function LenhSXPage() {
                 <div style={{ border:'1px solid var(--border)', borderRadius:'var(--radius-lg)', padding:40, textAlign:'center', color:'var(--text3)' }}>Không có SKU</div>
               ) : poGroups.map(([soCode, groupItems]: [string, any[]], gi: number) => (
               <div key={soCode + '-' + gi} style={{ border:'1px solid var(--border)', borderRadius:'var(--radius-lg)', overflowX:'auto', overflowY:'hidden', marginBottom: gi === poGroups.length - 1 ? 0 : 16 }}>
-                <div style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap', padding: isMobile ? '9px 14px' : '9px 18px', background:'var(--bg-f3e8ff)', borderBottom:'1px solid var(--border)' }}>
-                  <span style={{ fontFamily:'monospace', fontWeight:700, fontSize:13, color:'var(--fg-6b21a8)' }}>{soCode}</span>
+                <div style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap', padding: isMobile ? '9px 14px' : '9px 18px', background:'var(--surface2)', borderBottom:'1px solid var(--border)' }}>
+                  <span style={{ fontWeight:700, fontSize:13, color:'var(--text2)' }}>{soCode}</span>
                   {groupItems[0]?.customerName && (
                     <>
                       <div style={{ width:1, height:14, background:'var(--bg-d8b4fe)' }} />
-                      <span style={{ display:'inline-flex', alignItems:'center', gap:5, fontSize:12, color:'var(--fg-6b21a8)' }}>
+                      <span style={{ display:'inline-flex', alignItems:'center', gap:5, fontSize:12, color:'var(--text2)' }}>
                         <User size={12} />
                         {groupItems[0].customerName}
                       </span>
@@ -1537,7 +1548,7 @@ export default function LenhSXPage() {
                       <div style={isMobile ? { padding:'12px 14px' } : { display:'grid', gridTemplateColumns:PLAN_COLS, padding:'14px 18px', alignItems:'center' }}>
                         <div>
                           <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
-                            <span style={{ fontFamily:'monospace', fontWeight:700, fontSize:14, color:'var(--fg-0369a1)' }}>{code}</span>
+                            <span style={{ fontWeight:700, fontSize:14, color:'var(--fg-0369a1)' }}>{code}</span>
                             {/* Số lượng cạnh mã (review UI 12/11) - trước nằm lẫn trong dãy chip cuối ô */}
                             {qty != null && <span style={{ fontSize:13, fontWeight:700, color:'var(--text)' }}>×{qty.toLocaleString('vi-VN')}</span>}
                             {item.status && <StatusBadge status={item.status as SalesOrderStatus} />}
@@ -1645,34 +1656,32 @@ export default function LenhSXPage() {
       ) : (
         /* ── DANH SÁCH PI (KHSX) ────────────────────────────────────────── */
         <div>
-          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:10, flexWrap:'wrap', marginBottom: isMobile ? 14 : 'var(--space-5)' }}>
-            <div>
-              <h2 style={{ ...pageTitle, margin: 0 }}>Tạo lệnh sản xuất</h2>
-              <p style={{ ...pageSubtitle, margin: '2px 0 0' }}>{baseList.length} lệnh{listTab === 'running' ? ' đang chạy' : ''}</p>
-            </div>
-            {/* Phần A – Đợt 9 (YC2): Excel kế hoạch (chỉ KHSX) */}
-            <div style={{ display:'flex', gap:8, flexWrap:'wrap', alignItems:'center', width: isMobile ? '100%' : undefined }}>
+          <BossPageHeader
+            title="Tạo lệnh sản xuất"
+            subtitle={`${baseList.length} lệnh${listTab === 'running' ? ' đang chạy' : ''}`}
+            actions={<>
+              {/* Phần A – Đợt 9 (YC2): Excel kế hoạch (chỉ KHSX) */}
               <button onClick={handleDownloadPlan} disabled={downloadingPlan}
-                title="Gồm các lệnh chưa bắt đầu sản xuất (chưa cắt phôi) - sửa ngày mốc rồi tải lên lại"
-                style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'7px 12px', background:'var(--surface)', border:'1px solid var(--border)', borderRadius:'var(--radius)', fontSize:13, fontWeight:600, cursor: downloadingPlan ? 'wait' : 'pointer', color:'var(--text2)', opacity: downloadingPlan ? 0.7 : 1 }}>
-                {downloadingPlan ? <Loader2 size={13} className="spin"/> : <Download size={13}/>} Tải Excel kế hoạch
-              </button>
-              <button onClick={() => planFileInputRef.current?.click()}
-                title="Chọn file Excel kế hoạch đã sửa - xem trước rồi mới xác nhận ghi"
-                style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'7px 12px', background:'var(--surface)', border:'1px solid var(--border)', borderRadius:'var(--radius)', fontSize:13, fontWeight:600, cursor:'pointer', color:'var(--text2)' }}>
-                <Upload size={13}/> Tải lên Excel
-              </button>
-              <input ref={planFileInputRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={handlePickPlanFile} style={{ display:'none' }} />
-              {/* File Kế hoạch SX Nhân ký (09/12/2026): đọc thẳng file, đổi ngày mốc theo số LSX ở cột Lệnh */}
-              <button onClick={() => signedPlanInputRef.current?.click()}
-                title="Chọn file Kế hoạch SX đã ký (mỗi tháng 1 sheet) - phần mềm tìm lệnh theo cột Lệnh, xem trước rồi mới đổi ngày mốc"
-                style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'7px 12px', background:'var(--surface)', border:'1px solid var(--fg-1976d2)', borderRadius:'var(--radius)', fontSize:13, fontWeight:600, cursor:'pointer', color:'var(--fg-1976d2)' }}>
-                <Upload size={13}/> Tải file Kế hoạch SX
-              </button>
-              <input ref={signedPlanInputRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={handlePickSignedPlan} style={{ display:'none' }} />
-              {searchBox}
-            </div>
-          </div>
+                  title="Gồm các lệnh chưa bắt đầu sản xuất (chưa cắt phôi) - sửa ngày mốc rồi tải lên lại"
+                  style={{ ...buttonStyle('secondary','md'), cursor: downloadingPlan ? 'wait' : 'pointer', opacity: downloadingPlan ? 0.7 : 1 }}>
+                  {downloadingPlan ? <Loader2 size={13} className="spin"/> : <Download size={13}/>} Tải Excel kế hoạch
+                </button>
+                <button onClick={() => planFileInputRef.current?.click()}
+                  title="Chọn file Excel kế hoạch đã sửa - xem trước rồi mới xác nhận ghi"
+                  style={buttonStyle('secondary','md')}>
+                  <Upload size={13}/> Tải lên Excel
+                </button>
+                <input ref={planFileInputRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={handlePickPlanFile} style={{ display:'none' }} />
+                {/* File Kế hoạch SX Nhân ký (09/12/2026): đọc thẳng file, đổi ngày mốc theo số LSX ở cột Lệnh */}
+                <button onClick={() => signedPlanInputRef.current?.click()}
+                  title="Chọn file Kế hoạch SX đã ký (mỗi tháng 1 sheet) - phần mềm tìm lệnh theo cột Lệnh, xem trước rồi mới đổi ngày mốc"
+                  style={buttonStyle('secondary','md')}>
+                  <Upload size={13}/> Tải file Kế hoạch SX
+                </button>
+                <input ref={signedPlanInputRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={handlePickSignedPlan} style={{ display:'none' }} />
+                {searchBox}
+            </>}
+          />
 
           {/* Phần A – Đợt 9 (YC2): "Đang lập" = PI chưa chạy · "Đang chạy" = có SKU Sếp đã duyệt, lệnh chưa Kết thúc (sửa mốc → Sếp duyệt lại) */}
           <UnderlineTabs<'planning' | 'running'>
@@ -1791,7 +1800,7 @@ export default function LenhSXPage() {
               <div style={{ display:'flex', gap:10, marginBottom:14, flexShrink:0 }}>
                 <div style={{ flex:1, background:'var(--surface2)', borderRadius:8, padding:'8px 14px' }}>
                   <div style={{ fontSize:11, color:'var(--text3)', fontWeight:600, marginBottom:2 }}>Số LSX</div>
-                  <div style={{ fontFamily:'monospace', fontWeight:700, fontSize:14 }}>{getLsxCode(confirmProdTarget)}</div>
+                  <div style={{ fontWeight:700, fontSize:14 }}>{getLsxCode(confirmProdTarget)}</div>
                 </div>
                 <div style={{ flex:1, minWidth:0, background:'var(--surface2)', borderRadius:8, padding:'8px 14px' }}>
                   <div style={{ fontSize:11, color:'var(--text3)', fontWeight:600, marginBottom:2 }}>Hạn hoàn thành</div>
@@ -1845,7 +1854,7 @@ export default function LenhSXPage() {
                         )}
                         <div style={{ flex:1, minWidth:0 }}>
                           <div style={{ display:'flex', alignItems:'center', gap:8, overflow:'hidden' }}>
-                            <span style={{ fontFamily:'monospace', fontWeight:700, fontSize:13, color:'var(--fg-0369a1)', flexShrink:0 }}>{code}</span>
+                            <span style={{ fontWeight:700, fontSize:13, color:'var(--fg-0369a1)', flexShrink:0 }}>{code}</span>
                             {name && <span style={{ fontSize:13, color:'var(--text2)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{name}</span>}
                             <MaterialChoiceTags wire={item.wireMaterial} cushion={item.cushionMaterial} />
                           </div>
@@ -1961,7 +1970,7 @@ export default function LenhSXPage() {
                   <button
                     onClick={() => canSend && handleSendForApproval(confirmProdTarget.id, sendWorkshopId, sendGroups)}
                     disabled={!!confirmingProdId || !canSend}
-                    style={{ display:'flex', alignItems:'center', gap:6, padding:'9px 20px', background: canSend ? 'var(--bg-2e7d32)' : 'var(--bg-e5e7eb)', border:'none', borderRadius:'var(--radius)', fontSize:13, fontWeight:700, cursor: (confirmingProdId || !canSend) ? 'not-allowed' : 'pointer', color: canSend ? '#fff' : 'var(--fg-9ca3af)', opacity: confirmingProdId ? 0.7 : 1 }}>
+                    style={{ display:'flex', alignItems:'center', gap:6, padding:'9px 20px', background: canSend ? ACCENT_SOLID : 'var(--bg-e5e7eb)', border:'none', borderRadius:'var(--radius)', fontSize:13, fontWeight:700, cursor: (confirmingProdId || !canSend) ? 'not-allowed' : 'pointer', color: canSend ? '#fff' : 'var(--fg-9ca3af)', opacity: confirmingProdId ? 0.7 : 1 }}>
                     <CheckCircle2 size={15}/>
                     {confirmingProdId
                       ? 'Đang gửi...'
@@ -2064,7 +2073,7 @@ export default function LenhSXPage() {
                   return (
                     <div key={item.id ?? i} style={{ border:'1px solid var(--border)', borderRadius:8, padding:'8px 12px' }}>
                       <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
-                        <span style={{ fontFamily:'monospace', fontWeight:700, fontSize:13, color:'var(--fg-0369a1)' }}>
+                        <span style={{ fontWeight:700, fontSize:13, color:'var(--fg-0369a1)' }}>
                           {item.productVariant?.mfgProduct?.factoryCode ?? '—'}
                         </span>
                         {item.productVariant?.mfgProduct?.name && <span style={{ fontSize:12, color:'var(--text2)' }}>{item.productVariant.mfgProduct.name}</span>}
@@ -2072,7 +2081,7 @@ export default function LenhSXPage() {
                       </div>
                       <div style={{ display:'flex', gap:6, marginTop:4, marginBottom:8, flexWrap:'wrap', alignItems:'center' }}>
                         {/* Phần A – Đợt 2: mã LSX của dòng + xưởng đã chọn (chỉ đọc) */}
-                        <span style={{ fontFamily:'monospace', fontSize:11, fontWeight:700, color:'var(--fg-1d4ed8)', background:'var(--bg-dbeafe)', padding:'2px 8px', borderRadius:10, wordBreak:'break-word' }} title="Mã lệnh của dòng SKU">{lineCode(item, pi.code)}</span>
+                        <span style={{ fontSize:11, fontWeight:700, color:'var(--fg-1d4ed8)', background:'var(--bg-dbeafe)', padding:'2px 8px', borderRadius:10, wordBreak:'break-word' }} title="Mã lệnh của dòng SKU">{lineCode(item, pi.code)}</span>
                         {item.quantity != null && <span style={{ fontSize:11, color:'var(--text3)', background:'var(--surface2)', padding:'2px 8px', borderRadius:10 }}>×{item.quantity.toLocaleString('vi-VN')}</span>}
                         {item.productVariant?.colorCode && <span style={{ fontSize:11, color:'var(--text3)', background:'var(--surface2)', padding:'2px 8px', borderRadius:10 }}>{item.productVariant.colorCode}</span>}
                         <WorkshopChip workshop={chosenWorkshop ?? item.workshop} />
@@ -2119,7 +2128,7 @@ export default function LenhSXPage() {
                   Hủy
                 </button>
                 <button onClick={handleQlsxSendToBoss} disabled={sendingToBoss || !allChosen}
-                  style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'9px 20px', background: allChosen ? 'var(--bg-2e7d32)' : 'var(--bg-e5e7eb)', border:'none', borderRadius:'var(--radius)', fontSize:13, fontWeight:700, cursor: (sendingToBoss || !allChosen) ? 'not-allowed' : 'pointer', color: allChosen ? '#fff' : 'var(--fg-9ca3af)', opacity: sendingToBoss ? 0.7 : 1 }}>
+                  style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'9px 20px', background: allChosen ? ACCENT_SOLID : 'var(--bg-e5e7eb)', border:'none', borderRadius:'var(--radius)', fontSize:13, fontWeight:700, cursor: (sendingToBoss || !allChosen) ? 'not-allowed' : 'pointer', color: allChosen ? '#fff' : 'var(--fg-9ca3af)', opacity: sendingToBoss ? 0.7 : 1 }}>
                   <CheckCircle2 size={15}/>
                   {sendingToBoss ? 'Đang gửi...' : items.length > 1 ? `Gửi sếp duyệt (${items.length} SKU)` : 'Gửi sếp duyệt'}
                 </button>
@@ -2160,7 +2169,7 @@ export default function LenhSXPage() {
                   <b>Đợt gộp {pi.displayCode || pi.code}</b> — duyệt sẽ cho sản xuất <b>cả {items.length} SKU</b> trong{' '}
                   {/* Luồng "Solve trước" (2026-09-30): phương án đã tính sẵn, duyệt KHÔNG chạy solver lại. */}
                   đợt và {pi.cuttingPlan ? 'dùng chung phương án cắt đã tính bên dưới' : 'tính phương án cắt chung một lần'} cho cả nhóm:
-                  <div style={{ marginTop:5, fontFamily:'monospace', fontSize:12 }}>
+                  <div style={{ marginTop:5, fontSize:12 }}>
                     {items.map((it: any) => it.productVariant?.mfgProduct?.factoryCode ?? '—').join(' · ')}
                   </div>
                 </div>
@@ -2187,7 +2196,7 @@ export default function LenhSXPage() {
                 {items.map((item: any, i: number) => (
                   <div key={item.id ?? i} style={{ border:'1px solid var(--border)', borderRadius:8, padding:'10px 12px' }}>
                     <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
-                      <span style={{ fontFamily:'monospace', fontWeight:700, fontSize:14, color:'var(--fg-0369a1)' }}>
+                      <span style={{ fontWeight:700, fontSize:14, color:'var(--fg-0369a1)' }}>
                         {item.productVariant?.mfgProduct?.factoryCode ?? '—'}
                       </span>
                       {item.productVariant?.mfgProduct?.name && <span style={{ fontSize:13, color:'var(--text2)' }}>{item.productVariant.mfgProduct.name}</span>}
@@ -2195,7 +2204,7 @@ export default function LenhSXPage() {
                     </div>
                     <div style={{ display:'flex', gap:6, marginTop:5, flexWrap:'wrap', alignItems:'center' }}>
                       {/* Phần A – Đợt 2 */}
-                      {item.lsxCode && <span style={{ fontFamily:'monospace', fontSize:11, fontWeight:700, color:'var(--fg-1d4ed8)', background:'var(--bg-dbeafe)', padding:'2px 8px', borderRadius:10, wordBreak:'break-word' }} title="Số lệnh sản xuất của nhà máy">LSX {item.lsxCode}</span>}
+                      {item.lsxCode && <span style={{ fontSize:11, fontWeight:700, color:'var(--fg-1d4ed8)', background:'var(--bg-dbeafe)', padding:'2px 8px', borderRadius:10, wordBreak:'break-word' }} title="Số lệnh sản xuất của nhà máy">LSX {item.lsxCode}</span>}
                       {item.quantity != null && <span style={{ fontSize:11, color:'var(--text3)', background:'var(--surface2)', padding:'2px 8px', borderRadius:10 }}>×{item.quantity.toLocaleString('vi-VN')}</span>}
                       {item.productVariant?.colorCode && <span style={{ fontSize:11, color:'var(--text3)', background:'var(--surface2)', padding:'2px 8px', borderRadius:10 }}>{item.productVariant.colorCode}</span>}
                       <WorkshopChip workshop={item.workshop} />
@@ -2220,7 +2229,7 @@ export default function LenhSXPage() {
                   Hủy
                 </button>
                 <button onClick={() => handleApproveItem(pi)} disabled={busy}
-                  style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'9px 20px', background:'var(--bg-2e7d32)', border:'none', borderRadius:'var(--radius)', fontSize:13, fontWeight:700, cursor: busy ? 'not-allowed' : 'pointer', color:'#fff', opacity: busy ? 0.7 : 1 }}>
+                  style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'9px 20px', background:ACCENT_SOLID, border:'none', borderRadius:'var(--radius)', fontSize:13, fontWeight:700, cursor: busy ? 'not-allowed' : 'pointer', color:'#fff', opacity: busy ? 0.7 : 1 }}>
                   <ThumbsUp size={15}/> {busy ? 'Đang duyệt...' : 'Xác nhận duyệt'}
                 </button>
               </div>
@@ -2262,7 +2271,7 @@ export default function LenhSXPage() {
                   <div style={{ background:'var(--bg-fef2f2)', border:'1px solid var(--fg-fecaca)', borderRadius:8, padding:'10px 12px', color:'var(--fg-991b1b)' }}>
                     Trả về sẽ <b>xoá lệnh sản xuất {rejectTarget.displayCode || rejectTarget.code}</b> (chưa gửi Sếp) và đưa{' '}
                     {pending.length > 1 ? <b>{pending.length} SKU</b> : '1 SKU'}{' '}về màn &quot;Tối ưu cắt sắt&quot; kèm lý do. Phương án cắt của lệnh bỏ đi - QLSX tính lại, rồi KHSX tạo lệnh lại (số LSX đã nhập vẫn giữ).
-                    <div style={{ marginTop:5, fontFamily:'monospace', fontSize:12 }}>{codes}</div>
+                    <div style={{ marginTop:5, fontSize:12 }}>{codes}</div>
                   </div>
                 </div>
               )
@@ -2274,7 +2283,7 @@ export default function LenhSXPage() {
                     lý do. KHSX sẽ thấy{' '}
                     {pending.length > 1 ? 'chúng' : 'nó'}{' '}
                     lại ở màn &quot;Tối ưu cắt sắt&quot; để gộp/cắt lại từ đầu.
-                    <div style={{ marginTop:5, fontFamily:'monospace', fontSize:12 }}>{codes}</div>
+                    <div style={{ marginTop:5, fontSize:12 }}>{codes}</div>
                   </div>
                 </div>
               )
@@ -2311,7 +2320,7 @@ export default function LenhSXPage() {
             {/* Header */}
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20 }}>
               <h3 style={{ margin:0, fontSize:16, fontWeight:700, display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
-                <CalendarClock size={16} color="var(--fg-1976d2)"/> Sửa thời hạn — <span style={{ fontFamily:'monospace' }}>{getLsxCode(editingPI)}</span>
+                <CalendarClock size={16} color="var(--module-accent, var(--blue))"/> Sửa thời hạn — <span style={{ fontWeight:600 }}>{getLsxCode(editingPI)}</span>
               </h3>
               <button onClick={() => setEditingPI(null)} disabled={savingPI}
                 style={{ padding:4, background:'transparent', border:'none', cursor:'pointer' }}>
@@ -2441,10 +2450,10 @@ export default function LenhSXPage() {
                 return (
                   <div key={idx} style={{ border:'1px solid var(--border)', borderRadius:8, overflow:'hidden' }}>
                     <div style={{ background:'var(--surface2)', padding:'7px 12px', display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
-                      <span style={{ fontFamily:'monospace', fontWeight:700, fontSize:13, color:'var(--fg-0369a1)' }}>{code}</span>
+                      <span style={{ fontWeight:700, fontSize:13, color:'var(--fg-0369a1)' }}>{code}</span>
                       {name && <span style={{ fontSize:12, color:'var(--text2)' }}>{name}</span>}
                       <MaterialChoiceTags wire={item.wireMaterial} cushion={item.cushionMaterial} />
-                      {item.lsxCode && <span title="Số lệnh sản xuất của nhà máy" style={{ fontFamily:'monospace', fontSize:11, fontWeight:700, color:'var(--fg-1d4ed8)', background:'var(--bg-dbeafe)', padding:'1px 8px', borderRadius:10 }}>LSX {item.lsxCode}</span>}
+                      {item.lsxCode && <span title="Số lệnh sản xuất của nhà máy" style={{ fontSize:11, fontWeight:700, color:'var(--fg-1d4ed8)', background:'var(--bg-dbeafe)', padding:'1px 8px', borderRadius:10 }}>LSX {item.lsxCode}</span>}
                       {qty != null && <span style={{ marginLeft:'auto', fontSize:11, color:'var(--text3)', background:'var(--surface)', padding:'1px 8px', borderRadius:10 }}>×{qty.toLocaleString('vi-VN')}</span>}
                       {item.id != null && (
                         <button type="button" onClick={() => setHistoryTarget({ itemId: String(item.id), title: [item.lsxCode, code].filter(Boolean).join(' · ') })}
@@ -2599,7 +2608,7 @@ export default function LenhSXPage() {
               </button>
               <button onClick={handleSavePI} disabled={savingPI || !!saveBlockedReason}
                 title={saveBlockedReason ?? undefined}
-                style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'9px 20px', background:'var(--bg-1976d2)', border:'none', borderRadius:'var(--radius)', fontSize:13, fontWeight:700, cursor: (savingPI || saveBlockedReason) ? 'not-allowed' : 'pointer', color:'#fff', opacity: (savingPI || saveBlockedReason) ? 0.5 : 1 }}>
+                style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'9px 20px', background:ACCENT_SOLID, border:'none', borderRadius:'var(--radius)', fontSize:13, fontWeight:700, cursor: (savingPI || saveBlockedReason) ? 'not-allowed' : 'pointer', color:'#fff', opacity: (savingPI || saveBlockedReason) ? 0.5 : 1 }}>
                 {savingPI ? 'Đang lưu...' : 'Lưu'}
               </button>
             </div>

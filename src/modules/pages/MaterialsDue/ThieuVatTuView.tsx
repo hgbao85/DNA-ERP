@@ -10,7 +10,8 @@ import EmptyState from '../../../components/EmptyState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import LoadingState from '../../../components/LoadingState'
 import RefreshButton from '../../../components/RefreshButton'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import SearchInput from '../../../components/SearchInput'
+import { BossPageHeader } from '../Boss/bossUi'
 import { th, td, tableWrap } from '../../../styles/table'
 import { fmtDayMonth, fmtQty } from './vatTuCanVe'
 import {
@@ -18,7 +19,7 @@ import {
 } from './thieuVatTuModel'
 
 const TONE_COLOR: Record<ShortTone, string> = { urgent: 'var(--fg-c62828)', soon: 'var(--amber)', none: 'var(--text3)' }
-const label: React.CSSProperties = { fontSize: 11, color: 'var(--text3)' }
+const label: React.CSSProperties = { fontSize: 12, color: 'var(--text2)' }
 
 function ShortDay({ row, today }: { row: MaterialShortageRow; today: string }) {
   const tone = shortTone(row.firstShortDay, today)
@@ -184,14 +185,9 @@ export default function ThieuVatTuView({ tabs }: { tabs?: React.ReactNode } = {}
         <input type="checkbox" style={{ width: 18, height: 18, flexShrink: 0 }} checked={onlyShort} onChange={(e) => setOnlyShort(e.target.checked)} />
         Chỉ vật tư thiếu
       </label>
-      <input
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder="Tìm mã / tên vật tư"
-        aria-label="Tìm mã hoặc tên vật tư"
-        style={{ height: 36, padding: '0 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 13, flex: '1 1 180px', minWidth: 0, maxWidth: 280 }}
-      />
-      <RefreshButton onRefresh={refetch} loading={isLoading} style={{ minHeight: 36 }} />
+      <div style={isCompact ? { flex: '1 1 100%', minWidth: 0 } : { flex: '1 1 180px', minWidth: 0, maxWidth: 280, marginLeft: 'auto' }}>
+        <SearchInput value={search} onChange={setSearch} placeholder="Tìm mã / tên vật tư" ariaLabel="Tìm mã hoặc tên vật tư" />
+      </div>
     </div>
   )
 
@@ -199,7 +195,7 @@ export default function ThieuVatTuView({ tabs }: { tabs?: React.ReactNode } = {}
   if (error && !fresh) body = <LoadErrorState error={error} onRetry={refetch} />
   else if (!fresh) body = <LoadingState />
   else if (rows.length === 0) {
-    body = <EmptyState icon={<PackageCheck size={32} style={{ opacity: 0.4, marginBottom: 8 }} />} message={onlyShort && !search.trim() ? `Không có vật tư nào thiếu trong ${horizonDays} ngày tới.` : 'Không có vật tư nào khớp.'} />
+    body = <EmptyState icon={<PackageCheck size={32} />} message={onlyShort && !search.trim() ? `Không có vật tư nào thiếu trong ${horizonDays} ngày tới.` : 'Không có vật tư nào khớp.'} />
   } else if (isCompact) {
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -254,10 +250,11 @@ export default function ThieuVatTuView({ tabs }: { tabs?: React.ReactNode } = {}
 
   return (
     <div>
-      <div style={{ marginBottom: 12 }}>
-        <div style={pageTitle}>Thiếu vật tư theo ngày</div>
-        <div style={pageSubtitle}>Vật tư nào sẽ thiếu cho cả xưởng trong những ngày tới · chỉ xem</div>
-      </div>
+      <BossPageHeader
+        title="Thiếu vật tư theo ngày"
+        subtitle="Vật tư nào sẽ thiếu cho cả xưởng trong những ngày tới · chỉ xem"
+        actions={<RefreshButton onRefresh={refetch} loading={isLoading} />}
+      />
       {tabs}
       {controls}
       {fresh && <div style={{ fontSize: 13, fontWeight: 600, color: fresh.rows.some((r) => r.firstShortDay) ? 'var(--fg-c62828)' : 'var(--text2)', marginBottom: 12 }}>{summaryText(fresh.rows, horizonDays)}</div>}

@@ -1,5 +1,5 @@
 'use client'
-import { useMemo, useState, type ComponentType, type ReactNode } from 'react'
+import { createContext, useContext, useMemo, useState, type ComponentType, type ReactNode } from 'react'
 import { Plus, Pencil, Trash2, AlertTriangle, X } from 'lucide-react'
 import { useFetch } from '../../../../hooks/useFetch'
 import { useConfirm, type ConfirmOptions } from '../../../../hooks/useConfirm'
@@ -13,8 +13,9 @@ import Pagination from '../../../../components/Pagination'
 import MobileListCards from '../../../../components/MobileListCards'
 import { useIsCompact, useIsMobile } from '../../../../hooks/useMediaQuery'
 import { btnSecondary } from '../../../../styles/buttons'
+import { buttonStyle } from '../../../../components/ui/Button'
 import { tableWrap, tbl, th, td, row, tableScrollBox, stickyHeaderRow } from '../../../../styles/table'
-import { cardTitle } from '../../../../styles/typography'
+import { BossPageHeader } from '../../Boss/bossUi'
 
 export interface AdminColumn<T> {
   key: string
@@ -22,6 +23,9 @@ export interface AdminColumn<T> {
   width?: number | string
   align?: 'left' | 'right' | 'center'
   render?: (row: T) => ReactNode
+  /** Chỉ cách TRÌNH BÀY trên điện thoại (thẻ): 'aside' = số chính góc phải; 'badge' = nhãn trạng thái góc phải;
+   *  'hidden' = không vẽ trong thẻ (dữ liệu vẫn có ở bảng máy tính và hộp sửa); mặc định = dòng phụ trong thẻ. */
+  mobile?: 'aside' | 'badge' | 'hidden'
 }
 
 export interface AdminFormField<T> {
@@ -93,6 +97,11 @@ export interface AdminEntityConfig<T extends { id: number | string }> {
   /** Nút thao tác thêm cho mỗi dòng, chèn trước nút Sửa/Xóa (vd "Đặt lại mật khẩu"/"Khóa" ở Users).
    *  Nhận helper { refetch, ask } để tự làm mới danh sách + hỏi xác nhận sau khi gọi API. */
   rowActions?: (row: T, helpers: AdminRowActionHelpers) => ReactNode
+  /** Chỉ trình bày thẻ điện thoại: tiêu đề / dòng phụ / nhãn góc phải thay cho "cột đầu làm tiêu đề".
+   *  Có mobileTitle thì cột đầu KHÔNG còn là tiêu đề (khai mobile: 'hidden' cho cột đã gộp vào tiêu đề / dòng phụ). */
+  mobileTitle?: (row: T) => ReactNode
+  mobileSubtitle?: (row: T) => ReactNode
+  mobileBadge?: (row: T) => ReactNode
   /** Chặn xóa — trả về thông báo lỗi để hiển thị, undefined để cho phép. */
   guardDelete?: (row: T) => string | undefined
   /** Chặn lưu (tạo/sửa) — trả về thông báo lỗi để hiển thị, undefined để cho phép. */
@@ -109,6 +118,10 @@ export interface AdminEntityConfig<T extends { id: number | string }> {
    *  `label` là tên hiển thị của 1 dòng trong thông báo lỗi (vd "VTK-338 — Nệm màu 700"). */
   bulkDelete?: { label: (row: T) => string }
 }
+
+/** Trang cha có thanh tab (vd Danh mục hệ thống) bọc nội dung tab bằng giá trị true: khối đầu trang dùng cỡ chữ 16
+ *  thay vì tiêu đề 22 (tránh lặp tên tab); số đếm vẫn giữ. */
+export const AdminEntityInTabContext = createContext(false)
 
 // Namespaced để không bao giờ trùng với 1 filter key nghiệp vụ thật (vd Notification's
 // audience 'all') — key filter do config truyền vào chỉ cần khác đúng chuỗi này.
@@ -141,6 +154,7 @@ export default function AdminEntityPage<T extends { id: number | string }>({
    *  "Thông tin điểm đan" trong QuanLyDiemDanPage). */
   embedded?: boolean
 }) {
+  const inTab = useContext(AdminEntityInTabContext)
   const { data, isLoading, error: loadError, refetch } = useFetch<T[]>(config.api.list)
   const items = useMemo(() => data ?? [], [data])
 
@@ -430,12 +444,13 @@ export default function AdminEntityPage<T extends { id: number | string }>({
 
   const renderCell = (item: T, col: AdminColumn<T>) => (col.render ? col.render(item) : defaultCell(item, col.key))
 
-  // D-08 / I-06: nút sửa / xóa trên điện thoại cao 36 px, cách nhau 12 px (máy tính giữ 26 px).
-  const btnSize = isMobile ? 36 : 26
-  const renderActions = (item: T) => (
+  // D-08 / I-06: nút sửa / xóa trên điện thoại cao 36 px, cách nhau 12 px (máy tính 32 px).
+  const btnSize = isMobile ? 36 : 32
+  // Điện thoại: chạm thẻ đã mở hộp sửa nên không vẽ thêm nút bút chì (hideEdit).
+  const renderActions = (item: T, hideEdit = false) => (
     <div style={{ display: 'inline-flex', gap: isMobile ? 12 : 4 }}>
       {!readOnly && config.rowActions?.(item, { refetch, ask })}
-      {canUpdate && (
+      {canUpdate && !hideEdit && (
         <button
           onClick={() => openEdit(item)}
           title="Sửa"
@@ -460,27 +475,46 @@ export default function AdminEntityPage<T extends { id: number | string }>({
 
   const actionsColWidth = config.rowActions ? 120 : 90
 
+  const searchBox = <SearchInput value={search} onChange={v => { setSearch(v); setPage(1) }} placeholder={config.searchPlaceholder ?? 'Tìm kiếm...'} />
+  const toolbarExtraNode = !readOnly ? config.toolbarExtra?.({ refetch }) : null
+  const addButton = !readOnly ? (
+    <button
+      onClick={openCreate}
+      style={isMobile && !embedded ? { ...buttonStyle('primary', 'md'), flex: '1 1 100%', minHeight: 44, justifyContent: 'center' } : buttonStyle('primary', 'md')}
+    >
+      <Plus size={14} /> {config.addLabel ?? 'Thêm mới'}
+    </button>
+  ) : null
+
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 'var(--space-5)', flexWrap: 'wrap' }}>
-        {!embedded && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: isMobile ? '100%' : 0 }}>
-            {config.icon}
-            <h2 style={{ ...cardTitle, margin: 0 }}>{config.title}</h2>
-            <span style={{ fontSize: 12, color: 'var(--text3)' }}>({filtered.length})</span>
-          </div>
-        )}
-        <SearchInput value={search} onChange={v => { setSearch(v); setPage(1) }} placeholder={config.searchPlaceholder ?? 'Tìm kiếm...'} />
-        {!readOnly && config.toolbarExtra?.({ refetch })}
-        {!readOnly && (
-          <button
-            onClick={openCreate}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 16px', fontSize: 13, fontWeight: 600, color: '#fff', background: 'var(--bg-3949ab)', border: 'none', borderRadius: 8, cursor: 'pointer' }}
-          >
-            <Plus size={14} /> {config.addLabel ?? 'Thêm mới'}
-          </button>
-        )}
-      </div>
+      {!embedded ? (
+        <>
+          {/* Đầu trang chuẩn (C1): tiêu đề + số đếm ở phụ đề, nút thao tác bên phải; ô tìm xuống hàng riêng. */}
+          {inTab ? (
+            <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', marginBottom: 'var(--space-4)' }}>
+              <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+                {!isMobile && <div style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.3, color: 'var(--text)' }}>{config.title}</div>}
+                <div style={{ fontSize: 13, color: 'var(--text2)' }}>{`${filtered.length} ${config.title.toLowerCase()}`}</div>
+              </div>
+              {!readOnly && <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>{toolbarExtraNode}{addButton}</div>}
+            </div>
+          ) : (
+            <BossPageHeader
+              title={config.title}
+              subtitle={`${filtered.length} ${config.title.toLowerCase()}`}
+              actions={readOnly ? undefined : <>{toolbarExtraNode}{addButton}</>}
+            />
+          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 'var(--space-4)', flexWrap: 'wrap' }}>{searchBox}</div>
+        </>
+      ) : (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 'var(--space-5)', flexWrap: 'wrap' }}>
+          {searchBox}
+          {toolbarExtraNode}
+          {addButton}
+        </div>
+      )}
 
       {filterOptions && (
         <div style={{ marginBottom: 'var(--space-4)' }}>
@@ -560,8 +594,18 @@ export default function AdminEntityPage<T extends { id: number | string }>({
           <MobileListCards
             emptyText=""
             items={paged.map(item => {
-              const [first, ...rest] = config.columns
-              const titleText = <span style={{ fontWeight: 600 }}>{first ? renderCell(item, first) : String(item.id)}</span>
+              const [first, ...others] = config.columns
+              const asideCol = config.columns.find(c => c.mobile === 'aside')
+              const badgeCol = config.columns.find(c => c.mobile === 'badge')
+              // Có mobileTitle thì mọi cột đều xét làm dòng phụ; không thì cột đầu là tiêu đề như cũ.
+              const rest = (config.mobileTitle ? config.columns : others).filter(c => c.mobile !== 'hidden' && c !== asideCol && c !== badgeCol)
+              const titleText = (
+                <span style={{ fontWeight: 600 }}>
+                  {config.mobileTitle ? config.mobileTitle(item) : first ? renderCell(item, first) : String(item.id)}
+                </span>
+              )
+              const hideEdit = false
+              const showFooter = hasRowActions
               return {
                 key: String(item.id),
                 onClick: canUpdate ? () => openEdit(item) : undefined,
@@ -579,10 +623,15 @@ export default function AdminEntityPage<T extends { id: number | string }>({
                     {titleText}
                   </span>
                 ) : titleText,
+                subtitle: config.mobileSubtitle?.(item),
+                badge: config.mobileBadge?.(item) ?? (badgeCol ? renderCell(item, badgeCol) : undefined),
+                aside: asideCol ? renderCell(item, asideCol) : undefined,
+                asideLabel: asideCol?.label,
                 meta: rest.map(col => ({ label: col.label, value: renderCell(item, col) })),
-                footer: hasRowActions ? <div style={{ display: 'flex', justifyContent: 'flex-end' }}>{renderActions(item)}</div> : undefined,
+                footer: showFooter ? <div style={{ display: 'flex', justifyContent: 'flex-end' }}>{renderActions(item, hideEdit)}</div> : undefined,
               }
             })}
+            metaInline
           />
           <div className="card" style={{ padding: 0, marginTop: 8 }}>
             <Pagination page={currentPage} pageSize={pageSize} total={filtered.length} onPageChange={setPage} />
@@ -607,10 +656,10 @@ export default function AdminEntityPage<T extends { id: number | string }>({
                     </th>
                   )}
                   {config.columns.map(col => (
-                    <th key={col.key} style={{ ...th, textAlign: col.align ?? 'left', width: col.width }}>{col.label}</th>
+                    <th key={col.key} title={col.label} style={{ ...th, textAlign: col.align ?? 'left', width: col.width, overflowWrap: 'anywhere' }}>{col.label}</th>
                   ))}
                   {hasRowActions && (
-                    <th style={{ ...th, width: actionsColWidth, textAlign: 'right' }}>Thao tác</th>
+                    <th style={{ ...th, width: actionsColWidth, textAlign: 'right', position: 'sticky', right: 0, zIndex: 2, background: th.background ?? 'var(--surface2)' }}>Thao tác</th>
                   )}
                 </tr>
               </thead>
@@ -635,12 +684,12 @@ export default function AdminEntityPage<T extends { id: number | string }>({
                       </td>
                     )}
                     {config.columns.map(col => (
-                      <td key={col.key} style={{ ...td, textAlign: col.align ?? 'left' }}>
+                      <td key={col.key} style={{ ...td, textAlign: col.align ?? 'left', overflowWrap: 'anywhere' }}>
                         {renderCell(item, col)}
                       </td>
                     ))}
                     {hasRowActions && (
-                      <td style={{ ...td, textAlign: 'right' }} onClick={e => e.stopPropagation()}>
+                      <td style={{ ...td, textAlign: 'right', position: 'sticky', right: 0, background: 'var(--surface)' }} onClick={e => e.stopPropagation()}>
                         {renderActions(item)}
                       </td>
                     )}
@@ -772,7 +821,7 @@ export default function AdminEntityPage<T extends { id: number | string }>({
           <button
             onClick={handleSave}
             disabled={saving}
-            style={{ padding: '8px 18px', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, color: '#fff', background: 'var(--bg-3949ab)', cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1 }}
+            style={{ ...buttonStyle('primary', 'md'), padding: '0 18px', cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1 }}
           >
             {saving ? 'Đang lưu...' : 'Lưu'}
           </button>

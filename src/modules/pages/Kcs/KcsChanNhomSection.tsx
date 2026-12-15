@@ -27,6 +27,7 @@ import type { BeDefectReason } from '../../../services/defect-reasons-api'
 import type { ProcessStep } from '../../../types/sku'
 import { PROCESS_STEP_LABELS } from '../../../constants/processSteps'
 import { errMsg } from '../../../utils/errors'
+import EmptyState from '../../../components/EmptyState'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import MobileListCards from '../../../components/MobileListCards'
@@ -212,6 +213,8 @@ export default function KcsChanNhomSection() {
           ],
           footer: r.status !== 'QC_PASSED' ? reviewBtn(r) : undefined,
         }))} />
+      ) : rows.length === 0 ? (
+      <EmptyState message="Chưa có đợt nào" />
       ) : (
       <div style={card}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -230,18 +233,15 @@ export default function KcsChanNhomSection() {
             {rows.map(r => (
               <tr key={r.key} {...(r.bundleId ? focusAttr('MATERIAL_YIELD_STEP_BUNDLE', r.bundleId) : {})}
                 style={{ borderTop: '1px solid var(--border)', opacity: r.blockedMessage ? 0.55 : 1 }}>
-                <td style={{ ...td, fontFamily: 'monospace', fontWeight: 700, color: 'var(--text3)' }}><LenhCell r={r} /></td>
+                <td style={{ ...td, fontWeight: 600, whiteSpace: 'nowrap' }}><LenhCell r={r} /></td>
                 <td style={{ ...td, fontWeight: 600 }}>{r.materialName}{blockedLine(r)}</td>
                 <td style={td}>{PROCESS_STEP_LABELS[r.step]}</td>
                 <td style={tdR}>{r.qty}</td>
-                <td style={{ ...td, color: 'var(--text3)' }}>{timeText(r)}</td>
+                <td style={{ ...td, color: 'var(--text2)' }}>{timeText(r)}</td>
                 <td style={{ ...td, textAlign: 'center' }}>{statusBadge(r)}</td>
                 <td style={{ ...td, textAlign: 'right' }}>{r.status !== 'QC_PASSED' && reviewBtn(r)}</td>
               </tr>
             ))}
-            {rows.length === 0 && (
-              <tr><td colSpan={7} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}>Chưa có đợt nào</td></tr>
-            )}
           </tbody>
         </table>
       </div>

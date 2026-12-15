@@ -25,10 +25,10 @@ export default function QlsxTeamViewsPage({ initialSub = 'huong-dan-cat' }: { in
       <BossPageHeader title="Xem các tổ" subtitle="Chỉ xem màn của tổ Phôi / Hàn / Sơn" />
       <UnderlineTabs ariaLabel="Xem các tổ" items={TEAM_VIEW_TABS.map(t => ({ key: t.id, label: t.label }))} value={sub} onChange={setSub} />
       {/* Chỉ xem: KhoPhoiPage không bật kiểm kê (canStocktake mặc định false). */}
-      {sub === 'huong-dan-cat' && <HuongDanCatPage />}
-      {sub === 'kho-phoi' && <KhoPhoiPage />}
-      {sub === 'khung-han' && <KhungHanPage />}
-      {sub === 'manh-cho-dan' && <ManhChoDanPage />}
+      {sub === 'huong-dan-cat' && <HuongDanCatPage embedded />}
+      {sub === 'kho-phoi' && <KhoPhoiPage embedded />}
+      {sub === 'khung-han' && <KhungHanPage embedded />}
+      {sub === 'manh-cho-dan' && <ManhChoDanPage embedded />}
     </div>
   )
 }

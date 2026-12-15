@@ -19,7 +19,7 @@ export default function DeadlineHistoryModal({ itemId, title, onClose }: { itemI
         style={{ background:'var(--surface)', borderRadius:'var(--radius-lg)', padding: isMobile ? 16 : 24, width:600, maxWidth:'100%', maxHeight:'85dvh', display:'flex', flexDirection:'column', boxShadow:'0 8px 32px rgba(0,0,0,0.22)' }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:8, marginBottom:14, flexShrink:0 }}>
           <h3 style={{ margin:0, fontSize:16, fontWeight:700, display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
-            <History size={16} color="var(--fg-1976d2)"/> Lịch sử đổi mốc — <span style={{ fontFamily:'monospace' }}>{title}</span>
+            <History size={16} color="var(--fg-1976d2)"/> Lịch sử đổi mốc — <span>{title}</span>
           </h3>
           <button onClick={onClose} aria-label="Đóng" style={{ padding:4, background:'transparent', border:'none', cursor:'pointer' }}>
             <X size={18} color="var(--text3)"/>

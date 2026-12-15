@@ -12,7 +12,7 @@ interface RefreshButtonProps {
 
 const SIZES: Record<'sm' | 'md', { padding: string; fontSize: number; fontWeight: number; borderRadius: number | string; iconSize: number }> = {
   sm: { padding: '4px 10px', fontSize: 11, fontWeight: 600, borderRadius: 6, iconSize: 11 },
-  md: { padding: '7px 14px', fontSize: 13, fontWeight: 500, borderRadius: 'var(--radius)', iconSize: 14 },
+  md: { padding: '0 14px', fontSize: 13, fontWeight: 500, borderRadius: 'var(--radius)', iconSize: 14 },
 }
 
 export default function RefreshButton({
@@ -32,7 +32,8 @@ export default function RefreshButton({
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 6,
           padding: s.padding, fontSize: s.fontSize, fontWeight: s.fontWeight, borderRadius: s.borderRadius,
-          border: '1px solid var(--border)', background: 'var(--surface2)', color: 'var(--text2)',
+          // Rà giao diện 14/12/2026 (C2): nút phụ nền trắng có viền, cao 36 (cỡ md) - cùng kiểu mọi nút phụ.
+          border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', minHeight: size === 'md' ? 36 : undefined, whiteSpace: 'nowrap', flexShrink: 0,
           cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.6 : 1,
           ...style,
         }}

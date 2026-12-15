@@ -16,16 +16,19 @@ import {
 } from '../../../services/stage-handover-api'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
+import EmptyState from '../../../components/EmptyState'
+import { buttonStyle } from '../../../components/ui/Button'
+import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useIssueSlipCart } from './IssueSlipCart'
-import OpeningWaitingSection from './OpeningWaitingSection'
+import OpeningWaitingSection, { OPENING_WAITING_HOW } from './OpeningWaitingSection'
 import {
   HANDOVER_STAGE_LABEL, buildFrameCartLine, buildSegmentCartLine, effectiveQty, frameDefaults, frameRowKey, frameRowMax,
   handoverCartKey, parseQty, qtyDigits, qtyError, segmentCartConflict, segmentDefaults, segmentHandoverRows, segmentRowMax,
   type HandoverCartLine,
 } from './handoverModel'
 
-const ACCENT = 'var(--fg-4527a0)'
-const ACCENT_BG = 'var(--bg-ede7f6)'
+const ACCENT = 'var(--module-accent, var(--blue))'
+const ACCENT_BG = 'var(--module-accent-bg, var(--surface2))'
 const th: React.CSSProperties = { padding: '10px 14px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', textAlign: 'left', whiteSpace: 'nowrap' }
 const thR: React.CSSProperties = { ...th, textAlign: 'right' }
 const td: React.CSSProperties = { padding: '9px 14px', fontSize: 13, verticalAlign: 'middle' }
@@ -59,15 +62,20 @@ export default function GiaoNhanToPage({ kind, list, refetchList }: {
   // Phiếu tạo / xác nhận, KCS chấm làm đổi số ở kho: tải lại danh sách lệnh (chip).
   useRealtimeRefetch(['issue-slips', 'stock', 'qc-reviews'], refetchList)
   const text = TEXT[kind]
+  const isMobile = useIsMobile()
   const pi = list.pis.find(p => p.productionInvoiceId === piId) ?? null
 
   return (
     <div>
-      <div style={{ color: 'var(--text3)', fontSize: 13, margin: '0 0 12px' }}>{text.desc}</div>
+      <details style={{ margin: '0 0 12px' }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 13, color: 'var(--text2)' }}>Cách làm</summary>
+        <div style={{ maxWidth: 720, fontSize: 13, color: 'var(--text2)', marginTop: 6 }}>{text.desc}</div>
+        {kind === 'FRAME' && <div style={{ maxWidth: 720, fontSize: 13, color: 'var(--text2)', marginTop: 6 }}>{OPENING_WAITING_HOW}</div>}
+      </details>
       {/* Đầu kỳ ngày bật (28/11/2026): khung Hàn đạt trước ngày bật đang chờ ở tổ Sơn - BE tự ẩn khi không áp dụng. */}
       {kind === 'FRAME' && <OpeningWaitingSection />}
       {list.pis.length === 0 ? (
-        <div style={{ ...card, padding: 16, fontSize: 13, color: 'var(--text3)' }}>{text.empty}</div>
+        <EmptyState message={text.empty} />
       ) : (
         <div role="group" aria-label="Chọn lệnh" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
           {list.pis.map(p => {
@@ -76,12 +84,12 @@ export default function GiaoNhanToPage({ kind, list, refetchList }: {
               <button key={p.productionInvoiceId} type="button" aria-pressed={on} onClick={() => setPiId(on ? null : p.productionInvoiceId)}
                 title={`Còn ở kho ${fmt(p.inStockQty)} ${text.unit} · giao được ${fmt(p.availableQty)}${p.draftQty > 0 ? ` · chờ ký ${fmt(p.draftQty)}` : ''}`}
                 style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', fontSize: 13, fontWeight: 600, borderRadius: 20,
+                  display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', minHeight: isMobile ? 44 : 36, fontSize: 13, fontWeight: 600, borderRadius: 20,
                   border: '1px solid', borderColor: on ? ACCENT : 'var(--border)', background: on ? ACCENT_BG : 'var(--surface)',
                   color: on ? ACCENT : 'var(--text2)', cursor: 'pointer',
                 }}>
-                <span style={{ fontFamily: 'monospace' }}>{p.lenhCode}</span>
-                <span style={{ fontWeight: 400, color: 'var(--text3)' }}>{fmt(p.inStockQty)} {text.unit}</span>
+                <span>{p.lenhCode}</span>
+                <span style={{ fontWeight: 400, color: 'var(--text2)' }}>{fmt(p.inStockQty)} {text.unit}</span>
               </button>
             )
           })}
@@ -90,7 +98,7 @@ export default function GiaoNhanToPage({ kind, list, refetchList }: {
       {pi && (kind === 'SEGMENT'
         ? <SegmentDetail key={pi.productionInvoiceId} piId={pi.productionInvoiceId} />
         : <FrameDetail key={pi.productionInvoiceId} piId={pi.productionInvoiceId} />)}
-      {!pi && list.pis.length > 0 && <div style={{ fontSize: 13, color: 'var(--text3)' }}>Chọn lệnh ở trên để xem số giao.</div>}
+      {!pi && list.pis.length > 0 && <div style={{ fontSize: 13, color: 'var(--text2)' }}>Chọn lệnh ở trên để xem số giao.</div>}
     </div>
   )
 }
@@ -128,8 +136,7 @@ function AddBar({ count, blocked, onAdd, msg }: { count: number; blocked: boolea
       {!msg && blocked && <span style={{ fontSize: 12, color: 'var(--fg-dc2626)' }}>Sửa các ô báo đỏ trước khi thêm vào phiếu.</span>}
       <div style={{ flex: 1 }} />
       <button type="button" onClick={onAdd} disabled={!enabled}
-        style={{ padding: '7px 16px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, whiteSpace: 'nowrap',
-          background: enabled ? ACCENT : 'var(--surface2)', color: enabled ? '#fff' : 'var(--text3)', cursor: enabled ? 'pointer' : 'not-allowed' }}>
+        style={buttonStyle('primary', 'md', !enabled)}>
         Thêm vào phiếu{count > 0 ? ` (${count} dòng)` : ''}
       </button>
     </div>
@@ -159,7 +166,7 @@ function SegmentDetail({ piId }: { piId: string }) {
 
   if (isLoading) return <LoadingState />
   if (error || !data) return <LoadErrorState error={error ?? 'Không có dữ liệu'} onRetry={refetch} />
-  if (rows.length === 0) return <div style={{ ...card, padding: 16, fontSize: 13, color: 'var(--text3)' }}>Lệnh này không có mã đoạn nào để giao.</div>
+  if (rows.length === 0) return <EmptyState message="Lệnh này không có mã đoạn nào để giao." />
 
   const eff = effectiveQty(qty, defaults)
   const allHan = rows.every(r => r.stage === 'HAN')
@@ -170,7 +177,7 @@ function SegmentDetail({ piId }: { piId: string }) {
   return (
     <div style={card}>
       <div style={{ padding: '10px 14px', background: 'var(--surface2)', borderBottom: '1px solid var(--border)', fontSize: 14 }}>
-        Lệnh <b style={{ fontFamily: 'monospace' }}>{data.lenhCode}</b> · kho {data.warehouse.name}
+        Lệnh <b style={{ fontWeight: 600 }}>{data.lenhCode}</b> · kho {data.warehouse.name}
       </div>
       <div style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 820 }}>
@@ -230,7 +237,7 @@ function FrameDetail({ piId }: { piId: string }) {
 
   if (isLoading) return <LoadingState />
   if (error || !data) return <LoadErrorState error={error ?? 'Không có dữ liệu'} onRetry={refetch} />
-  if (rows.length === 0) return <div style={{ ...card, padding: 16, fontSize: 13, color: 'var(--text3)' }}>Lệnh này không có mảnh nào qua cả Hàn và Sơn.</div>
+  if (rows.length === 0) return <EmptyState message="Lệnh này không có mảnh nào qua cả Hàn và Sơn." />
 
   const eff = effectiveQty(qty, defaults)
   const chosen = rows.filter(r => parseQty(eff[frameRowKey(r)]) > 0)
@@ -240,7 +247,7 @@ function FrameDetail({ piId }: { piId: string }) {
   return (
     <div style={card}>
       <div style={{ padding: '10px 14px', background: 'var(--surface2)', borderBottom: '1px solid var(--border)', fontSize: 14 }}>
-        Lệnh <b style={{ fontFamily: 'monospace' }}>{data.lenhCode}</b> · kho {data.warehouse.name}
+        Lệnh <b style={{ fontWeight: 600 }}>{data.lenhCode}</b> · kho {data.warehouse.name}
       </div>
       <div style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>

@@ -1,3 +1,5 @@
+import { useHScrollActive } from '../hooks/useHScrollActive'
+
 interface FilterPillOption<K extends string> {
   key: K
   label: string
@@ -21,8 +23,9 @@ interface FilterPillsProps<K extends string> {
  * nhiều lựa chọn thì vuốt ngang (không xuống 2-3 hàng trên điện thoại). `color` / `bg` của lựa chọn giờ chỉ tô số đếm khi đang chọn.
  */
 export default function FilterPills<K extends string,>({ options, active, onChange, countFor }: FilterPillsProps<K>) {
+  const { ref, fadeStyle } = useHScrollActive<HTMLDivElement>([active, options.length])
   return (
-    <div role="group" style={{ display: 'inline-flex', padding: 3, gap: 2, background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 10, maxWidth: '100%', overflowX: 'auto', verticalAlign: 'middle' }}>
+    <div ref={ref} role="group" style={{ display: 'inline-flex', padding: 3, gap: 2, background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 10, maxWidth: '100%', overflowX: 'auto', verticalAlign: 'middle', ...fadeStyle }}>
       {options.map(opt => {
         const isActive = active === opt.key
         const count = countFor?.(opt.key)

@@ -35,7 +35,7 @@ export function LsxPrefixBlock({ text, error, onChange }: { text: string; error:
 export function ContainerVolumeBlock({ form }: { form: ConfigForm }) {
   return (
     <div style={sectionDivider}>
-      <NumField f={CONTAINER_VOLUME_FIELD} form={form} fallback={68} style={{ maxWidth: 230 }} />
+      <NumField f={CONTAINER_VOLUME_FIELD} form={form} fallback={68} style={{ maxWidth: 120 }} />
     </div>
   )
 }

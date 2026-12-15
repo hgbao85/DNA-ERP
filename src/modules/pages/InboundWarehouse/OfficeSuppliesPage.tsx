@@ -8,7 +8,8 @@ import Modal from '../../../components/Modal'
 import ConfirmModal from '../../../components/ConfirmModal'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { BossPageHeader } from '../Boss/bossUi'
+import { buttonStyle } from '../../../components/ui/Button'
 import EmptyState from '../../../components/EmptyState'
 
 // Văn phòng phẩm/vật tư sinh hoạt (bút, giấy...) - HOÀN TOÀN tách biệt khỏi "Tổng hợp vật tư"
@@ -22,10 +23,7 @@ const inputStyle: React.CSSProperties = {
   fontSize: 13, background: 'var(--surface)', color: 'var(--text)', boxSizing: 'border-box',
 }
 const labelStyle: React.CSSProperties = { display: 'block', fontSize: 12, color: 'var(--text2)', margin: '10px 0 4px' }
-const btnPrimary: React.CSSProperties = {
-  padding: '8px 16px', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600,
-  color: '#fff', background: 'var(--bg-4527a0)', cursor: 'pointer',
-}
+const btnPrimary: React.CSSProperties = buttonStyle('primary', 'md')
 const btnSecondary: React.CSSProperties = {
   padding: '8px 16px', background: 'var(--surface2)', border: '1px solid var(--border)',
   borderRadius: 8, fontSize: 13, cursor: 'pointer',
@@ -34,6 +32,8 @@ const iconBtn: React.CSSProperties = {
   padding: 6, background: 'transparent', border: '1px solid var(--border)', borderRadius: 6,
   cursor: 'pointer', display: 'flex',
 }
+
+const thCell: React.CSSProperties = { padding: '10px 14px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', whiteSpace: 'nowrap' }
 
 type FormState = { name: string; unit: string; note: string; openingQty: string }
 const emptyForm: FormState = { name: '', unit: '', note: '', openingQty: '' }
@@ -182,18 +182,15 @@ export default function OfficeSuppliesPage({ warehouseCode, readOnly = false }: 
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2 style={{ ...pageTitle, margin: 0 }}>Văn phòng phẩm</h2>
-        {!readOnly && (
-          <button onClick={openCreate} style={{ ...btnPrimary, display: 'flex', alignItems: 'center', gap: 6 }}>
+      <BossPageHeader
+        title="Văn phòng phẩm"
+        subtitle="Đồ dùng sinh hoạt/văn phòng (bút, giấy...) - KHÔNG liên quan định mức sản xuất. Riêng theo từng kho - mỗi lần nhập/xuất đều lưu lịch sử."
+        actions={!readOnly && (
+          <button onClick={openCreate} style={buttonStyle('primary', 'md')}>
             <Plus size={15} /> Thêm vật tư
           </button>
         )}
-      </div>
-      <p style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
-        Đồ dùng sinh hoạt/văn phòng (bút, giấy...) - KHÔNG liên quan định mức sản xuất. Riêng theo
-        từng kho - mỗi lần nhập/xuất đều lưu lịch sử.
-      </p>
+      />
 
       {isAdmin && (
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--text2)', marginBottom: 12, cursor: 'pointer' }}>
@@ -213,11 +210,11 @@ export default function OfficeSuppliesPage({ warehouseCode, readOnly = false }: 
             <table style={{ width: '100%', minWidth: 560, borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
                 <tr style={{ background: 'var(--surface2)', textAlign: 'left' }}>
-                  <th style={{ padding: '10px 14px' }}>Tên vật tư</th>
-                  <th style={{ padding: '10px 14px' }}>Đơn vị</th>
-                  <th style={{ padding: '10px 14px', textAlign: 'right' }}>Tồn hiện tại</th>
-                  <th style={{ padding: '10px 14px' }}>Ghi chú</th>
-                  <th style={{ padding: '10px 14px', width: 200 }}>Thao tác</th>
+                  <th style={thCell}>Tên vật tư</th>
+                  <th style={thCell}>Đơn vị</th>
+                  <th style={{ ...thCell, textAlign: 'right' }}>Tồn hiện tại</th>
+                  <th style={thCell}>Ghi chú</th>
+                  <th style={{ ...thCell, width: 200 }}>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -234,8 +231,8 @@ export default function OfficeSuppliesPage({ warehouseCode, readOnly = false }: 
                       )}
                     </td>
                     <td style={{ padding: '10px 14px' }}>{s.unit}</td>
-                    <td style={{ padding: '10px 14px', textAlign: 'right', fontWeight: 600 }}>{s.quantity}</td>
-                    <td style={{ padding: '10px 14px', color: 'var(--text3)' }}>{s.note ?? '—'}</td>
+                    <td style={{ padding: '10px 14px', textAlign: 'right', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{s.quantity}</td>
+                    <td style={{ padding: '10px 14px', color: s.note ? 'var(--text2)' : 'var(--text3)' }}>{s.note ?? '—'}</td>
                     <td style={{ padding: '10px 14px' }}>
                       <div style={{ display: 'flex', gap: 6 }}>
                         {isDeleted || readOnly ? (

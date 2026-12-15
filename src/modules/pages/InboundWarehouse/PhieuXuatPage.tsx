@@ -25,28 +25,28 @@ import {
 import { errMsg } from '../../../utils/errors'
 import { useIssueSlipCart } from './IssueSlipCart'
 import { printIssueSlip } from './printIssueSlip'
+import EmptyState from '../../../components/EmptyState'
 import LenhCode from '../../../components/LenhCode'
 import { getMaterialYieldRecipes } from '../../../services/material-yield-recipes-api'
 import { sharedLineOptions, sharedPoolInputIds } from './sharedLineOptions'
 import { handoverStagesOf, recipientPlaceholder, slipKindLabel } from './handoverModel'
 import { getShippedBookings } from '../../../services/booking-shipments-api'
 import { BOOKING_SHIPPED_EVENT, gopPhieuDaXuat } from './chonKhoModel'
+import { fmtQty } from '../../../utils/numberFormat'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import MobileListCards from '../../../components/MobileListCards'
-import { AllClear } from '../Boss/bossUi'
+import { AllClear, Chip } from '../Boss/bossUi'
+import { buttonStyle } from '../../../components/ui/Button'
 
 const th: React.CSSProperties = { padding: '8px 12px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', textAlign: 'left', whiteSpace: 'nowrap' }
 const td: React.CSSProperties = { padding: '8px 12px', fontSize: 13, verticalAlign: 'middle' }
 const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden', marginBottom: 16 }
 const head: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '10px 14px', background: 'var(--surface2)', borderBottom: '1px solid var(--border)' }
 const input: React.CSSProperties = { padding: '6px 8px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, background: 'var(--surface)', color: 'var(--text)' }
-const btn = (enabled: boolean, color = 'var(--bg-2563eb)'): React.CSSProperties => ({
-  display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 14px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8,
-  background: enabled ? color : 'var(--surface2)', color: enabled ? '#fff' : 'var(--text3)', cursor: enabled ? 'pointer' : 'not-allowed', whiteSpace: 'nowrap',
-})
+// Ô / nút cùng cao 36 px (điện thoại 44 px) - rà giao diện 14/12/2026, F-10.
+const fieldH: React.CSSProperties = { boxSizing: 'border-box', minHeight: 36 }
 const ghost: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', fontSize: 12, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer' }
 
-const fmtQty = (n: number) => String(Math.round(n * 10_000) / 10_000)
 
 // G-10 (11/12/2026): "Nội dung" phiếu đã xuất là chuỗi dài nối bằng "; " -> mỗi vật tư một dòng, hiện tối đa 3 dòng + "+N vật tư" bấm mở hết.
 const CONTENT_PREVIEW = 3
@@ -63,7 +63,7 @@ function SlipContent({ text }: { text: string }) {
           type="button"
           onClick={() => setOpen(o => !o)}
           aria-expanded={open}
-          style={{ marginTop: 2, padding: '6px 0', minHeight: 32, border: 'none', background: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--fg-2563eb)' }}
+          style={{ marginTop: 2, padding: '6px 0', minHeight: 32, border: 'none', background: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--module-accent, var(--blue))' }}
         >
           {open ? 'Thu gọn' : `+${extra} vật tư`}
         </button>
@@ -73,7 +73,7 @@ function SlipContent({ text }: { text: string }) {
 }
 
 // Hai tiêu đề con (Phiếu chờ ký / Đã xuất gần đây) nhỏ hơn tiêu đề khối "Phiếu xuất của kho" để có thứ bậc.
-const subHeading: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: 'var(--text2)' }
+const subHeading: React.CSSProperties = { fontSize: 14, fontWeight: 650, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }
 
 /** `listOnly`: chỉ danh sách phiếu chờ ký / đã xuất, không có giỏ lập phiếu (kho Phụ kiện - phiếu vật tư kèm đan lập ở màn
  *  Vật tư kèm đan). */
@@ -174,9 +174,12 @@ export default function PhieuXuatPage({ listOnly = false }: { listOnly?: boolean
       {/* ── Phiếu đang lập ── */}
       {!listOnly && <div style={card}>
         <div style={head}>
-          <FileText size={16} color="var(--fg-4527a0)" />
+          <FileText size={16} color="var(--module-accent, var(--blue))" />
           <b style={{ fontSize: 14 }}>Phiếu đang lập</b>
-          <span style={{ fontSize: 12, color: 'var(--text3)' }}>Thêm dòng từ các tab xuất sắt / vật tư TP / vật tư hàn / vật tư sơn{hasHandover ? ' / giao đoạn, giao mảnh' : ''}, hoặc dòng dùng chung bên dưới. Mỗi phiếu chỉ cho một kho.{hasHandover ? ' Được gộp nhiều lệnh.' : ''}</span>
+          <details style={{ flexBasis: '100%', fontSize: 12, color: 'var(--text2)' }}>
+            <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách làm</summary>
+            <div style={{ marginTop: 4 }}>Thêm dòng từ các tab xuất sắt / vật tư TP / vật tư hàn / vật tư sơn{hasHandover ? ' / giao đoạn, giao mảnh' : ''}, hoặc dòng dùng chung bên dưới. Mỗi phiếu chỉ cho một kho.{hasHandover ? ' Được gộp nhiều lệnh.' : ''}</div>
+          </details>
         </div>
         {cart.lines.length === 0 ? (
           <div style={{ padding: 14, fontSize: 13, color: 'var(--text3)' }}>Chưa có dòng nào.</div>
@@ -188,8 +191,8 @@ export default function PhieuXuatPage({ listOnly = false }: { listOnly?: boolean
                 {cart.lines.map(l => (
                   <tr key={l.key} style={{ borderTop: '1px solid var(--border)' }}>
                     <td style={td}>{slipKindLabel(l.kind, l.stage)}</td>
-                    <td style={{ ...td, fontWeight: 600 }}>{l.materialName}{l.barLengthMm ? <span style={{ fontWeight: 400, color: 'var(--fg-e65100)' }}> · cây {l.barLengthMm}mm</span> : null}</td>
-                    <td style={{ ...td, fontFamily: 'monospace', fontSize: 12 }}><LenhCode piCode={l.lenhLabel} /></td>
+                    <td style={{ ...td, fontWeight: 600 }}>{l.materialName}{l.barLengthMm ? <span style={{ fontWeight: 400, color: 'var(--text2)' }}> · cây {l.barLengthMm}mm</span> : null}</td>
+                    <td style={{ ...td, fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}><LenhCode piCode={l.lenhLabel} /></td>
                     <td style={{ ...td, textAlign: 'right', fontWeight: 700 }}>{fmtQty(l.qty)}</td>
                     <td style={{ ...td, color: 'var(--text3)' }}>{l.unit}</td>
                     <td style={td}><button onClick={() => cart.remove(l.key)} aria-label={`Bỏ ${l.materialName}`} style={{ ...ghost, padding: 4 }}><X size={12} /></button></td>
@@ -199,55 +202,69 @@ export default function PhieuXuatPage({ listOnly = false }: { listOnly?: boolean
             </table>
           </div>
         )}
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', padding: '10px 14px', borderTop: '1px solid var(--border)' }}>
-          <span style={{ fontSize: 12, color: 'var(--text3)' }}>Dòng dùng chung (không theo lệnh, lấy từ tồn chưa giữ):</span>
-          <select value={sharedMaterialId} onChange={e => setSharedMaterialId(e.target.value)} style={{ ...input, maxWidth: 280 }} aria-label="Vật tư dùng chung">
-            <option value="">Chọn vật tư…</option>
-            {sharedOptions.map(m => <option key={m.id} value={m.id}>{m.code} · {m.name} ({m.unit})</option>)}
-          </select>
-          <input type="number" min={0} step="any" value={sharedQty} onChange={e => setSharedQty(e.target.value)} placeholder="SL" style={{ ...input, width: 80, textAlign: 'right' }} aria-label="Số lượng dùng chung" />
-          <input value={sharedNote} onChange={e => setSharedNote(e.target.value)} placeholder="Dùng cho việc gì" style={{ ...input, width: 180 }} aria-label="Ghi chú dùng chung" />
-          <button onClick={addShared} disabled={!sharedMaterialId || !(Number(sharedQty) > 0)} style={ghost}>Thêm dòng</button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end', padding: '10px 14px', borderTop: '1px solid var(--border)' }}>
+          <span style={{ flexBasis: '100%', fontSize: 12, color: 'var(--text2)' }}>Dòng dùng chung (không theo lệnh, lấy từ tồn chưa giữ):</span>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12, fontWeight: 600, color: 'var(--text2)', ...(isMobile ? { flexBasis: '100%' } : { maxWidth: 280 }) }}>
+            <select value={sharedMaterialId} onChange={e => setSharedMaterialId(e.target.value)} style={{ ...input, ...fieldH }} aria-label="Vật tư dùng chung">
+              <option value="">Chọn vật tư…</option>
+              {sharedOptions.map(m => <option key={m.id} value={m.id}>{m.code} · {m.name} ({m.unit})</option>)}
+            </select>
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12, fontWeight: 600, color: 'var(--text2)', ...(isMobile ? { flex: '1 1 0', minWidth: 0 } : { width: 80 }) }}>
+            SL
+            <input type="number" min={0} step="any" value={sharedQty} onChange={e => setSharedQty(e.target.value)} placeholder="SL" style={{ ...input, ...fieldH, textAlign: 'right', minWidth: 0 }} aria-label="Số lượng dùng chung" />
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12, fontWeight: 600, color: 'var(--text2)', ...(isMobile ? { flex: '2 1 0', minWidth: 0 } : { width: 180 }) }}>
+            Dùng cho việc gì
+            <input value={sharedNote} onChange={e => setSharedNote(e.target.value)} placeholder="Dùng cho việc gì" style={{ ...input, ...fieldH, minWidth: 0 }} aria-label="Ghi chú dùng chung" />
+          </label>
+          <button onClick={addShared} disabled={!sharedMaterialId || !(Number(sharedQty) > 0)} style={{ ...ghost, ...fieldH, ...(isMobile ? { flexBasis: '100%', justifyContent: 'center' } : {}) }}>Thêm dòng</button>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', padding: '10px 14px', borderTop: '1px solid var(--border)' }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end', padding: '10px 14px', borderTop: '1px solid var(--border)' }}>
           {/* Người nhận bắt buộc (chạy thử 04/12) - BE cũng chặn. */}
-          <input value={recipient} onChange={e => setRecipient(e.target.value)} placeholder={`${recipientPlaceholder(cart.lines)} *`} required style={{ ...input, width: 200 }} aria-label="Người nhận" aria-required="true" />
-          <input value={note} onChange={e => setNote(e.target.value)} placeholder="Ghi chú phiếu" style={{ ...input, flex: 1, minWidth: 160 }} aria-label="Ghi chú phiếu" />
-          {cart.lines.length > 0 && <button onClick={cart.clear} disabled={creating} style={ghost}><Trash2 size={13} /> Xoá hết</button>}
-          <button onClick={() => void create()} disabled={!canCreate} style={btn(canCreate)}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12, fontWeight: 600, color: 'var(--text2)', ...(isMobile ? { flexBasis: '100%' } : { width: 200 }) }}>
+            Người nhận *
+            <input value={recipient} onChange={e => setRecipient(e.target.value)} placeholder={`${recipientPlaceholder(cart.lines)} *`} required style={{ ...input, ...fieldH }} aria-label="Người nhận" aria-required="true" />
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12, fontWeight: 600, color: 'var(--text2)', ...(isMobile ? { flexBasis: '100%' } : { flex: 1, minWidth: 160 }) }}>
+            Ghi chú phiếu
+            <input value={note} onChange={e => setNote(e.target.value)} placeholder="Ghi chú phiếu" style={{ ...input, ...fieldH }} aria-label="Ghi chú phiếu" />
+          </label>
+          {!isMobile && <div style={{ flex: 1 }} />}
+          {cart.lines.length > 0 && <button onClick={cart.clear} disabled={creating} style={{ ...ghost, ...fieldH, ...(isMobile ? { flexBasis: '100%', justifyContent: 'center' } : {}) }}><Trash2 size={13} /> Xoá hết</button>}
+          <button onClick={() => void create()} disabled={!canCreate} style={{ ...buttonStyle('primary', 'md', !canCreate), ...fieldH, ...(isMobile ? { flexBasis: '100%', justifyContent: 'center' } : {}) }}>
             {creating ? 'Đang tạo…' : 'Tạo phiếu xuất'}
           </button>
         </div>
-        {cart.lines.length > 0 && !recipient.trim() && <div style={{ padding: '0 14px 10px', fontSize: 12, color: 'var(--text3)' }}>Nhập người nhận để tạo phiếu.</div>}
+        {cart.lines.length > 0 && !recipient.trim() && <div style={{ padding: '0 14px 10px', fontSize: 12, color: 'var(--text2)' }}>Nhập người nhận để tạo phiếu.</div>}
         {createErr && <div style={{ padding: '0 14px 12px', fontSize: 12, color: 'var(--fg-dc2626, #dc2626)' }}>{createErr}</div>}
       </div>}
 
       {/* ── Phiếu chờ ký ── */}
-      <div style={{ ...subHeading, margin: '4px 0 10px' }}>Phiếu chờ ký ({drafts?.length ?? 0})</div>
-      {(drafts ?? []).length === 0 && <div style={{ ...card, marginBottom: 16 }}><AllClear>Không có phiếu nào chờ ký.</AllClear></div>}
+      <div style={{ ...subHeading, margin: '4px 0 10px' }}>Phiếu chờ ký <Chip tone="neutral">{drafts?.length ?? 0}</Chip></div>
+      {(drafts ?? []).length === 0 && <div style={{ marginBottom: 16 }}><AllClear>Không có phiếu nào chờ ký.</AllClear></div>}
       {(drafts ?? []).map(s => (
         <DraftSlip key={s.id} slip={s} onChanged={() => { void refetchDrafts(); void refetchIssued() }} />
       ))}
 
       {/* ── Đã xuất ── */}
-      <div style={{ ...subHeading, margin: '20px 0 10px' }}>Phiếu đã xuất gần đây ({issuedRows.length})</div>
-      <div style={card}>
-        {issuedRows.length === 0 ? (
-          <div style={{ padding: 14, fontSize: 13, color: 'var(--text3)' }}>Chưa có phiếu nào.</div>
-        ) : isMobile ? (
+      <div style={{ ...subHeading, margin: '20px 0 10px' }}>Phiếu đã xuất gần đây <Chip tone="neutral">{issuedRows.length}</Chip></div>
+      {issuedRows.length === 0 && <EmptyState bare message="Chưa có phiếu nào." />}
+      {issuedRows.length > 0 && <div style={card}>
+        {isMobile ? (
           <div style={{ padding: 10 }}>
             <MobileListCards
               emptyText="Chưa có phiếu nào."
               items={issuedRows.map(s => ({
                 key: s.key,
-                title: <span style={{ fontFamily: 'monospace', fontWeight: 700 }}>{s.code}</span>,
+                title: <span style={{ fontWeight: 600 }}>{s.code}</span>,
                 badge: <span style={{ fontSize: 12, color: 'var(--text3)', whiteSpace: 'nowrap' }}>{s.at ? format(new Date(s.at), 'dd/MM HH:mm') : '—'}</span>,
                 subtitle: <SlipContent text={s.content} />,
                 meta: [
                   { label: 'Người nhận', value: s.recipient },
                   ...(s.signedUrls.length > 0 ? [{
                     label: 'Phiếu ký',
-                    value: <>{s.signedUrls.map((u, i) => <a key={u} href={u} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 36, color: 'var(--fg-2563eb)', marginRight: 10 }}>ảnh {i + 1}</a>)}</>,
+                    value: <>{s.signedUrls.map((u, i) => <a key={u} href={u} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 36, color: 'var(--module-accent, var(--blue))', marginRight: 10 }}>ảnh {i + 1}</a>)}</>,
                   }] : []),
                 ],
               }))}
@@ -261,18 +278,18 @@ export default function PhieuXuatPage({ listOnly = false }: { listOnly?: boolean
               <tbody>
                 {issuedRows.map(s => (
                   <tr key={s.key} style={{ borderTop: '1px solid var(--border)' }}>
-                    <td style={{ ...td, fontFamily: 'monospace', fontWeight: 600 }}>{s.code}</td>
+                    <td style={{ ...td, fontWeight: 600, whiteSpace: 'nowrap' }}>{s.code}</td>
                     <td style={{ ...td, whiteSpace: 'nowrap' }}>{s.at ? format(new Date(s.at), 'dd/MM HH:mm') : '—'}</td>
                     <td style={td}><SlipContent text={s.content} /></td>
                     <td style={td}>{s.recipient}</td>
-                    <td style={td}>{s.signedUrls.map((u, i) => <a key={u} href={u} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', padding: '6px 2px', color: 'var(--fg-2563eb)', marginRight: 6 }}>ảnh {i + 1}</a>)}</td>
+                    <td style={td}>{s.signedUrls.map((u, i) => <a key={u} href={u} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', padding: '6px 2px', color: 'var(--module-accent, var(--blue))', marginRight: 6 }}>ảnh {i + 1}</a>)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-      </div>
+      </div>}
     </div>
   )
 }
@@ -320,7 +337,7 @@ function DraftSlip({ slip, onChanged }: { slip: IssueSlip; onChanged: () => void
   return (
     <div style={card}>
       <div style={{ ...head, background: 'var(--bg-fffbeb)' }}>
-        <b style={{ fontFamily: 'monospace', fontSize: 14 }}>{slip.code}</b>
+        <b style={{ fontWeight: 600, fontSize: 14 }}>{slip.code}</b>
         <span style={{ fontSize: 12, color: 'var(--text3)' }}>{slip.warehouseName} · lập {format(new Date(slip.createdAt), 'dd/MM HH:mm')}{slip.createdByName ? ` · ${slip.createdByName}` : ''}{slip.weavingPointName ? ` · điểm đan ${slip.weavingPointName}` : slip.recipientName ? ` · người nhận ${slip.recipientName}` : ''}{slip.pairedSlipCode ? ` · đi cùng phiếu mảnh ${slip.pairedSlipCode}` : ''}</span>
         <div style={{ flex: 1 }} />
         <button onClick={() => printIssueSlip(slip)} style={ghost}><Printer size={13} /> In phiếu</button>
@@ -333,9 +350,9 @@ function DraftSlip({ slip, onChanged }: { slip: IssueSlip; onChanged: () => void
             {slip.lines.map(l => (
               <tr key={l.id} style={{ borderTop: '1px solid var(--border)' }}>
                 <td style={td}>{slipKindLabel(l.kind, l.stage)}</td>
-                <td style={{ ...td, fontFamily: 'monospace', fontSize: 12 }}>{l.materialCode}</td>
+                <td style={{ ...td, fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap' }}>{l.materialCode}</td>
                 <td style={td}>{l.kind === 'SEGMENT_HANDOVER' ? (l.segmentLabel ?? l.materialName) : l.materialName}{l.barLengthMm ? ` · cây ${l.barLengthMm}mm` : ''}{l.kind === 'WEAVING_MATERIAL' && l.pieceName ? <span style={{ color: 'var(--text3)' }}> · kèm {l.pieceName}</span> : null}{l.note ? <span style={{ color: 'var(--text3)' }}> · {l.note}</span> : null}</td>
-                <td style={{ ...td, fontFamily: 'monospace', fontSize: 12 }}>{l.lenhCode ?? (l.kind === 'SHARED' ? 'Dùng chung' : '—')}{l.sku ? ` · ${l.sku}` : ''}</td>
+                <td style={{ ...td, fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap' }}>{l.lenhCode ?? (l.kind === 'SHARED' ? 'Dùng chung' : '—')}{l.sku ? ` · ${l.sku}` : ''}</td>
                 <td style={{ ...td, textAlign: 'right', fontWeight: 700 }}>{fmtQty(l.qty)}</td>
                 <td style={{ ...td, color: 'var(--text3)' }}>{l.unit}</td>
               </tr>
@@ -355,7 +372,7 @@ function DraftSlip({ slip, onChanged }: { slip: IssueSlip; onChanged: () => void
           </span>
         ))}
         <div style={{ flex: 1 }} />
-        <button onClick={() => void confirm()} disabled={files.length === 0 || busy} style={btn(files.length > 0 && !busy, 'var(--bg-2e7d32)')}>
+        <button onClick={() => void confirm()} disabled={files.length === 0 || busy} style={buttonStyle('primary', 'md', !(files.length > 0 && !busy))}>
           {busy ? 'Đang ghi…' : 'Xác nhận xuất'}
         </button>
       </div>
@@ -368,7 +385,7 @@ function DraftSlip({ slip, onChanged }: { slip: IssueSlip; onChanged: () => void
       {cancelling && (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '0 14px 12px' }}>
           <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Lý do huỷ (vd in sai)" style={{ ...input, flex: 1, minWidth: 200 }} aria-label="Lý do huỷ phiếu" />
-          <button onClick={() => void cancel()} disabled={busy || reason.trim().length < 3} style={btn(!busy && reason.trim().length >= 3, 'var(--fg-dc2626, #dc2626)')}>Xác nhận huỷ</button>
+          <button onClick={() => void cancel()} disabled={busy || reason.trim().length < 3} style={buttonStyle('danger', 'md', !(!busy && reason.trim().length >= 3))}>Xác nhận huỷ</button>
         </div>
       )}
       {err && <div style={{ padding: '0 14px 12px', fontSize: 12, color: 'var(--fg-dc2626, #dc2626)' }}>{err}</div>}

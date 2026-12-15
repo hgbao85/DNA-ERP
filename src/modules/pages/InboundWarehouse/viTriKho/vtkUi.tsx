@@ -19,17 +19,17 @@ export const inputStyle: CSSProperties = {
   padding: '7px 10px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13, background: 'var(--surface)', color: 'var(--text)',
 }
 export const numStyle: CSSProperties = { ...inputStyle, width: 80, textAlign: 'right' }
-export const sub: CSSProperties = { fontSize: 11, color: 'var(--text3)' }
-export const btn = (primary: boolean, disabled = false, color = 'var(--bg-2563eb)'): CSSProperties => ({
-  display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 14px', fontSize: 13, fontWeight: 600, borderRadius: 8,
+export const sub: CSSProperties = { fontSize: 12, color: 'var(--text2)' }
+export const btn = (primary: boolean, disabled = false, color = 'var(--module-accent-solid, var(--bg-2563eb))'): CSSProperties => ({
+  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 36, padding: '0 14px', fontSize: 13, fontWeight: 600, borderRadius: 8,
   border: primary ? 'none' : '1px solid var(--border)', whiteSpace: 'nowrap',
   background: disabled ? 'var(--surface2)' : primary ? color : 'var(--surface)',
   color: disabled ? 'var(--text3)' : primary ? '#fff' : 'var(--text2)', cursor: disabled ? 'not-allowed' : 'pointer',
 })
 export const tabBtn = (on: boolean): CSSProperties => ({
-  padding: '6px 12px', fontSize: 12, fontWeight: 600, borderRadius: 999, cursor: 'pointer',
-  border: `1px solid ${on ? 'var(--blue)' : 'var(--border)'}`, background: on ? 'var(--blue-bg)' : 'var(--surface)',
-  color: on ? 'var(--blue-text)' : 'var(--text2)',
+  padding: '6px 12px', minHeight: 36, fontSize: 12, fontWeight: 600, borderRadius: 999, cursor: 'pointer',
+  border: `1px solid ${on ? 'var(--module-accent, var(--blue))' : 'var(--border)'}`, background: on ? 'var(--module-accent-bg, var(--blue-bg))' : 'var(--surface)',
+  color: on ? 'var(--module-accent, var(--blue-text))' : 'var(--text2)',
 })
 export const note = (tone: 'ok' | 'err' | 'warn'): CSSProperties => ({
   fontSize: 13, padding: '8px 12px', borderRadius: 8,

@@ -6,6 +6,10 @@
    chỉ thêm token vào đây khi cần đúng một sắc độ riêng, và nhớ khai báo cả giá trị dark. */
 
 :root {
+  --bg-0e7490: #0e7490;
+  --bg-0277bd: #0277bd;
+  --bg-ad1457: #ad1457;
+  --bg-b45309: #b45309;
   --bg-0f172a: #0f172a;
   --bg-1565c0: #1565c0;
   --bg-15803d: #15803d;
@@ -131,6 +135,7 @@
   --fg-e3f2fd: #e3f2fd;
   --fg-e53935: #e53935;
   --fg-e65100: #e65100;
+  --fg-bf360c: #bf360c;
   --fg-e7f9ee: #e7f9ee;
   --fg-e8eaf6: #e8eaf6;
   --fg-e8f5e9: #e8f5e9;
@@ -152,6 +157,10 @@
 }
 
 :root[data-theme="dark"] {
+  --bg-0e7490: #0e7490;
+  --bg-0277bd: #0277bd;
+  --bg-ad1457: #ad1457;
+  --bg-b45309: #b45309;
   --bg-0f172a: #0f172a;
   --bg-1565c0: #1565c0;
   --bg-15803d: #15803d;
@@ -260,7 +269,7 @@
   --fg-a32d2d: #d97777;
   --fg-a5d6a7: #408c43;
   --fg-ad1457: #dc74a2;
-  --fg-b45309: #dca174;
+  --fg-b45309: #f0b98a;
   --fg-b71c1c: #dc7474;
   --fg-b91c1c: #dc7474;
   --fg-bbf7d0: #206036;
@@ -277,6 +286,7 @@
   --fg-e3f2fd: #204560;
   --fg-e53935: #dc7774;
   --fg-e65100: #dc9974;
+  --fg-bf360c: #dc9974;
   --fg-e7f9ee: #206039;
   --fg-e8eaf6: #242c5c;
   --fg-e8f5e9: #27592a;

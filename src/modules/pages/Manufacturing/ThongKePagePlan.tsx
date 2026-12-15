@@ -25,9 +25,9 @@ import type { ManhLine } from '../../../types/manh'
 import ManhSkuDetail from '../InboundWarehouse/ManhSkuDetail'
 import type { MockPiece } from '../../../lib/mock/chuyen-kiem-fixtures'
 import { tabBtn, btnSecondary } from '../../../styles/buttons'
+import { buttonStyle } from '../../../components/ui/Button'
 import ProgressBar from '../../../components/ProgressBar'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import type { BePhoiProgressItem } from '../../../services/steel-issues-api'
 import { mapBatchPlanToLines } from './batchPlanLines'
 import { mapPhoiProgress, PhoiMaterialBoard, type PhoiMaterialView } from '../../../components/sanxuat/PhoiMaterialBoard'
@@ -40,7 +40,7 @@ import { useUrlState } from '../../../hooks/useUrlState'
 import MilestoneBoardView from './MilestoneBoardView'
 import CapacityView from './CapacityView'
 import PieceSyncView from './PieceSyncView'
-import { UnderlineTabs } from '../Boss/bossUi'
+import { BossPageHeader, UnderlineTabs } from '../Boss/bossUi'
 import FilterPills from '../../../components/FilterPills'
 import LenhCodeText from '../../../components/LenhCodeText'
 // Phần A – Đợt 2: số LSX + xưởng cơ khí
@@ -508,7 +508,7 @@ const STATUS_META: Record<OrderStatus, { label: string; bg: string; color: strin
 // hiển thị do QLSX kiểm soát cho Phôi/Hàn/Sơn thấy hay không - xem ProductionOrderFloorStage BE).
 
 const FLOOR_STAGE_META: Record<FloorStage, { label: string; color: string; bg: string }> = {
-  PENDING:  { label: 'Chưa bắt đầu', color: 'var(--text3)', bg: 'var(--surface2)' },
+  PENDING:  { label: 'Chưa bắt đầu', color: 'var(--text2)', bg: 'var(--surface2)' },
   ACTIVE:   { label: 'Đang chạy',    color: 'var(--amber)', bg: 'var(--amber-bg)' },
   PAUSED:   { label: 'Đang tạm dừng', color: 'var(--fg-d97706)',      bg: 'var(--bg-fef3c7)' },
   FINISHED: { label: 'Đã kết thúc',  color: 'var(--green)', bg: 'var(--green-bg)' },
@@ -617,8 +617,9 @@ function isOrderOverdue(o: Pick<MfgOrder, 'deadline' | 'status' | 'packedFull'>)
   return isDeliveryOverdue(o.deadline, isDelivered(o))
 }
 
-const th: React.CSSProperties = { padding: '10px 14px', fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.05em', background: 'var(--surface2)', textAlign: 'left', whiteSpace: 'nowrap' }
+const th: React.CSSProperties = { padding: '10px 14px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', background: 'var(--surface2)', textAlign: 'left', whiteSpace: 'nowrap' }
 const td: React.CSSProperties = { padding: '11px 14px', fontSize: 13, borderTop: '1px solid var(--border)', verticalAlign: 'middle' }
+const cellPi: React.CSSProperties = { ...td, padding: '8px 14px' }
 
 type FilterStatus = 'all' | OrderStatus | 'WAIT_END'
 const PAGE_SIZE = 20
@@ -628,7 +629,7 @@ const PAGE_SIZE = 20
 // Bố cục cột giống trang "Theo dõi mua hàng" (account mua hàng) — xem TheoDoiMuaHangPage.tsx.
 // Hạn giao lấy chung từ deadline của lệnh SX (sync từ KHSX), không lưu riêng theo từng vật tư.
 function PurchasingContent({ materials, deadline }: { materials: MaterialItem[]; deadline?: string }) {
-  const thS: React.CSSProperties = { padding: '6px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.04em', borderBottom: '1px solid var(--border)', textAlign: 'left', whiteSpace: 'nowrap' }
+  const thS: React.CSSProperties = { padding: '6px 10px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', borderBottom: '1px solid var(--border)', textAlign: 'left', whiteSpace: 'nowrap' }
   const tdS: React.CSSProperties = { padding: '7px 10px', fontSize: 12, borderBottom: '1px solid var(--border)' }
   if (materials.length === 0) {
     return <div style={{ padding: '10px 4px', fontSize: 12, color: 'var(--text3)' }}>Chưa có đề xuất mua vật tư nào cho lệnh này</div>
@@ -680,7 +681,7 @@ function PurchasingContent({ materials, deadline }: { materials: MaterialItem[];
 // Bảng mảnh chờ kiểm/đã kiểm — cùng cột với trang Chuyền kiểm thật của thủ kho thành phẩm
 // (khotp@demo.com), chỉ xem (không có nút "Kiểm").
 function ChuyenKiemContent({ chuyenKiem }: { chuyenKiem: StageDetails['chuyenKiem'] }) {
-  const thS: React.CSSProperties = { padding: '6px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.04em', borderBottom: '1px solid var(--border)', textAlign: 'left', whiteSpace: 'nowrap' }
+  const thS: React.CSSProperties = { padding: '6px 10px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', borderBottom: '1px solid var(--border)', textAlign: 'left', whiteSpace: 'nowrap' }
   const tdS: React.CSSProperties = { padding: '7px 10px', fontSize: 12, borderBottom: '1px solid var(--border)' }
   if (chuyenKiem.pieces.length === 0) {
     return <div style={{ padding: '10px 4px', fontSize: 12, color: 'var(--text3)' }}>Chưa tới lượt kiểm — đợi công đoạn Đan hoàn tất</div>
@@ -729,7 +730,7 @@ function PackagingContent({ packaging }: { packaging: StageDetails['packaging'] 
     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
       {stats.map(s => (
         <div key={s.label} style={{ flex: '1 1 140px', minWidth: 140, border: '1px solid var(--border)', borderRadius: 10, padding: '10px 14px', textAlign: 'center' }}>
-          <div style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 6 }}>{s.label}</div>
+          <div style={{ fontSize: 12, color: 'var(--text2)', fontWeight: 600, marginBottom: 6 }}>{s.label}</div>
           <div style={{ fontSize: 22, fontWeight: 800, color: s.color }}>{s.value.toLocaleString('vi-VN')}</div>
         </div>
       ))}
@@ -1270,11 +1271,11 @@ function ThongKeDetailPage({ order, details, onBack, pointLabel }: { order: MfgO
             {/* 2026-10-20 (mục 53): QLSX tìm theo PI/SKU nên tên SKU + mã xưởng là tiêu đề chính; PI/PO là dòng phụ (trước đây mã PO to nhất). */}
             <div style={{ fontSize: isMobile ? 17 : 20, fontWeight: 800, wordBreak: 'break-word' }}>{order.productName}</div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
-              <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 14, color: 'var(--fg-1d4ed8)' }}>{order.sku}</span>
-              <span style={{ fontFamily: 'monospace', fontSize: 13, fontWeight: 600, color: 'var(--text2)' }}>{lineCode(order, order.piCode)}</span>
+              <span style={{ fontWeight: 600, fontSize: 14, color: 'var(--text)', whiteSpace: 'nowrap' }}>{order.sku}</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{lineCode(order, order.piCode)}</span>
               <MaterialChoiceTags wire={order.wireMaterial} cushion={order.cushionMaterial} />
             </div>
-            <div style={{ fontSize: 13, color: 'var(--text3)', marginTop: 4 }}>PO: <span style={{ fontFamily: 'monospace', fontWeight: 600, color: 'var(--text2)' }}>{order.code}</span></div>
+            <div style={{ fontSize: 13, color: 'var(--text3)', marginTop: 4 }}>PO: <span style={{ fontWeight: 600, color: 'var(--text2)', whiteSpace: 'nowrap' }}>{order.code}</span></div>
           </div>
           <span style={{ display: 'inline-block', padding: '5px 16px', borderRadius: 20, fontSize: 13, fontWeight: 700, background: meta.bg, color: meta.color, border: `1px solid ${meta.border}`, whiteSpace: 'nowrap' }}>
             {meta.label}
@@ -1544,37 +1545,52 @@ function PiFloorSummary({ counts }: { counts: Record<FloorStage, number> }) {
 }
 
 // Thẻ 1 dòng (PI hoặc SKU) thay cho dòng bảng trên điện thoại: tiêu đề + công đoạn hiện tại + lưới số liệu + chân thẻ.
-function MobileRowCard({ onClick, title, subtitle, stage, variance, meta, footer, focusKeys }: {
+function MobileRowCard({ onClick, title, aside, subtitle, stage, variance, meta, metaInline, footer, focusKeys }: {
   onClick: () => void
   focusKeys?: ReadonlyArray<string | null | undefined>
   title: React.ReactNode
+  aside?: React.ReactNode
   subtitle?: React.ReactNode
   stage: { label: string; icon: React.ReactNode; pct: number }
   variance?: boolean
   meta: { label: string; value: React.ReactNode }[]
+  metaInline?: boolean
   footer?: React.ReactNode
 }) {
   return (
     <div className="card" {...focusAttrAny(focusKeys ?? [])} role="button" tabIndex={0} onClick={onClick}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } }}
       style={{ padding: '12px 14px', cursor: 'pointer' }}>
-      <div style={{ fontWeight: 700, fontSize: 14, wordBreak: 'break-word' }}>{title}</div>
-      {subtitle && <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 2, wordBreak: 'break-word' }}>{subtitle}</div>}
-      <div style={{ marginTop: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ fontWeight: 700, fontSize: 14, wordBreak: 'break-word', minWidth: 0 }}>{title}</div>
+        {aside && <div style={{ marginLeft: 'auto' }}>{aside}</div>}
+      </div>
+      {subtitle && <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 2, wordBreak: 'break-word' }}>{subtitle}</div>}
+      <div style={{ marginTop: 6 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, color: 'var(--text2)', marginBottom: 4 }}>
           {stage.icon} {stage.label}
           {variance && <><AlertTriangle size={12} color="var(--red)" /><span style={{ fontSize: 11, color: 'var(--red)' }}>lệch bộ</span></>}
         </div>
         <ProgressBar value={stage.pct} max={100} />
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginTop: 10, fontSize: 13 }}>
-        {meta.map(m => (
-          <div key={m.label} style={{ minWidth: 0 }}>
-            <div style={{ color: 'var(--text3)', fontSize: 10 }}>{m.label}</div>
-            <div style={{ wordBreak: 'break-word' }}>{m.value}</div>
-          </div>
-        ))}
-      </div>
+      {metaInline ? (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 14px', marginTop: 8, fontSize: 12, color: 'var(--text2)' }}>
+          {meta.map((m) => (
+            <span key={m.label} style={{ minWidth: 0, wordBreak: 'break-word' }}>
+              {m.label} <span style={{ color: 'var(--text)', fontWeight: 500 }}>{m.value}</span>
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginTop: 10, fontSize: 13 }}>
+          {meta.map(m => (
+            <div key={m.label} style={{ minWidth: 0 }}>
+              <div style={{ color: 'var(--text2)', fontSize: 12 }}>{m.label}</div>
+              <div style={{ wordBreak: 'break-word' }}>{m.value}</div>
+            </div>
+          ))}
+        </div>
+      )}
       {footer && <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)' }}>{footer}</div>}
     </div>
   )
@@ -1607,8 +1623,8 @@ export default function ThongKePagePlan() {
   const isCapacity = view === 'nang-luc' // Phần A – Đợt 3 (YC10): năng lực 1,3 cont/ngày
   const isSync = view === 'dong-bo'
   const viewSwitch = (
-    // Thanh tab cấp 1 dùng chung (không bẻ dòng, cuộn ngang được). Nằm cả hàng riêng dưới tiêu đề; -12 để bù khoảng cách dưới mặc định của UnderlineTabs.
-    <div style={{ flex: '1 1 100%', minWidth: 0, maxWidth: '100%', marginBottom: -12 }}>
+    // Thanh tab cấp 1 dùng chung (không bẻ dòng, cuộn ngang được). Nằm hàng riêng NGAY DƯỚI BossPageHeader ở cả 4 tab.
+    <div style={{ minWidth: 0, maxWidth: '100%' }}>
       <UnderlineTabs
         ariaLabel="Chế độ xem Tổng hợp lệnh SX"
         value={isBoard ? 'moc' : isCapacity ? 'nang-luc' : isSync ? 'dong-bo' : 'lenh'}
@@ -1877,8 +1893,8 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
   const renderLsxCell = (o: MfgOrder, piId: string | undefined) => (
     <div onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4, minWidth: 0 }}>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-        {o.lsxCode && lsxMode === null && <span style={{ fontFamily: 'monospace', fontSize: 12, fontWeight: 700, color: 'var(--fg-1d4ed8)' }}>LSX {o.lsxCode}</span>}
-        {o.workshop && <span style={{ fontSize: 11, color: 'var(--text2)', background: 'var(--surface2)', padding: '1px 8px', borderRadius: 10 }}>{o.workshop.name}</span>}
+        {o.lsxCode && lsxMode === null && <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text2)', whiteSpace: 'nowrap' }}>LSX {o.lsxCode}</span>}
+        {o.workshop && o.workshop.name !== selectedPi?.workshop?.name && <span style={{ fontSize: 12, color: 'var(--text2)', background: 'var(--surface2)', padding: '1px 8px', borderRadius: 10 }}>{o.workshop.name}</span>}
       </div>
       {lsxMode && piId && (
         <LsxCodeInput piId={piId} itemId={o.id} value={o.lsxCode} mode={lsxMode} prefixes={lsxPrefixes} onSaved={reloadPis} />
@@ -1895,16 +1911,16 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
           focusKeys={[focusKey('PRODUCTION_INVOICE_ITEM', o.id)]}
           onClick={() => setSelectedId(o.id)}
           title={o.productName || o.sku}
-          subtitle={o.sku}
+          subtitle={(o.productName || '').startsWith(o.sku) ? undefined : o.sku}
           stage={currentStageLabel(o, details)}
           variance={o.hasVariance}
           meta={[
             ...(piId ? [{ label: 'Số LSX / xưởng', value: renderLsxCell(o, piId) }] : []),
-            { label: 'Mã PO', value: <span style={{ fontFamily: 'monospace' }}>{o.code}</span> },
+            ...(selectedPi && selectedPi.poCodes === o.code ? [] : [{ label: 'Mã PO', value: <span style={{ fontWeight: 600 }}>{o.code}</span> }]),
             ...(o.wireMaterial || o.cushionMaterial
               ? [{ label: 'Dây / Vải nệm', value: <span style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}><MaterialChoiceTags wire={o.wireMaterial} cushion={o.cushionMaterial} /></span> }]
               : []),
-            { label: 'Khách hàng', value: o.customer },
+            ...(selectedPi && selectedPi.customers === o.customer ? [] : [{ label: 'Khách hàng', value: o.customer }]),
             { label: 'Hạn giao', value: <DeadlineText deadline={o.deadline} overdue={isOrderOverdue(o)} overdueLabel="Quá hạn" /> },
           ]}
           footer={renderFloorCell(o)}
@@ -1953,16 +1969,18 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
               >
                 <td style={{ ...td, maxWidth: 0 }}>
                   <div style={{ fontWeight: 600 }}>{o.productName}</div>
-                  <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 2 }}>{o.sku}</div>
+                  {!(o.productName || '').startsWith(o.sku) && <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 2 }}>{o.sku}</div>}
                   {piId && renderLsxCell(o, piId)}
                   {(o.wireMaterial || o.cushionMaterial) && (
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 3 }}>
                       <MaterialChoiceTags wire={o.wireMaterial} cushion={o.cushionMaterial} />
                     </div>
                   )}
-                  <div title={`PO ${o.code} · ${o.customer}`} style={{ fontSize: 12, color: 'var(--text2)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    <span style={{ fontFamily: 'monospace' }}>{o.code}</span> · {o.customer}
-                  </div>
+                  {!(selectedPi && selectedPi.poCodes === o.code && selectedPi.customers === o.customer) && (
+                    <div title={`PO ${o.code} · ${o.customer}`} style={{ fontSize: 12, color: 'var(--text2)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <span style={{ fontWeight: 600 }}>{o.code}</span> · {o.customer}
+                    </div>
+                  )}
                 </td>
                 <td style={td}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, color: 'var(--text2)', marginBottom: 4 }}>
@@ -1985,9 +2003,9 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
               <td style={{ ...td, maxWidth: 0, opacity: 0.75 }}>
                 <div style={{ fontWeight: 600 }}>{o.productName}</div>
                 <div style={{ fontSize: 11, marginTop: 2 }}>{o.sku}</div>
-                {o.lsxCode && <div style={{ fontSize: 12, fontFamily: 'monospace', marginTop: 2 }}>LSX {o.lsxCode}</div>}
+                {o.lsxCode && <div style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', marginTop: 2 }}>LSX {o.lsxCode}</div>}
                 <div title={`PO ${o.code} · ${o.customer}`} style={{ fontSize: 12, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  <span style={{ fontFamily: 'monospace' }}>{o.code}</span> · {o.customer}
+                  <span style={{ fontWeight: 600 }}>{o.code}</span> · {o.customer}
                 </div>
               </td>
               <td style={td}><CancelledBadge at={o.cancelledAt} /></td>
@@ -2092,7 +2110,12 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: isMobile ? 14 : '16px 24px', marginBottom: 16 }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontFamily: 'monospace', fontWeight: 800, fontSize: isMobile ? 17 : 20, wordBreak: 'break-word', color: 'var(--fg-1d4ed8)', letterSpacing: '0.02em' }}><LenhCodeText code={selectedPi.displayCode} /></div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <div style={{ fontWeight: 700, fontSize: isMobile ? 17 : 20, wordBreak: 'break-word', color: 'var(--text)' }}><LenhCodeText code={selectedPi.displayCode} /></div>
+                <span style={{ display: 'inline-block', padding: '2px 10px', borderRadius: 20, fontSize: 12, fontWeight: 700, background: piMeta.bg, color: piMeta.color, whiteSpace: 'nowrap' }}>
+                  {piMeta.label}
+                </span>
+              </div>
               <div style={{ fontSize: 13, color: 'var(--text3)', marginTop: 4, wordBreak: 'break-word' }}>{skuCountText(selectedPi)} · PO: {selectedPi.poCodes}</div>
               {/* Phần A – Đợt 2: xưởng cơ khí của cả lệnh + nút Đổi xưởng (KHSX / Admin từ 16/11/2026, chỉ khi chưa xuất sắt; QLSX không đổi) */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 6, fontSize: 13, color: 'var(--text3)' }}>
@@ -2100,12 +2123,9 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
                 {canManageFloor && !selectedPi.canManage && <span style={{ fontSize: 12, color: 'var(--text3)' }}>Sơn tại xưởng bạn · chỉ xem</span>}
                 {canChangeWorkshop(user) && selectedPi.canManage !== false && (selectedPi.hasMaterialIssue
                   ? <span style={{ fontSize: 12, color: 'var(--text3)' }}>{WORKSHOP_LOCKED_TEXT}</span>
-                  : <button type="button" onClick={() => setChangeWorkshopPi(selectedPi.piId)} style={{ ...btnSecondary, padding: '4px 10px', fontSize: 12 }}>Đổi xưởng</button>)}
+                  : <button type="button" onClick={() => setChangeWorkshopPi(selectedPi.piId)} style={{ ...buttonStyle('secondary', 'sm') }}>Đổi xưởng</button>)}
               </div>
             </div>
-            <span style={{ display: 'inline-block', padding: '5px 16px', borderRadius: 20, fontSize: 13, fontWeight: 700, background: piMeta.bg, color: piMeta.color, border: `1px solid ${piMeta.border}`, whiteSpace: 'nowrap' }}>
-              {piMeta.label}
-            </span>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 28px', marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border)', fontSize: 13, color: 'var(--text3)' }}>
             <span>Khách hàng: <span style={{ fontWeight: 600, color: 'var(--text)' }}>{selectedPi.customers}</span></span>
@@ -2119,7 +2139,7 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
 
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: isMobile ? 14 : '16px 24px', marginBottom: 20 }}>
           <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4 }}>Tiến độ cả lệnh</div>
-          <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: selectedPi.details.frame.phoiUnassignedDone > 0 ? 6 : 14 }}>Cộng dồn số lượng thật của {selectedPi.rows.length} SKU{selectedPi.cancelledRows.length > 0 ? ' còn chạy (không tính SKU đã huỷ)' : ''} — bấm 1 SKU bên dưới để xem tiến độ riêng từng SKU.</div>
+          <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: selectedPi.details.frame.phoiUnassignedDone > 0 ? 6 : 10 }}>Cộng dồn số lượng thật của {selectedPi.rows.length} SKU{selectedPi.cancelledRows.length > 0 ? ' còn chạy (không tính SKU đã huỷ)' : ''} — bấm 1 SKU bên dưới để xem tiến độ riêng từng SKU.</div>
           {selectedPi.details.frame.phoiUnassignedDone > 0 && (
             <div style={{ fontSize: 12, color: 'var(--amber)', marginBottom: 14 }}>
               Lưu ý: có {selectedPi.details.frame.phoiUnassignedDone.toLocaleString('vi-VN')} đoạn Phôi đã làm từ trước khi ghi theo SKU (chưa gán SKU). Số Phôi của cả lệnh có tính các đoạn này, còn từng SKU thì không — nên tổng các SKU có thể thấp hơn số cả lệnh cho tới khi Phôi gán SKU cho các đợt cũ.
@@ -2147,43 +2167,40 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
   return (
     <div>
       {failedBanner}
-      <div style={{ marginBottom: 'var(--space-5)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-          <h2 style={{ ...pageTitle, margin: 0 }}>
-            Tổng hợp lệnh SX
-            {scopedWorkshopName && <span style={{ marginLeft: 10, fontSize: 13, fontWeight: 600, color: 'var(--fg-1d4ed8)', background: 'var(--surface2)', padding: '2px 10px', borderRadius: 10, verticalAlign: 'middle' }}>{scopedWorkshopName}</span>}
-          </h2>
-          {viewSwitch}
-        </div>
-        <p style={{ ...pageSubtitle, margin: '2px 0 0' }}>
-          Tổng {counts.all} lệnh đã duyệt · Đang sản xuất {counts.PRODUCING} · Hoàn thành {counts.DONE}
-          {counts.OVERDUE > 0 && <span style={{ color: 'var(--fg-dc2626)', fontWeight: 700 }}> · ⚠ Quá hạn {counts.OVERDUE}</span>}
-        </p>
-      </div>
+      <BossPageHeader
+        title="Tổng hợp lệnh SX"
+        subtitle={counts.OVERDUE > 0 ? <span style={{ color: 'var(--fg-dc2626)', fontWeight: 700 }}>⚠ Quá hạn {counts.OVERDUE}</span> : undefined}
+        actions={<>
+          {scopedWorkshopName && <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', background: 'var(--surface2)', padding: '2px 10px', borderRadius: 10 }}>{scopedWorkshopName}</span>}
+        </>}
+      />
+      {viewSwitch}
 
       {/* Filter + Search */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
-        <FilterPills<FilterStatus>
-          options={[{ key: 'all', label: 'Tất cả' }, { key: 'PRODUCING', label: 'Đang sản xuất' }, { key: 'DONE', label: 'Hoàn thành' }, { key: 'WAIT_END', label: 'Chờ kết thúc' }]}
-          active={filter}
-          onChange={key => { setFilter(key); setPage(1) }}
-          countFor={key => counts[key]}
-        />
+        <div style={{ minWidth: 0, flex: isMobile ? '1 1 100%' : undefined }}>
+          <FilterPills<FilterStatus>
+            options={[{ key: 'all', label: 'Tất cả' }, { key: 'PRODUCING', label: 'Đang sản xuất' }, { key: 'DONE', label: 'Hoàn thành' }, { key: 'WAIT_END', label: 'Chờ kết thúc' }]}
+            active={filter}
+            onChange={key => { setFilter(key); setPage(1) }}
+            countFor={key => counts[key]}
+          />
+        </div>
         {!scopedWorkshopId && workshopList.length > 0 && (
           <select aria-label="Lọc theo xưởng" value={activeWorkshopFilter} onChange={e => setWorkshopFilter(e.target.value)}
-            style={{ minHeight: 36, padding: '0 10px', fontSize: 13, width: isMobile ? '100%' : 200, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text)' }}>
+            style={{ minHeight: 36, padding: '0 10px', fontSize: 13, width: isMobile ? 120 : 200, flexShrink: 0, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text)' }}>
             <option value="">Tất cả xưởng</option>
             {workshopList.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
           </select>
         )}
-        <div style={{ position: 'relative', flex: isMobile ? '1 1 100%' : '1 1 280px', minWidth: 0, maxWidth: isMobile ? undefined : 420 }}>
+        <div style={{ position: 'relative', flex: isMobile ? '1 1 0' : '1 1 280px', minWidth: 0, maxWidth: isMobile ? undefined : 420 }}>
           <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text3)', pointerEvents: 'none' }} />
           <input
             type="text"
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1) }}
             placeholder="Tìm mã lệnh, LSX, mã PO, SKU, sản phẩm, khách hàng..."
-            style={{ width: '100%', paddingLeft: 32, paddingRight: 10, paddingTop: 6, paddingBottom: 6, fontSize: 13, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text)', boxSizing: 'border-box', outline: 'none' }}
+            style={{ width: '100%', minHeight: 36, paddingLeft: 32, paddingRight: 10, paddingTop: 6, paddingBottom: 6, fontSize: 13, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text)', boxSizing: 'border-box', outline: 'none' }}
           />
         </div>
       </div>
@@ -2202,15 +2219,16 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
               key={p.piId}
               focusKeys={[focusKey('PRODUCTION_INVOICE', p.piId), focusKey('PI_CODE', p.piCode)]}
               onClick={() => setSelectedPiId(p.piId)}
-              title={<span style={{ fontFamily: 'monospace' }}><LenhCodeText code={p.displayCode} /></span>}
+              title={<span style={{ fontWeight: 600 }}><LenhCodeText code={p.displayCode} /></span>}
+              aside={<PiFloorSummary counts={p.floorCounts} />}
               subtitle={skuCountText(p) + ' · ' + p.customers}
               stage={currentStageLabel(p.order, p.details)}
               variance={p.rows.some(r => r.order.hasVariance)}
+              metaInline
               meta={[
-                { label: 'Mã PO', value: <span style={{ fontFamily: 'monospace' }}>{p.poCodes}</span> },
+                { label: 'Mã PO', value: <span style={{ fontWeight: 600 }}>{p.poCodes}</span> },
                 { label: 'Hạn giao sớm nhất', value: <DeadlineText deadline={p.deadline} overdue={p.overdue && p.order.status !== 'DONE'} overdueLabel="Có SKU quá hạn" /> },
               ]}
-              footer={<PiFloorSummary counts={p.floorCounts} />}
             />
           ))}
         </div>
@@ -2221,11 +2239,11 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
             {/* 2026-10-20 (changelog BE 10-08 mục 51): ở màn ~1024px bảng 7 cột tràn (cột "Xưởng" bị cắt, mã PI xuống 3
                 dòng) → gộp "Số SKU" vào ô Mã PI và "Mã PO" vào ô Khách hàng; mã không bẻ dòng giữa chừng. */}
             <tr>
-              <th style={{ ...th, width: 120 }}>Mã lệnh</th>
+              <th style={{ ...th, minWidth: 150 }}>Mã lệnh</th>
               <th style={th}>Khách hàng · Mã PO</th>
-              <th style={{ ...th, width: 190 }}>Công đoạn hiện tại</th>
-              <th style={{ ...th, width: 130 }} title="Hạn giao sớm nhất trong các SKU của lệnh">Hạn giao</th>
-              <th style={{ ...th, width: 120 }}>Xưởng</th>
+              <th style={{ ...th, minWidth: 200 }}>Công đoạn hiện tại</th>
+              <th style={{ ...th, minWidth: 110 }} title="Hạn giao sớm nhất trong các SKU của lệnh">Hạn giao</th>
+              <th style={{ ...th, minWidth: 150 }}>Xưởng</th>
             </tr>
           </thead>
           <tbody>
@@ -2248,31 +2266,29 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
                   onMouseEnter={e => { e.currentTarget.style.background = 'var(--surface2)' }}
                   onMouseLeave={e => { e.currentTarget.style.background = '' }}
                 >
-                  <td style={td}>
-                    <div style={{ fontFamily: 'monospace', fontWeight: 700 }}><LenhCodeText code={p.displayCode} /></div>
-                    <div style={{ fontSize: 12, color: 'var(--text3)' }}>{skuCountText(p)}</div>
+                  <td style={cellPi}>
+                    <div style={{ fontWeight: 600, whiteSpace: 'nowrap' }} title={p.displayCode}><LenhCodeText code={p.displayCode} /></div>
+                    <div style={{ fontSize: 12, color: 'var(--text2)' }}>{skuCountText(p)}</div>
                   </td>
-                  <td style={{ ...td, maxWidth: 0 }}>
+                  <td style={cellPi}>
                     <div style={{ color: 'var(--text)', fontWeight: 600 }}>{p.customers}</div>
-                    {p.poCodes.split(', ').filter(Boolean).map(po => (
-                      <div key={po} title={po}
-                        style={{ fontFamily: 'monospace', fontSize: 12, color: 'var(--text3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {po}
-                      </div>
-                    ))}
+                    <div title={p.poCodes.split(', ').filter(Boolean).join(', ')}
+                      style={{ fontWeight: 600, fontSize: 12, color: 'var(--text2)', wordBreak: 'break-word' }}>
+                      {p.poCodes.split(', ').filter(Boolean).join(', ')}
+                    </div>
                   </td>
-                  <td style={td}>
+                  <td style={cellPi}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, color: 'var(--text2)', marginBottom: 4 }}>
                       {stageInfo.icon} {stageInfo.label}
                       {p.rows.some(r => r.order.hasVariance) && <span title={VARIANCE_TITLE} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, cursor: 'help', fontSize: 11, color: 'var(--red)' }}><AlertTriangle size={12} color="var(--red)" aria-label="Lệch bộ" />lệch bộ</span>}
                     </div>
                     <ProgressBar value={stageInfo.pct} max={100} />
                   </td>
-                  <td style={{ ...td, whiteSpace: 'nowrap', color: p.overdue ? 'var(--fg-dc2626)' : undefined, fontWeight: p.overdue ? 700 : undefined }}>
+                  <td style={{ ...cellPi, whiteSpace: 'nowrap', color: p.overdue ? 'var(--fg-dc2626)' : undefined, fontWeight: p.overdue ? 700 : undefined }}>
                     {p.deadline ? format(new Date(p.deadline), 'dd/MM/yyyy') : '—'}
                     {p.overdue && !isDone && <div style={{ fontSize: 11, color: 'var(--fg-dc2626)' }}>Có SKU quá hạn</div>}
                   </td>
-                  <td style={td}><PiFloorSummary counts={p.floorCounts} /></td>
+                  <td style={cellPi}><PiFloorSummary counts={p.floorCounts} /></td>
                 </tr>
               )
             })}
@@ -2295,7 +2311,7 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
             <button
               onClick={() => setPage(p => Math.max(1, p - 1))}
               disabled={pageSafe <= 1}
-              style={{ ...btnSecondary, padding: '5px 8px', display: 'flex', opacity: pageSafe <= 1 ? 0.5 : 1, cursor: pageSafe <= 1 ? 'default' : 'pointer' }}
+              style={{ ...btnSecondary, width: 36, height: 36, padding: 0, alignItems: 'center', justifyContent: 'center', display: 'flex', opacity: pageSafe <= 1 ? 0.5 : 1, cursor: pageSafe <= 1 ? 'default' : 'pointer' }}
             >
               <ChevronLeft size={14} />
             </button>
@@ -2303,7 +2319,7 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
             <button
               onClick={() => setPage(p => Math.min(pageCount, p + 1))}
               disabled={pageSafe >= pageCount}
-              style={{ ...btnSecondary, padding: '5px 8px', display: 'flex', opacity: pageSafe >= pageCount ? 0.5 : 1, cursor: pageSafe >= pageCount ? 'default' : 'pointer' }}
+              style={{ ...btnSecondary, width: 36, height: 36, padding: 0, alignItems: 'center', justifyContent: 'center', display: 'flex', opacity: pageSafe >= pageCount ? 0.5 : 1, cursor: pageSafe >= pageCount ? 'default' : 'pointer' }}
             >
               <ChevronRight size={14} />
             </button>

@@ -29,7 +29,7 @@ import LoadingState from './LoadingState'
 import Pagination from './Pagination'
 
 const SEVERITY_STYLE: Record<string, { color: string; Icon: typeof Info }> = {
-  INFO: { color: 'var(--text3)', Icon: Info },
+  INFO: { color: 'var(--text2)', Icon: Info },
   SUCCESS: { color: 'var(--fg-2e7d32)', Icon: CheckCircle2 },
   WARNING: { color: 'var(--fg-e65100)', Icon: AlertTriangle },
   CRITICAL: { color: 'var(--fg-c62828)', Icon: AlertCircle },
@@ -59,9 +59,13 @@ const selectStyle: React.CSSProperties = {
   background: 'var(--surface)', color: 'var(--text)', outline: 'none',
 }
 
+// Rà giao diện 14/12/2026 (A-20): ngày có số 0 đứng trước, bỏ giây - "09/12/2026 07:00".
+const p2 = (n: number) => String(n).padStart(2, '0')
 function fmtDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('vi-VN')
+  const d = new Date(iso)
+  return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`
 }
+
 
 function Row({ n, onOpen, onResolve }: {
   n: Notification
@@ -94,9 +98,9 @@ function Row({ n, onOpen, onResolve }: {
             <div style={{ fontSize: 14, fontWeight: n.isRead ? 500 : 700, flex: 1, minWidth: 0, color: n.isResolved ? 'var(--text2)' : 'var(--text)' }}>{n.title}</div>
             {!n.isRead && <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--fg-1976d2)', flexShrink: 0 }} />}
           </div>
-          <div style={{ fontSize: 13, color: n.isResolved ? 'var(--text3)' : 'var(--text2)', marginTop: 3, overflowWrap: 'anywhere', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: isMobile ? 3 : 2, overflow: 'hidden' }} title={n.message}>{n.message}</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 11.5, color: 'var(--text3)', flexWrap: 'wrap' }}>
-            <span style={{ padding: '1px 7px', borderRadius: 20, background: 'var(--surface2)' }}>
+          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 3, overflowWrap: 'anywhere', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: isMobile ? 3 : 2, overflow: 'hidden' }} title={n.message}>{n.message}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 12, color: 'var(--text2)', flexWrap: 'wrap' }}>
+            <span style={{ padding: '1px 8px', borderRadius: 20, fontWeight: 600, background: 'var(--surface2)', color: 'var(--text2)' }}>
               {CATEGORY_LABEL[n.category] ?? n.category}
             </span>
             <span>{fmtDateTime(n.createdAt)}</span>
@@ -129,6 +133,9 @@ interface MyNotificationsPageProps {
 
 export default function MyNotificationsPage({ onClose }: MyNotificationsPageProps) {
   const router = useRouter()
+  const isMobile = useIsMobile()
+  // Điện thoại: ô tìm 1 hàng riêng 100%, 3 ô chọn chia đều bề ngang (không đổi giá trị / lựa chọn).
+  const sel: React.CSSProperties = isMobile ? { ...selectStyle, flex: '1 1 calc(50% - 5px)', minWidth: 0 } : selectStyle
   const { user } = useAuth()
   // Dùng chung context với NotificationCenter (không gọi thẳng service) - để badge/unread-count ở
   // chuông cập nhật NGAY khi đọc/đọc-tất-cả từ trang này, không phải chờ tới lần poll 30s kế tiếp.
@@ -192,30 +199,34 @@ export default function MyNotificationsPage({ onClose }: MyNotificationsPageProp
     // mở TỪ nút "Xem tất cả" trong panel nên panel đã tự đóng trước đó, nhưng đặt cao để chắc chắn
     // phủ kín màn hình trong mọi trường hợp (vd mở lại bằng URL/bookmark khi có modal khác còn mở).
     <div style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'var(--bg)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 20px', borderBottom: '1px solid var(--border)', background: 'var(--surface)', flexShrink: 0 }}>
-        <button onClick={onClose} aria-label="Đóng, quay lại màn trước" style={{ padding: 6, background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex' }}>
+      <div style={{ padding: '10px 20px', borderBottom: '1px solid var(--border)', background: 'var(--surface)', flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, maxWidth: 880, margin: '0 auto' }}>
+        <button onClick={onClose} aria-label="Đóng, quay lại màn trước" style={{ width: 44, height: 44, padding: 0, background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <ArrowLeft size={20} />
         </button>
         <Bell size={18} color="var(--fg-1976d2)" />
-        <h1 style={{ margin: 0, fontSize: 17, fontWeight: 700, flex: 1 }}>Thông báo của tôi</h1>
+        <h1 style={{ margin: 0, fontSize: 17, fontWeight: 700, flex: 1, minWidth: 0 }}>Thông báo của tôi</h1>
         {hasUnread && (
-          <button onClick={markAllRead} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 14px', fontSize: 13, fontWeight: 600, color: 'var(--fg-1976d2)', background: 'none', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer' }}>
+          <button onClick={markAllRead} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 14px', fontSize: 13, fontWeight: 600, color: 'var(--text)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
             <CheckCheck size={14} /> Đọc tất cả
           </button>
         )}
       </div>
+      </div>
 
       <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', maxWidth: 880, margin: '0 auto' }}>
-        <SearchInput value={searchInput} onChange={setSearchInput} placeholder="Tìm theo tiêu đề hoặc nội dung..." />
-        <select style={selectStyle} value={category} onChange={e => changeFilter(() => setCategory(e.target.value as NotificationCategory | 'all'))}>
+        <div style={isMobile ? { flex: '1 1 100%', minWidth: 0 } : { flex: '1 1 280px', minWidth: 240 }}>
+          <SearchInput value={searchInput} onChange={setSearchInput} width={10000} placeholder="Tìm theo tiêu đề hoặc nội dung..." />
+        </div>
+        <select style={sel} value={category} onChange={e => changeFilter(() => setCategory(e.target.value as NotificationCategory | 'all'))}>
           {CATEGORY_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
-        <select style={selectStyle} value={status} onChange={e => changeFilter(() => setStatus(e.target.value as 'all' | 'unread'))}>
+        <select style={sel} value={status} onChange={e => changeFilter(() => setStatus(e.target.value as 'all' | 'unread'))}>
           <option value="all">Đã đọc lẫn chưa đọc</option>
           <option value="unread">Chưa đọc</option>
         </select>
-        <select style={selectStyle} value={resolved} onChange={e => changeFilter(() => setResolved(e.target.value as 'all' | 'true' | 'false'))}>
+        <select style={sel} value={resolved} onChange={e => changeFilter(() => setResolved(e.target.value as 'all' | 'true' | 'false'))}>
           <option value="all">Mọi tình trạng xử lý</option>
           <option value="false">Chưa xử lý xong</option>
           <option value="true">Đã xử lý xong</option>
@@ -230,7 +241,7 @@ export default function MyNotificationsPage({ onClose }: MyNotificationsPageProp
         ) : items.length === 0 ? (
           <div style={{ padding: '24px 20px' }}>
             <EmptyState
-              icon={<Bell size={32} style={{ marginBottom: 8, opacity: 0.4 }} />}
+              icon={<Bell size={24} />}
               message={search || category !== 'all' || status !== 'all' || resolved !== 'all'
                 ? 'Không tìm thấy thông báo nào khớp bộ lọc.'
                 : 'Chưa có thông báo nào.'}

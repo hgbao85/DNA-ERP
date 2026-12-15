@@ -50,7 +50,14 @@ export default function XemNhanhPage({ onNavigate }: { onNavigate: (t: BossTarge
   const updatedAt = stamp?.at ?? null
   const twoCols = !useMaxWidth(1100)
 
-  if (isLoading && !data) return <LoadingState />
+  if (isLoading && !data) {
+    return (
+      <div>
+        <BossPageHeader title="Xem nhanh" actions={<RefreshButton onRefresh={refetch} loading />} />
+        <LoadingState />
+      </div>
+    )
+  }
   if (error && !data) return <LoadErrorState error={error} onRetry={refetch} />
   if (!data) return null
 
@@ -96,7 +103,7 @@ export default function XemNhanhPage({ onNavigate }: { onNavigate: (t: BossTarge
       action={detailBtn(toMoc)}
       footer={delivery && deliveryTotal > deliveryRows.length ? <LinkButton onClick={toMoc}>Xem tất cả {deliveryTotal} lệnh</LinkButton> : undefined}>
       {!delivery && <BlockError>{deliveryError}</BlockError>}
-      {unknown && <div style={{ padding: '10px 16px', fontSize: 12, color: 'var(--text3)', borderBottom: deliveryRows.length > 0 ? '1px solid var(--border)' : undefined }}>{unknown}</div>}
+      {unknown && <div style={{ padding: '10px 16px', fontSize: 12, color: 'var(--text2)', borderBottom: deliveryRows.length > 0 ? '1px solid var(--border)' : undefined }}>{unknown}</div>}
       {delivery && deliveryRows.length === 0 && !unknown && <AllClear>Không có lệnh nào trễ hoặc sắp trễ hạn giao.</AllClear>}
       {deliveryRows.length > 0 && (
         <RowList>
@@ -133,7 +140,7 @@ export default function XemNhanhPage({ onNavigate }: { onNavigate: (t: BossTarge
   return (
     <div>
       <BossPageHeader title="Xem nhanh" subtitle={overviewSubtitle(updatedAt ?? new Date())}
-        actions={<RefreshButton onRefresh={refetch} loading={isLoading} style={{ minHeight: 36 }} />} />
+        actions={<RefreshButton onRefresh={refetch} loading={isLoading} />} />
 
       {error && <InfoNote tone="warn">Chưa tải lại được: {error}. Đang hiện số lần trước.</InfoNote>}
 

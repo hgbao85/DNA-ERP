@@ -13,8 +13,9 @@ import { visibleProposalsFor, buildBuyerByMaterialId, splitItemsByOwner } from '
 import { ItemCard, ProposalCards, PurchaseTag } from './mobileCards'
 import { purchaseLineLabel } from './purchaseLineLabel'
 import { deadlineTone, fmtDay } from './deadlineTone'
+import { DeadlineText } from './LenhMuaNCCPage'
 import EmptyState from '../../../components/EmptyState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { BossPageHeader, Chip, num } from '../Boss/bossUi'
 
 const th: React.CSSProperties = { padding: '9px 12px', fontWeight: 600, fontSize: 12, color: 'var(--text2)' }
 const td: React.CSSProperties = { padding: '9px 12px' }
@@ -198,7 +199,7 @@ export default function TheoDoiMuaHangPage() {
             <ChevronLeft size={14} /> Danh sách
           </button>
           <span style={{ fontSize: 13, color: 'var(--text3)' }}>/</span>
-          <span style={{ fontSize: 13, fontWeight: 700, fontFamily: 'monospace' }}>{selected.salesOrderCode ?? '—'}</span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', ...num }}>{selected.salesOrderCode ?? '—'}</span>
           <span style={{ fontSize: 13, color: 'var(--text2)' }}>{selected.skuCode}{selected.skuName ? ` — ${selected.skuName}` : ''}</span>
         </div>
 
@@ -213,7 +214,7 @@ export default function TheoDoiMuaHangPage() {
                 stockLengthMm={r.stockLengthMm}
                 fields={[
                   { label: 'Đơn đặt hàng', value: r.orderLabel ?? '—' },
-                  { label: 'Tổng SL', value: <>{r.buyQty} <span style={{ color: 'var(--text3)', fontSize: 11 }}>{r.unit}</span></> },
+                  { label: 'Tổng SL', value: <>{r.buyQty} <span style={{ color: 'var(--text2)', fontSize: 11 }}>{r.unit}</span></> },
                   { label: 'Hao hụt', value: r.purchaseWastePercentage ? `+${r.purchaseWastePercentage}%` : '—' },
                   { label: 'Đã mua', value: <b style={{ color: r.boughtQty > 0 ? 'var(--fg-16a34a)' : 'var(--text3)' }}>{r.boughtQty}</b> },
                   { label: 'Còn lại', value: <b style={{ color: r.remaining > 0 ? 'var(--fg-d97706)' : 'var(--fg-16a34a)' }}>{r.remaining}</b> },
@@ -247,16 +248,16 @@ export default function TheoDoiMuaHangPage() {
             <tbody>
               {rows.map(r => (
                 <tr key={r.key} style={{ borderTop: '1px solid var(--border)' }}>
-                  <td style={{ ...td, fontWeight: 700, fontFamily: 'monospace', color: 'var(--text3)' }}>{r.poNumber ?? '—'}</td>
+                  <td style={{ ...td, fontWeight: 600, fontSize: 13, color: 'var(--text2)', ...num }}>{r.poNumber ?? '—'}</td>
                   <td style={{ ...td, fontWeight: 600 }}>{r.itemName}{r.lineLabel && <PurchaseTag text={r.lineLabel} />}</td>
                   <td style={{ ...td, fontSize: 12, whiteSpace: 'nowrap' }}>{r.orderLabel ?? '—'}</td>
-                  <td style={{ ...td, fontSize: 12, color: 'var(--text3)' }}>{r.spec || '—'}</td>
+                  <td style={{ ...td, fontSize: 12, color: 'var(--text2)' }}>{r.spec || '—'}</td>
                   <td style={{ ...td, textAlign: 'right', fontSize: 12, fontWeight: r.stockLengthMm != null ? 700 : 400, color: r.stockLengthMm != null ? 'var(--fg-e65100)' : 'var(--text3)' }}>
                     {r.stockLengthMm != null ? `${r.stockLengthMm}mm` : '—'}
                   </td>
                   <td style={{ ...td, textAlign: 'right' }}>{r.buyQty}</td>
                   <td style={{ ...td, textAlign: 'right', fontSize: 12, color: 'var(--text3)' }}>{r.purchaseWastePercentage ? `+${r.purchaseWastePercentage}%` : '—'}</td>
-                  <td style={{ ...td, color: 'var(--text3)' }}>{r.unit}</td>
+                  <td style={{ ...td, color: 'var(--text2)' }}>{r.unit}</td>
                   <td style={{ ...td, textAlign: 'right', fontWeight: 700, color: r.boughtQty > 0 ? 'var(--fg-16a34a)' : 'var(--text3)' }}>{r.boughtQty}</td>
                   <td style={{ ...td, textAlign: 'right', fontWeight: 700, color: r.remaining > 0 ? 'var(--fg-d97706)' : 'var(--fg-16a34a)' }}>{r.remaining}</td>
                   <td style={{ ...td, fontWeight: 600 }}>{warehouseName(r.warehouseCode, r.khoLabel)}</td>
@@ -280,21 +281,18 @@ export default function TheoDoiMuaHangPage() {
   // ── List view: theo từng PO ────────────────────────────────────────────────────
   return (
     <div>
-      <h2 style={pageTitle}>Theo dõi mua hàng</h2>
-      <div style={{ ...pageSubtitle, marginBottom: 'var(--space-6)' }}>
-        Các lệnh mua đã được Giám đốc duyệt, đang chờ hàng về — nhận hàng thực hiện ở Nhập kho.
-      </div>
+      <BossPageHeader
+        title="Theo dõi mua hàng"
+        subtitle="Các lệnh mua đã được Giám đốc duyệt, đang chờ hàng về — nhận hàng thực hiện ở Nhập kho."
+      />
 
       {proposals.length === 0 ? (
         <EmptyState icon={<Truck size={28} />} message="Không có lệnh mua nào đang chờ hàng về" />
       ) : (
         <div style={{ marginBottom: 'var(--space-6)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 'var(--space-3)' }}>
-            <Truck size={16} color="var(--fg-92400e)" />
-            <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--fg-92400e)' }}>Đang mua hàng</span>
-            <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 20, background: 'var(--bg-fef3c7)', color: 'var(--fg-92400e)', border: '1px solid var(--fg-fde68a)' }}>
-              {proposals.length}
-            </span>
+            <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>Đang mua hàng</span>
+            <Chip tone="neutral">{proposals.length}</Chip>
           </div>
 
           {isMobile ? (
@@ -302,7 +300,7 @@ export default function TheoDoiMuaHangPage() {
               proposals={proposals}
               onSelect={setSelectedId}
               badge={statusTag}
-              meta={p => p.deadline && <span style={deadlineTone(p.deadline)}>Deadline: {fmtDay(p.deadline)}</span>}
+              meta={p => p.deadline && <DeadlineText iso={p.deadline} prefix="Deadline: " />}
             />
           ) : (
           <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflowX: 'auto', background: 'var(--surface)' }}>
@@ -326,14 +324,14 @@ export default function TheoDoiMuaHangPage() {
                       onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface2)')}
                       onMouseLeave={e => (e.currentTarget.style.background = '')}
                     >
-                      <td style={{ ...td, fontWeight: 700, fontFamily: 'monospace' }}>{p.salesOrderCode ?? '—'}</td>
-                      <td style={{ ...td, fontFamily: 'monospace', color: 'var(--text3)' }}>{p.lenhCode}</td>
+                      <td style={{ ...td, fontWeight: 600, color: 'var(--text)', ...num }}>{p.salesOrderCode ?? '—'}</td>
+                      <td style={{ ...td, color: 'var(--text2)', ...num }}>{p.lenhCode}</td>
                       <td style={td}>
                         <span style={{ fontWeight: 600 }}>{p.skuCode}</span>
-                        {p.skuName && <span style={{ marginLeft: 6, color: 'var(--text3)', fontSize: 12 }}>{p.skuName}</span>}
+                        {p.skuName && <span style={{ marginLeft: 6, color: 'var(--text2)', fontSize: 12 }}>{p.skuName}</span>}
                       </td>
-                      <td style={{ ...td, ...deadlineTone(p.deadline), fontSize: 12 }}>
-                        {p.deadline ? fmtDay(p.deadline) : '—'}
+                      <td style={{ ...td, fontSize: 12 }}>
+                        <DeadlineText iso={p.deadline} />
                       </td>
                       <td style={td}>{statusTag(p)}</td>
                     </tr>

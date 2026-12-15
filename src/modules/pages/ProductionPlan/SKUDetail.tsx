@@ -19,6 +19,7 @@ import { STATUS_MAP } from '../../../constants/skuStatus'
 import { PROCESS_STEP_LABELS } from '../../../constants/processSteps'
 import { useIsCompact } from '../../../hooks/useMediaQuery'
 import { fmtQty } from '../../../utils/numberFormat'
+import { buttonStyle } from '../../../components/ui/Button'
 import { num, Segmented } from '../Boss/bossUi'
 
 /** Số trong bảng định mức: kiểu Việt (1,1978 · 1.318,2); không phải số thì giữ nguyên chữ. */
@@ -77,6 +78,10 @@ export function SkuMobileCard({ pf, onClick, selectable = false, checked = false
   checked?: boolean
   note?: React.ReactNode
 }) {
+  const code = pf.mfgProduct?.factoryCode ?? ''
+  const name = pf.mfgProduct?.name ?? ''
+  // Tên đã mở đầu bằng đúng mã rồi tới khoảng trắng / gạch (vd 'I69 – Tủ…'): chỉ in tên (rà giao diện 14/12).
+  const nameHasCode = !!code && name.startsWith(code) && /^[\s\-–—:]/.test(name.slice(code.length))
   return (
     <div className="card" {...focusAttr('SKU', pf.id)} onClick={onClick}
       style={{ padding: '12px 14px', cursor: 'pointer', display: 'flex', gap: 10, alignItems: 'flex-start', background: checked ? 'var(--bg-fef2f2)' : undefined, borderColor: checked ? 'var(--fg-fca5a5)' : undefined }}>
@@ -85,16 +90,16 @@ export function SkuMobileCard({ pf, onClick, selectable = false, checked = false
       )}
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
-          <div style={{ fontWeight: 700, wordBreak: 'break-word' }}>{pf.mfgProduct?.factoryCode}</div>
+          <div style={{ fontWeight: 700, wordBreak: 'break-word' }}>{nameHasCode ? pf.mfgProduct?.name : pf.mfgProduct?.factoryCode}</div>
           <SkuStatusBadge pf={pf} />
         </div>
-        {pf.mfgProduct?.name && pf.mfgProduct.name !== pf.mfgProduct.factoryCode && (
+        {pf.mfgProduct?.name && pf.mfgProduct.name !== pf.mfgProduct.factoryCode && !nameHasCode && (
           <div style={{ fontSize: 13, marginTop: 2, wordBreak: 'break-word' }}>{pf.mfgProduct.name}</div>
         )}
         {note}
-        <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 6, display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 6, display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
           <span>{pf.customerName ?? '—'}</span>
-          <span>{format(new Date(pf.createdAt), 'HH:mm · dd/MM/yyyy')}</span>
+          <span>{format(new Date(pf.createdAt), 'dd/MM/yyyy HH:mm')}</span>
         </div>
       </div>
     </div>
@@ -370,7 +375,7 @@ export function SKUDetail({
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 'var(--space-5)', flexWrap: 'wrap' }}>
         <button
           onClick={onBack}
-          style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 12px', background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13, cursor: 'pointer', flexShrink: 0 }}
+          style={{ ...buttonStyle('secondary', 'md'), flexShrink: 0 }}
         >
           <ChevronLeft size={16} /> Danh sách
         </button>
@@ -387,8 +392,8 @@ export function SKUDetail({
               </button>
             )}
           </div>
-          <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--text3)' }}>
-            Tạo lúc {format(new Date(pf.createdAt), 'HH:mm dd/MM/yyyy')}
+          <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--text2)' }}>
+            Tạo lúc {format(new Date(pf.createdAt), 'dd/MM/yyyy HH:mm')}
           </p>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
@@ -402,9 +407,9 @@ export function SKUDetail({
       {/* Info strip */}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 28px', padding: '10px 16px', background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 8, marginBottom: 20, fontSize: 13 }}>
         <SkuImageThumb url={pf.imageUrl} />
-        <span><span style={{ color: 'var(--text3)' }}>Mã nhà máy: </span><strong>{pf.mfgProduct?.factoryCode ?? '—'}</strong></span>
-        <span><span style={{ color: 'var(--text3)' }}>Khách hàng: </span><strong>{pf.customerName || '—'}</strong></span>
-        {pf.proposedAt && <span><span style={{ color: 'var(--text3)' }}>Thời gian tạo: </span><strong>{format(new Date(pf.proposedAt), 'dd/MM/yyyy')}</strong></span>}
+        <span><span style={{ color: 'var(--text2)' }}>Mã nhà máy: </span><strong>{pf.mfgProduct?.factoryCode ?? '—'}</strong></span>
+        <span><span style={{ color: 'var(--text2)' }}>Khách hàng: </span><strong>{pf.customerName || '—'}</strong></span>
+        {pf.proposedAt && <span><span style={{ color: 'var(--text2)' }}>Thời gian tạo: </span><strong>{format(new Date(pf.proposedAt), 'dd/MM/yyyy')}</strong></span>}
       </div>
 
       <div style={{ marginBottom: 20 }}>
@@ -442,14 +447,14 @@ export function SKUDetail({
               <button
                 onClick={handleApproveParts}
                 disabled={approvingParts || lockApproveParts}
-                style={{ padding: '8px 18px', minHeight: 36, fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none', cursor: approvingParts || lockApproveParts ? 'not-allowed' : 'pointer', background: lockApproveParts ? 'var(--bg-e5e7eb)' : 'var(--bg-2e7d32)', color: lockApproveParts ? 'var(--fg-9ca3af)' : '#fff', opacity: approvingParts ? 0.7 : 1 }}
+                style={{ padding: '8px 18px', minHeight: 36, fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none', cursor: approvingParts || lockApproveParts ? 'not-allowed' : 'pointer', background: lockApproveParts ? 'var(--bg-e5e7eb)' : 'var(--module-accent-solid, var(--bg-2563eb))', color: lockApproveParts ? 'var(--fg-9ca3af)' : '#fff', opacity: approvingParts ? 0.7 : 1 }}
               >{approvingParts ? 'Đang gửi...' : 'Xác nhận hoàn tất — Định mức mảnh'}</button>
             )}
             {showDetailActionBar && readyToForwardDetail && !!onApproveDetail && (
               <button
                 onClick={() => setConfirmApproveDetail(true)}
                 disabled={approvingDetail || lockApproveDetail}
-                style={{ padding: '8px 18px', minHeight: 36, fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none', cursor: approvingDetail || lockApproveDetail ? 'not-allowed' : 'pointer', background: lockApproveDetail ? 'var(--bg-e5e7eb)' : 'var(--bg-2e7d32)', color: lockApproveDetail ? 'var(--fg-9ca3af)' : '#fff', opacity: approvingDetail ? 0.7 : 1 }}
+                style={{ padding: '8px 18px', minHeight: 36, fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none', cursor: approvingDetail || lockApproveDetail ? 'not-allowed' : 'pointer', background: lockApproveDetail ? 'var(--bg-e5e7eb)' : 'var(--module-accent-solid, var(--bg-2563eb))', color: lockApproveDetail ? 'var(--fg-9ca3af)' : '#fff', opacity: approvingDetail ? 0.7 : 1 }}
               >{approvingDetail ? 'Đang gửi...' : 'Xác nhận hoàn tất — Định mức chi tiết'}</button>
             )}
           </div>
@@ -519,8 +524,8 @@ export function SKUDetail({
               padding: isCompact ? '8px 14px' : '8px 20px', fontSize: 13, whiteSpace: 'nowrap',
               fontWeight: detailTab === id ? 700 : 500,
               background: 'transparent', border: 'none', cursor: 'pointer',
-              color: detailTab === id ? 'var(--fg-2e7d32)' : 'var(--text2)',
-              borderBottom: detailTab === id ? '2px solid var(--fg-2e7d32)' : '2px solid transparent',
+              color: detailTab === id ? 'var(--module-accent, var(--blue))' : 'var(--text2)',
+              borderBottom: detailTab === id ? '2px solid var(--module-accent, var(--blue))' : '2px solid transparent',
               marginBottom: -1,
             }}
           >
@@ -575,7 +580,7 @@ export function SKUDetail({
                 style={{
                   padding: '8px 18px', minHeight: 36, fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none',
                   cursor: manhAllApproved && !approvingParts && !lockApproveParts ? 'pointer' : 'not-allowed',
-                  background: manhAllApproved && !lockApproveParts ? 'var(--bg-2e7d32)' : 'var(--bg-e5e7eb)',
+                  background: manhAllApproved && !lockApproveParts ? 'var(--module-accent-solid, var(--bg-2563eb))' : 'var(--bg-e5e7eb)',
                   color: manhAllApproved && !lockApproveParts ? '#fff' : 'var(--fg-9ca3af)',
                   opacity: approvingParts ? 0.7 : 1,
                 }}
@@ -663,7 +668,7 @@ export function SKUDetail({
                 style={{
                   padding: '8px 18px', minHeight: 36, fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none',
                   cursor: readyToForwardDetail && !approvingDetail && !lockApproveDetail ? 'pointer' : 'not-allowed',
-                  background: readyToForwardDetail && !lockApproveDetail ? 'var(--bg-2e7d32)' : 'var(--bg-e5e7eb)',
+                  background: readyToForwardDetail && !lockApproveDetail ? 'var(--module-accent-solid, var(--bg-2563eb))' : 'var(--bg-e5e7eb)',
                   color: readyToForwardDetail && !lockApproveDetail ? '#fff' : 'var(--fg-9ca3af)',
                   opacity: approvingDetail ? 0.7 : 1,
                 }}
@@ -791,7 +796,7 @@ export function SKUDetail({
               <button
                 onClick={() => void handleApproveDetail()}
                 disabled={approvingDetail}
-                style={{ padding: '9px 20px', fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none', cursor: approvingDetail ? 'not-allowed' : 'pointer', background: 'var(--bg-2e7d32)', color: '#fff', opacity: approvingDetail ? 0.7 : 1 }}
+                style={{ padding: '9px 20px', fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none', cursor: approvingDetail ? 'not-allowed' : 'pointer', background: 'var(--module-accent-solid, var(--bg-2563eb))', color: '#fff', opacity: approvingDetail ? 0.7 : 1 }}
               >{approvingDetail ? 'Đang xử lý...' : 'Xác nhận gửi'}</button>
             </div>
       </Modal>
@@ -969,12 +974,12 @@ function DetailLinesTable({ rows }: { rows: DetailRow[] }) {
       <table style={{ width: '100%', minWidth: 560, borderCollapse: 'collapse', fontSize: 13 }}>
         <thead>
           <tr style={{ background: 'var(--surface2)' }}>
-            <th style={{ width: 36, padding: '7px', textAlign: 'center', fontWeight: 600, color: 'var(--text2)', fontSize: 11 }}>#</th>
-            <th style={{ width: 90, padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 11 }}>Nhóm</th>
-            <th style={{ padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 11 }}>Vật tư</th>
-            <th style={{ padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 11 }}>Quy cách</th>
-            <th style={{ width: 100, padding: '7px 14px', textAlign: 'right', fontWeight: 600, color: 'var(--text2)', fontSize: 11 }}>Số lượng</th>
-            <th style={{ width: 70, padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 11 }}>ĐVT</th>
+            <th style={{ width: 36, padding: '7px', textAlign: 'center', fontWeight: 600, color: 'var(--text2)', fontSize: 12 }}>#</th>
+            <th style={{ width: 90, padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 12 }}>Nhóm</th>
+            <th style={{ padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 12 }}>Vật tư</th>
+            <th style={{ padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 12 }}>Quy cách</th>
+            <th style={{ width: 100, padding: '7px 14px', textAlign: 'right', fontWeight: 600, color: 'var(--text2)', fontSize: 12 }}>Số lượng</th>
+            <th style={{ width: 70, padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 12 }}>ĐVT</th>
           </tr>
         </thead>
         <tbody>
@@ -1015,16 +1020,14 @@ const CHILD_GROUP_LABELS: Record<ManhChildGroup, string> = {
   sat: 'Sắt', day: 'Dây', dinh: 'Đinh', tanRut: 'Tán rút', nutNhua: 'Nút nhựa',
   vatTuTP: 'Tự tính', vatTuThanhPham: 'Vật tư thành phẩm', go: 'Gỗ / vải / mút',
 }
+// Nhãn nhóm chỉ là chữ (không tô màu theo nhóm) - rà giao diện 14/12/2026.
+const CHILD_GROUP_NEUTRAL = { bg: 'transparent', fg: 'var(--text2)' }
 const CHILD_GROUP_BADGE: Record<ManhChildGroup, { bg: string; fg: string }> = {
-  sat: { bg: 'var(--bg-e3f2fd)', fg: 'var(--fg-1565c0)' },
-  day: { bg: 'var(--bg-fff3e0)', fg: 'var(--fg-e65100)' },
-  dinh: { bg: 'var(--bg-f3e5f5)', fg: 'var(--fg-7b1fa2)' },
-  tanRut: { bg: 'var(--bg-e8f5e9)', fg: 'var(--fg-2e7d32)' },
-  nutNhua: { bg: 'var(--bg-fce4ec)', fg: 'var(--fg-ad1457)' },
-  vatTuTP: { bg: 'var(--bg-ede7f6)', fg: 'var(--fg-4527a0)' },
-  vatTuThanhPham: { bg: 'var(--bg-e0f2f1)', fg: 'var(--fg-00695c)' },
-  go: { bg: 'var(--bg-fff3e0)', fg: 'var(--fg-ef6c00)' },
+  sat: CHILD_GROUP_NEUTRAL, day: CHILD_GROUP_NEUTRAL, dinh: CHILD_GROUP_NEUTRAL, tanRut: CHILD_GROUP_NEUTRAL,
+  nutNhua: CHILD_GROUP_NEUTRAL, vatTuTP: CHILD_GROUP_NEUTRAL, vatTuThanhPham: CHILD_GROUP_NEUTRAL, go: CHILD_GROUP_NEUTRAL,
 }
+// Chip công đoạn (Hàn / Sơn / Mảnh gỗ / Có đan): 1 kiểu trung tính.
+const STAGE_CHIP: React.CSSProperties = { fontSize: 11, fontWeight: 500, color: 'var(--text2)', background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 4, padding: '2px 7px', whiteSpace: 'nowrap' }
 
 // "Mảnh có đan" = phải có cả nhóm Dây VÀ nhóm Đinh (Nút nhựa/Tán rút không bắt buộc, khôi phục lại
 // điều kiện Đinh ở 2026-09-11 sau khi từng nới lỏng chỉ cần Dây ở 2026-09-04/09-05, DEC-11) - đúng
@@ -1053,9 +1056,9 @@ function ManhPiecesSection({
   const totalChildren = rows.reduce((s, r) => s + r.children.length, 0)
   return (
     <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
-      <div style={{ background: 'var(--bg-fef3c7)', padding: '8px 14px', borderBottom: '1px solid var(--border)' }}>
+      <div style={{ background: 'var(--surface2)', padding: '8px 14px', borderBottom: '1px solid var(--border)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-          <span style={{ color: 'var(--fg-b45309)', fontWeight: 700, fontSize: 12 }}>
+          <span style={{ color: 'var(--text)', fontWeight: 700, fontSize: 12 }}>
             Định mức mảnh <span style={{ fontWeight: 400, opacity: 0.7 }}>({rows.length} mảnh · {totalChildren} dòng vật tư)</span>
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -1113,13 +1116,13 @@ function ManhPiecesSection({
                 )}
                 <span style={{ fontSize: 12, color: 'var(--text3)' }}>{children.length} dòng vật tư</span>
                 <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
-                  {r.needsHan && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--fg-ef6c00)', background: 'var(--bg-fff3e0)', borderRadius: 4, padding: '2px 7px' }}>Hàn</span>}
-                  {r.needsSon && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--fg-00695c)', background: 'var(--bg-e0f2f1)', borderRadius: 4, padding: '2px 7px' }}>Sơn</span>}
-                  {r.needsGo && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--fg-4527a0)', background: 'var(--bg-ede7f6)', borderRadius: 4, padding: '2px 7px' }}>Mảnh gỗ</span>}
+                  {r.needsHan && <span style={STAGE_CHIP}>Hàn</span>}
+                  {r.needsSon && <span style={STAGE_CHIP}>Sơn</span>}
+                  {r.needsGo && <span style={STAGE_CHIP}>Mảnh gỗ</span>}
                   {(() => {
                     const { isWoven, missing } = wovenStatus(r)
                     return isWoven ? (
-                      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-2e7d32)' }}>✓ Có đan</span>
+                      <span style={{ ...STAGE_CHIP, color: 'var(--fg-2e7d32)' }}>✓ Có đan</span>
                     ) : (
                       <span
                         title={missing.length < WOVEN_GROUPS.length ? `Thiếu ${missing.map(g => CHILD_GROUP_LABELS[g]).join(', ')}` : undefined}
@@ -1133,18 +1136,18 @@ function ManhPiecesSection({
               </div>
               {children.length > 0 && (
                 <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', minWidth: 820, borderCollapse: 'collapse', fontSize: 13 }}>
+                <table style={{ width: '100%', minWidth: 940, borderCollapse: 'collapse', fontSize: 13, tableLayout: 'fixed' }}>
                   <thead>
                     <tr style={{ background: 'var(--surface2)' }}>
-                      <th style={{ width: 36, padding: '7px', textAlign: 'center', fontWeight: 600, color: 'var(--text2)', fontSize: 11 }}>#</th>
-                      <th style={{ width: 80, padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 11 }}>Nhóm</th>
-                      <th style={{ width: '22%', padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 11 }}>Vật tư</th>
-                      <th style={{ width: '14%', padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 11 }}>Quy cách</th>
-                      <th style={{ width: 90, padding: '7px 14px', textAlign: 'right', fontWeight: 600, color: 'var(--text2)', fontSize: 11 }}>Chiều dài / Số lượng/ĐVT</th>
-                      <th style={{ padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 11 }}>Công đoạn phôi</th>
-                      <th style={{ width: 90, padding: '7px 14px', textAlign: 'right', fontWeight: 600, color: 'var(--text2)', fontSize: 11 }}>Số lượng</th>
-                      <th style={{ width: 60, padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 11 }}>ĐVT</th>
-                      <th style={{ width: 60, padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 11 }}>Ảnh</th>
+                      <th style={{ width: 36, padding: '7px', textAlign: 'center', fontWeight: 600, color: 'var(--text2)', fontSize: 12 }}>#</th>
+                      <th style={{ width: 90, padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 12 }}>Nhóm</th>
+                      <th style={{ width: '26%', padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 12 }}>Vật tư</th>
+                      <th style={{ width: '12%', padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 12 }}>Quy cách</th>
+                      <th style={{ width: 110, padding: '7px 14px', textAlign: 'right', fontWeight: 600, color: 'var(--text2)', fontSize: 12 }}>Chiều dài / Số lượng/ĐVT</th>
+                      <th style={{ width: 130, padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 12 }}>Công đoạn phôi</th>
+                      <th style={{ width: 90, padding: '7px 14px', textAlign: 'right', fontWeight: 600, color: 'var(--text2)', fontSize: 12 }}>Số lượng</th>
+                      <th style={{ width: 60, padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 12 }}>ĐVT</th>
+                      <th style={{ width: 60, padding: '7px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--text2)', fontSize: 12 }}>Ảnh</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1154,7 +1157,7 @@ function ManhPiecesSection({
                       <tr key={c.id} style={{ borderTop: '1px solid var(--border)' }}>
                         <td style={{ textAlign: 'center', color: 'var(--text3)', fontSize: 12, padding: '9px 7px' }}>{i + 1}</td>
                         <td style={{ padding: '9px 14px' }}>
-                          <span style={{ fontSize: 11, fontWeight: 700, color: badge.fg, background: badge.bg, borderRadius: 4, padding: '2px 7px', whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: 12, fontWeight: 600, color: badge.fg, whiteSpace: 'nowrap' }}>
                             {CHILD_GROUP_LABELS[c.group]}
                           </span>
                         </td>
@@ -1177,10 +1180,12 @@ function ManhPiecesSection({
                               {c.processSteps.map(s => (
                                 <span
                                   key={s}
-                                  style={{
-                                    fontSize: 11, fontWeight: 500, color: 'var(--text2)', background: 'var(--surface2)',
-                                    border: '1px solid var(--border)', borderRadius: 4, padding: '2px 7px', whiteSpace: 'nowrap',
-                                  }}
+                                  style={s === 'CAT'
+                                    ? { fontSize: 12, color: 'var(--text2)', whiteSpace: 'nowrap', padding: '2px 0' }
+                                    : {
+                                      fontSize: 11, fontWeight: 500, color: 'var(--text2)', background: 'var(--surface2)',
+                                      border: '1px solid var(--border)', borderRadius: 4, padding: '2px 7px', whiteSpace: 'nowrap',
+                                    }}
                                 >
                                   {PROCESS_STEP_LABELS[s]}
                                 </span>

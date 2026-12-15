@@ -24,9 +24,11 @@ import MobileListCards from '../../../components/MobileListCards'
 import { pageSubtitle } from '../../../styles/typography'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
+import EmptyState from '../../../components/EmptyState'
+import { buttonStyle } from '../../../components/ui/Button'
 import { isTonChungRecipe, withoutTonChung } from '../Phoi/tonChungModel'
 
-const ACCENT = 'var(--fg-4527a0)'
+// Nền nút chữ trắng: màu đặc của phân hệ (không sáng lên ở giao diện tối như ACCENT).
 
 const th: React.CSSProperties = { padding: '10px 14px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', textAlign: 'left', whiteSpace: 'nowrap' }
 const thR: React.CSSProperties = { ...th, textAlign: 'right' }
@@ -101,11 +103,12 @@ export default function ChanNhomXuatSection() {
           <button onClick={() => setSelPi(null)} style={backBtn}>
             <ChevronLeft size={15} /> Quay lại
           </button>
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, fontFamily: 'monospace' }}><LenhCode piCode={selPi.piCode} /></h2>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}><LenhCode piCode={selPi.piCode} /></h2>
         </div>
-        <div style={{ color: 'var(--text3)', fontSize: 13, margin: '0 0 16px' }}>
-          Xuất nguyên liệu vào (vd Thanh nhôm) theo nhu cầu vật tư thành phẩm của cả lệnh này. Bấm “Thêm vào phiếu” → tạo phiếu xuất ở tab Phiếu xuất → ký, tải ảnh, xác nhận xuất → Phôi xác nhận nhận ở <b>Xác nhận nhận sắt</b>.
-        </div>
+        <details style={{ color: 'var(--text2)', fontSize: 13, margin: '0 0 16px' }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách làm</summary>
+          <div style={{ marginTop: 4 }}>Xuất nguyên liệu vào (vd Thanh nhôm) theo nhu cầu vật tư thành phẩm của cả lệnh này. Bấm “Thêm vào phiếu” → tạo phiếu xuất ở tab Phiếu xuất → ký, tải ảnh, xác nhận xuất → Phôi xác nhận nhận ở <b>Xác nhận nhận sắt</b>.</div>
+        </details>
 
         {hasTonChung && (
           <div style={{ ...card, padding: '10px 14px', marginBottom: 12, fontSize: 13, color: 'var(--text2)' }}>
@@ -116,9 +119,7 @@ export default function ChanNhomXuatSection() {
         {demandLoading ? <LoadingState /> : demandError ? (
           <div style={{ color: 'var(--fg-dc2626)', fontSize: 13 }}>Lỗi tải nhu cầu: {demandError}</div>
         ) : items.length === 0 ? (
-          <div style={{ ...card, padding: 24, textAlign: 'center', color: 'var(--text3)', fontSize: 13 }}>
-            Lệnh này chưa cần vật tư thành phẩm không gắn mảnh nào (vd chân nhôm).
-          </div>
+          <EmptyState message="Lệnh này chưa cần vật tư thành phẩm không gắn mảnh nào (vd chân nhôm)." />
         ) : (
           <div style={{ ...card, overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 820 }}>
@@ -140,10 +141,10 @@ export default function ChanNhomXuatSection() {
                   return (
                     <tr key={d.recipeId} style={{ borderTop: '1px solid var(--border)' }}>
                       <td style={{ ...td, fontWeight: 600 }}>
-                        {d.outputMaterialName} <span style={{ color: 'var(--text3)', fontWeight: 400 }}>({d.outputMaterialCode})</span>
+                        {d.outputMaterialName} <span style={{ color: 'var(--text2)', fontWeight: 400 }}>({d.outputMaterialCode})</span>
                       </td>
                       <td style={td}>
-                        {d.inputMaterialName} <span style={{ color: 'var(--text3)' }}>({d.inputMaterialCode})</span>
+                        {d.inputMaterialName} <span style={{ color: 'var(--text2)' }}>({d.inputMaterialCode})</span>
                       </td>
                       <td style={tdR}>{d.shortfallOutputQty.toLocaleString('vi-VN')}</td>
                       <td style={tdR}>{d.requiredInputQty.toLocaleString('vi-VN')}</td>
@@ -166,7 +167,7 @@ export default function ChanNhomXuatSection() {
                                 }}
                                 style={{ width: 70, padding: '4px 8px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)' }} />
                               <button onClick={() => xuat(d)} disabled={busy === d.recipeId}
-                                style={{ padding: '5px 14px', fontSize: 12, fontWeight: 600, border: 'none', borderRadius: 6, background: ACCENT, color: '#fff', cursor: busy === d.recipeId ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap' }}>
+                                style={buttonStyle('primary', 'sm', busy === d.recipeId)}>
                                 {busy === d.recipeId ? '...' : 'Thêm vào phiếu'}
                               </button>
                             </div>
@@ -192,7 +193,7 @@ export default function ChanNhomXuatSection() {
       </div>
 
       {isLoading ? <LoadingState /> : error ? <LoadErrorState error={error} onRetry={refetch} /> : isMobile ? (
-        <MobileListCards emptyText="Không có lệnh nào" items={piOptions.map(p => ({ key: p.productionInvoiceId, onClick: () => setSelPi(p), title: <b style={{ fontFamily: 'monospace' }}><LenhCode piCode={p.piCode} /></b>, meta: [] }))} />
+        <MobileListCards emptyText="Không có lệnh nào" items={piOptions.map(p => ({ key: p.productionInvoiceId, onClick: () => setSelPi(p), title: <b style={{ fontWeight: 600 }}><LenhCode piCode={p.piCode} /></b>, meta: [] }))} />
       ) : (
         <div style={card}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -206,7 +207,7 @@ export default function ChanNhomXuatSection() {
                 <tr key={p.productionInvoiceId} onClick={() => setSelPi(p)} style={{ borderTop: '1px solid var(--border)', cursor: 'pointer' }}
                   onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface2)')}
                   onMouseLeave={e => (e.currentTarget.style.background = '')}>
-                  <td style={{ ...td, fontFamily: 'monospace', fontWeight: 700 }}><LenhCode piCode={p.piCode} /></td>
+                  <td style={{ ...td, fontWeight: 600 }}><LenhCode piCode={p.piCode} /></td>
                 </tr>
               ))}
               {piOptions.length === 0 && (

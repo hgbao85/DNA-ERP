@@ -12,7 +12,9 @@ import SearchInput from '../../../components/SearchInput'
 import FilterPills from '../../../components/FilterPills'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle } from '../../../styles/typography'
+import { buttonStyle } from '../../../components/ui/Button'
+import EmptyState from '../../../components/EmptyState'
+import { BossPageHeader, Chip } from '../Boss/bossUi'
 import { listTh as thStyle, listTd as tdStyle } from '../../../styles/table'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
@@ -94,45 +96,36 @@ export default function SKUListPage({ readOnly = false }: { readOnly?: boolean }
   return (
     <div>
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: isMobile ? 14 : 24 }}>
-        <div>
-          <h2 style={{ ...pageTitle, margin: 0 }}>Danh sách SKU</h2>
-        </div>
-        {!readOnly && (
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            {!deleteMode ? (
-              <>
+      <BossPageHeader
+        title="Danh sách SKU"
+        actions={!readOnly ? (
+          !deleteMode ? (
+            <button
+              onClick={() => setDeleteMode(true)}
+              style={buttonStyle('secondary', 'md')}
+            >
+              <Trash2 size={14} color="var(--fg-dc2626)" /> Xóa SKU
+            </button>
+          ) : (
+            <>
+              {selectedIds.size > 0 && (
                 <button
-                  onClick={() => setDeleteMode(true)}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', fontSize: 13, fontWeight: 600, borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface2)', color: 'var(--text)', cursor: 'pointer' }}
+                  onClick={() => { setShowConfirm(true); setDeleteError(null) }}
+                  style={buttonStyle('danger', 'md')}
                 >
-                  <Trash2 size={14} color="var(--fg-dc2626)" /> Xóa SKU
+                  <Trash2 size={14} /> Xóa {selectedIds.size} mục
                 </button>
-              </>
-            ) : (
-              <>
-                {selectedIds.size > 0 && (
-                  <button
-                    onClick={() => { setShowConfirm(true); setDeleteError(null) }}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 16px', fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none', background: 'var(--bg-dc2626)', color: '#fff', cursor: 'pointer' }}
-                  >
-                    <Trash2 size={14} /> Xóa {selectedIds.size} mục
-                  </button>
-                )}
-                <button
-                  onClick={exitDeleteMode}
-                  style={{ padding: '8px 14px', fontSize: 13, fontWeight: 600, borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface2)', color: 'var(--text)', cursor: 'pointer' }}
-                >Hủy</button>
-              </>
-            )}
-          </div>
-        )}
-      </div>
+              )}
+              <button onClick={exitDeleteMode} style={buttonStyle('secondary', 'md')}>Hủy</button>
+            </>
+          )
+        ) : undefined}
+      />
 
       {/* Status filter + search */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
         <FilterPills options={FILTERS} active={statusFilter} onChange={setStatusFilter} countFor={countByStatus} />
-        <SearchInput value={search} onChange={setSearch} placeholder="Tìm SKU, tên sản phẩm, khách hàng..." />
+        <SearchInput value={search} onChange={setSearch} placeholder="Tìm SKU, tên sản phẩm, khách hàng..." width={isMobile ? 1000 : 280} />
       </div>
 
       {isLoading ? (
@@ -151,13 +144,11 @@ export default function SKUListPage({ readOnly = false }: { readOnly?: boolean }
           {displayed.map(pf => (
             <SkuMobileCard key={pf.id} pf={pf} selectable={deleteMode} checked={selectedIds.has(pf.id)}
               onClick={() => deleteMode ? toggleSelect(pf.id) : setSelectedPf(pf)}
-              note={<div style={{ marginTop: 4 }}><ContainerLoadHint containerLoad={pf.containerLoad} />{showLoadContMissingTag(pf.status, pf.containerLoad) && <div style={{ marginTop: 4 }}><span style={{ display: 'inline-block', padding: '2px 8px', fontSize: 11, fontWeight: 700, borderRadius: 20, background: 'var(--bg-fef3c7)', color: 'var(--fg-b45309)', border: '1px solid var(--fg-d97706)', whiteSpace: 'nowrap' }}>{LOAD_CONT_MISSING_LABEL}</span></div>}</div>} />
+              note={<div style={{ marginTop: 4 }}>{showLoadContMissingTag(pf.status, pf.containerLoad) ? <Chip tone="warn">{LOAD_CONT_MISSING_LABEL}</Chip> : <ContainerLoadHint containerLoad={pf.containerLoad} />}</div>} />
           ))}
 
           {displayed.length === 0 && (
-            <div className="card" style={{ padding: 30, textAlign: 'center', color: 'var(--text3)' }}>
-              {q ? 'Không tìm thấy kết quả' : 'Chưa có SKU nào'}
-            </div>
+            <EmptyState message={q ? 'Không tìm thấy kết quả' : 'Chưa có SKU nào'} />
           )}
         </div>
       ) : (
@@ -168,7 +159,7 @@ export default function SKUListPage({ readOnly = false }: { readOnly?: boolean }
               {/* Cột "#" (id trong DB) bỏ 2026-10-20 (changelog BE 10-08 mục 53) - không có nghĩa với người dùng. */}
               <col />
               <col style={{ width: 130 }} />
-              <col style={{ width: 130 }} />
+              <col style={{ width: 170 }} />
               <col style={{ width: 160 }} /><col style={{ width: 150 }} />
               {deleteMode && <col style={{ width: 44 }} />}
             </colgroup>
@@ -199,17 +190,24 @@ export default function SKUListPage({ readOnly = false }: { readOnly?: boolean }
                     <tr
                       {...focusAttr('SKU', pf.id)}
                       onClick={() => deleteMode ? toggleSelect(pf.id) : setSelectedPf(pf)}
-                      style={{ borderTop: '1px solid var(--border)', cursor: 'pointer', background: isChecked ? 'var(--bg-fef2f2)' : undefined }}
+                      style={{ height: 48, borderTop: '1px solid var(--border)', cursor: 'pointer', background: isChecked ? 'var(--bg-fef2f2)' : undefined }}
                       onMouseEnter={e => { if (!isChecked) e.currentTarget.style.background = deleteMode ? 'var(--bg-fff5f5)' : 'var(--bg-f0fdf4)' }}
                       onMouseLeave={e => { if (!isChecked) e.currentTarget.style.background = '' }}
                     >
                       <td style={{ ...tdStyle, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={`${pf.mfgProduct?.factoryCode ?? ''}${pf.mfgProduct?.name && pf.mfgProduct.name !== pf.mfgProduct.factoryCode ? ` — ${pf.mfgProduct.name}` : ''}`}>
-                        <span style={{ fontWeight: 600 }}>{pf.mfgProduct?.factoryCode}</span>
-                        {/* Form tạo SKU gán cùng 1 giá trị cho factoryCode lẫn name - trùng thì chỉ hiện 1 lần (như thẻ mobile ở SKUDetail.tsx). */}
-                        {pf.mfgProduct?.name && pf.mfgProduct.name !== pf.mfgProduct.factoryCode && (
+                        {/* Tên đã bắt đầu bằng mã (vd "I69 – Tủ 2 cửa") thì chỉ in tên, khỏi lặp mã. */}
+                        {pf.mfgProduct?.name && pf.mfgProduct.factoryCode && pf.mfgProduct.name.startsWith(pf.mfgProduct.factoryCode) && /^[\s\-–—:]/.test(pf.mfgProduct.name.slice(pf.mfgProduct.factoryCode.length)) ? (
+                          <span style={{ fontWeight: 600 }}>{pf.mfgProduct.name}</span>
+                        ) : (
                           <>
-                            <span style={{ color: 'var(--text3)', margin: '0 4px' }}>—</span>
-                            {pf.mfgProduct.name}
+                            <span style={{ fontWeight: 600 }}>{pf.mfgProduct?.factoryCode}</span>
+                            {/* Form tạo SKU gán cùng 1 giá trị cho factoryCode lẫn name - trùng thì chỉ hiện 1 lần (như thẻ mobile ở SKUDetail.tsx). */}
+                            {pf.mfgProduct?.name && pf.mfgProduct.name !== pf.mfgProduct.factoryCode && (
+                              <>
+                                <span style={{ color: 'var(--text3)', margin: '0 4px' }}>—</span>
+                                {pf.mfgProduct.name}
+                              </>
+                            )}
                           </>
                         )}
                       </td>
@@ -217,12 +215,12 @@ export default function SKUListPage({ readOnly = false }: { readOnly?: boolean }
                         {pf.customerName ?? '—'}
                       </td>
                       <td style={{ ...tdStyle, whiteSpace: 'nowrap', color: pf.containerLoad?.loadCont != null ? 'var(--text2)' : 'var(--text3)' }}>
-                        {pf.containerLoad?.loadCont != null ? <>{pf.containerLoad.loadCont} <span style={{ fontSize: 11, color: 'var(--text3)' }}>bộ/cont</span></> : '—'}
-                        {showLoadContMissingTag(pf.status, pf.containerLoad) && <div style={{ marginTop: 2, whiteSpace: 'normal' }}><span style={{ display: 'inline-block', padding: '2px 8px', fontSize: 11, fontWeight: 700, borderRadius: 20, background: 'var(--bg-fef3c7)', color: 'var(--fg-b45309)', border: '1px solid var(--fg-d97706)', whiteSpace: 'nowrap' }}>{LOAD_CONT_MISSING_LABEL}</span></div>}
+                        {pf.containerLoad?.loadCont != null ? <>{pf.containerLoad.loadCont} <span style={{ fontSize: 11, color: 'var(--text3)' }}>bộ/cont</span></> : (showLoadContMissingTag(pf.status, pf.containerLoad) ? null : '—')}
+                        {showLoadContMissingTag(pf.status, pf.containerLoad) && <div style={{ whiteSpace: 'nowrap' }}><Chip tone="warn">{LOAD_CONT_MISSING_LABEL}</Chip></div>}
                       </td>
                       <td style={tdStyle}><SkuStatusBadge pf={pf} /></td>
-                      <td style={{ ...tdStyle, whiteSpace: 'nowrap', color: 'var(--text3)', fontSize: 12 }}>
-                        {format(new Date(pf.createdAt), 'HH:mm · dd/MM/yyyy')}
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap', color: 'var(--text2)', fontSize: 12 }}>
+                        {format(new Date(pf.createdAt), 'dd/MM/yyyy HH:mm')}
                       </td>
                       {deleteMode && (
                         <td style={{ ...tdStyle, textAlign: 'center' }} onClick={e => e.stopPropagation()}>
@@ -238,7 +236,7 @@ export default function SKUListPage({ readOnly = false }: { readOnly?: boolean }
               })}
               {displayed.length === 0 && (
                 <tr>
-                  <td colSpan={deleteMode ? 6 : 5} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}>
+                  <td colSpan={deleteMode ? 6 : 5} style={{ padding: 32, textAlign: 'center', color: 'var(--text2)' }}>
                     {q ? 'Không tìm thấy kết quả' : 'Chưa có SKU nào'}
                   </td>
                 </tr>
@@ -267,7 +265,7 @@ export default function SKUListPage({ readOnly = false }: { readOnly?: boolean }
             <div style={{ border: '1px solid var(--fg-fca5a5)', borderRadius: 8, overflow: 'hidden', marginBottom: 20, maxHeight: 200, overflowY: 'auto' }}>
               {allItems.filter(pf => selectedIds.has(pf.id)).map((pf, i) => (
                 <div key={pf.id} style={{ padding: '9px 14px', fontSize: 13, borderTop: i > 0 ? '1px solid var(--fg-fca5a5)' : undefined, background: i % 2 === 0 ? 'var(--bg-fff5f5)' : 'var(--surface)' }}>
-                  <span style={{ fontWeight: 700, color: 'var(--fg-dc2626)', fontFamily: 'monospace' }}>{pf.mfgProduct?.factoryCode}</span>
+                  <span style={{ fontWeight: 700, color: 'var(--fg-dc2626)' }}>{pf.mfgProduct?.factoryCode}</span>
                   {pf.mfgProduct?.name && pf.mfgProduct.name !== pf.mfgProduct.factoryCode && (
                     <>
                       <span style={{ color: 'var(--text3)', margin: '0 6px' }}>—</span>

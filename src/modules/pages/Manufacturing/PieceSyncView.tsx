@@ -5,13 +5,12 @@ import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import { tableWrap, tableScrollBox, stickyHeaderRow, emptyBox } from '../../../styles/table'
 import { getPieceSyncBoard, type PieceSyncBoard, type PieceSyncRow } from '../../../services/piece-sync-board-api'
 import { useUrlState } from '../../../hooks/useUrlState'
-import { btnSecondary } from '../../../styles/buttons'
+import { buttonStyle } from '../../../components/ui/Button'
 import FilterPills from '../../../components/FilterPills'
-import { InfoNote } from '../Boss/bossUi'
+import { BossPageHeader, InfoNote } from '../Boss/bossUi'
 import { bottleneckLine, buildGroups, filterFromLoc, limitingText, pendingQcValue, stepsText, syncExplainText, type SyncFilter, type SyncGroup } from './pieceSyncModel'
 
 // "Đồng bộ Phôi – Hàn" (2026-11-04, changelog BE 2026-10-08 mục 59): mỗi dòng = lệnh × mảnh, so số mảnh Phôi đã đồng bộ (ước tính)
@@ -20,7 +19,9 @@ import { bottleneckLine, buildGroups, filterFromLoc, limitingText, pendingQcValu
 
 const fmt = (n: number) => n.toLocaleString('vi-VN')
 const NO_DATA = 'Mảnh chưa có định mức Phôi hoặc chưa tải được tiến độ Phôi'
-const num = (n: number | null) => (n === null ? <span title={NO_DATA} style={{ color: 'var(--text3)' }}>—</span> : fmt(n))
+// Số 0 hiện mờ (--text3) cho khỏi lẫn với số còn việc.
+const dim0 = (n: number) => (n === 0 ? <span style={{ color: 'var(--text3)' }}>0</span> : fmt(n))
+const num = (n: number | null) => (n === null ? <span title={NO_DATA} style={{ color: 'var(--text3)' }}>—</span> : dim0(n))
 const PENDING_QC_TIP = 'Số mảnh sẽ đồng bộ thêm khi KCS chấm đạt phần Phôi đã báo'
 // Cột "Chưa qua KCS": 0 hiện mờ cho khỏi lẫn với số còn việc; null/BE cũ hiện "—".
 const pendingQc = (n: number | null) => (n === 0 ? <span style={{ color: 'var(--text3)' }}>0</span> : num(n))
@@ -36,7 +37,6 @@ const FILTERS: { key: SyncFilter; label: string }[] = [
 
 const th: CSSProperties = { padding: '9px 10px', textAlign: 'right', fontSize: 12, fontWeight: 600, color: 'var(--text2)', whiteSpace: 'nowrap' }
 const td: CSSProperties = { padding: '8px 10px', textAlign: 'right', whiteSpace: 'nowrap' }
-/** Tiêu đề bảng chính được xuống 2 dòng: 9 cột phải vừa khung ~750 px ở màn 1024 px (có thanh bên), khỏi cuộn ngang. */
 const thWrap: CSSProperties = { ...th, whiteSpace: 'normal', verticalAlign: 'bottom', lineHeight: 1.3, minWidth: 64 }
 const stickyCol: CSSProperties = { position: 'sticky', left: 0, background: 'var(--surface)', zIndex: 1 }
 
@@ -136,14 +136,14 @@ function GroupHead({ g }: { g: SyncGroup }) {
   return (
     <div style={{ lineHeight: 1.45 }}>
       {/* 03/12: số LSX làm mã chính (tin sáng tổ Phôi + Tổng hợp lệnh SX gọi lệnh bằng LSX), mã PI để nhỏ bên cạnh. */}
-      <span style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--fg-1d4ed8)' }}>{g.lsxCode ?? g.piCode}</span>
+      <span style={{ fontWeight: 600, color: 'var(--module-accent, var(--fg-1d4ed8))' }}>{g.lsxCode ?? g.piCode}</span>
       <span style={{ fontWeight: 600 }}> · {g.skuCode}{g.skuName ? ` ${g.skuName}` : ''}</span>
       <span style={{ color: 'var(--text3)' }}> · {fmt(g.orderQuantity)} bộ{g.lsxCode ? ` · ${g.piCode}` : ''}</span>
-      <div style={{ fontSize: 12.5, color: 'var(--text2)' }}>
-        Phôi đủ bộ: <b>{s.phoiSets === null ? '—' : `${fmt(s.phoiSets)} bộ`}</b>
+      <div style={{ fontSize: 12, color: 'var(--text2)' }}>
+        Phôi đủ bộ: <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>{s.phoiSets === null ? '—' : `${fmt(s.phoiSets)} bộ`}</span>
         {/* Đã đủ bộ thì không có gì "nghẽn" - chỉ ghi khi còn thiếu. */}
         {s.phoiBottleneckPieceName && s.phoiSets !== null && s.phoiSets < g.orderQuantity && <> (nghẽn: {s.phoiBottleneckPieceName})</>}
-        {' · '}Hàn đủ bộ: <b>{s.hanSets === null ? '—' : `${fmt(s.hanSets)} bộ`}</b>
+        {' · '}Hàn đủ bộ: <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>{s.hanSets === null ? '—' : `${fmt(s.hanSets)} bộ`}</span>
         {g.waitingCount > 0 && <>{' · '}<b style={{ color: 'var(--amber)' }} title={WAITING_TIP}>Chưa có phôi: {fmt(g.waitingCount)} mảnh</b></>}
         {g.kcsWaitingCount > 0 && <>{' · '}<b style={{ color: 'var(--blue-text)' }} title={KCS_WAITING_TIP}>Chờ KCS: {fmt(g.kcsWaitingCount)} mảnh</b></>}
       </div>
@@ -218,19 +218,28 @@ export default function PieceSyncView({ viewSwitch = null }: { viewSwitch?: Reac
   const rows = useMemo(() => data?.rows ?? [], [data])
   const groups = useMemo(() => buildGroups(rows, search, filter), [rows, search, filter])
 
+  // Trong "Tổng hợp lệnh SX" (có thanh tab) giữ 1 tiêu đề cho cả 4 tab (B-03); mở riêng ở phân hệ Sản xuất thì giữ tên màn.
+  const refreshBtn = data ? (
+          <button type="button" onClick={reload} disabled={reloading} title="Tải lại" aria-label="Tải lại" style={{ ...buttonStyle('secondary', 'md'), cursor: reloading ? 'wait' : 'pointer', opacity: reloading ? 0.7 : 1 }}>
+            <RefreshCw size={13} />{reloading ? 'Đang tải…' : 'Tải lại'}
+          </button>
+  ) : null
+  const subtitleNode = data ? `Cập nhật lúc ${new Date(data.generatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}.` : undefined
   const header = (
-    <div style={{ marginBottom: 'var(--space-5)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-        {/* Trong "Tổng hợp lệnh SX" (có thanh tab) giữ 1 tiêu đề cho cả 4 tab (B-03); mở riêng ở phân hệ Sản xuất thì giữ tên màn. */}
-        <h2 style={{ ...pageTitle, margin: 0 }}>{viewSwitch ? 'Tổng hợp lệnh SX' : 'Đồng bộ Phôi – Hàn'}</h2>
-        {viewSwitch}
+    <>
+    <BossPageHeader
+      title={viewSwitch ? 'Tổng hợp lệnh SX' : 'Đồng bộ Phôi – Hàn'}
+      subtitle={isMobile ? undefined : subtitleNode}
+      actions={isMobile ? undefined : refreshBtn}
+    />
+    {isMobile && (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
+        <div style={{ flex: 1, minWidth: 0, fontSize: 13, color: 'var(--text2)' }}>{subtitleNode}</div>
+        <div style={{ flexShrink: 0 }}>{refreshBtn}</div>
       </div>
-      {data && (
-        <p style={{ ...pageSubtitle, margin: '2px 0 0' }}>
-          Cập nhật lúc {new Date(data.generatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}.
-        </p>
-      )}
-    </div>
+    )}
+    {viewSwitch}
+    </>
   )
 
   if (isLoading && !data) return <div>{header}<LoadingState /></div>
@@ -268,9 +277,6 @@ export default function PieceSyncView({ viewSwitch = null }: { viewSwitch?: Reac
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', maxWidth: '100%' }}>
           <FilterPills<SyncFilter> options={FILTERS} active={filter} onChange={setFilter} />
-          <button type="button" onClick={reload} disabled={reloading} title="Tải lại" style={{ ...btnSecondary, padding: '0 14px', minHeight: 36, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: reloading ? 'wait' : 'pointer', opacity: reloading ? 0.7 : 1 }}>
-            <RefreshCw size={13} /> {reloading ? 'Đang tải…' : 'Tải lại'}
-          </button>
         </div>
         <div style={{ position: 'relative', width: isMobile ? '100%' : 280 }}>
           <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text3)', pointerEvents: 'none' }} />
@@ -288,7 +294,7 @@ export default function PieceSyncView({ viewSwitch = null }: { viewSwitch?: Reac
           {groups.map(g => (
             <div key={g.key} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 12 }}>
               <GroupHead g={g} />
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', marginTop: 10 }}>
                 {g.rows.map(r => <MobilePiece key={rowKey(r)} row={r} expanded={open.has(rowKey(r))} onToggle={() => toggle(rowKey(r))} />)}
               </div>
             </div>
@@ -346,12 +352,12 @@ function GroupRows({ g, open, toggle, rowKey, detailWidth }: {
                 {r.hanAheadOfPhoi && <div style={{ marginTop: 2 }}><AheadTag /></div>}
                 {r.waitingTag && <div style={{ marginTop: 2 }}><WaitingBadge row={r} /></div>}
               </td>
-              <td style={td}>{fmt(r.requiredQty)}</td>
+              <td style={td}>{dim0(r.requiredQty)}</td>
               <td style={td}>{num(r.phoiSyncedQty)}</td>
               <td style={td} title={PENDING_QC_TIP}>{pendingQc(pendingQcValue(r))}</td>
               <td style={td}><Percent value={r.syncPercent} /></td>
-              <td style={td}>{fmt(r.hanDoneQty)}</td>
-              <td style={td}>{fmt(r.hanTodayQty)}</td>
+              <td style={td}>{dim0(r.hanDoneQty)}</td>
+              <td style={td}>{dim0(r.hanTodayQty)}</td>
               <td style={td}>{num(r.notWeldedQty)}</td>
               <td style={td}>{num(r.phoiNotSyncedQty)}</td>
             </tr>
@@ -385,12 +391,12 @@ function onToggleKey(e: KeyboardEvent, toggle: () => void) {
 function MobilePiece({ row: r, expanded, onToggle }: { row: PieceSyncRow; expanded: boolean; onToggle: () => void }) {
   const cell = (label: string, value: ReactNode) => (
     <div style={{ minWidth: 0 }}>
-      <div style={{ fontSize: 10.5, color: 'var(--text3)' }}>{label}</div>
+      <div style={{ fontSize: 12, color: 'var(--text2)' }}>{label}</div>
       <div style={{ fontWeight: 600 }}>{value}</div>
     </div>
   )
   return (
-    <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
+    <div style={{ borderTop: '1px solid var(--border)', overflow: 'hidden' }}>
       <div onClick={onToggle} onKeyDown={e => onToggleKey(e, onToggle)} role="button" tabIndex={0} aria-expanded={expanded}
         style={{ padding: 10, cursor: 'pointer' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
@@ -403,11 +409,11 @@ function MobilePiece({ row: r, expanded, onToggle }: { row: PieceSyncRow; expand
         {r.hanAheadOfPhoi && <div style={{ marginTop: 4 }}><AheadTag /></div>}
         {r.waitingTag && <div style={{ marginTop: 4 }}><WaitingBadge row={r} /></div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginTop: 8, fontSize: 13 }}>
-          {cell('SL mảnh cần', fmt(r.requiredQty))}
+          {cell('SL mảnh cần', dim0(r.requiredQty))}
           {cell('Phôi đã đồng bộ', num(r.phoiSyncedQty))}
           {cell('Chưa qua KCS', pendingQc(pendingQcValue(r)))}
-          {cell('Đã hàn luỹ kế', fmt(r.hanDoneQty))}
-          {cell('Hàn hôm nay', fmt(r.hanTodayQty))}
+          {cell('Đã hàn luỹ kế', dim0(r.hanDoneQty))}
+          {cell('Hàn hôm nay', dim0(r.hanTodayQty))}
           {cell('Còn chưa hàn (phôi đã đồng bộ)', num(r.notWeldedQty))}
           {cell('Phôi chưa đồng bộ', num(r.phoiNotSyncedQty))}
         </div>

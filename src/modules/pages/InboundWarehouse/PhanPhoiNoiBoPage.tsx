@@ -20,7 +20,6 @@
 import { useState } from 'react'
 import { useUrlParamValue } from '../../../hooks/useUrlState'
 import { pickSubTab } from './pickSubTab'
-import { Share2 } from 'lucide-react'
 import XuatSatPage from './XuatSatPage'
 import XuatVatTuThanhPhamPage from './XuatVatTuThanhPhamPage'
 import XuatVatTuTieuHaoPage from './XuatVatTuTieuHaoPage'
@@ -34,10 +33,9 @@ import { hanWarehouseHasPaint } from './handoverModel'
 import { useFetch } from '../../../hooks/useFetch'
 import { getHandoverPlanList, type HandoverKind } from '../../../services/stage-handover-api'
 import { IssueSlipCartProvider, useIssueSlipCart } from './IssueSlipCart'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import { useAuth } from '../../../context/AuthContext'
 import { warehouseKindOf, type WarehouseKind } from '../../../utils/warehouseKinds'
-import { UnderlineTabs } from '../Boss/bossUi'
+import { BossPageHeader, UnderlineTabs } from '../Boss/bossUi'
 
 type Sub = 'sat' | 'giao-doan' | 'vat-tu-tp' | 'han' | 'giao-khung' | 'son' | 'pallet' | 'dan' | 'phieu'
 
@@ -111,12 +109,10 @@ function PhanPhoiNoiBo() {
 
   return (
     <div style={{ maxWidth: 1280, margin: '0 auto' }}>
-      <h2 style={{ ...pageTitle, marginBottom: 2, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-        <Share2 size={20} /> Phân phối nội bộ
-      </h2>
-      <div style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
-        Kho cấp vật tư cho các tổ sản xuất: <b>sắt</b> cho Phôi, <b>vật tư hàn</b> cho Hàn, <b>vật tư sơn</b> cho Sơn.
-      </div>
+      <BossPageHeader
+        title="Phân phối nội bộ"
+        subtitle={<>Kho cấp vật tư cho các tổ sản xuất: <b>sắt</b> cho Phôi, <b>vật tư hàn</b> cho Hàn, <b>vật tư sơn</b> cho Sơn.</>}
+      />
 
       {/* Tab con = UnderlineTabs (cấp 1); số đỏ ở "Phiếu xuất" = số dòng trong giỏ phiếu. */}
       <UnderlineTabs ariaLabel="Phân phối nội bộ"

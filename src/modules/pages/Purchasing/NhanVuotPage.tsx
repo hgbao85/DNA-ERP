@@ -1,12 +1,11 @@
 'use client'
 import { useState } from 'react'
 import { format } from 'date-fns'
-import { PackagePlus } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { getOverReceiptStats } from '../../../services/purchase-receipts-api'
-import EmptyState from '../../../components/EmptyState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import LoadingState from '../../../components/LoadingState'
+import { BossPageHeader, AllClear } from '../Boss/bossUi'
 
 const th: React.CSSProperties = { padding: '8px 12px', fontWeight: 600, fontSize: 12, color: 'var(--text2)', textAlign: 'left' }
 const td: React.CSSProperties = { padding: '8px 12px', fontSize: 13 }
@@ -43,22 +42,24 @@ export default function NhanVuotPage() {
 
   return (
     <div>
-      <h2 style={pageTitle}>Nhận vượt</h2>
-      <div style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
-        Các lần Kho nhận nhiều hơn số còn chờ nhận của đơn đặt hàng. Phần vượt vào tồn chưa giữ cho lệnh nào, lần tính mua sau tự trừ.
-      </div>
+      <BossPageHeader
+        title="Nhận vượt"
+        subtitle="Các lần Kho nhận nhiều hơn số còn chờ nhận của đơn đặt hàng. Phần vượt vào tồn chưa giữ cho lệnh nào, lần tính mua sau tự trừ."
+      />
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 'var(--space-4)', fontSize: 13 }}>
         Từ <input type="date" value={from} max={to} onChange={e => e.target.value && setFrom(e.target.value)} style={input} aria-label="Từ ngày" />
         đến <input type="date" value={to} min={from} onChange={e => e.target.value && setTo(e.target.value)} style={input} aria-label="Đến ngày" />
-        {data && <span style={{ color: 'var(--text3)' }}>{data.items.length} lần nhận vượt</span>}
+        {data && <span style={{ color: 'var(--text2)' }}>{data.items.length} lần nhận vượt</span>}
       </div>
 
       {error && <div style={{ marginBottom: 12, fontSize: 13, color: 'var(--fg-dc2626, #dc2626)' }}>{error}</div>}
       {isLoading && !data ? (
-        <div style={{ fontSize: 13, color: 'var(--text3)' }}>Đang tải…</div>
+        <LoadingState label="Đang tải…" />
       ) : !data || data.items.length === 0 ? (
-        <EmptyState icon={<PackagePlus size={28} />} message="Không có lần nhận vượt nào trong khoảng ngày này" />
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12 }}>
+          <AllClear>Không có lần nhận vượt nào trong khoảng ngày này</AllClear>
+        </div>
       ) : (
         <>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 'var(--space-5)' }}>

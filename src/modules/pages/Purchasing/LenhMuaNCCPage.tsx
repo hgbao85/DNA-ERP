@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { focusAttr } from '../../../utils/notificationLink'
 import { Check, ChevronLeft, ClipboardList, FileCheck2, Pencil, Printer, Users, X } from 'lucide-react'
 import Modal from '../../../components/Modal'
+import { buttonStyle } from '../../../components/ui/Button'
 import { useInspection, PROPOSAL_STATUS_LABELS, itemStatusLabel, wasActuallyPurchased, type PurchaseProposal, type PurchaseProposalItem } from '../../../context/InspectionContext'
 import { useAuth, type User } from '../../../context/AuthContext'
 import { canWritePurchasing } from '../../../utils/writeAccess'
@@ -15,13 +16,12 @@ import { ItemCard, ProposalCards, PurchaseTag } from './mobileCards'
 import { purchaseLineLabel } from './purchaseLineLabel'
 import { deadlineKind, deadlineTone, fmtDay } from './deadlineTone'
 import { fmtQty } from '../../../utils/numberFormat'
-import { Chip } from '../Boss/bossUi'
+import { BossPageHeader, Chip, num } from '../Boss/bossUi'
 import { BossApproveModal, CancelSupplierOrderModal, CreateSupplierOrderModal, printSupplierOrderFile } from './SupplierOrderModals'
 import EmptyState from '../../../components/EmptyState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
 
 /** Hạn của lệnh: quá hạn = nhãn đỏ, hôm nay = nhãn vàng, còn hạn = chữ thường (cùng luật với màn Theo dõi mua hàng). */
-function DeadlineText({ iso, prefix }: { iso?: string | null; prefix?: string }) {
+export function DeadlineText({ iso, prefix }: { iso?: string | null; prefix?: string }) {
   if (!iso) return <>—</>
   const text = `${prefix ?? ''}${fmtDay(iso)}`
   const kind = deadlineKind(iso)
@@ -54,10 +54,10 @@ export default function LenhMuaNCCPage() {
 
   return (
     <div>
-      <h2 style={pageTitle}>Lệnh mua vật tư</h2>
-      <div style={{ ...pageSubtitle, marginBottom: 'var(--space-6)' }}>
-        Dựa vào số lượng cần mua dưới đây để làm phiếu so sánh giá, xin Sếp ký duyệt, rồi tải file đã ký lên để Kho được phép nhận hàng. Nhà cung cấp bán theo số tối thiểu thì sửa ô &quot;Số mua&quot; trước khi in phiếu (chỉ được tăng).
-      </div>
+      <BossPageHeader
+        title="Lệnh mua vật tư"
+        subtitle={<>Dựa vào số lượng cần mua dưới đây để làm phiếu so sánh giá, xin Sếp ký duyệt, rồi tải file đã ký lên để Kho được phép nhận hàng. Nhà cung cấp bán theo số tối thiểu thì sửa ô &quot;Số mua&quot; trước khi in phiếu (chỉ được tăng).</>}
+      />
 
       {proposals.length > 0 ? (
         <ProposalSection
@@ -153,7 +153,7 @@ function OthersSummary({ items }: { items: PurchaseProposalItem[] }) {
             <X size={17} />
           </button>
         </div>
-        <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 12 }}>Chỉ để xem - đồng nghiệp tự gom đơn và đặt hàng phần này.</div>
+        <div style={{ fontSize: 12, color: 'var(--text2)', marginBottom: 12 }}>Chỉ để xem - đồng nghiệp tự gom đơn và đặt hàng phần này.</div>
         <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 8 }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
@@ -174,9 +174,9 @@ function OthersSummary({ items }: { items: PurchaseProposalItem[] }) {
                 {g.items.map((item, idx) => (
                   <tr key={item.itemId ?? idx}>
                     <td style={{ ...cell, fontWeight: 600 }}>{item.name}</td>
-                    <td style={{ ...cell, fontSize: 12, color: 'var(--text3)' }}>{item.spec || '—'}</td>
+                    <td style={{ ...cell, fontSize: 12, color: 'var(--text2)' }}>{item.spec || '—'}</td>
                     <td style={{ ...cell, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmtQty(item.buyQty)}</td>
-                    <td style={{ ...cell, fontSize: 12, color: 'var(--text3)' }}>{item.unit}</td>
+                    <td style={{ ...cell, fontSize: 12, color: 'var(--text2)' }}>{item.unit}</td>
                   </tr>
                 ))}
               </tbody>
@@ -424,7 +424,7 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
                 stockLengthMm={item.stockLengthMm}
                 fields={[
                   { label: 'Tồn thực', value: <span style={{ fontVariantNumeric: 'tabular-nums', color: item.actualStock < 0 ? 'var(--fg-dc2626)' : undefined }}>{fmtQty(item.actualStock)}</span> },
-                  { label: 'Cần mua', value: <><b style={{ color: 'var(--fg-d97706)' }}>{fmtQty(item.buyQty)}</b> <span style={{ color: 'var(--text3)', fontSize: 11 }}>{item.unit}</span></> },
+                  { label: 'Cần mua', value: <><b style={{ color: 'var(--fg-d97706)' }}>{fmtQty(item.buyQty)}</b> <span style={{ color: 'var(--text2)', fontSize: 11 }}>{item.unit}</span></> },
                   { label: 'Số mua', value: item.itemId ? <OrderQtyCell item={item} onSave={q => onUpdateOrderQty(p.id, item.itemId!, q)} canEdit={canWrite} /> : fmtQty(item.purchaseQty) },
                   { label: 'Hao hụt', value: item.purchaseWastePercentage ? `+${item.purchaseWastePercentage}%` : '—' },
                   { label: 'Hàng về kho', value: warehouseName(item.warehouseCode, item.khoLabel) },
@@ -456,9 +456,9 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
               {items.map((item, idx) => (
                 <tr key={idx} style={{ borderTop: '1px solid var(--border)' }}>
                   {canWrite && (opts.selectable || opts.orderId) && <td style={td}>{opts.selectable ? checkbox(item) : removeBtn(item)}</td>}
-                  <td style={{ ...td, fontSize: 12, color: 'var(--text3)' }}>{warehouseName(item.warehouseCode, item.khoLabel)}</td>
+                  <td style={{ ...td, fontSize: 12, color: 'var(--text2)' }}>{warehouseName(item.warehouseCode, item.khoLabel)}</td>
                   <td style={{ ...td, fontWeight: 600 }}>{item.name}{purchaseLineLabel(item) && <PurchaseTag text={purchaseLineLabel(item)!} />}</td>
-                  <td style={{ ...td, fontSize: 12, color: 'var(--text3)' }}>{item.spec || '—'}</td>
+                  <td style={{ ...td, fontSize: 12, color: 'var(--text2)' }}>{item.spec || '—'}</td>
                   <td style={{ ...td, textAlign: 'right', fontSize: 12, fontWeight: item.stockLengthMm != null ? 700 : 400, color: item.stockLengthMm != null ? 'var(--fg-e65100)' : 'var(--text3)' }}>
                     {item.stockLengthMm != null ? `${item.stockLengthMm}mm` : '—'}
                   </td>
@@ -468,7 +468,7 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
                   <td style={{ ...td, textAlign: 'right' }}>
                     {item.itemId ? <OrderQtyCell item={item} onSave={q => onUpdateOrderQty(p.id, item.itemId!, q)} canEdit={canWrite} /> : fmtQty(item.purchaseQty)}
                   </td>
-                  <td style={{ ...td, color: 'var(--text3)' }}>{item.unit}</td>
+                  <td style={{ ...td, color: 'var(--text2)' }}>{item.unit}</td>
                 </tr>
               ))}
             </tbody>
@@ -489,7 +489,7 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
             <ChevronLeft size={14} /> Danh sách
           </button>
           <span style={{ fontSize: 13, color: 'var(--text3)' }}>/</span>
-          <span style={{ fontSize: 13, fontWeight: 700, fontFamily: 'monospace' }}>{p.salesOrderCode ?? '—'}</span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', ...num }}>{p.salesOrderCode ?? '—'}</span>
           <span style={{ fontSize: 13, color: 'var(--text2)' }}>{p.skuCode}{p.skuName ? ` — ${p.skuName}` : ''}</span>
           <div style={{ flex: 1 }} />
           {statusTag(p)}
@@ -508,15 +508,15 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
             {looseItems.length > 0 && (<div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', padding: '10px 14px', background: 'var(--surface2)' }}>
                 <span style={{ fontSize: 13, fontWeight: 700 }}>Chưa vào đơn đặt hàng</span>
-                {canWrite && <span style={{ fontSize: 12, color: 'var(--text3)' }}>Tick các vật tư mua cùng 1 nhà cung cấp rồi bấm &quot;Tạo đơn đặt hàng&quot;.</span>}
+                {canWrite && <span style={{ fontSize: 12, color: 'var(--text2)' }}>Tick các vật tư mua cùng 1 nhà cung cấp rồi bấm &quot;Tạo đơn đặt hàng&quot;.</span>}
               </div>
               {renderItems(looseItems, { selectable: true })}
               {canWrite && <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10, padding: '10px 14px', borderTop: '1px solid var(--border)' }}>
-                {checkedLoose.length > 0 && <span style={{ fontSize: 12, color: 'var(--text3)' }}>Đã chọn {checkedLoose.length}</span>}
+                {checkedLoose.length > 0 && <span style={{ fontSize: 12, color: 'var(--text2)' }}>Đã chọn {checkedLoose.length}</span>}
                 <button
                   onClick={() => setCreatingOrder(true)}
                   disabled={checkedLoose.length === 0}
-                  style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: isMobile ? '100%' : undefined, gap: 6, padding: '7px 18px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, background: checkedLoose.length === 0 ? 'var(--bg-93c5fd)' : 'var(--bg-2563eb)', color: '#fff', cursor: checkedLoose.length === 0 ? 'default' : 'pointer' }}
+                  style={{ ...buttonStyle('primary', 'md', checkedLoose.length === 0), width: isMobile ? '100%' : undefined }}
                 >
                   <ClipboardList size={14} /> Tạo đơn đặt hàng
                 </button>
@@ -527,7 +527,7 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
               <div key={order.id} style={{ borderTop: '1px solid var(--border)' }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', padding: '10px 14px', background: 'var(--bg-fffbeb)' }}>
                   <span style={{ fontSize: 13, fontWeight: 700 }}>Đơn đặt hàng {order.label}</span>
-                  <span style={{ fontSize: 12, color: 'var(--text3)' }}>chờ phiếu Sếp ký</span>
+                  <span style={{ fontSize: 12, color: 'var(--text2)' }}>chờ phiếu Sếp ký</span>
                 </div>
                 {renderItems(order.items, { orderId: order.id })}
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '10px 14px', borderTop: '1px solid var(--fg-fde68a)', background: 'var(--bg-fffbeb)', flexWrap: 'wrap' }}>
@@ -545,7 +545,7 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
                   </button>}
                   {canWrite && <button
                     onClick={() => setApprovingOrder(order)}
-                    style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '7px 18px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, background: 'var(--bg-2563eb)', color: '#fff', cursor: 'pointer' }}
+                    style={buttonStyle('primary', 'md')}
                   >
                     <FileCheck2 size={14} /> Sếp đã duyệt
                   </button>}
@@ -560,7 +560,7 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', padding: '10px 14px', background: 'var(--surface2)' }}>
               <span style={{ fontSize: 13, fontWeight: 700 }}>Đã xử lý</span>
               <span style={{ fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 20, background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text2)' }}>{doneItems.length}</span>
-              <span style={{ fontSize: 12, color: 'var(--text3)' }}>theo dõi tiếp ở &quot;Theo dõi mua hàng&quot; / &quot;Lịch sử đã mua&quot;</span>
+              <span style={{ fontSize: 12, color: 'var(--text2)' }}>theo dõi tiếp ở &quot;Theo dõi mua hàng&quot; / &quot;Lịch sử đã mua&quot;</span>
             </div>
             {isMobile ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 10 }}>
@@ -590,7 +590,7 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
                   {doneItems.map((item, idx) => (
                     <tr key={idx} style={{ borderTop: '1px solid var(--border)' }}>
                       <td style={{ ...td, fontWeight: 600 }}>{item.name}</td>
-                      <td style={{ ...td, fontSize: 12, color: 'var(--text3)' }}>{item.spec || '—'}</td>
+                      <td style={{ ...td, fontSize: 12, color: 'var(--text2)' }}>{item.spec || '—'}</td>
                       <td style={{ ...td, textAlign: 'right', fontSize: 12, fontWeight: item.stockLengthMm != null ? 700 : 400, color: item.stockLengthMm != null ? 'var(--fg-e65100)' : 'var(--text3)' }}>
                         {item.stockLengthMm != null ? `${item.stockLengthMm}mm` : '—'}
                       </td>
@@ -651,13 +651,8 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
   return (
     <div style={{ marginBottom: 'var(--space-6)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 'var(--space-3)' }}>
-        <ClipboardList size={16} color="var(--fg-d97706)" />
-        <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--fg-92400e)' }}>Đề xuất mua từ Quản lý SX</span>
-        {pendingCount > 0 && (
-          <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 20, background: 'var(--bg-fef3c7)', color: 'var(--fg-92400e)', border: '1px solid var(--fg-fde68a)' }}>
-            {pendingCount} chờ xử lý
-          </span>
-        )}
+        <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>Đề xuất mua từ Quản lý SX</span>
+        {pendingCount > 0 && <Chip tone="neutral">{pendingCount} chờ xử lý</Chip>}
       </div>
 
       {isMobile ? (
@@ -690,13 +685,13 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
                   onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface2)')}
                   onMouseLeave={e => (e.currentTarget.style.background = '')}
                 >
-                  <td style={{ ...td, fontWeight: 700, fontFamily: 'monospace' }}>{p.salesOrderCode ?? '—'}</td>
-                  <td style={{ ...td, fontFamily: 'monospace', color: 'var(--text3)' }}>{p.lenhCode}</td>
+                  <td style={{ ...td, fontWeight: 600, color: 'var(--text)', ...num }}>{p.salesOrderCode ?? '—'}</td>
+                  <td style={{ ...td, color: 'var(--text2)', ...num }}>{p.lenhCode}</td>
                   <td style={td}>
                     <span style={{ fontWeight: 600 }}>{p.skuCode}</span>
-                    {p.skuName && <span style={{ marginLeft: 6, color: 'var(--text3)', fontSize: 12 }}>{p.skuName}</span>}
+                    {p.skuName && <span style={{ marginLeft: 6, color: 'var(--text2)', fontSize: 12 }}>{p.skuName}</span>}
                   </td>
-                  <td style={{ ...td, color: 'var(--text3)', fontSize: 12 }}>
+                  <td style={{ ...td, color: 'var(--text2)', fontSize: 12 }}>
                     <DeadlineText iso={p.deadline} />
                   </td>
                   <td style={td}>{statusTag(p)}</td>

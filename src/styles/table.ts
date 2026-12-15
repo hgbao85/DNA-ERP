@@ -5,7 +5,7 @@ export const th: CSSProperties = { padding: '9px 14px', fontWeight: 600, fontSiz
 export const td: CSSProperties = { padding: '9px 14px' }
 
 /** Style dùng chung cho <th>/<td> của các bảng danh sách SKU (cột rộng hơn, màu nhạt hơn). */
-export const listTh: CSSProperties = { padding: '10px 14px', fontWeight: 600, fontSize: 12, color: 'var(--text3)' }
+export const listTh: CSSProperties = { padding: '10px 14px', fontWeight: 600, fontSize: 12, color: 'var(--text2)' }
 export const listTd: CSSProperties = { padding: '11px 14px' }
 
 /** Compact variant dùng trong các trang kho (nhập/xuất) — padding nhỏ hơn để vừa nhiều cột. */
@@ -19,7 +19,7 @@ export const tableWrap: CSSProperties = { background: 'var(--surface)', border: 
 export const tbl: CSSProperties       = { width: '100%', minWidth: 600, borderCollapse: 'collapse', fontSize: 13, tableLayout: 'fixed' }
 export const row: CSSProperties       = { borderTop: '1px solid var(--border)', cursor: 'pointer' }
 export const badge: CSSProperties     = { display: 'inline-block', fontSize: 11, fontWeight: 700, padding: '2px 10px', borderRadius: 20 }
-export const emptyBox: CSSProperties  = { padding: 48, textAlign: 'center', color: 'var(--text3)', border: '1px solid var(--border)', borderRadius: 12, fontSize: 14 }
+export const emptyBox: CSSProperties  = { padding: '20px 24px', textAlign: 'center', color: 'var(--text2)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, fontSize: 13 }
 
 /** Khung cuộn RIÊNG cho phần <table> khi muốn header dính (sticky) - áp vào div bọc TRỰC TIẾP
  *  <table>, KHÔNG áp vào tableWrap ngoài cùng nếu wrap đó còn chứa footer/phân trang (footer sẽ bị

@@ -54,7 +54,7 @@ interface Props {
 export default function BookingTable({ bookings, onOpen, isMobile }: Props) {
   if (bookings.length === 0) {
     return (
-      <div style={{ padding: '40px 24px', textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, color: 'var(--text3)' }}>
+      <div style={{ padding: '40px 24px', textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, color: 'var(--text2)' }}>
         Chưa có booking nào
       </div>
     )
@@ -78,20 +78,27 @@ export default function BookingTable({ bookings, onOpen, isMobile }: Props) {
                 <div style={{ fontWeight: 700, color: 'var(--blue)', wordBreak: 'break-word' }}>{b.bookingNo}</div>
                 <div style={{ fontSize: 13, color: 'var(--text2)' }}>{b.customerName}</div>
               </div>
-              <StatusPill status={b.status} />
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'flex-end', flexShrink: 0 }}>
+                <StatusPill status={b.status} />
+                {b.status !== 'CANCELLED' && b.status !== 'SHIPPED' && b.lines.length > 0 && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <span style={{ fontSize: 11, color: 'var(--text2)' }}>Hàng</span>
+                    <ReadyBadge booking={b} />
+                  </span>
+                )}
+              </div>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 10px', fontSize: 12, marginTop: 10 }}>
-              <span style={{ color: 'var(--text3)' }}>PI/PO</span><span>{b.orderCodes.join(', ') || '—'}</span>
-              <span style={{ color: 'var(--text3)' }}>Số lượng</span><span>{fmtContainerQty(b)} · POD {b.pod}</span>
-              <span style={{ color: 'var(--text3)' }}>Lấy cont</span><span>{fmtDay(b.pickupDate) || '—'}{b.pickupPlace ? ` · ${b.pickupPlace}` : ''}</span>
-              <span style={{ color: 'var(--text3)' }}>CUT OFF</span>
+              <span style={{ color: 'var(--text2)' }}>CUT OFF</span>
               <span>{b.cutOffAt ? <span style={{ ...CUTOFF_STYLE, padding: '1px 6px', borderRadius: 3 }}>{fmtVnDateTime(b.cutOffAt)}</span> : '—'}</span>
-              <span style={{ color: 'var(--text3)' }}>Cắt SI</span><span>{fmtVnDateTime(b.cutSiAt) || '—'}</span>
-              <span style={{ color: 'var(--text3)' }}>ETD</span><span>{fmtDay(b.etd) || '—'}</span>
-              {b.vesselVoyage && <><span style={{ color: 'var(--text3)' }}>Tàu</span><span>{b.vesselVoyage}</span></>}
-              <span style={{ color: 'var(--text3)' }}>Kho gom</span><span>{b.warehouseName ?? '—'}</span>
-              <span style={{ color: 'var(--text3)' }}>Khối</span><span><FillText b={b} /></span>
-              <span style={{ color: 'var(--text3)' }}>Hàng</span><span><ReadyBadge booking={b} /></span>
+              <span style={{ color: 'var(--text2)' }}>PI/PO</span><span>{b.orderCodes.join(', ') || '—'}</span>
+              <span style={{ color: 'var(--text2)' }}>Số lượng</span><span>{fmtContainerQty(b)} · POD {b.pod}</span>
+              <span style={{ color: 'var(--text2)' }}>Lấy cont</span><span>{fmtDay(b.pickupDate) || '—'}{b.pickupPlace ? ` · ${b.pickupPlace}` : ''}</span>
+              <span style={{ color: 'var(--text2)' }}>Cắt SI</span><span>{fmtVnDateTime(b.cutSiAt) || '—'}</span>
+              <span style={{ color: 'var(--text2)' }}>ETD</span><span>{fmtDay(b.etd) || '—'}</span>
+              {b.vesselVoyage && <><span style={{ color: 'var(--text2)' }}>Tàu</span><span>{b.vesselVoyage}</span></>}
+              <span style={{ color: 'var(--text2)' }}>Kho gom</span><span>{b.warehouseName ?? '—'}</span>
+              <span style={{ color: 'var(--text2)' }}>Khối</span><span><FillText b={b} /></span>
             </div>
             {b.lines.length > 0 && <div style={{ fontSize: 12, marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--border)' }}><SkuLines b={b} /></div>}
             {b.note && <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 8, wordBreak: 'break-word' }}>{b.note}</div>}
@@ -108,7 +115,7 @@ export default function BookingTable({ bookings, onOpen, isMobile }: Props) {
         <thead>
           <tr style={{ borderBottom: '1px solid var(--border)', background: 'var(--surface2)' }}>
             {HEADERS.map(h => (
-              <th key={h} style={{ padding: '10px', fontSize: 12, color: 'var(--text3)', fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>
+              <th key={h} style={{ padding: '10px', fontSize: 12, color: 'var(--text2)', fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>
             ))}
           </tr>
         </thead>
@@ -122,7 +129,7 @@ export default function BookingTable({ bookings, onOpen, isMobile }: Props) {
               onMouseEnter={e => { e.currentTarget.style.background = 'var(--surface2)' }}
               onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
             >
-              <td style={{ ...td, color: 'var(--text3)' }}>{i + 1}</td>
+              <td style={{ ...td, color: 'var(--text2)' }}>{i + 1}</td>
               <td style={{ ...td, fontWeight: 600 }}>{b.customerName}</td>
               <td style={td}>{orDash(b.orderCodes.join(', '))}</td>
               <td style={{ ...td, minWidth: 220 }}><SkuLines b={b} /></td>

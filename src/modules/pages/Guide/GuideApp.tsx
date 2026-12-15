@@ -8,6 +8,7 @@ import { roleInfo } from './types';
 import { searchArticles } from './search';
 import { markVisited, isVisited, getLastVisited } from './progress';
 import ArticleView, { type TabKey } from './ArticleView';
+import { useIsMobile } from '../../../hooks/useMediaQuery';
 import ErrorsHub from './ErrorsHub';
 import CommandPalette from './CommandPalette';
 import {
@@ -73,6 +74,7 @@ function readErrorsHubFromUrl(): boolean {
 
 function GroupCard({ group, onOpen, delayMs = 0 }: { group: GuideGroup; onOpen: () => void; delayMs?: number }) {
   const [hover, setHover] = useState(false);
+  const isMobile = useIsMobile();
   return (
     <button
       onClick={onOpen}
@@ -86,6 +88,7 @@ function GroupCard({ group, onOpen, delayMs = 0 }: { group: GuideGroup; onOpen: 
         boxShadow: hover ? '0 10px 24px rgba(15,23,42,0.09)' : '0 1px 2px rgba(15,23,42,0.04)',
         transition: 'box-shadow 0.18s ease, border-color 0.18s ease',
         animationDelay: `${delayMs}ms`,
+        flex: group.id === 'journey' && !isMobile ? '2 1 474px' : '1 1 230px', minWidth: 0,
       }}
     >
       <span style={{
@@ -211,7 +214,7 @@ function WelcomePane({ myRoles, onOpenArticle }: { myRoles: GuideRole[]; onOpenA
           <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text3)', marginBottom: 13 }}>
             Dành cho bạn ({myRoles.map(r => roleInfo(r).label).join(', ')})
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 14 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
             {forMe.map((g, i) => (
               <GroupCard key={g.id} group={g} onOpen={() => g.articles[0] && onOpenArticle(g.articles[0].id)} delayMs={i * 30} />
             ))}
@@ -222,7 +225,7 @@ function WelcomePane({ myRoles, onOpenArticle }: { myRoles: GuideRole[]; onOpenA
       <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text3)', marginBottom: 13 }}>
         Toàn bộ nhóm hướng dẫn
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 14 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
         {GUIDE_GROUPS.map((g, i) => (
           <GroupCard key={g.id} group={g} onOpen={() => g.articles[0] && onOpenArticle(g.articles[0].id)} delayMs={forMe.length * 30 + i * 30} />
         ))}
@@ -503,6 +506,7 @@ export default function GuideApp({ onBack }: Props) {
           .dna-guide-shell .dna-guide-overlay { display: block; }
           .dna-guide-shell .dna-guide-drawer-close { display: flex; }
           .dna-guide-shell .dna-guide-kbd-hint { display: none; }
+          .dna-guide-shell .dna-guide-crumb { min-height: 32px; }
         }
         .dna-guide-shell .dna-guide-overlay { display: none; }
         .dna-guide-shell input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-bg); }
@@ -692,9 +696,9 @@ export default function GuideApp({ onBack }: Props) {
           >
             <Menu size={14} />
           </button>
-          <button onClick={goHome} style={{
+          <button className="dna-guide-crumb" onClick={goHome} style={{
             display: 'flex', alignItems: 'center', gap: 6, border: 'none', background: 'transparent', cursor: 'pointer',
-            padding: '4px 6px', fontSize: 12.5, color: (active || errorsHubOpen) ? 'var(--text3)' : 'var(--text)', fontWeight: 600,
+            padding: '4px 6px', whiteSpace: 'nowrap', fontSize: 12.5, color: (active || errorsHubOpen) ? 'var(--text3)' : 'var(--text)', fontWeight: 600,
           }}>
             <Home size={13} /> Trang chủ
           </button>

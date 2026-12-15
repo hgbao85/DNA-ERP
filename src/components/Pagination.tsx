@@ -11,20 +11,21 @@ interface PaginationProps {
   pageSizeOptions?: number[]
 }
 
-// A-09 (11/12/2026): nút trang 36 px trên điện thoại (ngón tay), 28 px trên máy tính.
-const navBtn = (disabled: boolean, size = 28) => ({
+// A-09 (11/12/2026): nút trang 36 px trên điện thoại (ngón tay); máy tính 32 px (rà 14/12, chuẩn nút cỡ nhỏ).
+const navBtn = (disabled: boolean, size = 32) => ({
   display: 'flex', alignItems: 'center', justifyContent: 'center',
   width: size, height: size, padding: 0,
   border: '1px solid var(--border)', borderRadius: 'var(--radius)',
-  background: 'var(--surface2)', color: 'var(--text)',
+  background: 'var(--surface)', color: 'var(--text)',
   cursor: disabled ? 'not-allowed' as const : 'pointer' as const,
   opacity: disabled ? 0.4 : 1,
 })
 
-const pageBtn = (active: boolean, size = 28) => ({
+// G-23 (14/12): trang đang chọn theo màu phân hệ (trước tô đen #1f2937, lệch màu nhấn).
+const pageBtn = (active: boolean, size = 32) => ({
   minWidth: size, height: size, padding: '0 6px',
-  border: `1px solid ${active ? 'var(--fg-1f2937)' : 'var(--border)'}`, borderRadius: 'var(--radius)',
-  background: active ? 'var(--bg-1f2937)' : 'var(--surface)',
+  border: `1px solid ${active ? 'var(--module-accent-solid, var(--bg-1f2937))' : 'var(--border)'}`, borderRadius: 'var(--radius)',
+  background: active ? 'var(--module-accent-solid, var(--bg-1f2937))' : 'var(--surface)',
   color: active ? '#fff' : 'var(--text2)',
   fontSize: 12, fontWeight: active ? 700 : 500, cursor: 'pointer' as const,
 })
@@ -46,7 +47,7 @@ export default function Pagination({
   page, pageSize, total, onPageChange, onPageSizeChange, pageSizeOptions = [10, 20, 50],
 }: PaginationProps) {
   const isMobile = useIsMobile()
-  const btnSize = isMobile ? 36 : 28
+  const btnSize = isMobile ? 36 : 32
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1
   const to = Math.min(page * pageSize, total)
@@ -55,7 +56,7 @@ export default function Pagination({
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 14px', flexWrap: 'wrap' }}>
-      <div style={{ fontSize: 12, color: 'var(--text3)' }}>
+      <div style={{ fontSize: 12, color: 'var(--text2)' }}>
         Hiển thị {from}-{to} trong {total}
       </div>
 
@@ -70,6 +71,8 @@ export default function Pagination({
           </select>
         )}
 
+        {/* G-23: chỉ 1 trang thì không vẽ nút trang (vẫn giữ dòng "Hiển thị" và ô chọn số dòng / trang). */}
+        {totalPages > 1 && <>
         <button style={navBtn(page <= 1, btnSize)} disabled={page <= 1} onClick={() => onPageChange(page - 1)} aria-label="Trang trước">
           <ChevronLeft size={14} />
         </button>
@@ -83,6 +86,7 @@ export default function Pagination({
         <button style={navBtn(page >= totalPages, btnSize)} disabled={page >= totalPages} onClick={() => onPageChange(page + 1)} aria-label="Trang sau">
           <ChevronRight size={14} />
         </button>
+        </>}
       </div>
     </div>
   )

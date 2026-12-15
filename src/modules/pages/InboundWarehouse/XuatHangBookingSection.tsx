@@ -9,7 +9,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { format } from 'date-fns'
-import { CheckCircle, Printer, Ship, Upload, X } from 'lucide-react'
+import { CheckCircle, Printer, Upload, X } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import { useViTriKhoEnabled } from '../../../hooks/useViTriKhoEnabled'
 import { getPickList } from '../../../services/vi-tri-kho-api'
@@ -24,16 +24,14 @@ import { errMsg } from '../../../utils/errors'
 import { focusAttr } from '../../../utils/notificationLink'
 import { box, esc, khoCheckboxes, openSlipPrint } from './slipPrintTemplate'
 import { BOOKING_SHIPPED_EVENT } from './chonKhoModel'
+import EmptyState from '../../../components/EmptyState'
+import { buttonStyle } from '../../../components/ui/Button'
 
 const th: React.CSSProperties = { padding: '8px 12px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', textAlign: 'left', whiteSpace: 'nowrap' }
 const td: React.CSSProperties = { padding: '8px 12px', fontSize: 13, verticalAlign: 'middle' }
 const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden', marginBottom: 16 }
 const head: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '10px 14px', background: 'var(--surface2)', borderBottom: '1px solid var(--border)' }
 const input: React.CSSProperties = { width: 80, padding: '6px 8px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)' }
-const btn = (enabled: boolean, color = 'var(--bg-2563eb)'): React.CSSProperties => ({
-  display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 14px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8,
-  background: enabled ? color : 'var(--surface2)', color: enabled ? '#fff' : 'var(--text3)', cursor: enabled ? 'pointer' : 'not-allowed', whiteSpace: 'nowrap',
-})
 const ghost: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', fontSize: 12, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer' }
 
 const day = (d: string | null) => (d ? format(new Date(d), 'dd/MM/yyyy') : '—')
@@ -53,10 +51,10 @@ export default function XuatHangBookingSection() {
 
   return (
     <div style={{ marginBottom: 24 }}>
-      <h3 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 4px', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-        <Ship size={17} /> Xuất hàng theo booking
+      <h3 style={{ fontSize: 14, fontWeight: 650, color: 'var(--text)', margin: '0 0 4px' }}>
+        Xuất hàng theo booking
       </h3>
-      <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 12 }}>
+      <div style={{ fontSize: 12, color: 'var(--text2)', marginBottom: 12 }}>
         Booking Sales đã xác nhận, gom hàng về kho này. Đóng cont xong: nhập số thực xuất → In phiếu xuất → người nhận ký → tải ảnh → Xác nhận đã xuất.
       </div>
       {notice && (
@@ -68,7 +66,7 @@ export default function XuatHangBookingSection() {
       )}
       {error && <div style={{ color: 'var(--fg-c62828)', fontSize: 13, marginBottom: 8 }}>{errMsg(error, 'Không tải được danh sách booking')}</div>}
       {list.length === 0 && !error && (
-        <div style={{ ...card, padding: 16, fontSize: 13, color: 'var(--text3)' }}>Không có booking nào chờ xuất ở kho này.</div>
+        <div style={{ marginBottom: 16 }}><EmptyState bare message="Không có booking nào chờ xuất ở kho này." /></div>
       )}
       {/* key gồm tổng đã xuất: sau mỗi lượt xuất (xuất thiếu, booking còn trong danh sách) thẻ dựng lại
           với Idempotency-Key, số phiếu, ảnh ký và số thực xuất MỚI - không dùng lại của lượt trước. */}
@@ -163,7 +161,7 @@ function BookingShipCard({ booking, onDone }: { booking: Booking; onDone: (slipC
       <div style={head}>
         <b style={{ fontSize: 14 }}>Booking {booking.bookingNo}</b>
         <span style={{ fontSize: 12, color: 'var(--text2)' }}>{booking.customerName} · {booking.containerQty}×{booking.containerType} · POD {booking.pod}</span>
-        <span style={{ fontSize: 12, color: 'var(--text3)' }}>Lấy cont {day(booking.pickupDate)} · <b style={{ color: 'var(--fg-c62828)' }}>CUT OFF {dayTime(booking.cutOffAt)}</b>{booking.vesselVoyage ? ` · ${booking.vesselVoyage}` : ''}</span>
+        <span style={{ fontSize: 12, color: 'var(--text2)' }}>Lấy cont {day(booking.pickupDate)} · <b style={{ color: 'var(--fg-c62828)' }}>CUT OFF {dayTime(booking.cutOffAt)}</b>{booking.vesselVoyage ? ` · ${booking.vesselVoyage}` : ''}</span>
         <div style={{ flex: 1 }} />
         {booking.totals.shortQty > 0 && (
           <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-b45309)' }}>Chưa đủ hàng: thiếu {booking.totals.shortQty} bộ</span>
@@ -184,7 +182,7 @@ function BookingShipCard({ booking, onDone }: { booking: Booking; onDone: (slipC
               const bad = Number.isNaN(p.qty) || p.qty > p.remain || p.qty > p.line.readyQty
               return (
                 <tr key={p.line.id} style={{ borderTop: '1px solid var(--border)' }}>
-                  <td style={{ ...td, fontFamily: 'monospace', fontSize: 12 }}>{p.line.lenhCode ?? '—'}</td>
+                  <td style={{ ...td, fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap' }}>{p.line.lenhCode ?? '—'}</td>
                   <td style={{ ...td, fontSize: 12 }}>{p.line.orderCode}</td>
                   <td style={td}><b>{p.line.factoryCode}</b> <span style={{ color: 'var(--text3)' }}>{p.line.skuName}</span></td>
                   <td style={{ ...td, textAlign: 'right' }}>{p.remain}</td>
@@ -204,7 +202,7 @@ function BookingShipCard({ booking, onDone }: { booking: Booking; onDone: (slipC
       </div>
       {loadMode && <BookingLoadPanel data={loadMode} onChanged={() => { void refetchPick() }} />}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '10px 14px', borderTop: '1px solid var(--border)' }}>
-        <span style={{ fontSize: 13 }}>Tổng thực xuất: <b>{total}</b> bộ{slipCode ? <> · Phiếu <b style={{ fontFamily: 'monospace' }}>{slipCode}</b></> : null}</span>
+        <span style={{ fontSize: 13 }}>Tổng thực xuất: <b>{total}</b> bộ{slipCode ? <> · Phiếu <b>{slipCode}</b></> : null}</span>
         <button onClick={print} disabled={!!invalid || total === 0} style={ghost}><Printer size={13} /> {slipCode ? 'In lại phiếu xuất' : 'In phiếu xuất'}</button>
         <label style={{ ...ghost, cursor: 'pointer' }}>
           <Upload size={13} /> Ảnh phiếu đã ký
@@ -218,7 +216,7 @@ function BookingShipCard({ booking, onDone }: { booking: Booking; onDone: (slipC
         ))}
         <div style={{ flex: 1 }} />
         {reason && <span style={{ fontSize: 12, color: 'var(--text3)' }}>{reason}</span>}
-        <button onClick={confirm} disabled={!canConfirm} style={btn(canConfirm, 'var(--bg-2e7d32)')}><CheckCircle size={14} /> {busy ? 'Đang xác nhận…' : 'Xác nhận đã xuất'}</button>
+        <button onClick={confirm} disabled={!canConfirm} style={buttonStyle('primary', 'md', !canConfirm)}><CheckCircle size={14} /> {busy ? 'Đang xác nhận…' : 'Xác nhận đã xuất'}</button>
       </div>
       {err && <div style={{ padding: '0 14px 10px', color: 'var(--fg-c62828)', fontSize: 13 }}>{err}</div>}
     </div>

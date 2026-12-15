@@ -5,7 +5,7 @@ import { getWarehouses } from '../../../services/api'
 import type { BeWarehouse } from '../../../services/warehouses-api'
 import OfficeSuppliesPage from '../InboundWarehouse/OfficeSuppliesPage'
 import EmptyState from '../../../components/EmptyState'
-import { pageTitle } from '../../../styles/typography'
+import { BossPageHeader } from '../Boss/bossUi'
 
 // Văn phòng phẩm là RIÊNG THEO TỪNG KHO (xem OfficeSuppliesService.assertWarehouseScope ở BE) -
 // khác thủ kho (có sẵn User.warehouseScope để suy ra đúng 1 kho), Admin không gắn kho nào nên
@@ -19,18 +19,14 @@ export default function OfficeSuppliesAdminPage() {
 
   return (
     <div>
-      <h2 style={{ ...pageTitle, margin: 0 }}>Văn phòng phẩm</h2>
-      <p style={{ margin: 'var(--space-2) 0 var(--space-5)', fontSize: 13, color: 'var(--text3)' }}>
-        Chọn kho để quản lý vật tư văn phòng của đúng kho đó (danh sách/tồn/lịch sử riêng theo từng kho).
-      </p>
+      <BossPageHeader title="Văn phòng phẩm" subtitle="Chọn kho để quản lý vật tư văn phòng của đúng kho đó (danh sách/tồn/lịch sử riêng theo từng kho)." />
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 'var(--space-6)' }}>
-        <WarehouseIcon size={15} color="var(--text3)" />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 'var(--space-5)' }}>
         <select
           value={selectedCode}
           onChange={e => setSelectedCode(e.target.value)}
           disabled={isLoading}
-          style={{ padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13, background: 'var(--surface)', color: 'var(--text)', flex: 1, minWidth: 0, maxWidth: 360 }}
+          style={{ minHeight: 36, padding: '0 10px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13, background: 'var(--surface)', color: 'var(--text)', flex: 1, minWidth: 0, maxWidth: 360 }}
         >
           <option value="">{isLoading ? 'Đang tải danh sách kho...' : '— Chọn kho —'}</option>
           {realWarehouses.map(w => (

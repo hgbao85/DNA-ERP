@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { gopPhieuDaXuat, khoDangXem, khoThat } from './chonKhoModel'
+import { gopPhieuDaXuat, issueSlipContent, khoDangXem, khoThat } from './chonKhoModel'
+import { fmtQty } from './slipPrintTemplate'
 import type { IssueSlip } from '../../../services/issue-slips-api'
 import type { ShippedBooking } from '../../../services/booking-shipments-api'
 
@@ -48,5 +49,19 @@ describe('khoThat / khoDangXem', () => {
     expect(khoDangXem(null, khoThat(list), '')).toBeNull()
     expect(khoDangXem(null, khoThat(list), 'SCRAP')).toBeNull()
     expect(khoDangXem(null, khoThat(list), 'a')?.id).toBe('1')
+  })
+})
+
+describe('số kiểu Việt ở nội dung phiếu và bản in', () => {
+  it('nội dung phiếu: 2.22 -> 2,22; 1518 -> 1.518', () => {
+    const s = { lines: [
+      { materialCode: 'DAY-010', qty: 2.22, unit: 'Kg', lenhCode: null, kind: 'MATERIAL' },
+      { materialCode: 'VT1', qty: 1518, unit: 'cái', lenhCode: null, kind: 'MATERIAL' },
+    ] } as unknown as IssueSlip
+    expect(issueSlipContent(s)).toBe('DAY-010 2,22 Kg; VT1 1.518 cái')
+  })
+  it('bản in: fmtQty có dấu nghìn và dấu phẩy thập phân', () => {
+    expect(fmtQty(2.22)).toBe('2,22')
+    expect(fmtQty(1518)).toBe('1.518')
   })
 })

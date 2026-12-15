@@ -1,3 +1,5 @@
+import { fmtQty as fmtQtyVi } from '../../../utils/numberFormat'
+
 /**
  * Khung in phiếu nhập / xuất kho theo mẫu PHIEU_NHAP_XUAT_KHO_MAU_MOI_IEA (nghiệp vụ gửi 30/10, Mẫu 01-VT / 02-VT "bổ sung IEA"):
  * A4 ngang, đầu công ty + MST, số phiếu góc phải, tiêu đề, ngày, các dòng thông tin có dấu *, bảng ít nhất 9 dòng, 4 ô ký. Mở cửa
@@ -6,7 +8,7 @@
 export const esc = (s: string | number | null | undefined) =>
   String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-export const fmtQty = (n: number) => String(Math.round(n * 10_000) / 10_000)
+export const fmtQty = (n: number) => fmtQtyVi(n)
 
 /** 7 kho in sẵn trên mẫu. */
 const KHO_OPTIONS = ['Phôi – sơn – hàn (Phú An)', 'Dây – gỗ', 'Phụ kiện', 'Thành phẩm 1', 'Thành phẩm 2', 'Thành phẩm 3', 'Phước An']

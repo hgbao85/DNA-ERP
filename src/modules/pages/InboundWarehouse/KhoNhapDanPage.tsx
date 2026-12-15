@@ -13,7 +13,9 @@ import { errMsg } from '../../../utils/errors'
 import { tableWrap, tbl, row, emptyBox, listTh as thStyle, listTd as tdStyle, tableScrollBox, stickyHeaderRow } from '../../../styles/table'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { BossPageHeader } from '../Boss/bossUi'
+import EmptyState from '../../../components/EmptyState'
+import { buttonStyle } from '../../../components/ui/Button'
 import type { Sku } from '../../../types/sku'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import MobileListCards from '../../../components/MobileListCards'
@@ -188,7 +190,7 @@ export default function KhoNhapDanPage({ readOnly = false, filterExportOrderId, 
                                 <button
                                   onClick={() => handleNhap(piece, a.weavingPointId, label, a.remainingToReceive)}
                                   disabled={busy === key}
-                                  style={{ padding: '4px 12px', fontSize: 12, fontWeight: 600, border: 'none', borderRadius: 6, background: 'var(--bg-16a34a)', color: '#fff', cursor: busy === key ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap' }}
+                                  style={buttonStyle('primary', 'sm', busy === key)}
                                 >
                                   {busy === key ? '...' : 'Nhận'}
                                 </button>
@@ -214,20 +216,19 @@ export default function KhoNhapDanPage({ readOnly = false, filterExportOrderId, 
   // ── List view ─────────────────────────────────────────────────────────────────
   return (
     <div>
-      <h2 style={{ ...pageTitle, margin: 0 }}>Theo dõi nhập đan</h2>
-      <p style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
-        Nhấn vào dòng để xem chi tiết và xác nhận nhận hàng đan từ điểm đan
-      </p>
+      <BossPageHeader title="Theo dõi nhập đan" subtitle="Nhấn vào dòng để xem chi tiết và xác nhận nhận hàng đan từ điểm đan" />
       <KhungDanDangChuyen />
       <OtherWarehouseLenhNote scope={warehouseScope} rows={otherWarehouseRows} />
 
       {isLoading ? <LoadingState /> : skusError ? <LoadErrorState error={skusError} onRetry={refetchSkus} /> : isMobile ? (
-        <MobileListCards emptyText="Không có lệnh nào" items={active.map(pf => ({ key: productionOrderRowKey(pf), onClick: () => setSelectedPf(pf), title: <><b>{pf.mfgProduct?.factoryCode}</b>{pf.mfgProduct?.name && <span style={{ color: 'var(--text3)' }}> — {pf.mfgProduct.name}</span>} <MaterialChoiceTags wire={pf.wireMaterial} cushion={pf.cushionMaterial} />{cancelledTag(pf)}</>, meta: [{ label: 'PO', value: poInfoFor(pf)?.poCode ?? '—' }, { label: 'Lệnh', value: <LenhCode piCode={poInfoFor(pf)?.piCode} fallback="Chưa gắn đơn hàng" /> }, { label: 'Hạn giao', value: poInfoFor(pf)?.deliveryDate ? format(new Date(poInfoFor(pf)!.deliveryDate!), 'dd/MM/yyyy') : '—' }] }))} />
+        <MobileListCards emptyText="Không có lệnh nào" metaInline items={active.map(pf => ({ key: productionOrderRowKey(pf), onClick: () => setSelectedPf(pf), title: <><b>{pf.mfgProduct?.factoryCode}</b>{pf.mfgProduct?.name && pf.mfgProduct.name !== pf.mfgProduct.factoryCode && <span style={{ color: 'var(--text2)' }}> — {pf.mfgProduct.name}</span>} <MaterialChoiceTags wire={pf.wireMaterial} cushion={pf.cushionMaterial} />{cancelledTag(pf)}</>, meta: [{ label: 'PO', value: poInfoFor(pf)?.poCode ?? '—' }, { label: 'Lệnh', value: <LenhCode piCode={poInfoFor(pf)?.piCode} fallback="Chưa gắn đơn hàng" /> }, { label: 'Hạn giao', value: poInfoFor(pf)?.deliveryDate ? format(new Date(poInfoFor(pf)!.deliveryDate!), 'dd/MM/yyyy') : '—' }] }))} />
+      ) : active.length === 0 ? (
+        <EmptyState message="Không có lệnh nào" />
       ) : (
         <div style={{ ...tableWrap, ...tableScrollBox }}>
           <table style={tbl}>
             <colgroup>
-              <col style={{ width: 100 }} />
+              <col style={{ width: 170 }} />
               <col style={{ width: 130 }} />
               <col />
               <col style={{ width: 130 }} />
@@ -243,15 +244,15 @@ export default function KhoNhapDanPage({ readOnly = false, filterExportOrderId, 
             <tbody>
               {active.map(pf => (
                 <tr key={productionOrderRowKey(pf)} onClick={() => setSelectedPf(pf)} style={row}>
-                  <td style={{ ...tdStyle, color: 'var(--text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <td style={{ ...tdStyle, color: 'var(--text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {poInfoFor(pf)?.poCode ?? '—'}
                   </td>
-                  <td style={{ ...tdStyle, fontWeight: 600, color: 'var(--text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <td style={{ ...tdStyle, fontWeight: 600, color: 'var(--text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     <LenhCode piCode={poInfoFor(pf)?.piCode} fallback="Chưa gắn đơn hàng" />
                   </td>
                   <td style={{ ...tdStyle, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     <span style={{ fontWeight: 600 }}>{pf.mfgProduct?.factoryCode}</span>
-                    {pf.mfgProduct?.name && (
+                    {pf.mfgProduct?.name && pf.mfgProduct.name !== pf.mfgProduct.factoryCode && (
                       <><span style={{ color: 'var(--text3)', margin: '0 4px' }}>—</span>{pf.mfgProduct.name}</>
                     )}
                     <span style={{ marginLeft: 6 }}><MaterialChoiceTags wire={pf.wireMaterial} cushion={pf.cushionMaterial} /></span>
@@ -264,9 +265,6 @@ export default function KhoNhapDanPage({ readOnly = false, filterExportOrderId, 
                   </td>
                 </tr>
               ))}
-              {active.length === 0 && (
-                <tr><td colSpan={4} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">Không có lệnh nào</div></td></tr>
-              )}
             </tbody>
           </table>
         </div>

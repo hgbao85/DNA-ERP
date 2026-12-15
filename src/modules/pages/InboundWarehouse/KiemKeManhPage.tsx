@@ -7,8 +7,9 @@
  * Chỉ hiện mảnh đã có dòng tồn ở kho (kể cả 0).
  */
 import { useMemo, useState } from 'react'
-import { Layers } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
+import { useIsMobile } from '../../../hooks/useMediaQuery'
+import MobileListCards from '../../../components/MobileListCards'
 import * as api from '../../../services/api'
 import type { BeStockQuant } from '../../../services/stock-api'
 import type { BeWarehouse } from '../../../services/warehouses-api'
@@ -17,7 +18,9 @@ import LoadErrorState from '../../../components/LoadErrorState'
 import Modal from '../../../components/Modal'
 import { btnSecondary } from '../../../styles/buttons'
 import { errMsg } from '../../../utils/errors'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { BossPageHeader, Chip } from '../Boss/bossUi'
+import EmptyState from '../../../components/EmptyState'
+import { buttonStyle } from '../../../components/ui/Button'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { butToanKiemKe, docSoDem, dongTonManh, type DongManh } from './kiemKeManhModel'
 
@@ -38,6 +41,7 @@ export default function KiemKeManhPage({ lockedWarehouseCode }: { lockedWarehous
   const rows = useMemo(() => dongTonManh(quants, wh?.id ?? null), [quants, wh?.id])
   const [kiemKe, setKiemKe] = useState<DongManh | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const isMobile = useIsMobile()
 
   if (whLoading || (wh && isLoading && !quants)) return <LoadingState />
   if (whError || error) return <LoadErrorState error={whError ?? error ?? 'Không rõ nguyên nhân'} onRetry={() => { refetchWh(); refetch() }} />
@@ -46,19 +50,37 @@ export default function KiemKeManhPage({ lockedWarehouseCode }: { lockedWarehous
   const tong = rows.reduce((s, r) => s + r.qty, 0)
   return (
     <div>
-      <h2 style={{ ...pageTitle, marginBottom: 2, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-        <Layers size={20} /> Tồn mảnh
-      </h2>
-      <div style={{ ...pageSubtitle, marginBottom: 'var(--space-4)' }}>
-        Mảnh đang tồn tại <b>{wh.name}</b>. Kiểm kê: đếm số mảnh thật, bấm <b>Kiểm kê</b> ở dòng mảnh và nhập số đếm được - hệ thống tự ghi
-        phần chênh. Tổng: <b>{fmt(tong)}</b> mảnh.
-      </div>
+      <BossPageHeader
+        title="Tồn mảnh"
+        subtitle={<>Mảnh đang tồn tại <b>{wh.name}</b>.</>}
+        actions={<Chip tone="neutral">Tổng: {fmt(tong)} mảnh</Chip>}
+      />
+      <details style={{ margin: '-8px 0 16px', fontSize: 13, color: 'var(--text2)' }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách làm</summary>
+        <div style={{ marginTop: 6 }}>
+          Kiểm kê: đếm số mảnh thật, bấm <b>Kiểm kê</b> ở dòng mảnh và nhập số đếm được - hệ thống tự ghi phần chênh.
+        </div>
+      </details>
       {notice && (
         <div style={{ margin: '0 0 12px', padding: '8px 12px', borderRadius: 6, background: 'var(--bg-e8f5e9)', color: 'var(--fg-2e7d32)', fontSize: 12.5 }}>
           {notice}
         </div>
       )}
-      <div style={card}>
+      {isMobile ? (
+        <MobileListCards
+          emptyText="Chưa có mảnh nào trong kho"
+          items={rows.map(r => ({
+            key: r.pieceId,
+            title: r.pieceName,
+            subtitle: r.pieceCode,
+            aside: <span style={{ fontSize: 16, color: r.qty < 0 ? 'var(--fg-b91c1c)' : r.qty === 0 ? 'var(--text3)' : undefined, fontWeight: 700 }}>{fmt(r.qty)}</span>,
+            asideLabel: 'Tồn',
+            badge: <button onClick={() => { setNotice(null); setKiemKe(r) }} style={{ ...buttonStyle('secondary', 'sm'), minHeight: 40 }}>Kiểm kê</button>,
+          }))}
+        />
+      ) : (
+      rows.length === 0 ? <EmptyState message="Chưa có mảnh nào trong kho" /> : (
+      <div style={{ ...card, maxWidth: 720 }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: 'var(--surface2)' }}>
@@ -73,18 +95,16 @@ export default function KiemKeManhPage({ lockedWarehouseCode }: { lockedWarehous
               <tr key={r.pieceId} style={{ borderTop: '1px solid var(--border)' }}>
                 <td style={{ ...td, fontWeight: 600 }}>{r.pieceCode}</td>
                 <td style={td}>{r.pieceName}</td>
-                <td style={{ ...tdR, color: r.qty < 0 ? 'var(--fg-b91c1c)' : undefined }}>{fmt(r.qty)}</td>
+                <td style={{ ...tdR, fontVariantNumeric: 'tabular-nums', color: r.qty < 0 ? 'var(--fg-b91c1c)' : r.qty === 0 ? 'var(--text3)' : undefined }}>{fmt(r.qty)}</td>
                 <td style={{ ...td, textAlign: 'right' }}>
-                  <button onClick={() => { setNotice(null); setKiemKe(r) }} style={{ ...btnSecondary, padding: '4px 10px', fontSize: 12 }}>Kiểm kê</button>
+                  <button onClick={() => { setNotice(null); setKiemKe(r) }} style={buttonStyle('secondary', 'sm')}>Kiểm kê</button>
                 </td>
               </tr>
             ))}
-            {rows.length === 0 && (
-              <tr><td colSpan={4} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">Chưa có mảnh nào trong kho</div></td></tr>
-            )}
           </tbody>
         </table>
       </div>
+      ))}
       <KiemKeManhModal
         row={kiemKe}
         warehouseId={wh.id}
@@ -164,7 +184,7 @@ function KiemKeManhModal({ row, warehouseId, warehouseName, openingBalanceWareho
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
         <button onClick={onClose} disabled={busy} style={btnSecondary}>Hủy</button>
         <button onClick={submit} disabled={!valid || busy}
-          style={{ ...btnSecondary, background: 'var(--bg-2e7d32)', color: '#fff', borderColor: 'var(--bg-2e7d32)', opacity: !valid || busy ? 0.6 : 1 }}>
+          style={{ ...buttonStyle('primary', 'md'), opacity: !valid || busy ? 0.6 : 1 }}>
           {busy ? 'Đang ghi...' : 'Ghi kiểm kê'}
         </button>
       </div>

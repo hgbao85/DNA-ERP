@@ -10,7 +10,8 @@ import SearchableSelect from '../../../components/SearchableSelect'
 import EmptyState from '../../../components/EmptyState'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { BossPageHeader } from '../Boss/bossUi'
+import { tableWrap, tableScrollBox, th as tableTh } from '../../../styles/table'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { fmtQty } from '../../../utils/numberFormat'
 
@@ -27,10 +28,7 @@ export default function PurchaseHistoryPage() {
 
   return (
     <div>
-      <div style={{ marginBottom: 'var(--space-6)' }}>
-        <div style={pageTitle}>Lịch sử mua hàng</div>
-        <div style={pageSubtitle}>Chọn khách hàng để xem lịch sử mua hàng</div>
-      </div>
+      <BossPageHeader title="Lịch sử mua hàng" subtitle="Chọn khách hàng để xem lịch sử mua hàng" />
 
       <div style={{ marginBottom: 'var(--space-6)', maxWidth: isMobile ? '100%' : 320 }}>
         {/* Không dùng <select> gốc: danh sách xổ do trình duyệt vẽ, không theo khung màn hình
@@ -56,7 +54,7 @@ export default function PurchaseHistoryPage() {
 
       {!isLoading && !error && pos && customer && (
         <>
-          <div style={{ marginBottom: 12, fontSize: 12, color: 'var(--text3)' }}>
+          <div style={{ marginBottom: 12, fontSize: 12, color: 'var(--text2)' }}>
             {customer.phone}{customer.address ? ` · ${customer.address}` : ''} · {customerPOs.length} PO đã mua
           </div>
           {isMobile ? (
@@ -66,17 +64,17 @@ export default function PurchaseHistoryPage() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 700, color: 'var(--blue)', wordBreak: 'break-word' }}>{po.orderCode}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 2 }}>{format(new Date(po.orderDate), 'dd/MM/yyyy')}</div>
+                      <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 2 }}>{format(new Date(po.orderDate), 'dd/MM/yyyy')}</div>
                     </div>
                     <StatusBadge status={item.status} />
                   </div>
                   <div style={{ fontSize: 13, marginTop: 8, wordBreak: 'break-word' }}>
-                    {item.skuCode}{item.skuName ? <span style={{ color: 'var(--text3)' }}> — {item.skuName}</span> : ''}
+                    {item.skuCode}{item.skuName ? <span style={{ color: 'var(--text2)' }}> — {item.skuName}</span> : ''}
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, marginTop: 8, fontSize: 12 }}>
-                    <div><div style={{ color: 'var(--text3)', fontSize: 10 }}>Tổng số</div>{fmtQty(item.totalQty)}</div>
-                    <div><div style={{ color: 'var(--text3)', fontSize: 10 }}>Đã xuất</div>{fmtQty(item.shippedQty)}</div>
-                    <div><div style={{ color: 'var(--text3)', fontSize: 10 }}>Còn lại</div><b>{fmtQty(item.totalQty - item.shippedQty)}</b></div>
+                    <div><div style={{ color: 'var(--text2)', fontSize: 11 }}>Tổng số</div>{fmtQty(item.totalQty)}</div>
+                    <div><div style={{ color: 'var(--text2)', fontSize: 11 }}>Đã xuất</div>{fmtQty(item.shippedQty)}</div>
+                    <div><div style={{ color: 'var(--text2)', fontSize: 11 }}>Còn lại</div><b>{fmtQty(item.totalQty - item.shippedQty)}</b></div>
                   </div>
                 </div>
               ))}
@@ -85,12 +83,12 @@ export default function PurchaseHistoryPage() {
               )}
             </div>
           ) : (
-          <div className="card" style={{ overflowX: 'auto' }}>
+          <div style={tableWrap}><div style={tableScrollBox}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)', background: 'var(--surface2)' }}>
                   {['PO', 'Ngày đặt', 'SKU', 'Tổng số', 'Đã xuất', 'Còn lại', 'Trạng thái'].map((h) => (
-                    <th key={h} style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text3)', fontWeight: 600 }}>{h}</th>
+                    <th key={h} style={{ ...tableTh, padding: '10px 12px', ...(['Tổng số', 'Đã xuất', 'Còn lại'].includes(h) ? { textAlign: 'right' } : null) }}>{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -99,19 +97,19 @@ export default function PurchaseHistoryPage() {
                   <tr key={item.id} style={{ borderBottom: '1px solid var(--border)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--blue)' }}>{po.orderCode}</td>
                     <td style={{ padding: '10px 12px', fontSize: 12 }}>{format(new Date(po.orderDate), 'dd/MM/yyyy')}</td>
-                    <td style={{ padding: '10px 12px', fontSize: 13 }}>{item.skuCode}{item.skuName ? <span style={{ color: 'var(--text3)' }}> — {item.skuName}</span> : ''}</td>
-                    <td style={{ padding: '10px 12px', fontSize: 13 }}>{fmtQty(item.totalQty)}</td>
-                    <td style={{ padding: '10px 12px', fontSize: 13 }}>{fmtQty(item.shippedQty)}</td>
-                    <td style={{ padding: '10px 12px', fontSize: 13, fontWeight: 600 }}>{fmtQty(item.totalQty - item.shippedQty)}</td>
+                    <td style={{ padding: '10px 12px', fontSize: 13 }}>{item.skuCode}{item.skuName ? <span style={{ color: 'var(--text2)' }}> — {item.skuName}</span> : ''}</td>
+                    <td style={{ padding: '10px 12px', fontSize: 13, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmtQty(item.totalQty)}</td>
+                    <td style={{ padding: '10px 12px', fontSize: 13, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmtQty(item.shippedQty)}</td>
+                    <td style={{ padding: '10px 12px', fontSize: 13, fontWeight: 600, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmtQty(item.totalQty - item.shippedQty)}</td>
                     <td style={{ padding: '10px 12px' }}><StatusBadge status={item.status} /></td>
                   </tr>
                 ))}
                 {rows.length === 0 && (
-                  <tr><td colSpan={7} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">Chưa có PO nào</div></td></tr>
+                  <tr><td colSpan={7} style={{ padding: 32, textAlign: 'center', color: 'var(--text2)' }}><div className="table-empty-msg">Chưa có PO nào</div></td></tr>
                 )}
               </tbody>
             </table>
-          </div>
+          </div></div>
           )}
         </>
       )}

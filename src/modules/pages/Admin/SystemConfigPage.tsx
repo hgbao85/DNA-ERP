@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { Building2, CheckCircle2, ClipboardList, QrCode, Scissors, Settings } from 'lucide-react'
+import { Building2, CheckCircle2, ClipboardList, QrCode, Scissors } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import { getSystemConfig, updateSystemConfig } from '../../../services/api'
 import { getWorkshops } from '../../../services/workshops-api'
@@ -8,7 +8,7 @@ import type { Workshop } from '../../../types/workshop'
 import type { SolverMachine, SystemConfig } from '../../../types/admin'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { BossPageHeader } from '../Boss/bossUi'
 // Tiền tố số LSX
 import { parseLsxPrefixes } from '../../../utils/lenhCode'
 import { invalidateLsxPrefixes } from '../../../hooks/useLsxPrefixes'
@@ -21,6 +21,9 @@ import { machineOfKey, tabOfKey, type McKey, type SpecRow } from './systemConfig
 import { CapacityBlock, ContainerVolumeBlock, LsxPrefixBlock } from './systemConfig/PlanningBlocks'
 import { helpStyle, inputStyle, labelStyle } from './systemConfig/systemConfigStyles'
 import { lsxPrefixError, requiredFieldError, validateConfig, type McErrors, type McText } from './systemConfig/validate'
+import { buttonStyle } from '../../../components/ui/Button'
+import { useHScrollActive } from '../../../hooks/useHScrollActive'
+import { useIsMobile } from '../../../hooks/useMediaQuery'
 
 const TABS: { id: TabId; label: string; icon: React.ReactNode; desc: string }[] = [
   { id: 'cong-ty', label: 'Công ty', icon: <Building2 size={15} />, desc: 'Thông tin chung của công ty, chỉ để tham khảo.' },
@@ -39,8 +42,9 @@ const LSX_ERROR_SUMMARY = 'Ô “Tiền tố số LSX” chưa hợp lệ — xe
 const FIELD_ERROR_SUMMARY = 'Có ô chưa hợp lệ — xem thông báo màu đỏ dưới từng ô (tab có chấm đỏ).'
 
 function TabBar({ tab, errTabs, onTab }: { tab: TabId; errTabs: Set<TabId>; onTab: (t: TabId) => void }) {
+  const { ref, fadeStyle } = useHScrollActive<HTMLDivElement>([tab])
   return (
-    <div role="tablist" aria-label="Nhóm cấu hình" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12, maxWidth: 720 }}>
+    <div ref={ref} role="tablist" aria-label="Nhóm cấu hình" style={{ ...fadeStyle, display: 'flex', gap: 4, overflowX: 'auto', borderBottom: '1px solid var(--border)', marginBottom: 'var(--space-4)', maxWidth: 720 }}>
       {TABS.map((t) => {
         const active = t.id === tab
         return (
@@ -54,9 +58,10 @@ function TabBar({ tab, errTabs, onTab }: { tab: TabId; errTabs: Set<TabId>; onTa
             onClick={() => onTab(t.id)}
             style={{
               position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 14px', fontSize: 13,
-              fontWeight: 600,
-              border: `1px solid ${active ? 'var(--fg-3949ab)' : 'var(--border)'}`, borderRadius: 8, cursor: 'pointer',
-              background: active ? 'var(--surface2)' : 'var(--surface)', color: active ? 'var(--fg-3949ab)' : 'var(--text2)',
+              fontWeight: 600, flexShrink: 0, whiteSpace: 'nowrap', minHeight: 40,
+              border: 'none', borderBottom: `2px solid ${active ? 'var(--module-accent, var(--blue))' : 'transparent'}`, marginBottom: -1,
+              borderRadius: 0, cursor: 'pointer', background: 'transparent',
+              color: active ? 'var(--module-accent, var(--blue))' : 'var(--text2)',
             }}
           >
             {t.icon}{t.label}
@@ -73,23 +78,22 @@ function TabBar({ tab, errTabs, onTab }: { tab: TabId; errTabs: Set<TabId>; onTa
 function SaveBar({ saving, hasChanges, savedAt, onSave }: {
   saving: boolean; hasChanges: boolean; savedAt: Date | null; onSave: () => void
 }) {
+  const isMobile = useIsMobile()
   return (
     <div style={{
-      display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', borderTop: '1px solid var(--border)', paddingTop: 'var(--space-4)',
+      display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', borderTop: '1px solid var(--border)', padding: 'var(--space-3) 0',
+      // Khung cuộn AppShell chừa đệm đáy 48 (máy tính) / 32 (điện thoại): đặt bottom âm bằng đệm đó để thanh dính sát đáy khung.
+      position: 'sticky', bottom: isMobile ? -32 : -48, zIndex: 5, background: 'var(--surface)', boxShadow: '0 -4px 8px -6px rgba(0,0,0,0.15)',
     }}>
       <button
         onClick={onSave}
         disabled={saving}
-        style={{
-          padding: '8px 18px', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, color: '#fff',
-          background: 'var(--bg-3949ab)',
-          cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1,
-        }}
+        style={{ ...buttonStyle('primary', 'md'), cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1 }}
       >
         {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
       </button>
       {hasChanges ? (
-        <span style={{ fontSize: 12, color: 'var(--text3)' }}>Có thay đổi chưa lưu</span>
+        <span style={{ fontSize: 12, color: 'var(--text2)' }}>Có thay đổi chưa lưu</span>
       ) : savedAt && (
         <span role="status" style={{
           display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 8, fontSize: 13, fontWeight: 600,
@@ -236,13 +240,7 @@ export default function SystemConfigPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <Settings size={18} color="var(--fg-3949ab)" />
-        <h2 style={{ ...pageTitle, margin: 0 }}>Cấu hình hệ thống</h2>
-      </div>
-      <div style={{ ...pageSubtitle, marginBottom: 'var(--space-4)' }}>
-        Chọn nhóm cần sửa ở các nút bên dưới. Nút “Lưu thay đổi” lưu mọi nhóm cùng lúc.
-      </div>
+      <BossPageHeader title="Cấu hình hệ thống" subtitle="Chọn nhóm cần sửa ở các nút bên dưới. Nút “Lưu thay đổi” lưu mọi nhóm cùng lúc." />
 
       <TabBar tab={tab} errTabs={errTabs} onTab={setTab} />
 
@@ -250,7 +248,7 @@ export default function SystemConfigPage() {
         id="cfg-tabpanel" role="tabpanel" aria-labelledby={`cfg-tab-${tab}`} className="card"
         style={{ maxWidth: 720, display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
       >
-        <div style={{ fontSize: 12, color: 'var(--text3)', lineHeight: 1.5 }}>{activeTab.desc}</div>
+        <div style={{ fontSize: 12, color: 'var(--text2)', lineHeight: 1.5 }}>{activeTab.desc}</div>
         <CompanyFields form={form} tab={tab} />
 
         {tab === 'ke-hoach' && <LsxPrefixBlock text={lsxShown} error={lsxError} onChange={setLsxText} />}

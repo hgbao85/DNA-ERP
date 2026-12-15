@@ -12,7 +12,6 @@
  * thuộc xưởng mình (BE lọc).
  */
 import { useState } from 'react'
-import { AlertTriangle } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import * as api from '../../../services/api'
 import type { BeSegmentOverage, SegmentOverageStatus } from '../../../services/segment-stock-api'
@@ -20,13 +19,12 @@ import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import ReasonModal from '../../../components/ReasonModal'
 import RefreshButton from '../../../components/RefreshButton'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import { compactTh as th, compactTd as td, tableWrap } from '../../../styles/table'
 import { errMsg } from '../../../utils/errors'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import MobileListCards from '../../../components/MobileListCards'
-import { AllClear, Chip, Segmented } from '../Boss/bossUi'
+import { AllClear, BossPageHeader, Chip, Segmented } from '../Boss/bossUi'
 
 const STAGE_LABEL: Record<string, string> = { HAN: 'Hàn', SON: 'Sơn', PHOI: 'Phôi' }
 const STATUS_OPTIONS: { value: SegmentOverageStatus; label: string }[] = [
@@ -76,17 +74,11 @@ export default function SoBaoVuotDoanPage({ canResolve }: { canResolve: boolean 
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: isMobile ? 'nowrap' : 'wrap' }}>
-        <div style={{ minWidth: 0 }}>
-          <h2 style={{ ...pageTitle, marginBottom: 2, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <AlertTriangle size={20} /> Sổ báo vượt đoạn
-          </h2>
-          <div style={{ ...pageSubtitle, marginBottom: 'var(--space-4)' }}>
-            Hàn / Sơn báo khi thiếu đoạn hoặc làm vượt số lượng lệnh vẫn được ghi nhận; dòng ở đây để {canResolve ? 'QLSX kiểm tra rồi đóng (ghi lý do)' : 'theo dõi'}.
-          </div>
-        </div>
-        <div style={{ flexShrink: 0, whiteSpace: 'nowrap' }}><RefreshButton onRefresh={refetch} loading={isLoading} /></div>
-      </div>
+      <BossPageHeader
+        title="Sổ báo vượt đoạn"
+        subtitle={<>Hàn / Sơn báo khi thiếu đoạn hoặc làm vượt số lượng lệnh vẫn được ghi nhận; dòng ở đây để {canResolve ? 'QLSX kiểm tra rồi đóng (ghi lý do)' : 'theo dõi'}.</>}
+        actions={<RefreshButton onRefresh={refetch} loading={isLoading} />}
+      />
 
       <div style={{ marginBottom: 12 }}>
         <Segmented<SegmentOverageStatus>
@@ -149,7 +141,7 @@ export default function SoBaoVuotDoanPage({ canResolve }: { canResolve: boolean 
               {data.map(r => (
                 <tr key={r.id} style={{ borderTop: '1px solid var(--border)', verticalAlign: 'top' }}>
                   <td style={{ ...td, whiteSpace: 'nowrap' }}>{fmtTime(r.createdAt)}</td>
-                  <td style={{ ...td, fontWeight: 700, fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{r.lenhCode}</td>
+                  <td style={{ ...td, fontWeight: 600, whiteSpace: 'nowrap' }}>{r.lenhCode}</td>
                   <td style={td}>
                     <div style={{ fontWeight: 600 }}>{r.pieceCode}</div>
                     <div style={{ fontSize: 12, color: 'var(--text3)' }}>{r.pieceName} · {STAGE_LABEL[r.stage] ?? r.stage}</div>

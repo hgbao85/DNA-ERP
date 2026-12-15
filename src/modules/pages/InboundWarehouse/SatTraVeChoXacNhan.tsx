@@ -14,8 +14,8 @@ import {
 import LenhCode from '../../../components/LenhCode'
 import { compactTh as th, compactTd as td, tableWrap } from '../../../styles/table'
 import { errMsg } from '../../../utils/errors'
-
-const btn: React.CSSProperties = { padding: '4px 10px', borderRadius: 6, fontSize: 12.5, cursor: 'pointer' }
+import { buttonStyle } from '../../../components/ui/Button'
+import { TONE } from '../Boss/bossUi'
 
 export default function SatTraVeChoXacNhan() {
   const { data, refetch } = useFetch(() => getPendingSteelReturns(), [])
@@ -57,7 +57,7 @@ export default function SatTraVeChoXacNhan() {
   }
 
   return (
-    <div className="card" style={{ padding: 14, marginBottom: 'var(--space-5)', borderLeft: '4px solid var(--fg-e65100, #e65100)' }}>
+    <div className="card" style={{ padding: 14, marginBottom: 'var(--space-5)', borderLeft: `4px solid ${TONE.warn.bar}` }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
         <PackageCheck size={18} />
         <strong>Sắt tổ cắt trả về - chờ xác nhận ({rows.length})</strong>
@@ -91,11 +91,11 @@ export default function SatTraVeChoXacNhan() {
                 <tr key={r.id}>
                   <td style={td}><LenhCode piCode={r.lenhCode} /></td>
                   <td style={td}>{r.factoryCode}</td>
-                  <td style={td}>{r.materialCode} <span style={{ color: 'var(--text3)' }}>{r.materialName}</span></td>
+                  <td style={td}>{r.materialCode} <span style={{ color: 'var(--text2)' }}>{r.materialName}</span></td>
                   <td style={{ ...td, textAlign: 'right' }}>{r.lengthMm.toLocaleString('vi-VN')}</td>
                   <td style={{ ...td, textAlign: 'right' }}>{r.bars} cây</td>
                   <td style={td}>{r.warehouseName}</td>
-                  <td style={td}>{r.createdByName} <span style={{ color: 'var(--text3)', fontSize: 11.5 }}>{new Date(r.createdAt).toLocaleString('vi-VN')}</span></td>
+                  <td style={td}>{r.createdByName} <span style={{ color: 'var(--text2)', fontSize: 11.5 }}>{new Date(r.createdAt).toLocaleString('vi-VN')}</span></td>
                   <td style={{ ...td, textAlign: 'right' }}>
                     <input
                       type="number"
@@ -111,7 +111,7 @@ export default function SatTraVeChoXacNhan() {
                     <button
                       disabled={busyId === r.id}
                       onClick={() => void confirm(r)}
-                      style={{ ...btn, border: 'none', background: 'var(--accent, #1565c0)', color: '#fff', fontWeight: 600, opacity: busyId === r.id ? 0.6 : 1 }}
+                      style={{ ...buttonStyle('primary', 'sm'), opacity: busyId === r.id ? 0.6 : 1 }}
                     >
                       {busyId === r.id ? 'Đang lưu...' : 'Xác nhận'}
                     </button>

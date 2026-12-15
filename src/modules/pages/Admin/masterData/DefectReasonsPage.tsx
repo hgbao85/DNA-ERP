@@ -27,7 +27,7 @@ export default function DefectReasonsPage() {
     pageSize: 10,
     columns: [
       { key: 'label', label: 'Nội dung lỗi' },
-      { key: 'stageType', label: 'Công đoạn', render: (d) => d.stageType ? (STAGE_LABEL[d.stageType] ?? d.stageType) : '—' },
+      { key: 'stageType', label: 'Công đoạn', mobile: 'badge', render: (d) => d.stageType ? (STAGE_LABEL[d.stageType] ?? d.stageType) : '—' },
     ],
     filters: [
       { key: 'PHOI', label: 'Phôi', predicate: (d) => d.stageType === 'PHOI' },

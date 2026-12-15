@@ -5,7 +5,7 @@ import PhieuXuatPage from './PhieuXuatPage'
 import { IssueSlipCartProvider } from './IssueSlipCart'
 import { createIssueSlip, type IssueSlip } from '../../../services/issue-slips-api'
 import { printIssueSlip } from './printIssueSlip'
-import { ArrowUpFromLine, ChevronLeft } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { format } from 'date-fns'
 import { useFetch } from '../../../hooks/useFetch'
 import * as api from '../../../services/api'
@@ -15,12 +15,14 @@ import { accessoryItemsToOrders } from './accessoryIssueModel'
 import { isFamilyScope, warehouseFamilyOf } from '../../../utils/warehouseFamily'
 import { safeArr } from '../../../utils/array'
 import { errMsg } from '../../../utils/errors'
-import { compactTh as th, compactTd as td, tableWrap, tbl, row, badge, emptyBox, tableScrollBox, stickyHeaderRow } from '../../../styles/table'
+import { compactTh as th, compactTd as td, tableWrap, tbl, row, badge, tableScrollBox, stickyHeaderRow } from '../../../styles/table'
 import { backBtn } from '../../../styles/buttons'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import MobileListCards from '../../../components/MobileListCards'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle } from '../../../styles/typography'
+import { BossPageHeader } from '../Boss/bossUi'
+import EmptyState from '../../../components/EmptyState'
+import { buttonStyle } from '../../../components/ui/Button'
 import XuatHangBookingSection from './XuatHangBookingSection'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
@@ -84,7 +86,7 @@ const STATUS: Record<OrderStatus, { label: string; color: string; bg: string }> 
 
 // ── Component ──────────────────────────────────────────────────────────────────
 
-const ACCENT = 'var(--fg-e65100)'
+const ACCENT = 'var(--module-accent, var(--blue))'
 
 // Piece transfer (mảnh/vật tư thành phẩm) chỉ áp dụng cho chặng phoi-son-han → vat-tu-tp - gộp
 // theo ProductionOrder (byPo keyed theo productionOrderId), hiển thị PI thật cho user (2026-09-05,
@@ -452,19 +454,19 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
             selected.kind (2026-09-04) - không còn theo cờ scope cả trang, vì 1 trang giờ có thể
             vừa có đơn packaging vừa có đơn khác (vd ship) cùng lúc. */}
         {selected.kind === 'packaging' && (
-          <div style={{ marginBottom: 14, padding: '8px 14px', background: 'var(--bg-ede7f6)', border: '1px solid var(--fg-d1c4e9)', borderRadius: 8, fontSize: 12, color: 'var(--fg-4527a0)' }}>
+          <div style={{ marginBottom: 14, padding: '8px 14px', background: 'var(--module-accent-bg, var(--surface2))', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, color: 'var(--text)' }}>
             Nhập số rồi bấm &quot;Lập phiếu xuất&quot; → in phiếu, người nhận ký → tải ảnh ở &quot;Phiếu chờ ký&quot; bên dưới rồi xác nhận xuất - lúc đó mới trừ tồn. Số xuất không vượt số bộ đã qua Chuyền kiểm.
           </div>
         )}
         {selected.kind === 'accessory' && (
-          <div style={{ marginBottom: 14, padding: '8px 14px', background: 'var(--bg-ede7f6)', border: '1px solid var(--fg-d1c4e9)', borderRadius: 8, fontSize: 12, color: 'var(--fg-4527a0)' }}>
+          <div style={{ marginBottom: 14, padding: '8px 14px', background: 'var(--module-accent-bg, var(--surface2))', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, color: 'var(--text)' }}>
             Phụ kiện theo lệnh: ốc vít, bulon… theo định mức của SKU, và gỗ / vải / mút của mảnh gỗ. Nhập số rồi bấm &quot;Lập phiếu xuất&quot; → in phiếu, người nhận ký → tải ảnh ở &quot;Phiếu chờ ký&quot; bên dưới rồi xác nhận xuất - lúc đó mới trừ tồn. Số xuất không vượt định mức còn lại và tồn kho.
           </div>
         )}
         {/* phoi-son-han (piece transfer): mảnh không đan về kho Thành phẩm của lệnh (09/11/2026) - lệnh đã có kho thì cố định,
             lệnh cũ chưa chọn kho thì thủ kho chọn (chỉ hiện dropdown khi có từ 2 lựa chọn). */}
         {selected.kind === 'piece' && (() => { const pieceDestWh = pieceDestFor(selected); const fixedDest = !toPaint && !!selected.finishedWarehouseCode && pieceDestWh?.code === selected.finishedWarehouseCode; return (
-          <div style={{ marginBottom: 14, padding: '8px 14px', background: 'var(--bg-ede7f6)', border: '1px solid var(--fg-d1c4e9)', borderRadius: 8, fontSize: 12, color: 'var(--fg-4527a0)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ marginBottom: 14, padding: '8px 14px', background: 'var(--module-accent-bg, var(--surface2))', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span>{toPaint
               ? <>Mảnh cần sơn đã qua KCS Hàn: bấm &quot;Xác nhận&quot; sẽ tạo phiếu chuyển sang kho Sơn bên dưới (chở sang Phú An) — kho Sơn xác nhận khi nhận hàng.</>
               : <>Mảnh không đan: bấm &quot;Xác nhận&quot; sẽ tạo phiếu chuyển sang kho Thành phẩm của lệnh — tồn kho chỉ cập nhật sau khi kho nhận xác nhận. Mảnh cần đan lập phiếu ở mục Xuất đan.</>}</span>
@@ -472,7 +474,7 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
               <select
                 value={pieceDestWh?.code ?? ''}
                 onChange={e => setPieceDestCode(e.target.value)}
-                style={{ padding: '4px 8px', fontSize: 12, border: '1px solid var(--fg-d1c4e9)', borderRadius: 6, background: 'var(--surface)', color: 'var(--fg-4527a0)', fontWeight: 600 }}
+                style={{ padding: '4px 8px', fontSize: 12, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)', fontWeight: 600 }}
               >
                 {pieceDestOptions.map(w => <option key={w.code} value={w.code}>{w.name}</option>)}
               </select>
@@ -543,7 +545,7 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
                               style={{ width: 72, padding: '4px 8px', border: `1px solid ${overAvail ? 'var(--fg-dc2626)' : 'var(--border)'}`, borderRadius: 6, fontSize: 13, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)' }}
                             />
                             {!isSlipKind(selected.kind) && <button onClick={() => confirmLine(selected.id, l.id)} disabled={!can || transferBusyLine === l.id}
-                              style={{ padding: '4px 12px', fontSize: 12, fontWeight: 600, border: 'none', borderRadius: 6, background: can ? ACCENT : 'var(--surface2)', color: can ? '#fff' : 'var(--text3)', cursor: can && transferBusyLine !== l.id ? 'pointer' : 'not-allowed', whiteSpace: 'nowrap' }}>
+                              style={buttonStyle('primary', 'sm', !can || transferBusyLine === l.id)}>
                               {transferBusyLine === l.id ? 'Đang gửi...' : 'Xác nhận'}
                             </button>}
                           </div>
@@ -596,7 +598,7 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
                 </button>
               )}
               <button onClick={() => void createPackagingSlip(selected)} disabled={!canSlip}
-                style={{ padding: '8px 18px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, background: canSlip ? ACCENT : 'var(--surface2)', color: canSlip ? '#fff' : 'var(--text3)', cursor: canSlip ? 'pointer' : 'not-allowed' }}>
+                style={buttonStyle('primary', 'md', !canSlip)}>
                 {slipBusy ? 'Đang lập…' : `Lập phiếu xuất${n > 0 ? ` (${n} dòng)` : ''}`}
               </button>
               {slipMsg && <div style={{ width: '100%', fontSize: 12, color: slipMsg.ok ? 'var(--fg-2e7d32)' : 'var(--fg-dc2626)' }}>{slipMsg.text}</div>}
@@ -615,27 +617,23 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
   // ── List view ────────────────────────────────────────────────────────────────
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-5)', flexWrap: 'wrap', gap: 12 }}>
-        <h2 style={{ ...pageTitle, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <ArrowUpFromLine size={20} color={ACCENT} /> Xuất theo đơn hàng
-        </h2>
-      </div>
+      <BossPageHeader title="Xuất theo đơn hàng" />
 
       {/* Đợt 10b: kho thành phẩm (và tổng kho) xuất hàng cho khách theo booking. */}
       {(isShipScope || scope == null) && <XuatHangBookingSection />}
 
       {/* G-03 (11/12/2026): bảng lệnh xuất nằm ngay dưới khối booking -> cho tiêu đề riêng để tách. */}
-      {(isShipScope || scope == null) && orders.length > 0 && !activeListError && (
-        <h3 style={{ margin: '24px 0 10px', fontSize: 15, fontWeight: 650, color: 'var(--text)' }}>Lệnh xuất đang chờ xử lý</h3>
+      {(isShipScope || scope == null) && !activeListError && (
+        <h3 style={{ margin: '24px 0 10px', fontSize: 14, fontWeight: 650, color: 'var(--text)' }}>Lệnh xuất đang chờ xử lý</h3>
       )}
 
       {(
         activeListError ? (
           <LoadErrorState error={activeListError} onRetry={retryActiveList} />
         ) : orders.length === 0 ? (
-          <div style={emptyBox}>Không có lệnh xuất nào đang chờ xử lý</div>
+          <EmptyState bare={isShipScope || scope == null} message="Không có lệnh xuất nào đang chờ xử lý" />
         ) : isMobile ? (
-          <MobileListCards emptyText="Không có lệnh xuất nào" items={orders.map(order => { const cfg = STATUS[getStatus(order)]; return { key: String(order.id), onClick: () => setSelectedId(order.id), title: order.skuCode ? <><b>{order.skuCode}</b>{order.skuName && <span style={{ color: 'var(--text3)' }}> — {order.skuName}</span>}</> : <b>{order.skuName ?? '—'}</b>, badge: <span style={{ ...badge, color: cfg.color, background: cfg.bg }}>{cfg.label}</span>, meta: [{ label: 'PO', value: order.poNumber ?? order.ref }, { label: 'Lệnh', value: <LenhCode piCode={order.piCode} /> }, { label: order.kind === 'ship' ? 'Số SKU' : 'Số lượng vật tư', value: order.lines.length }, ...(isSlipKind(order.kind) ? [{ label: 'Loại', value: order.kind === 'accessory' ? 'Phụ kiện theo lệnh' : 'Đóng gói' }] : [])] } })} />
+          <MobileListCards emptyText="Không có lệnh xuất nào" metaInline items={orders.map(order => { const cfg = STATUS[getStatus(order)]; return { key: String(order.id), onClick: () => setSelectedId(order.id), title: order.skuCode ? <><b>{order.skuCode}</b>{order.skuName && <span style={{ color: 'var(--text3)' }}> — {order.skuName}</span>}</> : <b>{order.skuName ?? '—'}</b>, badge: <span style={{ ...badge, color: cfg.color, background: cfg.bg }}>{cfg.label}</span>, aside: order.lines.length, asideLabel: order.kind === 'ship' ? 'Số SKU' : 'Số lượng vật tư', meta: [{ label: 'PO', value: order.poNumber ?? order.ref }, { label: 'Lệnh', value: <LenhCode piCode={order.piCode} /> }, ...(isSlipKind(order.kind) ? [{ label: 'Loại', value: order.kind === 'accessory' ? 'Phụ kiện theo lệnh' : 'Đóng gói' }] : [])] } })} />
         ) : (
           // PO | PI | SKU | Số lượng vật tư | Trạng thái — mọi kho (không có hạn giao). Đơn nội bộ
           // (piece/packaging) có cả PO lẫn PI thật; đơn ship (xuất thẳng cho khách) chỉ có PO (mã
@@ -644,13 +642,13 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
           <div style={{ ...tableWrap, ...tableScrollBox }}>
             <table style={tbl}>
               <colgroup>
-                <col style={{ width: 150 }} /><col style={{ width: 120 }} /><col /><col style={{ width: 90 }} /><col style={{ width: 130 }} />
+                <col style={{ width: 150 }} /><col style={{ width: 120 }} /><col /><col style={{ width: 140 }} /><col style={{ width: 130 }} />
               </colgroup>
               <thead><tr style={{ ...stickyHeaderRow, textAlign: 'left' }}>
                 <th style={th}>PO</th>
                 <th style={th}>Lệnh</th>
                 <th style={th}>SKU</th>
-                <th style={{ ...th, textAlign: 'right' }}>{allShip ? 'Số SKU' : 'Số lượng vật tư'}</th>
+                <th style={{ ...th, textAlign: 'right', whiteSpace: 'nowrap' }}>{allShip ? 'Số SKU' : 'Số lượng vật tư'}</th>
                 <th style={th}>Trạng thái</th>
               </tr></thead>
               <tbody>
@@ -660,8 +658,8 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
                     <tr key={order.id} onClick={() => setSelectedId(order.id)} style={row}
                       onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface2)')}
                       onMouseLeave={e => (e.currentTarget.style.background = '')}>
-                      <td style={{ ...td, color: 'var(--text3)', fontFamily: 'monospace', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={order.poNumber ?? order.ref}>{order.poNumber ?? order.ref}</td>
-                      <td style={{ ...td, fontWeight: 700, color: 'var(--text3)', fontFamily: 'monospace', whiteSpace: 'nowrap' }}><LenhCode piCode={order.piCode} /></td>
+                      <td style={{ ...td, color: 'var(--text2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={order.poNumber ?? order.ref}>{order.poNumber ?? order.ref}</td>
+                      <td style={{ ...td, fontWeight: 600, color: 'var(--text2)', whiteSpace: 'nowrap' }}><LenhCode piCode={order.piCode} /></td>
                       <td style={{ ...td, overflow: 'hidden' }}>
                         <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {order.skuCode
@@ -671,7 +669,7 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
                           {isSlipKind(order.kind) && <span style={{ color: 'var(--text3)', marginLeft: 6, fontSize: 12 }}>· {order.kind === 'accessory' ? 'Phụ kiện theo lệnh' : 'Đóng gói'}</span>}
                         </div>
                       </td>
-                      <td style={{ ...td, textAlign: 'right', color: 'var(--text3)' }}>{order.lines.length}</td>
+                      <td style={{ ...td, textAlign: 'right', color: 'var(--text)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{order.lines.length}</td>
                       <td style={td}><span style={{ ...badge, color: cfg.color, background: cfg.bg }}>{cfg.label}</span></td>
                     </tr>
                   )

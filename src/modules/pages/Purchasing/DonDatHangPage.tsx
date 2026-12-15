@@ -12,11 +12,11 @@ import { buildBuyerByMaterialId, isItemMine, splitItemsByOwner, visibleProposals
 import { fmtQty } from '../../../utils/numberFormat'
 import EmptyState from '../../../components/EmptyState'
 import MobileListCards from '../../../components/MobileListCards'
-import { UnderlineTabs, num } from '../Boss/bossUi'
+import { BossPageHeader, UnderlineTabs, num } from '../Boss/bossUi'
 import { PurchaseTag } from './mobileCards'
 import { purchaseLineLabel } from './purchaseLineLabel'
 import { fmtDay } from './deadlineTone'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { buttonStyle } from '../../../components/ui/Button'
 import {
   BossApproveModal,
   CancelSupplierOrderModal,
@@ -29,7 +29,7 @@ import {
 const th: React.CSSProperties = { padding: '8px 12px', fontWeight: 600, fontSize: 12, color: 'var(--text2)', textAlign: 'left' }
 const td: React.CSSProperties = { padding: '8px 12px', fontSize: 13 }
 const btn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', fontSize: 12, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer' }
-const primary: React.CSSProperties = { ...btn, border: 'none', background: 'var(--bg-2563eb)', color: '#fff' }
+const primary: React.CSSProperties = buttonStyle('primary', 'sm')
 
 /** Số dòng vẽ mỗi lần ở khối "Vật tư chờ vào đơn" (1000+ dòng vẽ hết làm trang dài và chậm). */
 const PAGE_SIZE = 100
@@ -190,10 +190,10 @@ export default function DonDatHangPage() {
 
   return (
     <div>
-      <h2 style={pageTitle}>Đơn đặt hàng</h2>
-      <div style={{ ...pageSubtitle, marginBottom: 'var(--space-6)' }}>
-        Gộp vật tư của nhiều lệnh sản xuất vào 1 đơn đặt hàng cho cùng nhà cung cấp, in phiếu đề xuất, xin Giám đốc ký rồi bấm &quot;Sếp đã duyệt&quot; ở đúng đơn đó.
-      </div>
+      <BossPageHeader
+        title="Đơn đặt hàng"
+        subtitle={<>Gộp vật tư của nhiều lệnh sản xuất vào 1 đơn đặt hàng cho cùng nhà cung cấp, in phiếu đề xuất, xin Giám đốc ký rồi bấm &quot;Sếp đã duyệt&quot; ở đúng đơn đó.</>}
+      />
 
       {tabs}
 
@@ -216,11 +216,12 @@ export default function DonDatHangPage() {
               />
             </div>
             {shown.length === 0 ? (
-              <div style={{ padding: 16, fontSize: 13, color: 'var(--text3)' }}>{looseRows.length === 0 ? 'Không có vật tư nào chờ vào đơn.' : 'Không có vật tư khớp bộ lọc.'}</div>
+              <div style={{ padding: 16, fontSize: 13, color: 'var(--text2)' }}>{looseRows.length === 0 ? 'Không có vật tư nào chờ vào đơn.' : 'Không có vật tư khớp bộ lọc.'}</div>
             ) : isMobile ? (
               <div style={{ padding: 10 }}>
                 <MobileListCards
                   emptyText="Không có vật tư khớp bộ lọc."
+                  metaInline
                   items={visible.map(r => {
                     const tag = purchaseLineLabel(r.item)
                     return {
@@ -237,9 +238,9 @@ export default function DonDatHangPage() {
                         </span>
                       ),
                       subtitle: r.item.spec || undefined,
-                      aside: <><span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text3)' }}>Số mua </span>{fmtQty(r.item.purchaseQty)} <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text3)' }}>{r.item.unit}</span></>,
+                      aside: <><span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text2)' }}>Số mua </span>{fmtQty(r.item.purchaseQty)} <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text2)' }}>{r.item.unit}</span></>,
                       meta: [
-                        { label: 'Lệnh', value: <span style={{ fontFamily: 'monospace' }}>{r.piCode}</span> },
+                        { label: 'Lệnh', value: <span style={{ fontWeight: 600, ...num }}>{r.piCode}</span> },
                         { label: 'Cần mua', value: fmtQty(r.item.buyQty) },
                         { label: 'Cần về', value: r.deadline ? fmtDay(r.deadline) : '—' },
                       ],
@@ -270,19 +271,19 @@ export default function DonDatHangPage() {
                         <tr
                           key={r.item.itemId}
                           onClick={selectRow ? () => selectRow(r) : undefined}
-                          style={{ borderTop: sameAsPrev ? '1px dashed var(--border)' : '1px solid var(--border)', cursor: selectRow ? 'pointer' : undefined, background: on ? 'var(--surface2)' : undefined }}
+                          style={{ borderTop: sameAsPrev ? '1px solid var(--surface2)' : '1px solid var(--border)', cursor: selectRow ? 'pointer' : undefined, background: on ? 'var(--surface2)' : undefined }}
                         >
                           {canWrite && <td style={td}>{rowCheckbox(r)}</td>}
-                          <td style={{ ...td, fontWeight: 600, color: 'var(--text)' }}>
+                          <td style={{ ...td, fontWeight: sameAsPrev ? 500 : 600, color: sameAsPrev ? 'var(--text2)' : 'var(--text)' }}>
                             {r.item.name}
                             {purchaseLineLabel(r.item) && <PurchaseTag text={purchaseLineLabel(r.item)!} />}
                             {r.item.stockLengthMm != null && <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--fg-e65100)' }}>· cây {r.item.stockLengthMm}mm</span>}
                           </td>
-                          <td style={{ ...td, fontSize: 12, color: 'var(--text3)' }}>{r.item.spec || '—'}</td>
-                          <td style={{ ...td, fontFamily: 'monospace', fontSize: 12 }}>{r.piCode}</td>
+                          <td style={{ ...td, fontSize: 12, color: 'var(--text2)' }}>{r.item.spec || '—'}</td>
+                          <td style={{ ...td, fontWeight: 600, fontSize: 12, ...num }}>{r.piCode}</td>
                           <td style={{ ...td, textAlign: 'right', ...num }}>{fmtQty(r.item.buyQty)}</td>
                           <td style={{ ...td, textAlign: 'right', fontWeight: 700, ...num }}>{fmtQty(r.item.purchaseQty)}</td>
-                          <td style={{ ...td, color: 'var(--text3)' }}>{r.item.unit}</td>
+                          <td style={{ ...td, color: 'var(--text2)' }}>{r.item.unit}</td>
                           <td style={{ ...td, whiteSpace: 'nowrap' }}>{r.deadline ? fmtDay(r.deadline) : '—'}</td>
                         </tr>
                       )
@@ -293,7 +294,7 @@ export default function DonDatHangPage() {
             )}
             {shown.length > visible.length && (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 10, padding: '10px 14px', borderTop: '1px solid var(--border)' }}>
-                <span style={{ fontSize: 12, color: 'var(--text3)', ...num }}>Đang hiện {visible.length} / {shown.length} dòng</span>
+                <span style={{ fontSize: 12, color: 'var(--text2)', ...num }}>Đang hiện {visible.length} / {shown.length} dòng</span>
                 <button type="button" onClick={() => setLimit(l => l + PAGE_SIZE)} style={{ ...btn, minHeight: 36, padding: '6px 16px', fontSize: 13 }}>
                   Hiện thêm {Math.min(PAGE_SIZE, shown.length - visible.length)}
                 </button>
@@ -333,7 +334,7 @@ export default function DonDatHangPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '10px 14px', background: draft ? 'var(--bg-fffbeb)' : 'var(--surface2)' }}>
                   <span style={{ fontSize: 13, fontWeight: 700, minWidth: 0, overflowWrap: 'anywhere' }}>{labelOf(o)}</span>
                   {o.revision > 0 && <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--fg-dc2626)' }}>THAY PHIẾU lần {o.revision}</span>}
-                  <span style={{ fontSize: 12, color: 'var(--text3)' }}>{STATUS_LABEL[o.status]}</span>
+                  <span style={{ fontSize: 12, color: 'var(--text2)' }}>{STATUS_LABEL[o.status]}</span>
                   {!isMobile && <div style={{ flex: 1 }} />}
                   {!isMobile && orderActions(o, draft)}
                 </div>
@@ -344,8 +345,8 @@ export default function DonDatHangPage() {
                       items={o.items.map(it => ({
                         key: it.id,
                         title: <span style={{ fontWeight: 600 }}>{it.materialName}</span>,
-                        subtitle: it.orderCode ? <span style={{ fontFamily: 'monospace' }}>{it.orderCode}</span> : undefined,
-                        aside: <><span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text3)' }}>Số mua </span>{fmtQty(it.purchaseQty)} <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text3)' }}>{it.unit}</span></>,
+                        subtitle: it.orderCode ? <span style={{ fontWeight: 600, ...num }}>{it.orderCode}</span> : undefined,
+                        aside: <><span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text2)' }}>Số mua </span>{fmtQty(it.purchaseQty)} <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text2)' }}>{it.unit}</span></>,
                         meta: [
                           { label: 'Cần mua', value: fmtQty(it.buyQty) },
                           { label: 'Đã nhận', value: <>{fmtQty(it.receivedQty)}{closedNote(it)}</> },
@@ -381,7 +382,7 @@ export default function DonDatHangPage() {
                         {o.items.map(it => (
                           <tr key={it.id} style={{ borderTop: '1px solid var(--border)' }}>
                             <td style={{ ...td, fontWeight: 600 }}>{it.materialName}</td>
-                            <td style={{ ...td, fontFamily: 'monospace', fontSize: 12 }}>{it.orderCode ?? '—'}</td>
+                            <td style={{ ...td, fontWeight: 600, fontSize: 12, ...num }}>{it.orderCode ?? '—'}</td>
                             <td style={{ ...td, textAlign: 'right', ...num }}>{fmtQty(it.buyQty)}</td>
                             <td style={{ ...td, textAlign: 'right', fontWeight: 700, ...num }}>
                               {fmtQty(it.purchaseQty)}
@@ -391,7 +392,7 @@ export default function DonDatHangPage() {
                               {fmtQty(it.receivedQty)}
                               {closedNote(it)}
                             </td>
-                            <td style={{ ...td, color: 'var(--text3)' }}>{it.unit}</td>
+                            <td style={{ ...td, color: 'var(--text2)' }}>{it.unit}</td>
                             {canWrite && draft && (
                               <td style={td}>
                                 {it.receivedQty === 0 && (
@@ -418,7 +419,7 @@ export default function DonDatHangPage() {
                   </div>
                 )}
                 {o.revision > 0 && o.reviseReason && (
-                  <div style={{ padding: '8px 14px', fontSize: 12, color: 'var(--text3)', borderTop: '1px solid var(--border)' }}>Lý do thay phiếu: {o.reviseReason}</div>
+                  <div style={{ padding: '8px 14px', fontSize: 12, color: 'var(--text2)', borderTop: '1px solid var(--border)' }}>Lý do thay phiếu: {o.reviseReason}</div>
                 )}
               </div>
             )

@@ -3,6 +3,7 @@
 // Chỉ dùng biến màu có sẵn ở globals.css (--surface, --border, --red, --amber-bg...) nên giao diện tối tự đúng.
 // Màn dùng chung với vai khác (Tổng hợp lệnh SX, Danh sách SKU, Tổng hợp kho...) KHÔNG dùng file này.
 import type { CSSProperties, ReactNode } from 'react'
+import { useHScrollActive } from '../../../hooks/useHScrollActive'
 import { CheckCircle2, ChevronRight, Info } from 'lucide-react'
 
 export type Tone = 'danger' | 'warn' | 'ok' | 'info' | 'neutral'
@@ -23,14 +24,15 @@ export const BOSS_ACCENT_BG = 'var(--module-accent-bg, var(--bg-e8f5e9))'
 /** Số luôn thẳng cột. */
 export const num: CSSProperties = { fontVariantNumeric: 'tabular-nums' }
 export const wrapText: CSSProperties = { overflowWrap: 'anywhere', minWidth: 0 }
-export const mutedText: CSSProperties = { fontSize: 12, color: 'var(--text3)' }
+export const mutedText: CSSProperties = { fontSize: 12, color: 'var(--text2)' }
 
 // ── Đầu trang ────────────────────────────────────────────────────────────────
 
 export function BossPageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <header style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', marginBottom: 20 }}>
-      <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+    // D-20 (14/12): điện thoại ẩn h1; đầu trang không có phụ đề / nút thì ẩn luôn cả khối (lớp boss-page-header--bare) để khỏi chừa khe 20 px.
+    <header className={subtitle || actions ? 'boss-page-header' : 'boss-page-header boss-page-header--bare'} style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', marginBottom: 20 }}>
+      <div className="boss-page-header-main" style={{ flex: '1 1 240px', minWidth: 0 }}>
         {/* Điện thoại: thanh trên đã ghi tên trang nên ẩn h1 (lớp boss-page-title, globals.css) để khỏi lặp. */}
         <h1 className="boss-page-title" style={{ margin: 0, fontSize: 22, fontWeight: 700, lineHeight: 1.25, color: 'var(--text)', letterSpacing: '-0.01em' }}>{title}</h1>
         {subtitle && <div className="boss-page-subtitle" style={{ fontSize: 13, color: 'var(--text2)', ...wrapText }}>{subtitle}</div>}
@@ -42,7 +44,7 @@ export function BossPageHeader({ title, subtitle, actions }: { title: string; su
 
 // ── Ô số lớn (dải chỉ số đầu trang) ──────────────────────────────────────────
 
-export function KpiTile({ label, value, unit, tone = 'neutral', hint, onClick }: {
+export function KpiTile({ label, value, unit, tone = 'neutral', hint, onClick, selected }: {
   label: string
   /** Số chính; `null` = chưa lấy được (hiện "—"). */
   value: number | null
@@ -50,29 +52,33 @@ export function KpiTile({ label, value, unit, tone = 'neutral', hint, onClick }:
   tone?: Tone
   hint?: ReactNode
   onClick?: () => void
+  /** Ô đang được chọn làm bộ lọc: viền + nền màu phân hệ. */
+  selected?: boolean
 }) {
   const t = TONE[tone]
   const body = (
     <>
       <span style={{ position: 'absolute', left: 0, top: 12, bottom: 12, width: 3, borderRadius: 3, background: t.bar }} aria-hidden />
-      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text2)', ...wrapText }}>{label}</span>
+      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text2)', ...wrapText, ...(onClick ? { paddingRight: 18 } : null) }}>{label}</span>
       <span style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
         <span style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.1, color: value === null ? 'var(--text3)' : tone === 'neutral' || tone === 'ok' ? 'var(--text)' : t.fg, ...num }}>
           {value === null ? '—' : value.toLocaleString('vi-VN')}
         </span>
-        {unit && value !== null && <span style={{ fontSize: 13, color: 'var(--text3)' }}>{unit}</span>}
+        {unit && value !== null && <span style={{ fontSize: 13, color: 'var(--text2)' }}>{unit}</span>}
       </span>
       {hint && <span style={{ fontSize: 12, color: 'var(--text2)', ...wrapText }}>{hint}</span>}
+      {onClick && <ChevronRight size={14} color="var(--text2)" aria-hidden style={{ position: 'absolute', right: 12, top: 12 }} />}
     </>
   )
   const style: CSSProperties = {
     position: 'relative', display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0, minHeight: 96,
     padding: '14px 16px 14px 18px', textAlign: 'left', background: 'var(--surface)', color: 'var(--text)',
     border: '1px solid var(--border)', borderRadius: 12, boxShadow: 'var(--shadow-sm)',
+    ...(selected ? { border: '1px solid var(--module-accent, var(--blue))', background: 'var(--module-accent-bg, var(--surface2))' } : null),
   }
   if (!onClick) return <div style={style}>{body}</div>
   return (
-    <button type="button" onClick={onClick} className="boss-hoverable" style={{ ...style, cursor: 'pointer', font: 'inherit' }}>
+    <button type="button" onClick={onClick} aria-pressed={selected} className="boss-hoverable" style={{ ...style, cursor: 'pointer', font: 'inherit' }}>
       {body}
     </button>
   )
@@ -202,10 +208,12 @@ export function UnderlineTabs<K extends string>({ items, value, onChange, ariaLa
   onChange: (k: K) => void
   ariaLabel?: string
 }) {
+  // C-20 (14/12): thanh tab cuộn ngang thì tự cuộn tới tab đang chọn (mở thẳng từ thông báo) và mờ mép phải khi còn tab bị khuất.
+  const { ref: listRef, fadeStyle } = useHScrollActive<HTMLDivElement>([value, items.length])
   return (
     // Luôn 1 hàng (xuống 2 hàng thì vạch tab đang chọn lơ lửng giữa 2 hàng - người dùng chê 11/12). Điện thoại: tab chia đều
     // bề ngang + nhãn ngắn (lớp boss-tabs / boss-tab ở globals.css); nhãn vẫn quá dài thì cuộn ngang được, không ẩn.
-    <div role="tablist" aria-label={ariaLabel} className={fillTabs(items) ? 'boss-tabs boss-tabs-fill' : 'boss-tabs'} style={{ display: 'flex', columnGap: 4, borderBottom: '1px solid var(--border)', marginBottom: 20, overflowX: 'auto' }}>
+    <div ref={listRef} role="tablist" aria-label={ariaLabel} className={fillTabs(items) ? 'boss-tabs boss-tabs-fill' : 'boss-tabs'} style={{ display: 'flex', columnGap: 4, borderBottom: '1px solid var(--border)', marginBottom: 20, overflowX: 'auto', ...fadeStyle }}>
       {items.map(it => {
         const active = it.key === value
         return (
@@ -232,8 +240,9 @@ export function Segmented<K extends string>({ items, value, onChange, ariaLabel 
   onChange: (k: K) => void
   ariaLabel?: string
 }) {
+  const { ref, fadeStyle } = useHScrollActive<HTMLDivElement>([value, items.length])
   return (
-    <div role="group" aria-label={ariaLabel} style={{ display: 'inline-flex', padding: 3, gap: 2, background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 10, maxWidth: '100%', overflowX: 'auto' }}>
+    <div ref={ref} role="group" aria-label={ariaLabel} style={{ display: 'inline-flex', padding: 3, gap: 2, background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 10, maxWidth: '100%', overflowX: 'auto', ...fadeStyle }}>
       {items.map(it => {
         const active = it.key === value
         return (

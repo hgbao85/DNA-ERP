@@ -23,7 +23,10 @@ import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { btnSecondary } from '../../../styles/buttons'
 import FilterPills from '../../../components/FilterPills'
-import { pageTitle, pageSubtitle, sectionLabel } from '../../../styles/typography'
+import { pageSubtitle, sectionLabel } from '../../../styles/typography'
+import { BossPageHeader } from '../Boss/bossUi'
+import { buttonStyle } from '../../../components/ui/Button'
+import { tableWrap, tableScrollBox, th as tableTh } from '../../../styles/table'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { todayVn } from '../../../utils/bookingDates'
@@ -291,17 +294,24 @@ export default function OrderManagementPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: isMobile ? 'var(--space-4)' : 'var(--space-6)' }}>
-        <div>
-          <div style={pageTitle}>Quản lí đơn hàng</div>
-          <div style={pageSubtitle}>{pos?.length ?? 0} PO{canWrite ? '' : ' · chỉ xem'}</div>
-        </div>
-        {canWrite && (
-          <button className="primary" onClick={openNew} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      {isMobile && canWrite ? (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+          <span style={{ fontSize: 13, color: 'var(--text2)' }}>{`${pos?.length ?? 0} PO`}</span>
+          <button onClick={openNew} style={buttonStyle('primary', 'lg')}>
             <Plus size={14} /> Tạo PO
           </button>
-        )}
-      </div>
+        </div>
+      ) : (
+        <BossPageHeader
+          title="Quản lí đơn hàng"
+          subtitle={`${pos?.length ?? 0} PO${canWrite ? '' : ' · chỉ xem'}`}
+          actions={canWrite && (
+            <button onClick={openNew} style={buttonStyle('primary', isMobile ? 'lg' : 'md')}>
+              <Plus size={14} /> Tạo PO
+            </button>
+          )}
+        />
+      )}
       {depositError && (
         <div role="alert" style={{ color: 'var(--fg-c62828)', fontSize: 13, marginBottom: 12 }}>{depositError}</div>
       )}
@@ -333,6 +343,7 @@ export default function OrderManagementPage() {
                     disabled={!canWrite}
                     style={{
                       flexShrink: 0, fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 20, cursor: canWrite ? 'pointer' : 'default', border: 'none',
+                      ...(canWrite ? { border: '7px solid transparent', backgroundClip: 'padding-box', margin: -7 } : null),
                       background: po.depositConfirmed ? 'var(--bg-dcfce7)' : 'var(--bg-fef3c7)',
                       color: po.depositConfirmed ? 'var(--fg-15803d)' : 'var(--fg-b45309)',
                     }}
@@ -345,7 +356,7 @@ export default function OrderManagementPage() {
                   {readyToShipCount(po) > 0 && <span style={{ color: 'var(--fg-15803d)', fontWeight: 600 }}>{readyToShipCount(po)} SKU sẵn sàng giao</span>}
                   <span>Hạn giao {po.deliveryDate ? format(new Date(po.deliveryDate), 'dd/MM/yyyy') : '—'}</span>
                   <span>
-                    <b style={{ color: 'var(--fg-15803d)' }}>{doneCount}</b> xong · <b style={{ color: notDoneCount > 0 ? 'var(--fg-b45309)' : 'var(--text3)' }}>{notDoneCount}</b> chưa xong
+                    <b style={{ color: doneCount > 0 ? 'var(--fg-15803d)' : 'var(--text)' }}>{doneCount}</b> xong · <b style={{ color: notDoneCount > 0 ? 'var(--fg-b45309)' : 'var(--text2)' }}>{notDoneCount}</b> chưa xong
                   </span>
                 </div>
               </div>
@@ -356,12 +367,12 @@ export default function OrderManagementPage() {
           )}
         </div>
       ) : (
-      <div className="card" style={{ overflowX: 'auto' }}>
+      <div style={tableWrap}><div style={tableScrollBox}>
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--border)', background: 'var(--surface2)' }}>
               {['PO', 'Khách hàng', 'SKU', 'Số lượng', 'Hạn giao', 'Trạng thái', 'Xác nhận cọc'].map(h => (
-                <th key={h} style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text3)', fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>
+                <th key={h} style={{ ...tableTh, padding: '10px 12px', whiteSpace: 'nowrap', ...(h === 'Số lượng' ? { textAlign: 'right' } : null) }}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -385,22 +396,22 @@ export default function OrderManagementPage() {
                     {po.items.length} SKU
                     {readyToShipCount(po) > 0 && <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--fg-15803d)' }}>{readyToShipCount(po)} SKU sẵn sàng giao</div>}
                   </td>
-                  <td style={{ padding: '10px 12px', fontWeight: 600, fontSize: 13 }}>{fmtQty(totalQty)}</td>
+                  <td style={{ padding: '10px 12px', fontWeight: 600, fontSize: 13, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmtQty(totalQty)}</td>
                   {/* Hạn giao đã qua mà đơn chưa giao xong thì tô đỏ (test tay 09/11 điểm 12). */}
-                  <td style={{ padding: '10px 12px', fontSize: 12, whiteSpace: 'nowrap', ...(po.deliveryDate && notDoneCount > 0 && format(new Date(po.deliveryDate), 'yyyy-MM-dd') < todayStr ? { color: 'var(--fg-e24b4a)', fontWeight: 600 } : null) }}>{po.deliveryDate ? format(new Date(po.deliveryDate), 'dd/MM/yyyy') : '—'}</td>
+                  <td style={{ padding: '10px 12px', fontSize: 12, whiteSpace: 'nowrap', ...(po.deliveryDate && notDoneCount > 0 && format(new Date(po.deliveryDate), 'yyyy-MM-dd') < todayStr ? { color: 'var(--red)', fontWeight: 600 } : null) }}>{po.deliveryDate ? format(new Date(po.deliveryDate), 'dd/MM/yyyy') : '—'}</td>
                   <td style={{ padding: '10px 12px', fontSize: 12, whiteSpace: 'nowrap' }}>
-                    <span style={{ fontWeight: 700, color: 'var(--fg-15803d)' }}>{doneCount}</span>
-                    <span style={{ color: 'var(--text3)' }}> xong</span>
-                    <span style={{ color: 'var(--text3)' }}> · </span>
-                    <span style={{ fontWeight: 700, color: notDoneCount > 0 ? 'var(--fg-b45309)' : 'var(--text3)' }}>{notDoneCount}</span>
-                    <span style={{ color: 'var(--text3)' }}> chưa xong</span>
+                    <span style={{ fontWeight: 700, color: doneCount > 0 ? 'var(--fg-15803d)' : 'var(--text)' }}>{doneCount}</span>
+                    <span style={{ color: 'var(--text2)' }}> xong</span>
+                    <span style={{ color: 'var(--text2)' }}> · </span>
+                    <span style={{ fontWeight: 700, color: notDoneCount > 0 ? 'var(--fg-b45309)' : 'var(--text2)' }}>{notDoneCount}</span>
+                    <span style={{ color: 'var(--text2)' }}> chưa xong</span>
                   </td>
                   <td style={{ padding: '10px 12px' }}>
                     <button
                       onClick={(e) => toggleDeposit(e, po)}
                       disabled={!canWrite}
                       style={{
-                        whiteSpace: 'nowrap', fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 20, cursor: canWrite ? 'pointer' : 'default', border: 'none',
+                        whiteSpace: 'nowrap', fontSize: 11, fontWeight: 700, padding: '3px 10px', minHeight: 28, borderRadius: 20, cursor: canWrite ? 'pointer' : 'default', border: 'none',
                         background: po.depositConfirmed ? 'var(--bg-dcfce7)' : 'var(--bg-fef3c7)',
                         color: po.depositConfirmed ? 'var(--fg-15803d)' : 'var(--fg-b45309)',
                       }}
@@ -412,11 +423,11 @@ export default function OrderManagementPage() {
               )
             })}
             {shownPos.length === 0 && (
-              <tr><td colSpan={7} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">{onlyReady ? 'Chưa có đơn nào sẵn sàng giao' : 'Chưa có PO nào'}</div></td></tr>
+              <tr><td colSpan={7} style={{ padding: 32, textAlign: 'center', color: 'var(--text2)' }}><div className="table-empty-msg">{onlyReady ? 'Chưa có đơn nào sẵn sàng giao' : 'Chưa có PO nào'}</div></td></tr>
             )}
           </tbody>
         </table>
-      </div>
+      </div></div>
       )}
 
       <Modal open={showCreate} onClose={() => setShowCreate(false)} maxWidth={680}>
@@ -596,8 +607,8 @@ export default function OrderManagementPage() {
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: isMobile ? 'var(--space-5)' : 'var(--space-6)' }}>
               <button onClick={() => setShowCreate(false)} style={btnSecondary}>Hủy</button>
-              <button className="primary" onClick={handleSave} disabled={saving || !canSave}
-                style={saving || !canSave ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}>
+              <button onClick={handleSave} disabled={saving || !canSave}
+                style={buttonStyle('primary', 'md', saving || !canSave)}>
                 {saving ? 'Đang lưu...' : 'Lưu'}
               </button>
             </div>
@@ -959,8 +970,8 @@ function ItemChoiceModal({ orderId, item, onClose, onSaved }: {
       {error && <div style={{ color: 'var(--fg-e24b4a)', fontSize: 12, marginTop: 10 }}>{error}</div>}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 'var(--space-5)' }}>
         <button onClick={onClose} style={btnSecondary}>Hủy</button>
-        <button className="primary" onClick={save} disabled={saving || !options || missing}
-          style={saving || !options || missing ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}>
+        <button onClick={save} disabled={saving || !options || missing}
+          style={buttonStyle('primary', 'md', saving || !options || missing)}>
           {saving ? 'Đang lưu...' : 'Lưu'}
         </button>
       </div>

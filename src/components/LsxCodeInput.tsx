@@ -29,12 +29,12 @@ export interface LsxCodeInputProps {
 }
 
 const chip: React.CSSProperties = {
-  display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: 'monospace', fontSize: 12, fontWeight: 700,
+  display: 'inline-flex', alignItems: 'center', gap: 4, fontVariantNumeric: 'tabular-nums', fontSize: 12, fontWeight: 600,
   color: 'var(--fg-1d4ed8)', background: 'var(--bg-dbeafe)', padding: '2px 8px', borderRadius: 10, whiteSpace: 'nowrap',
 }
 const input: React.CSSProperties = {
   padding: '5px 8px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, background: 'var(--surface)',
-  color: 'var(--text)', fontFamily: 'monospace', outline: 'none', minWidth: 0,
+  color: 'var(--text)', fontVariantNumeric: 'tabular-nums', outline: 'none', minWidth: 0,
 }
 const iconBtn: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '5px 10px', borderRadius: 6,

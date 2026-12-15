@@ -11,10 +11,9 @@
  * (mfgRole null - xem resolveDefaultModule.ts), cùng lý do PhoiSkuAdminPage.tsx.
  */
 import { useState } from 'react'
-import { Layers, PaintBucket } from 'lucide-react'
 import SpecSteelPage from '../Manufacturing/SpecSteelPage'
 import SpecDetailQuotaPage from '../Manufacturing/SpecDetailQuotaPage'
-import { pageTitle } from '../../../styles/typography'
+import { BossPageHeader, UnderlineTabs } from '../Boss/bossUi'
 
 type Section = 'manh' | 'detail'
 
@@ -23,32 +22,20 @@ export default function SkuQuotaAdminPage() {
 
   return (
     <div>
-      <h2 style={{ ...pageTitle, margin: 0 }}>Sửa định mức SKU</h2>
-      <p style={{ margin: 'var(--space-2) 0 var(--space-5)', fontSize: 13, color: 'var(--text3)', maxWidth: 760 }}>
-        Chỉ Quản trị viên mới sửa được định mức của 1 SKU sau khi đã duyệt (sửa = ghi đè trực tiếp, không cần KHSX/Sếp duyệt lại).
-        SKU chưa duyệt vẫn nhập/sửa bình thường như tài khoản Sắt/Chi tiết chuyên trách.
-      </p>
+      <BossPageHeader title="Sửa định mức SKU" />
+      <details style={{ fontSize: 13, color: 'var(--text2)', margin: '0 0 var(--space-4)', maxWidth: 760 }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách làm</summary>
+        <div style={{ marginTop: 6 }}>
+          Chỉ Quản trị viên mới sửa được định mức của 1 SKU sau khi đã duyệt (sửa = ghi đè trực tiếp, không cần KHSX/Sếp duyệt lại).
+          SKU chưa duyệt vẫn nhập/sửa bình thường như tài khoản Sắt/Chi tiết chuyên trách.
+        </div>
+      </details>
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 'var(--space-5)' }}>
-        <button
-          onClick={() => setSection('manh')}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', borderRadius: 'var(--radius)',
-            border: '1px solid var(--border)', cursor: 'pointer', fontSize: 13, fontWeight: 600,
-            background: section === 'manh' ? 'var(--bg-e8eaf6)' : 'var(--surface)',
-            color: section === 'manh' ? 'var(--fg-3949ab)' : 'var(--text2)',
-          }}
-        ><Layers size={14} /> Định mức mảnh</button>
-        <button
-          onClick={() => setSection('detail')}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', borderRadius: 'var(--radius)',
-            border: '1px solid var(--border)', cursor: 'pointer', fontSize: 13, fontWeight: 600,
-            background: section === 'detail' ? 'var(--bg-e8eaf6)' : 'var(--surface)',
-            color: section === 'detail' ? 'var(--fg-3949ab)' : 'var(--text2)',
-          }}
-        ><PaintBucket size={14} /> Định mức chi tiết</button>
-      </div>
+      <UnderlineTabs<Section>
+        items={[{ key: 'manh', label: 'Định mức mảnh' }, { key: 'detail', label: 'Định mức chi tiết' }]}
+        value={section}
+        onChange={setSection}
+      />
 
       {/* subTab cố định 'dinh-muc' - tab 'catalog' (danh mục vật tư) đã có riêng ở Admin > Danh
           mục hệ thống, không cần lặp lại ở đây. */}

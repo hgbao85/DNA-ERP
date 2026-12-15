@@ -7,11 +7,11 @@ import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useUrlParamValue, useUrlState } from '../../../hooks/useUrlState'
 import { getCustomers, type BeCustomer } from '../../../services/customers-api'
 import { listBookings } from '../../../services/bookings-api'
-import { Segmented } from '../Boss/bossUi'
+import { BossPageHeader, Segmented } from '../Boss/bossUi'
+import { buttonStyle } from '../../../components/ui/Button'
 import LoadErrorState from '../../../components/LoadErrorState'
 import LoadingState from '../../../components/LoadingState'
 import SearchInput from '../../../components/SearchInput'
-import { pageSubtitle, pageTitle } from '../../../styles/typography'
 import type { Booking, BookingStatus } from '../../../types/booking'
 import BookingCalendar, { calendarRange } from './booking/BookingCalendar'
 import BookingFormModal from './booking/BookingFormModal'
@@ -74,26 +74,24 @@ export default function BookingSchedulePage({ readOnly = false }: { readOnly?: b
   const sorted = useMemo(() => sortBookings(data ?? []), [data])
 
   // CSS chung đặt select width 100% - ô lọc ở đây phải tự co theo nội dung.
-  const control: React.CSSProperties = { minHeight: 38, width: 'auto' }
+  const controlH = isMobile ? 40 : 36
+  const control: React.CSSProperties = { minHeight: controlH, width: 'auto', borderRadius: 8 }
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: isMobile ? 'var(--space-4)' : 'var(--space-5)' }}>
-        <div>
-          <div style={pageTitle}>Lịch xuất hàng</div>
-          <div style={pageSubtitle}>Booking của hãng tàu và hàng xếp lên từng container</div>
-        </div>
-        {!readOnly && (
+      <BossPageHeader
+        title="Lịch xuất hàng"
+        subtitle="Booking của hãng tàu và hàng xếp lên từng container"
+        actions={!readOnly && (
           <button
             type="button"
-            className="primary"
             onClick={() => openForm(null)}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 40 }}
+            style={{ ...buttonStyle('primary', 'md'), ...(isMobile ? { minHeight: 40 } : null) }}
           >
             <Plus size={16} /> Tạo booking
           </button>
         )}
-      </div>
+      />
 
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
         <Segmented
@@ -110,11 +108,13 @@ export default function BookingSchedulePage({ readOnly = false }: { readOnly?: b
           <option value="">Mọi trạng thái</option>
           {STATUSES.map(s => <option key={s} value={s}>{BOOKING_STATUS_LABEL[s]}</option>)}
         </select>
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text2)', minHeight: 38, whiteSpace: 'nowrap', cursor: status === 'CANCELLED' ? 'default' : 'pointer' }}>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text2)', minHeight: controlH, whiteSpace: 'nowrap', cursor: status === 'CANCELLED' ? 'default' : 'pointer' }}>
           <input type="checkbox" checked={includeCancelled} disabled={status === 'CANCELLED'} onChange={e => setShowCancelled(e.target.checked)} />
           Hiện booking đã huỷ
         </label>
-        <SearchInput value={search} onChange={setSearch} placeholder="Tìm số booking, PO, lệnh, tàu, POD..." width={320} />
+        <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+          <SearchInput value={search} onChange={setSearch} placeholder="Tìm số booking, PO, lệnh, tàu, POD..." width={9999} />
+        </div>
       </div>
 
       {isLoading ? <LoadingState /> : error || !data ? (

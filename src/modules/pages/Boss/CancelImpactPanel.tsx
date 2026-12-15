@@ -16,7 +16,7 @@ const sectionTitle: React.CSSProperties = { fontSize: 14, fontWeight: 650, margi
 const tableBox: React.CSSProperties = { border: '1px solid var(--border)', borderRadius: 10, overflowX: 'auto' }
 const headRow: React.CSSProperties = { background: 'var(--surface2)', textAlign: 'left' }
 const bodyRow: React.CSSProperties = { borderTop: '1px solid var(--border)', verticalAlign: 'top' }
-const muted: React.CSSProperties = { fontSize: 12, color: 'var(--text3)' }
+const muted: React.CSSProperties = { fontSize: 12, color: 'var(--text2)' }
 
 export default function CancelImpactPanel({ requestId }: { requestId: string }) {
   const { data, isLoading, error, refetch } = useFetch(() => getOrderCancelImpact(requestId), [requestId])

@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { Activity, Database, HardDrive, RefreshCcw, Send } from 'lucide-react'
+import { Database, HardDrive, RefreshCcw, Send } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import { useConfirm } from '../../../hooks/useConfirm'
 import { getSystemStats, resetSystemData } from '../../../services/api'
@@ -10,7 +10,8 @@ import { digestResendText } from '../Boss/bossModel'
 import type { SystemStats } from '../../../lib/mock/services/system.service'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { buttonStyle } from '../../../components/ui/Button'
+import { BossPageHeader } from '../Boss/bossUi'
 import DataHealthSection from './DataHealthSection'
 
 function formatBytes(bytes: number): string {
@@ -83,13 +84,7 @@ export default function SystemStatusPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <Activity size={18} color="var(--fg-3949ab)" />
-        <h2 style={{ ...pageTitle, margin: 0 }}>Tình trạng hệ thống</h2>
-      </div>
-      <div style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
-        Kiểm tra dữ liệu thật trên máy chủ, và số liệu dữ liệu demo lưu trong trình duyệt.
-      </div>
+      <BossPageHeader title="Tình trạng hệ thống" subtitle="Kiểm tra dữ liệu thật trên máy chủ, và số liệu dữ liệu demo lưu trong trình duyệt." />
 
       <DataHealthSection />
 
@@ -97,7 +92,7 @@ export default function SystemStatusPage() {
 
       {/* Phần dưới là dữ liệu MOCK trong localStorage (màn có từ thời chưa có backend) - KHÔNG phải dữ liệu máy chủ ở trên. */}
       <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>Dữ liệu demo trong trình duyệt</div>
-      <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 10 }}>
+      <div style={{ fontSize: 12, color: 'var(--text2)', marginBottom: 10 }}>
         Dữ liệu mock lưu trong localStorage của trình duyệt này, không phải dữ liệu trên máy chủ.
       </div>
 
@@ -105,12 +100,12 @@ export default function SystemStatusPage() {
         <div style={{ flex: 1, minWidth: 160, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '16px 18px' }}>
           <div style={{ color: 'var(--fg-3949ab)', marginBottom: 10 }}><Database size={18} /></div>
           <div style={{ fontSize: 24, fontWeight: 700 }}>{totalRecords.toLocaleString('vi-VN')}</div>
-          <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 2 }}>Tổng bản ghi ({data.collectionCounts.length} collection)</div>
+          <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 2 }}>Tổng bản ghi ({data.collectionCounts.length} collection)</div>
         </div>
         <div style={{ flex: 1, minWidth: 160, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '16px 18px' }}>
           <div style={{ color: 'var(--fg-3949ab)', marginBottom: 10 }}><HardDrive size={18} /></div>
           <div style={{ fontSize: 24, fontWeight: 700 }}>{formatBytes(data.storageBytes)}</div>
-          <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 2 }}>Dung lượng localStorage</div>
+          <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 2 }}>Dung lượng localStorage</div>
         </div>
       </div>
 
@@ -128,7 +123,7 @@ export default function SystemStatusPage() {
               </div>
             ))}
           </div>
-          <button onClick={() => refetch()} style={{ marginTop: 10, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text2)', background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 12px', cursor: 'pointer' }}>
+          <button onClick={() => refetch()} style={{ ...buttonStyle('secondary', 'sm'), marginTop: 10 }}>
             <RefreshCcw size={12} /> Làm mới
           </button>
         </div>

@@ -16,6 +16,7 @@ import {
 import { uploadImage } from '../../../../services/uploads-api'
 import { describeError, hhmm } from '../floorUi'
 import { errText, fmtQty } from '../scan/scanModel'
+import EmptyState from '../../../../components/EmptyState'
 import { Banner, ConfirmSheet } from '../scan/ScanParts'
 import { btn, card, chipRow, column, fieldInput, hint, label, loadingText, numInput, pickChip, tabColumn } from '../scan/scanUi'
 import { toQty } from './ckDgModel'
@@ -274,7 +275,7 @@ export default function KcsGhiLoiPanel() {
   return (
     <div style={tabColumn}>
       <div>
-        <h2 style={{ fontSize: 22, fontWeight: 700 }}>KCS chuyền kiểm - ghi lỗi</h2>
+        <h2 style={{ fontSize: 18, fontWeight: 700 }}>KCS chuyền kiểm - ghi lỗi</h2>
         <div style={hint}>Chọn lệnh, rồi chọn mảnh để ghi mảnh lỗi. Số đạt do thủ kho thành phẩm nhập; lỗi bạn ghi tách riêng, không trừ số đạt.</div>
       </div>
       {flash && <Banner tone="ok">{flash}</Banner>}
@@ -294,11 +295,11 @@ export default function KcsGhiLoiPanel() {
           </div>
           <div style={{ ...label, marginTop: 4 }}>Lỗi đã ghi của SKU này</div>
           {defects.length === 0
-            ? <Banner tone="info">Chưa ghi lỗi nào.</Banner>
+            ? <EmptyState message="Chưa ghi lỗi nào." />
             : defects.map((d) => <DefectRow key={d.id} d={d} onCancelled={() => { setFlash('Đã huỷ dòng lỗi.'); void load(); void loadDefects(itemId) }} />)}
         </>
       ) : data.items.length === 0 ? (
-        <Banner tone="info">Chưa có lệnh nào có mảnh đã về chuyền kiểm mà chưa qua kiểm.</Banner>
+        <EmptyState message="Chưa có lệnh nào có mảnh đã về chuyền kiểm mà chưa qua kiểm." />
       ) : (
         data.items.map((i) => (
           <button key={i.productionInvoiceItemId} type="button" style={{ ...card, ...column(4), textAlign: 'left', cursor: 'pointer', color: 'var(--text)' }}

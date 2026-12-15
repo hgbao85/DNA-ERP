@@ -5,8 +5,8 @@ import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
-import { InfoNote } from '../Boss/bossUi'
+import { BossPageHeader, InfoNote } from '../Boss/bossUi'
+import { buttonStyle } from '../../../components/ui/Button'
 import { tableWrap, tableScrollBox, stickyHeaderRow, emptyBox } from '../../../styles/table'
 import { getCapacityBoard, type CapacityBoard, type CapacityDayCell, type CapacityRow } from '../../../services/production-capacity-api'
 import { addDays, ddmm, fmtCap, fmtCont, groupRows, limitWarnings, todayKey, weekdayLabel } from './capacityView.utils'
@@ -25,7 +25,8 @@ const rowKey = (r: CapacityRow) => `${r.groupKind}:${r.groupCode}:${r.stage}`
 
 export default function CapacityView({ viewSwitch }: { viewSwitch: ReactNode }) {
   const today = todayKey()
-  const firstCol = useIsMobile() ? FIRST_COL_MOBILE : FIRST_COL
+  const isMobile = useIsMobile()
+  const firstCol = isMobile ? FIRST_COL_MOBILE : FIRST_COL
   const [from, setFrom] = useState(today)
   const to = addDays(from, SPAN_DAYS - 1)
   const [reloading, setReloading] = useState(false)
@@ -48,17 +49,30 @@ export default function CapacityView({ viewSwitch }: { viewSwitch: ReactNode }) 
   // Đang chờ khoảng ngày mới (bấm ‹ ›): vẫn hiện bảng cũ, mờ đi cho tới khi xong.
   const stale = !!data && data.from !== from
 
-  const header = (
-    <div style={{ marginBottom: 'var(--space-5)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-        <h2 style={{ ...pageTitle, margin: 0 }}>Tổng hợp lệnh SX</h2>
-        {viewSwitch}
-      </div>
-      <p style={{ ...pageSubtitle, margin: '2px 0 0' }}>
+  const refreshBtn = data ? (
+          <button type="button" onClick={reload} disabled={reloading} title="Tải lại" aria-label="Tải lại" style={{ ...buttonStyle('secondary', 'md'), cursor: reloading ? 'wait' : 'pointer', opacity: reloading ? 0.7 : 1 }}>
+            <RefreshCw size={13} />{reloading ? 'Đang tải…' : 'Tải lại'}
+          </button>
+  ) : null
+  const subtitleNode = (<>
         {data ? `Cont mỗi ngày, ${ddmm(data.from)} – ${ddmm(data.to)}` : isLoading ? 'Đang tải năng lực…' : 'Chưa tải được năng lực'}
         {warn.shown.length > 0 && <span style={{ color: 'var(--red)', fontWeight: 700 }}> · {(data?.warnings.length ?? 0)} cảnh báo vượt năng lực</span>}
-      </p>
-    </div>
+</>)
+  const header = (
+    <>
+    <BossPageHeader
+      title="Tổng hợp lệnh SX"
+      subtitle={isMobile ? undefined : subtitleNode}
+      actions={isMobile ? undefined : refreshBtn}
+    />
+    {isMobile && (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
+        <div style={{ flex: 1, minWidth: 0, fontSize: 13, color: 'var(--text2)' }}>{subtitleNode}</div>
+        <div style={{ flexShrink: 0 }}>{refreshBtn}</div>
+      </div>
+    )}
+    {viewSwitch}
+    </>
   )
 
   if (isLoading && !data) return <div>{header}<LoadingState /></div>
@@ -67,7 +81,7 @@ export default function CapacityView({ viewSwitch }: { viewSwitch: ReactNode }) 
 
   const pill: CSSProperties = {
     padding: '0 14px', minHeight: 36, fontSize: 13, fontWeight: 500, borderRadius: 8, border: '1px solid var(--border)', cursor: 'pointer', whiteSpace: 'nowrap',
-    background: 'var(--surface2)', color: 'var(--text)', display: 'inline-flex', alignItems: 'center', gap: 6,
+    background: 'var(--surface)', color: 'var(--text)', display: 'inline-flex', alignItems: 'center', gap: 6,
   }
 
   const selRow = selected ? data.rows.find((r) => rowKey(r) === selected.row) : undefined
@@ -86,9 +100,6 @@ export default function CapacityView({ viewSwitch }: { viewSwitch: ReactNode }) 
         <button type="button" onClick={() => move(-7)} style={pill}><ChevronLeft size={13} /> 7 ngày</button>
         <button type="button" onClick={goToday} disabled={from === today} style={{ ...pill, opacity: from === today ? 0.55 : 1, cursor: from === today ? 'default' : 'pointer' }}>Hôm nay</button>
         <button type="button" onClick={() => move(7)} style={pill}>7 ngày <ChevronRight size={13} /></button>
-        <button type="button" onClick={reload} disabled={reloading} title="Tải lại" style={{ ...pill, cursor: reloading ? 'wait' : 'pointer', opacity: reloading ? 0.7 : 1 }}>
-          <RefreshCw size={12} /> {reloading ? 'Đang tải…' : 'Tải lại'}
-        </button>
       </div>
 
       <InfoNote>
@@ -131,7 +142,7 @@ export default function CapacityView({ viewSwitch }: { viewSwitch: ReactNode }) 
       {groups.length === 0 ? (
         <div style={emptyBox}>Chưa có lệnh nào đã chọn xưởng trong khoảng này</div>
       ) : (
-        <div style={{ ...tableWrap, ...tableScrollBox, opacity: stale ? 0.6 : 1 }}>
+        <div style={{ ...tableWrap, ...tableScrollBox, opacity: stale ? 0.6 : 1, ...(isMobile ? { WebkitMaskImage: 'linear-gradient(to right, #000 calc(100% - 24px), transparent)', maskImage: 'linear-gradient(to right, #000 calc(100% - 24px), transparent)' } : null) }}>
           <table style={{ width: '100%', minWidth: firstCol + days.length * DAY_COL, borderCollapse: 'separate', borderSpacing: 0, fontSize: 12.5 }}>
             <thead>
               <tr style={stickyHeaderRow}>
@@ -139,7 +150,7 @@ export default function CapacityView({ viewSwitch }: { viewSwitch: ReactNode }) 
                 {days.map((d) => {
                   const isToday = d === today
                   return (
-                    <th key={d} style={{ padding: '6px 2px', textAlign: 'center', fontSize: 11.5, fontWeight: isToday ? 800 : 600, color: isToday ? 'var(--blue)' : 'var(--text2)', background: isToday ? 'var(--blue-bg)' : 'var(--surface2)', width: DAY_COL, whiteSpace: 'nowrap' }}>
+                    <th key={d} style={{ padding: '6px 2px', textAlign: 'center', fontSize: 11.5, fontWeight: isToday ? 800 : 600, color: isToday ? 'var(--module-accent, var(--blue))' : 'var(--text2)', background: isToday ? 'var(--module-accent-bg, var(--blue-bg))' : 'var(--surface2)', width: DAY_COL, whiteSpace: 'nowrap' }}>
                       {ddmm(d)}
                       <div style={{ fontSize: 10.5, fontWeight: isToday ? 700 : 500, opacity: 0.8 }}>{weekdayLabel(d)}</div>
                     </th>
@@ -187,7 +198,7 @@ function GroupRows({ name, rows, dayCount, today, selected, onPick }: {
           <tr key={k}>
             <td style={{ ...stickyFirst(), padding: '5px 8px 5px 16px', borderTop: '1px solid var(--border)', whiteSpace: 'nowrap', color: 'var(--text2)' }}>{r.stageLabel}</td>
             {r.days.map((c) => (
-              <td key={c.day} style={{ padding: 2, borderTop: '1px solid var(--border)', background: c.day === today ? 'var(--blue-bg)' : undefined, textAlign: 'center' }}>
+              <td key={c.day} style={{ padding: 2, borderTop: '1px solid var(--border)', background: c.day === today ? 'var(--module-accent-bg, var(--blue-bg))' : undefined, textAlign: 'center' }}>
                 <DayCell cell={c} active={selected?.row === k && selected.day === c.day} onClick={() => onPick(selected?.row === k && selected.day === c.day ? null : { row: k, day: c.day })} />
               </td>
             ))}
@@ -212,7 +223,7 @@ function DayCell({ cell, active, onClick }: { cell: CapacityDayCell; active: boo
         fontWeight: cell.over ? 700 : 600,
         background: cell.over ? 'var(--red-bg)' : 'var(--surface2)',
         color: cell.over ? 'var(--red)' : 'var(--text)',
-        border: active ? '2px solid var(--blue)' : '1px solid transparent',
+        border: active ? '2px solid var(--module-accent, var(--blue))' : '1px solid transparent',
       }}
     >
       {fmtCont(cell.cont)}
@@ -236,7 +247,7 @@ function DetailBox({ row, cell, onClose }: { row: CapacityRow; cell: CapacityDay
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
         {cell.orders.map((o) => (
           <div key={o.itemId} style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', fontSize: 13 }}>
-            <span style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--fg-1d4ed8)' }}>{o.displayCode}</span>
+            <span style={{ fontWeight: 600, color: 'var(--module-accent, var(--fg-1d4ed8))' }}>{o.displayCode}</span>
             <span style={{ fontWeight: 600, wordBreak: 'break-word' }}>{o.skuCode}</span>
             <span style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }}>{fmtCont(o.cont)} cont</span>
             <span style={{ color: 'var(--text3)', fontSize: 12, whiteSpace: 'nowrap' }}>{ddmm(o.from)} – {ddmm(o.to)}</span>

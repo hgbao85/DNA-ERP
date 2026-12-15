@@ -6,7 +6,6 @@
  */
 
 import type { ReactNode } from 'react'
-import { Scissors } from 'lucide-react'
 import type { MachineMode, SolverMachine } from '../../../../types/admin'
 import type { Workshop } from '../../../../types/workshop'
 import { LASER_TU_DONG_NOTE, MACHINE_LABEL, MACHINE_MODE_LABEL } from '../../../../utils/cutMachine'
@@ -33,11 +32,11 @@ export interface MachineTabProps {
 }
 
 /** Khung + đầu khung dùng chung cho ba nhóm của tab. */
-function Group({ title, desc, children }: { title: string; desc: string; children: ReactNode }) {
+function Group({ title, desc, children, divider = false }: { title: string; desc: string; children: ReactNode; divider?: boolean }) {
   return (
-    <div style={MACHINE_PANEL_STYLE}>
+    <div style={divider ? { borderTop: '1px solid var(--border)', paddingTop: 'var(--space-4)' } : MACHINE_PANEL_STYLE}>
       <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{title}</div>
-      <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 2, marginBottom: 12, lineHeight: 1.5 }}>{desc}</div>
+      <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 2, marginBottom: 12, lineHeight: 1.5 }}>{desc}</div>
       {children}
     </div>
   )
@@ -132,7 +131,7 @@ function StockLengthCells({ form }: { form: ConfigForm }) {
             checked={form.values.solverAllowCustomLength ?? true}
             onChange={(e) => form.patch({ solverAllowCustomLength: e.target.checked })}
             aria-describedby="mc-solverAllowCustomLength-help"
-            style={{ width: 15, height: 15, accentColor: 'var(--fg-3949ab)' }}
+            style={{ width: 15, height: 15, accentColor: 'var(--module-accent, var(--blue))' }}
           />
           Cho đặt cây riêng (ngoài cây chuẩn)
         </label>
@@ -168,14 +167,14 @@ export default function MachineTab(p: MachineTabProps) {
     <div style={colGap4}>
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>
-          <Scissors size={15} color="var(--fg-3949ab)" /> Máy cắt
+          Máy cắt
         </div>
         <div style={{ ...helpStyle, marginTop: 4 }}>
           Áp cho màn <b>Tối ưu cắt sắt</b>. Mỗi đợt cắt KHSX vẫn chọn máy khác được ngay trên màn đó; đợt nào không chọn thì dùng
           máy mặc định dưới đây.
         </div>
       </div>
-      <Group title="Theo máy" desc="Chọn máy để xem và sửa thông số riêng của máy đó. Bấm thẻ chỉ để xem, không đổi máy mặc định.">
+      <Group divider title="Theo máy" desc="Chọn máy để xem và sửa thông số riêng của máy đó. Bấm thẻ chỉ để xem, không đổi máy mặc định.">
         <MachinePicker form={p.form} view={p.view ?? p.savedMachine ?? 'laser'} onView={p.onView} spec={p.spec} specDirty={p.specDirty} />
       </Group>
       <WorkshopGroup form={p.form} workshops={p.workshops} error={p.workshopsError} />

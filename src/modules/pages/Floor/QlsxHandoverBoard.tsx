@@ -19,6 +19,7 @@ import {
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import Modal from '../../../components/Modal'
+import { buttonStyle } from '../../../components/ui/Button'
 import { backBtn } from '../../../styles/buttons'
 import { errMsg } from '../../../utils/errors'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
@@ -71,9 +72,10 @@ export default function QlsxHandoverBoard({ list, refetchList }: { list: Handove
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <OpeningCard onDone={refetchList} />
-      <div style={{ fontSize: 13, color: 'var(--text2)' }}>
+      <details style={{ fontSize: 13, color: 'var(--text2)' }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600, minHeight: 28 }}>Cách làm</summary>
         Hàn / Sơn chỉ báo trong số hàng đã nhận qua phiếu giao của kho; Phôi báo cắt không vượt 102% sắt đã nhận. Bấm lệnh để xem từng mảnh và mở chặn.
-      </div>
+      </details>
       {isMobile ? (
         <MobileListCards
           emptyText="Không có lệnh nào đang chạy."
@@ -105,9 +107,9 @@ export default function QlsxHandoverBoard({ list, refetchList }: { list: Handove
               <tr key={r.key} onClick={() => setPiId(r.pi.productionInvoiceId)} {...(r.first ? focusAttr('PI_CODE', r.pi.code) : {})}
                 style={{ borderTop: r.first ? '1px solid var(--border)' : 'none', cursor: 'pointer' }}>
                 {r.first && (
-                  <td rowSpan={2} style={{ ...td, fontFamily: 'monospace', fontWeight: 700, verticalAlign: 'top' }}>
+                  <td rowSpan={2} style={{ ...td, fontWeight: 600, verticalAlign: 'top' }}>
                     <button type="button" onClick={(e) => { e.stopPropagation(); setPiId(r.pi.productionInvoiceId) }}
-                      style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'var(--blue-text)', textDecoration: 'underline', cursor: 'pointer' }}>
+                      style={{ background: 'none', border: 'none', padding: 0, minHeight: 32, font: 'inherit', color: 'var(--module-accent, var(--blue-text))', cursor: 'pointer' }}>
                       {r.pi.lenhCode}
                     </button>
                   </td>
@@ -138,7 +140,7 @@ function BoardDetail({ piId, onBack }: { piId: string; onBack: () => void }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <button type="button" onClick={onBack} style={backBtn}><ChevronLeft size={15} /> Quay lại</button>
-        {data && <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>Lệnh <span style={{ fontFamily: 'monospace' }}>{data.lenhCode}</span></h2>}
+        {data && <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>Lệnh <span style={{ fontWeight: 600 }}>{data.lenhCode}</span></h2>}
       </div>
       {isLoading ? <LoadingState /> : error || !data ? <LoadErrorState error={error ?? 'Không có dữ liệu'} onRetry={refetch} /> : (
         <>
@@ -443,7 +445,7 @@ function OpeningCard({ onDone }: { onDone: () => void }) {
         )}
         {result && <div style={{ color: 'var(--green)', marginTop: 4 }}>{result}</div>}
       </div>
-      {!data.done && <button type="button" style={{ ...smallBtn, padding: '6px 14px' }} onClick={() => { setErr(null); setAsking(true) }}>Ghi đầu kỳ</button>}
+      {!data.done && <button type="button" style={buttonStyle('primary', 'md')} onClick={() => { setErr(null); setAsking(true) }}>Ghi đầu kỳ</button>}
       {asking && (
         <Modal open onClose={() => { if (!busy) setAsking(false) }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13 }}>
@@ -453,7 +455,7 @@ function OpeningCard({ onDone }: { onDone: () => void }) {
             {err && <div style={{ color: 'var(--red)' }}>{err}</div>}
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <button type="button" style={smallBtn} disabled={busy} onClick={() => setAsking(false)}>Huỷ</button>
-              <button type="button" style={{ ...smallBtn, background: 'var(--bg-3949ab)', color: '#fff', borderColor: 'var(--bg-3949ab)' }} disabled={busy} onClick={() => void run()}>
+              <button type="button" style={buttonStyle('primary', 'md', busy)} disabled={busy} onClick={() => void run()}>
                 {busy ? 'Đang ghi…' : 'Ghi đầu kỳ'}
               </button>
             </div>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import FloorStoppedBanner from '../../../components/FloorStoppedBanner'
-import { Boxes, Warehouse, ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, Box, BarChart3, MapPin, Share2, History, ArrowLeftRight, PenLine, PackageCheck, Scissors, LayoutGrid, Layers, ClipboardList, Hammer, TreePine, Factory } from 'lucide-react'
+import { Boxes, Warehouse, ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, Box, BarChart3, MapPin, Share2, History, ArrowLeftRight, PenLine, PackageCheck, Scissors, LayoutGrid, Layers, ClipboardList, Hammer, Axe, Factory } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
 import AppShell, { type ShellNavGroup } from '../../../components/shell/AppShell'
 import { useUrlState } from '../../../hooks/useUrlState'
@@ -9,7 +9,7 @@ import { useWorkQueue } from '../../../context/WorkQueueContext'
 import { getWarehouses } from '../../../services/api'
 import WarehouseLedgerHistory from '../../../components/WarehouseLedgerHistory'
 import LoadingState from '../../../components/LoadingState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { BossPageHeader } from '../Boss/bossUi'
 // Tái dùng nguyên các màn kho đã có (trước đây nằm trong MES) — KHÔNG viết lại logic.
 import MfgWarehousesPage from '../Manufacturing/MfgWarehousesPage'
 import { isFamilyScope, isThanhPhamScope } from '../../../utils/warehouseFamily'
@@ -123,7 +123,7 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
     ...(tonDoan ? [{ id: 'ton-doan' as TabId, label: 'Tồn đoạn', icon: <Scissors size={16} /> }] : []),
     // Tồn mảnh + kiểm kê mảnh (28/11/2026 - nghiệp vụ 27/11: Sơn chỉ đếm mảnh): thủ kho Sơn; kho Gỗ (12/12/2026) giữ mảnh gỗ.
     ...(scopeKind === 'SON' || isGoScope ? [{ id: 'ton-manh' as TabId, label: 'Tồn mảnh', icon: <Layers size={16} /> }] : []),
-    ...(isGoScope ? [{ id: 'to-go' as TabId, label: 'Tổ gỗ báo mảnh', icon: <TreePine size={16} /> }] : []),
+    ...(isGoScope ? [{ id: 'to-go' as TabId, label: 'Tổ gỗ báo mảnh', icon: <Axe size={16} /> }] : []),
     ...(isOutsourceScope ? [{ id: 'phu-tai' as TabId, label: 'Phú Tài nhập khung', icon: <Factory size={16} /> }] : []),
     ...(canSeePacking ? [
       // Hàng gỗ/sofa (11/12/2026): thủ kho báo số bộ lắp ráp xong.
@@ -270,14 +270,13 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
           ? <LoadingState />
           : !scope || myWarehouse
           ? <div>
-              <h2 style={{ ...pageTitle, marginBottom: 2 }}>Lịch sử kho</h2>
+              <BossPageHeader
+                title="Lịch sử kho"
+                subtitle={viewWarehouse && <>Toàn bộ bút toán nhập/xuất của <b>{viewWarehouse.name}</b> — mua hàng về, xuất cho sản xuất, chuyển kho nội bộ, phế liệu, điều chỉnh tay.</>}
+              />
               {!scope && khoPicker}
               {viewWarehouse
                 ? <>
-                    <p style={{ ...pageSubtitle, marginBottom: 'var(--space-4)' }}>
-                      Toàn bộ bút toán nhập/xuất của <b>{viewWarehouse.name}</b> — mua hàng về, xuất cho sản
-                      xuất, chuyển kho nội bộ, phế liệu, điều chỉnh tay.
-                    </p>
                     <WarehouseLedgerHistory key={viewWarehouse.id} warehouseId={String(viewWarehouse.id)} warehouseCode={viewWarehouse.code} />
                   </>
                 : <div style={chonKhoHint}>Chọn kho để xem.</div>}

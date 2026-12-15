@@ -14,7 +14,7 @@ export default function AdminOpeningSection() {
   if (!data?.enabled) return null
   return (
     <section style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <h3 style={{ margin: 0, fontSize: 16 }}>Đếm đầu kỳ kho thành phẩm</h3>
+      <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Đếm đầu kỳ kho thành phẩm</h3>
       <OpeningTab />
     </section>
   )
