@@ -117,7 +117,7 @@ export default function FgBatchEntry({ sku, itemRef, pieces, onSaved }: {
           {block && plan.lines.length > 0 && <div style={{ color: 'var(--text3)', fontSize: 12, marginTop: 8 }}>{block}</div>}
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
             <button type="button" onClick={() => { void save() }} disabled={!!block || saving}
-              style={{ padding: '9px 18px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, maxWidth: '100%', overflowWrap: 'anywhere', background: !block && !saving ? 'var(--bg-e65100)' : 'var(--surface2)', color: !block && !saving ? '#fff' : 'var(--text3)', cursor: !block && !saving ? 'pointer' : 'not-allowed' }}>
+              style={{ padding: '9px 18px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, maxWidth: '100%', overflowWrap: 'anywhere', background: !block && !saving ? 'var(--module-accent-solid, var(--bg-2563eb))' : 'var(--surface2)', color: !block && !saving ? '#fff' : 'var(--text3)', cursor: !block && !saving ? 'pointer' : 'not-allowed' }}>
               {batchSaveLabel(fg.mode, workerName, saving)}
             </button>
           </div>

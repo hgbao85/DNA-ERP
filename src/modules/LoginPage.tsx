@@ -5,7 +5,7 @@ import { useAuth, type User } from '../context/AuthContext';
 import { loginUser } from '../services/api';
 import { ApiError } from '../services/core/apiError';
 import { useRouter } from 'next/navigation';
-import { Shield, Mail, Lock, Ship, ArrowRight, BookOpen } from 'lucide-react';
+import { Shield, User as UserIcon, Lock, Ship, ArrowRight, BookOpen, Eye, EyeOff } from 'lucide-react';
 import { useIsCompact, useIsMobile } from '../hooks/useMediaQuery';
 import { safeNextPath } from '../utils/safeNextPath';
 
@@ -56,6 +56,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   // Màn hẹp (< 900px): ẩn cột ảnh thương hiệu, form chiếm toàn bộ chiều ngang (2 cột ở tablet dọc
@@ -182,7 +183,7 @@ export default function LoginPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <label style={{ fontSize: 13, fontWeight: 600, color: '#94a3b8' }}>Tên đăng nhập</label>
               <div style={{ position: 'relative' }}>
-                <Mail size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: '#475569' }} />
+                <UserIcon size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: '#475569' }} />
                 <input
                   type="text"
                   placeholder="Tên đăng nhập"
@@ -211,7 +212,7 @@ export default function LoginPage() {
               <div style={{ position: 'relative' }}>
                 <Lock size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: '#475569' }} />
                 <input
-                  type="password"
+                  type={showPw ? 'text' : 'password'}
                   placeholder="••••••••"
                   autoComplete="current-password"
 
@@ -219,7 +220,7 @@ export default function LoginPage() {
                   onChange={e => setPassword(e.target.value)}
                   disabled={loading}
                   style={{
-                    width: '100%', padding: '14px 14px 14px 44px',
+                    width: '100%', padding: '14px 52px 14px 44px',
                     backgroundColor: '#1e293b', border: '1px solid #334155',
                     borderRadius: 12, color: '#ffffff', fontSize: inputFontSize,
                     outline: 'none', transition: 'all 0.2s ease', boxSizing: 'border-box',
@@ -227,6 +228,20 @@ export default function LoginPage() {
                   onFocus={e => { e.target.style.borderColor = '#0284c7'; e.target.style.boxShadow = '0 0 0 3px rgba(2, 132, 199, 0.2)'; }}
                   onBlur={e => { e.target.style.borderColor = '#334155'; e.target.style.boxShadow = 'none'; }}
                 />
+                <button
+                  type="button"
+                  aria-label={showPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  onClick={() => setShowPw(v => !v)}
+                  disabled={loading}
+                  style={{
+                    position: 'absolute', right: 0, top: 0, width: 44, height: '100%',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    background: 'transparent', border: 'none', color: '#94a3b8',
+                    cursor: loading ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
               </div>
             </div>
 

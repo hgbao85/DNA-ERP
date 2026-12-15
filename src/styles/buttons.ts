@@ -1,16 +1,17 @@
 import type { CSSProperties } from 'react'
 
 /** Nút phụ (Hủy/Đóng...) dùng chung trong các modal — tránh khai báo lặp lại ở mỗi trang. */
+// Rà giao diện 14/12/2026 (chuẩn C2): nút phụ = nền trắng có viền, cao tối thiểu 36 (trước nền xám, lẫn với ô bị khoá).
 export const btnSecondary: CSSProperties = {
-  padding: '9px 20px', background: 'var(--surface2)', border: '1px solid var(--border)',
-  borderRadius: 'var(--radius)', fontSize: 13, cursor: 'pointer',
+  padding: '8px 18px', minHeight: 36, background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text)',
+  borderRadius: 'var(--radius)', fontSize: 13, fontWeight: 500, cursor: 'pointer',
 }
 
 /** Nút Quay lại dùng trong trang chi tiết kho. */
 export const backBtn: CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px',
   fontSize: 13, border: '1px solid var(--border)', borderRadius: 8,
-  background: 'var(--surface2)', color: 'var(--text)', cursor: 'pointer',
+  background: 'var(--surface)', color: 'var(--text)', cursor: 'pointer', minHeight: 36,
   // Header chi tiết trên điện thoại: tiêu đề SKU dài không được bóp nút thành 2 dòng.
   flexShrink: 0, whiteSpace: 'nowrap',
 }

@@ -19,6 +19,7 @@ import LenhSanXuatBoard, { type BoardColumn } from './LenhSanXuatBoard'
 import AuditLogTimeline from '../AuditLogTimeline'
 import type { AuditLogEntry } from '../../context/AuditLogContext'
 import { useFetch } from '../../hooks/useFetch'
+import { useIsMobile } from '../../hooks/useMediaQuery'
 import * as api from '../../services/api'
 import { errMsg } from '../../utils/errors'
 import {
@@ -389,6 +390,8 @@ function KcsVatTuReviewBoard({ lines, cfg, stageType, title, subtitle, backLabel
 interface KcsPoView { r: KcsRow; soLoCho: number; soLoXam: number; choKiem: number; slXam: number; daDuyet: number; loi: number }
 
 function KcsPoListBoard({ rows, cfg, notice, onEnter, hideTitle }: { rows: KcsRow[]; cfg: StageCfg; notice?: ReactNode; onEnter: (id: number) => void; hideTitle?: boolean }) {
+  // Điện thoại: thẻ lệnh gọn (D-06) - LenhSanXuatBoard tự vẽ mũi tên, cột cuối chỉ còn nhãn.
+  const isMobile = useIsMobile()
   const views: KcsPoView[] = rows.map(r => {
     const ls = allKcsLines(r)
     return {
@@ -411,7 +414,7 @@ function KcsPoListBoard({ rows, cfg, notice, onEnter, hideTitle }: { rows: KcsRo
   const cols: BoardColumn<KcsPoView>[] = [
     { key: 'po', header: 'Lệnh', cell: v => <span style={{ fontWeight: 700 }}>{v.r.poNumber}</span> },
     {
-      key: 'soLo', header: 'Số lô chờ chấm', align: 'right', cell: v => (
+      key: 'soLo', header: 'Số lô chờ chấm', align: 'right', mobile: 'secondary', cell: v => (
         <span>
           <span style={{ fontWeight: 700, color: v.soLoCho > 0 ? 'var(--text)' : 'var(--text3)', ...num }}>{fmt(v.soLoCho)}</span>
           {v.soLoXam > 0 && <span style={{ fontSize: 11, color: 'var(--text3)' }}> (+{fmt(v.soLoXam)} chưa chấm được)</span>}
@@ -419,7 +422,7 @@ function KcsPoListBoard({ rows, cfg, notice, onEnter, hideTitle }: { rows: KcsRo
       )
     },
     {
-      key: 'pending', header: 'Tổng SL chờ chấm', align: 'right', cell: v => (
+      key: 'pending', header: 'Tổng SL chờ chấm', align: 'right', mobile: 'secondary', cell: v => (
         <span>
           <span style={{ fontWeight: 700, color: v.choKiem > 0 ? 'var(--text)' : 'var(--text3)', ...num }}>{fmt(v.choKiem)} {unit}</span>
           {v.slXam > 0 && <span style={{ fontSize: 11, color: 'var(--text3)' }}> (+{fmt(v.slXam)} chưa chấm được)</span>}
@@ -427,22 +430,22 @@ function KcsPoListBoard({ rows, cfg, notice, onEnter, hideTitle }: { rows: KcsRo
       )
     },
     {
-      key: 'daDuyet', header: 'Đã duyệt', align: 'right', cell: v => v.daDuyet > 0
+      key: 'daDuyet', header: 'Đã duyệt', align: 'right', mobile: 'secondary', cell: v => v.daDuyet > 0
         ? <span style={{ fontWeight: 700, color: 'var(--green)' }}>{fmt(v.daDuyet)} {unit}</span>
         : <span style={{ color: 'var(--text3)' }}>—</span>
     },
     {
-      key: 'loi', header: 'Lỗi', align: 'right', cell: v => v.loi > 0
+      key: 'loi', header: 'Lỗi', align: 'right', mobile: 'secondary', cell: v => v.loi > 0
         ? <span style={{ fontWeight: 700, color: 'var(--fg-c62828)' }}>{fmt(v.loi)} {unit}</span>
         : <span style={{ color: 'var(--text3)' }}>0</span>
     },
-    { key: 'reportedAt', header: 'Báo lúc', cell: v => timeVN(v.r.deadline) },
+    { key: 'reportedAt', header: 'Báo lúc', mobile: 'secondary', cell: v => timeVN(v.r.deadline) },
     // Cột cuối (D-04, 11/12/2026): thay cho nền hồng cả dòng - lệnh còn lô chờ chấm = nhãn vàng 'Chờ chấm' + mũi tên (dòng bấm được).
     {
-      key: 'enter', header: '', cell: v => (
+      key: 'enter', header: '', mobile: 'badge', cell: v => (
         <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6, width: '100%' }}>
           {v.choKiem > 0 && <Chip tone="warn">Chờ chấm</Chip>}
-          <ChevronRight size={16} color="var(--text3)" aria-hidden />
+          {!isMobile && <ChevronRight size={16} color="var(--text3)" aria-hidden />}
         </span>
       )
     },

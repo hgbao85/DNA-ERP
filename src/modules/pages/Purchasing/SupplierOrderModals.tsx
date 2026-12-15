@@ -3,6 +3,7 @@ import { ClipboardList, FileCheck2, Paperclip, X } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import { getSuppliers } from '../../../services/api'
 import { printSupplierOrder } from '../../../services/supplier-orders-api'
+import { buttonStyle } from '../../../components/ui/Button'
 
 /**
  * Popup dùng chung cho đơn đặt hàng NCC (2026-11-04, bản v8 mục 4.10) ở màn "Lệnh mua vật tư":
@@ -45,9 +46,8 @@ function ModalShell({ title, onClose, children, footer }: {
 
 const secondaryBtn: React.CSSProperties = { padding: '7px 16px', fontSize: 13, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer' }
 const primaryBtn = (disabled: boolean, danger = false): React.CSSProperties => ({
-  padding: '7px 18px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, color: '#fff',
-  background: disabled ? 'var(--bg-93c5fd)' : danger ? 'var(--fg-dc2626)' : 'var(--bg-2563eb)',
-  cursor: disabled ? 'default' : 'pointer',
+  ...buttonStyle('primary', 'md', disabled),
+  ...(danger && !disabled ? { background: 'var(--fg-dc2626)' } : {}),
 })
 const errBox: React.CSSProperties = { marginTop: 12, padding: '8px 10px', fontSize: 12, color: 'var(--fg-991b1b)', background: 'var(--bg-fee2e2)', border: '1px solid var(--fg-fca5a5)', borderRadius: 8 }
 const fieldStyle: React.CSSProperties = { width: '100%', padding: '8px 10px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text)', boxSizing: 'border-box' }
@@ -279,7 +279,7 @@ export function BossApproveModal({ itemCount, orderLabel, onClose, onConfirm }: 
           <button
             onClick={() => void confirm()}
             disabled={!file || busy}
-            style={{ padding: '7px 18px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, background: !file || busy ? 'var(--bg-93c5fd)' : 'var(--bg-2563eb)', color: '#fff', cursor: !file || busy ? 'default' : 'pointer' }}
+            style={buttonStyle('primary', 'md', !file || busy)}
           >
             {busy ? 'Đang tải lên…' : 'Xác nhận'}
           </button>
@@ -429,7 +429,7 @@ export function CloseShortageModal({ orderLabel, lines, onClose, onConfirm }: {
               <input type="checkbox" checked={picked.has(l.id)} disabled={busy} onChange={() => toggle(l.id)} style={{ marginTop: 3 }} />
               <span>
                 <b>{l.materialName}</b>
-                {l.orderCode && <span style={{ fontFamily: 'monospace', fontSize: 12 }}> · {l.orderCode}</span>}
+                {l.orderCode && <span style={{ fontWeight: 600, fontSize: 12, fontVariantNumeric: 'tabular-nums' }}> · {l.orderCode}</span>}
                 <span style={{ display: 'block', fontSize: 12, color: 'var(--text3)' }}>
                   Đã nhận {l.receivedQty}/{l.purchaseQty} {l.unit} · thiếu {short} {l.unit}
                   {reorder > 0 ? ` → mua lại ${reorder} ${l.unit}` : ' → đã đủ số cần, không mua lại'}

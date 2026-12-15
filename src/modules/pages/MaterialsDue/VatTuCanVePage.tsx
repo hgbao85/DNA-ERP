@@ -16,8 +16,8 @@ import LoadingState from '../../../components/LoadingState'
 import RefreshButton from '../../../components/RefreshButton'
 import EmptyState from '../../../components/EmptyState'
 import ThieuVatTuView from './ThieuVatTuView'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
-import { Segmented, UnderlineTabs } from '../Boss/bossUi'
+import { buttonStyle } from '../../../components/ui/Button'
+import { BossPageHeader, Segmented, TONE, UnderlineTabs } from '../Boss/bossUi'
 import { th, td, tableWrap } from '../../../styles/table'
 import {
   canReceiveRow, emptyMessage, groupLabel, receiveUrl, isDayKey, isRedState, overdueHint, parseView, pillCount, qtyNeedText, skuChip, stateInfo, supplierText, vnToday, windowText, fmtQty,
@@ -73,7 +73,7 @@ function SkuList({ row }: { row: MaterialsDueRow }) {
 /** Lệnh gộp: 1 dòng chữ nhỏ cho biết SKU/lệnh nào được chia hàng trước (BE tính theo thứ tự ưu tiên khi xuất). */
 function PriorityNote({ row }: { row: MaterialsDueRow }) {
   if (!row.priorityNote) return null
-  return <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 6, lineHeight: 1.4 }}>{row.priorityNote}</div>
+  return <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 6, lineHeight: 1.4 }}>{row.priorityNote}</div>
 }
 
 function ReceiveButton({ row, onOpen }: { row: MaterialsDueRow; onOpen: (r: MaterialsDueRow) => void }) {
@@ -81,7 +81,7 @@ function ReceiveButton({ row, onOpen }: { row: MaterialsDueRow; onOpen: (r: Mate
     <button
       onClick={() => onOpen(row)}
       title="Mở màn Nhập kho đúng dòng vật tư này"
-      style={{ height: 30, padding: '0 12px', borderRadius: 8, border: 'none', cursor: 'pointer', background: 'var(--bg-ede7f6)', color: 'var(--fg-4527a0)', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}
+      style={buttonStyle('secondary', 'sm')}
     >
       Nhập kho
     </button>
@@ -131,15 +131,21 @@ function DonVeView({ tabs }: { tabs?: React.ReactNode }) {
   const overdue = overdueHint(view, data?.counts)
 
   const header = (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
-      <div style={{ flex: 1, minWidth: 200 }}>
-        <div style={pageTitle}>Vật tư cần về</div>
-        <div style={pageSubtitle}>
-          Vật tư đã chốt mua mà chưa về đủ{data ? ` · được về sớm nhất ${data.earliestArrivalDays} ngày (VT khung & đan) / ${data.finishedEarliestArrivalDays} ngày (VT còn lại) trước hạn chót` : ''}
-        </div>
-      </div>
-      <RefreshButton onRefresh={refetch} loading={isLoading} />
-    </div>
+    <>
+      <BossPageHeader
+        title="Vật tư cần về"
+        subtitle="Vật tư đã chốt mua mà chưa về đủ"
+        actions={<RefreshButton onRefresh={refetch} loading={isLoading} />}
+      />
+      {data && (
+        <details style={{ marginTop: -8, marginBottom: 12, fontSize: 13, color: 'var(--text2)' }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 13, color: 'var(--text2)' }}>Cách làm</summary>
+          <div style={{ paddingTop: 4, lineHeight: 1.5 }}>
+            Được về sớm nhất {data.earliestArrivalDays} ngày (VT khung & đan) / {data.finishedEarliestArrivalDays} ngày (VT còn lại) trước hạn chót
+          </div>
+        </details>
+      )}
+    </>
   )
 
   const filters = (
@@ -155,7 +161,7 @@ function DonVeView({ tabs }: { tabs?: React.ReactNode }) {
       )}
       {/* Đánh giá UX U3: phạm vi người mua tách hẳn khỏi nhóm lọc ngày (trước 2 nút "Tất cả" đứng sát nhau), có chữ "Phạm vi". */}
       {data?.canChooseScope && (
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, paddingLeft: 12, borderLeft: '1px solid var(--border)' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, ...(isCompact ? { flexBasis: '100%' } : null) }}>
           <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text2)' }}>Phạm vi</span>
           <Segmented<MaterialsDueScope>
             ariaLabel="Phạm vi vật tư"
@@ -166,7 +172,7 @@ function DonVeView({ tabs }: { tabs?: React.ReactNode }) {
         </div>
       )}
       {data?.warehouseScope && (
-        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text2)', padding: '5px 12px', border: '1px solid var(--border)', borderRadius: 20, background: 'var(--surface)' }}>
+        <span style={{ fontSize: 12, color: 'var(--text2)' }}>
           {/* Tên kho do BE trả (đúng ở mọi tab, kể cả tab rỗng); thiếu thì lấy từ dòng cùng kho, cuối cùng mới hiện mã. */}
           {data.warehouseScopeName ?? rows.find((r) => r.warehouseCode === data.warehouseScope)?.warehouseName ?? `Kho: ${data.warehouseScope}`}
         </span>
@@ -182,7 +188,7 @@ function DonVeView({ tabs }: { tabs?: React.ReactNode }) {
   } else if (!data) {
     body = <LoadErrorState error="Chưa có dữ liệu" onRetry={refetch} />
   } else if (rows.length === 0) {
-    body = <EmptyState icon={<PackageCheck size={32} style={{ opacity: 0.4, marginBottom: 8 }} />} message={emptyMessage(view, date)} />
+    body = <EmptyState icon={<PackageCheck size={32} />} message={emptyMessage(view, date)} />
   } else if (isCompact) {
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -197,13 +203,13 @@ function DonVeView({ tabs }: { tabs?: React.ReactNode }) {
             <tr style={{ background: 'var(--surface2)', textAlign: 'left' }}>
               <th style={th}>Trạng thái</th>
               <th style={th}>Được về từ – Hạn chót</th>
-              <th style={th}>Vật tư</th>
+              <th style={{ ...th, minWidth: 140 }}>Vật tư</th>
               <th style={th}>Cần / Chốt mua</th>
               <th style={{ ...th, textAlign: 'right' }}>Đã nhận</th>
               <th style={{ ...th, textAlign: 'right' }}>Còn thiếu</th>
               <th style={{ ...th, minWidth: 150 }}>Lệnh</th>
               <th style={th}>NCC</th>
-              <th style={{ ...th, width: 150 }}>Người mua</th>
+              <th style={th}>Người mua</th>
               <th style={th}>Kho nhận</th>
               {canReceiveAny && <th style={th}></th>}
             </tr>
@@ -249,10 +255,10 @@ function DonVeView({ tabs }: { tabs?: React.ReactNode }) {
       {overdue !== null ? (
         <div style={{
           display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 12, padding: '10px 14px', borderRadius: 10,
-          background: 'rgba(198, 40, 40, 0.10)', border: '1px solid rgba(198, 40, 40, 0.35)',
+          background: TONE.danger.bg,
         }}>
           <div style={{ flex: 1, minWidth: 220, display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--fg-c62828)' }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: TONE.danger.fg }}>
               {overdue} dòng đã quá hạn chưa về đủ — không nằm trong “Hôm nay”
             </span>
             <span style={{ fontSize: 12, color: 'var(--text2)' }}>
@@ -261,7 +267,7 @@ function DonVeView({ tabs }: { tabs?: React.ReactNode }) {
           </div>
           <button
             onClick={() => changeView('overdue')}
-            style={{ height: 36, padding: '0 14px', borderRadius: 8, border: 'none', cursor: 'pointer', background: 'var(--bg-c62828)', color: '#fff', fontSize: 13, fontWeight: 600 }}
+            style={buttonStyle('secondary', 'md')}
           >
             Xem quá hạn
           </button>
@@ -280,12 +286,12 @@ function DonVeView({ tabs }: { tabs?: React.ReactNode }) {
 function MaterialCard({ row, onReceive }: { row: MaterialsDueRow; onReceive?: (r: MaterialsDueRow) => void }) {
   const red = isRedState(row.state)
   const s = supplierText(row)
-  const label: React.CSSProperties = { fontSize: 11, color: 'var(--text3)' }
+  const label: React.CSSProperties = { fontSize: 12, color: 'var(--text2)' }
   return (
     <div style={{
       background: redRowBg(row) ? `linear-gradient(${redRowBg(row)}, ${redRowBg(row)}), var(--surface)` : 'var(--surface)',
       border: `1px solid ${red ? 'rgba(198, 40, 40, 0.45)' : 'var(--border)'}`, borderLeft: red ? '4px solid var(--bg-c62828)' : undefined,
-      borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8,
+      borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <StateBadge row={row} />
@@ -310,10 +316,10 @@ function MaterialCard({ row, onReceive }: { row: MaterialsDueRow; onReceive?: (r
         <SkuList row={row} />
         <PriorityNote row={row} />
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px', fontSize: 12 }}>
-        <div><span style={label}>NCC </span><span style={{ color: s.placed ? 'var(--text)' : 'var(--text3)', fontStyle: s.placed ? 'normal' : 'italic' }}>{s.name}{s.order ? ` · ${s.order}` : ''}</span></div>
-        <div><span style={label}>Người mua </span>{row.buyerName ?? '—'}</div>
-        <div><span style={label}>Kho nhận </span>{row.warehouseName ?? row.warehouseCode ?? '—'}</div>
+      <div style={{ fontSize: 12, lineHeight: 1.5, wordBreak: 'break-word' }}>
+        <span style={label}>NCC </span><span style={{ color: s.placed ? 'var(--text)' : 'var(--text3)', fontStyle: s.placed ? 'normal' : 'italic' }}>{s.name}{s.order ? ` · ${s.order}` : ''}</span>
+        <span style={label}> · Người mua </span>{row.buyerName ?? '—'}
+        <span style={label}> · Kho nhận </span>{row.warehouseName ?? row.warehouseCode ?? '—'}
       </div>
       {onReceive && <div><ReceiveButton row={row} onOpen={onReceive} /></div>}
     </div>

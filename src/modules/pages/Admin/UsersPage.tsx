@@ -9,6 +9,8 @@ import AdminEntityPage, { type AdminEntityConfig } from './shared/AdminEntityPag
 import Modal from '../../../components/Modal'
 import LoadingState from '../../../components/LoadingState'
 import { btnSecondary } from '../../../styles/buttons'
+import { buttonStyle } from '../../../components/ui/Button'
+import { Chip } from '../Boss/bossUi'
 import { errMsg } from '../../../utils/errors'
 import { isFamilyScope } from '../../../utils/warehouseFamily'
 import { fixedWarehouseName } from '../../../utils/warehouseKinds'
@@ -21,12 +23,6 @@ const ROLE_LABEL: Record<SystemUser['role'], string> = {
   ADMIN: 'Quản trị viên',
   BOSS: 'Giám đốc',
   WAREHOUSE_STAFF: 'Nhân viên',
-}
-
-const ROLE_BADGE_COLOR: Record<SystemUser['role'], { bg: string; text: string }> = {
-  ADMIN: { bg: 'var(--amber-bg)', text: 'var(--amber)' },
-  BOSS: { bg: 'var(--blue-bg)', text: 'var(--blue-text)' },
-  WAREHOUSE_STAFF: { bg: 'var(--green-bg)', text: 'var(--green)' },
 }
 
 // Nhãn hiển thị cho mfgRole — kể cả giá trị legacy SPEC_PACKAGING (không còn cho chọn mới)
@@ -133,7 +129,9 @@ function deriveOfficeFn(v: Partial<SystemUser>): OfficeFn | undefined {
 
 const fieldLabel: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text2)', marginBottom: 4 }
 const fieldSelect: React.CSSProperties = { width: '100%', padding: '7px 10px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text)' }
-const rowIconBtn: React.CSSProperties = { width: 26, height: 26, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', cursor: 'pointer' }
+// H-10: nút chữ trong dòng (Xưởng / Đặt lại mật khẩu / Chuyển vật tư) - kiểu ghost, nhẹ hơn nút viền; vẫn cùng nhãn, cùng thao tác.
+const rowTextBtn: React.CSSProperties = { ...buttonStyle('ghost', 'sm'), padding: '0 8px', fontSize: 12, gap: 4 }
+const rowIconBtn: React.CSSProperties = { width: 32, height: 32, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', cursor: 'pointer' }
 
 function EmployeeTypeField({ values, setField }: { value: unknown; values: Partial<SystemUser>; setField: (name: string, value: unknown) => void }) {
   // Suy ra nhánh ban đầu từ dữ liệu đã lưu (sửa user có sẵn) — nhưng sau đó phải tự nhớ nhánh
@@ -199,7 +197,7 @@ function EmployeeTypeField({ values, setField }: { value: unknown; values: Parti
               style={{
                 flex: 1, padding: '8px 6px', fontSize: 12, fontWeight: 600, border: 'none',
                 borderRight: i < STAFF_CATEGORIES.length - 1 ? '1px solid var(--border)' : 'none',
-                background: category === c.value ? 'var(--bg-3949ab)' : 'var(--surface)',
+                background: category === c.value ? 'var(--module-accent-solid, var(--bg-3949ab))' : 'var(--surface)',
                 color: category === c.value ? '#fff' : 'var(--text2)',
                 cursor: 'pointer',
               }}
@@ -329,7 +327,7 @@ function statsStagesText(stages: readonly string[]): string {
   return STATS_STAGE_OPTIONS.filter(o => stages.includes(o.value)).map(o => o.label).join(', ')
 }
 
-const confirmBtn: React.CSSProperties = { padding: '8px 18px', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, color: '#fff', background: 'var(--bg-3949ab)' }
+const confirmBtn: React.CSSProperties = { ...buttonStyle('primary', 'md'), padding: '0 18px' }
 
 /** Gán "Tổ được nhập thay" cho 1 tài khoản (màn "Nhập sản lượng" chỉ hiện với tài khoản có ít nhất 1 tổ) và xưởng cho tài khoản công nhân. */
 function StatsAccessModal({ user, onClose, onDone }: { user: SystemUser | null; onClose: () => void; onDone: () => void }) {
@@ -480,7 +478,7 @@ function ResetPasswordModal({ user, onClose }: { user: SystemUser | null; onClos
         <button
           onClick={handleSubmit}
           disabled={saving}
-          style={{ padding: '8px 18px', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, color: '#fff', background: 'var(--bg-3949ab)', cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1 }}
+          style={{ ...confirmBtn, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1 }}
         >
           {saving ? 'Đang lưu...' : 'Đặt lại mật khẩu'}
         </button>
@@ -587,7 +585,7 @@ function TransferMaterialsModal({ user, onClose, onDone }: { user: SystemUser | 
           <button
             onClick={handleSubmit}
             disabled={saving || !data || !toUserId}
-            style={{ padding: '8px 18px', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, color: '#fff', background: 'var(--bg-3949ab)', cursor: saving || !toUserId ? 'not-allowed' : 'pointer', opacity: saving || !toUserId ? 0.7 : 1 }}
+            style={{ ...confirmBtn, cursor: saving || !toUserId ? 'not-allowed' : 'pointer', opacity: saving || !toUserId ? 0.7 : 1 }}
           >
             {saving ? 'Đang chuyển...' : `Chuyển ${data?.count ?? ''} vật tư`}
           </button>
@@ -615,42 +613,41 @@ export default function UsersPage() {
     emptyMessage: 'Chưa có tài khoản nào',
     addLabel: 'Thêm tài khoản',
     pageSize: 10,
+    // Điện thoại: thẻ lấy tên làm tiêu đề, tên đăng nhập làm dòng phụ, "Đã khóa" làm nhãn góc phải.
+    mobileTitle: (u) => u.name,
+    mobileSubtitle: (u) => u.username ?? undefined,
+    mobileBadge: (u) => (u.isActive ? undefined : <Chip tone="danger">Đã khóa</Chip>),
     columns: [
       {
-        key: 'name', label: 'Tên', render: (u) => (
+        // Tên + tên đăng nhập gộp 1 ô (dòng phụ); tên đăng nhập vẫn có trong hộp sửa.
+        key: 'name', label: 'Tên', mobile: 'hidden', render: (u) => (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <div style={{ width: 24, height: 24, borderRadius: '50%', background: 'var(--bg-e8eaf6)', color: 'var(--fg-3949ab)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, flexShrink: 0 }}>
               {u.name.split(' ').pop()?.substring(0, 2).toUpperCase()}
             </div>
-            <span style={{ fontWeight: 600 }}>{u.name}</span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: 600 }}>{u.name}</div>
+            </div>
           </div>
         ),
       },
-      { key: 'username', label: 'Tên đăng nhập', render: (u) => u.username ?? '—' },
+      { key: 'username', label: 'Tên đăng nhập', mobile: 'hidden', render: (u) => u.username ?? '—' },
       { key: 'email', label: 'Email' },
       {
-        key: 'role', label: 'Vai trò', render: (u) => (
-          <span style={{
-            fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 20,
-            background: ROLE_BADGE_COLOR[u.role].bg,
-            color: ROLE_BADGE_COLOR[u.role].text,
-          }}>
-            {ROLE_LABEL[u.role]}
-          </span>
-        ),
+        key: 'role', label: 'Vai trò', render: (u) => <Chip tone={u.role === 'ADMIN' ? 'warn' : u.role === 'BOSS' ? 'info' : 'ok'}>{ROLE_LABEL[u.role]}</Chip>,
       },
       {
         // Nút gán tổ nhập thay nằm ở đây (không thêm icon vào cột "Thao tác" - cột đó đã chật ở khổ 1366).
         key: 'chucNang', label: 'Chức năng', render: (u) => (
           // Chặn cú bấm lan lên dòng (bấm dòng = mở hộp "Sửa người dùng"): mỗi nút chỉ mở đúng hộp của nó.
           <div onClick={e => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
-            <div>{chucNangOf(u, whName).map((line) => <div key={line}>{line}</div>)}</div>
+            <div style={{ maxWidth: '100%' }}>{chucNangOf(u, whName).map((line) => <div key={line} title={line} style={{ overflowWrap: 'anywhere' }}>{line}</div>)}</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
             <button
               type="button"
               onClick={() => setStatsUser({ user: u, refetch: () => refetchRef.current() })}
               title={statsModalTitle(u.isFloorWorker)}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', fontSize: 11, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: u.statsStages && u.statsStages.length > 0 ? 'var(--fg-3949ab)' : 'var(--text2)', cursor: 'pointer' }}
+              style={{ ...rowTextBtn, color: u.statsStages && u.statsStages.length > 0 ? 'var(--module-accent, var(--fg-3949ab))' : 'var(--text2)' }}
             >
               <ClipboardList size={12} strokeWidth={2.25} /> {statsButtonLabel(u.isFloorWorker)}
             </button>
@@ -658,7 +655,7 @@ export default function UsersPage() {
               type="button"
               onClick={() => setPwUser(u)}
               title="Đặt lại mật khẩu"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', fontSize: 11, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer' }}
+              style={{ ...rowTextBtn, color: 'var(--text2)' }}
             >
               <KeyRound size={12} strokeWidth={2.25} /> Đặt lại mật khẩu
             </button>
@@ -668,7 +665,7 @@ export default function UsersPage() {
                 type="button"
                 onClick={() => setTransferUser({ user: u, refetch: () => refetchRef.current() })}
                 title="Chuyển giao vật tư mua hàng"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', fontSize: 11, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer' }}
+                style={{ ...rowTextBtn, color: 'var(--text2)' }}
               >
                 <ArrowRightLeft size={12} strokeWidth={2.25} /> Chuyển vật tư
               </button>
@@ -678,15 +675,7 @@ export default function UsersPage() {
         ),
       },
       {
-        key: 'isActive', label: 'Trạng thái', align: 'center', render: (u) => (
-          <span style={{
-            fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 20,
-            background: u.isActive ? 'var(--green-bg)' : 'var(--red-bg)',
-            color: u.isActive ? 'var(--green)' : 'var(--red)',
-          }}>
-            {u.isActive ? 'Hoạt động' : 'Đã khóa'}
-          </span>
-        ),
+        key: 'isActive', label: 'Trạng thái', align: 'center', mobile: 'hidden', render: (u) => <Chip tone={u.isActive ? 'ok' : 'danger'}>{u.isActive ? 'Hoạt động' : 'Đã khóa'}</Chip>,
       },
       { key: 'createdAt', label: 'Ngày tạo', render: (u) => new Date(u.createdAt).toLocaleDateString('vi-VN') },
     ],

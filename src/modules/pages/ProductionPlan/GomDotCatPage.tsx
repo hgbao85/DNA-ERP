@@ -26,7 +26,7 @@
 
 import MaterialChoiceTags from '../../../components/MaterialChoiceTags'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Check, ChevronDown, ChevronUp, Info, Layers, Loader2, RefreshCw } from 'lucide-react'
+import { AlertTriangle, Check, ChevronDown, ChevronUp, Info, Loader2, RefreshCw } from 'lucide-react'
 import {
   claimSoloCuttingBatch,
   getCuttingBatchCandidates,
@@ -66,7 +66,7 @@ import { DEFAULT_MERGE_MAX_SKUS, DEFAULT_MERGE_WINDOW_DAYS, steelNeedSpan } from
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useConfirm } from '../../../hooks/useConfirm'
 import type { CuttingRecheckItem } from '../../../services/production-invoices-api'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { buttonStyle } from '../../../components/ui/Button'
 import CutModeDetail from './gomDotCat/CutModeDetail'
 import FixOptionsPanel from './gomDotCat/FixOptionsPanel'
 import { outlineBtn } from './gomDotCat/gomDotCatStyles'
@@ -74,7 +74,7 @@ import { MachineParamsBody, MachineParamsButton } from './gomDotCat/MachineParam
 import RecheckBanner from './gomDotCat/RecheckBanner'
 import SettingsPanel from './gomDotCat/SettingsPanel'
 import { tabBtn } from '../../../styles/buttons'
-import { BOSS_ACCENT } from '../Boss/bossUi'
+import { BOSS_ACCENT, BossPageHeader } from '../Boss/bossUi'
 
 /**
  * 2 tình huống cắt KHSX chọn cho đợt sắp tạo. Đặt tên theo NGHIỆP VỤ chứ không theo tham số kỹ
@@ -108,8 +108,8 @@ const APPROVAL_LABEL: Record<string, string> = {
 const approvalLabel = (s: string | null) => (s === null ? '' : (APPROVAL_LABEL[s] ?? s))
 
 const TH: React.CSSProperties = {
-  textAlign: 'left', fontSize: 11, fontWeight: 700, letterSpacing: '.04em',
-  textTransform: 'uppercase', color: 'var(--text3)', padding: '8px 10px',
+  textAlign: 'left', fontSize: 12, fontWeight: 600,
+  color: 'var(--text2)', padding: '8px 10px',
   borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap',
 }
 const TD: React.CSSProperties = {
@@ -891,7 +891,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
       title={ruleReason ?? undefined}
       style={{
         padding: '8px 16px', border: 'none', borderRadius: 'var(--radius)', fontSize: 13,
-        fontWeight: 600, color: '#fff', background: 'var(--bg-2e7d32)',
+        fontWeight: 600, color: '#fff', background: 'var(--module-accent-solid, var(--bg-2563eb))',
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
         flexShrink: 0, width: isMobile ? '100%' : undefined,
         cursor: solveDisabled ? 'not-allowed' : 'pointer',
@@ -958,12 +958,17 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-        <div style={{ flex: 1 }}>
-          <h2 style={{ ...pageTitle, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Layers size={20} color="var(--fg-e65100)" /> Tối ưu cắt sắt
-          </h2>
-          <div style={{ ...pageSubtitle, marginTop: 4 }}>
+      <BossPageHeader
+        title="Tối ưu cắt sắt"
+        actions={(
+          <button onClick={load} style={buttonStyle('secondary', 'md')}>
+            <RefreshCw size={14} /> Tải lại
+          </button>
+        )}
+      />
+      <details style={{ marginTop: -8, fontSize: 13, color: 'var(--text2)' }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách làm</summary>
+        <div style={{ marginTop: 6 }}>
             {readOnly
               ? 'Giám đốc chỉ xem. Xem kết quả đã tính ở tab "Kết quả đã tính"; không tính lại được.'
               : mode === 'khsx'
@@ -972,12 +977,8 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
                 Chọn các SKU muốn cắt chung một đợt để bớt số cây sắt phải mua. Chỉ gồm SKU{' '}
                 <b title="Sếp duyệt rồi thì đã chốt phương án cắt riêng, không gộp được nữa.">Sếp chưa duyệt</b>.
               </>}
-          </div>
         </div>
-        <button onClick={load} style={{ padding: '6px 10px', background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, flexShrink: 0 }}>
-          <RefreshCw size={14} /> Tải lại
-        </button>
-      </div>
+      </details>
 
       {/* Lệnh đổi xưởng - KHSX kiểm lại phương án cắt (luồng mới 08/12/2026: trả về KHSX như trước gói 1). */}
       {mode === 'khsx' && <RecheckBanner items={recheck} isMobile={isMobile} ask={ask} onChanged={onRecheckChanged} />}

@@ -76,7 +76,8 @@ import KcsChanNhomSection from './KcsChanNhomSection'
 import MobileListCards from '../../../components/MobileListCards'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { pageSubtitle } from '../../../styles/typography'
-import { BossPageHeader, Chip, UnderlineTabs } from '../Boss/bossUi'
+import { AllClear, BossPageHeader, Chip, UnderlineTabs } from '../Boss/bossUi'
+import EmptyState from '../../../components/EmptyState'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
 import {
@@ -329,6 +330,7 @@ function KcsSatSection() {
   // Công nhân báo / QLSX hủy phát 'floor'; sự kiện dồn dập gom 3 giây thành 1 lần tải lại.
   useRealtimeRefetch(['steel-issues', 'qc-reviews', 'production-orders', 'floor'], refetchAll, { debounceMs: 3000 })
   const [selPi, setSelPi] = useState<string | null>(null)
+  const isMobile = useIsMobile()
 
   const forbidden = floorReview != null && isKcsFloorForbidden(floorReview)
   const review = floorReview != null && !isKcsFloorForbidden(floorReview) ? floorReview : null
@@ -357,7 +359,23 @@ function KcsSatSection() {
         Kiểm tra chất lượng theo từng cỡ đoạn — bấm vào lệnh có đợt chờ chấm để chấm.
       </div>
       {noticeEl}
-      <div style={card}>
+      {piRows.length === 0 ? (
+        <EmptyState icon={<Check size={24} color="var(--green)" />} message="Chưa có đợt nào chờ chấm" />
+      ) : isMobile ? (
+        <MobileListCards emptyText="Chưa có đợt nào chờ chấm" items={piRows.map((r) => ({
+          key: r.productionInvoiceId,
+          attrs: focusAttrAny(r.bundles.map((x) => (x.kind === 'cut' || x.kind === 'openCut' ? focusKey('CUT_BUNDLE', idOf(x)) : null))),
+          onClick: () => setSelPi(r.productionInvoiceId),
+          title: <LenhCode piCode={r.poNumber} />,
+          badge: r.pendingCount > 0
+            ? <Chip tone="warn"><Clock size={12} /> {r.pendingCount}</Chip>
+            : r.blockedCount > 0
+              ? <Chip tone="neutral">{r.blockedCount} đợt chưa chấm được</Chip>
+              : <Chip tone="ok"><Check size={12} /> đã duyệt hết</Chip>,
+          subtitle: r.pendingCount > 0 && r.blockedCount > 0 ? `+${r.blockedCount} chưa chấm được` : undefined,
+        }))} />
+      ) : (
+      <div style={{ ...card, maxWidth: 880 }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: 'var(--surface2)' }}>
@@ -372,7 +390,7 @@ function KcsSatSection() {
                 style={{ borderTop: '1px solid var(--border)', cursor: 'pointer' }}
                 onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--surface2)')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = '')}>
-                <td style={{ ...td, fontWeight: 700, fontFamily: 'monospace' }}><LenhCode piCode={r.poNumber} /></td>
+                <td style={{ ...td, fontWeight: 600, whiteSpace: 'nowrap' }}><LenhCode piCode={r.poNumber} /></td>
                 <td style={tdR}>
                   {r.pendingCount > 0
                     ? <Chip tone="warn"><Clock size={12} /> {r.pendingCount}</Chip>
@@ -384,12 +402,10 @@ function KcsSatSection() {
                 <td style={{ ...td, textAlign: 'center', color: 'var(--text3)' }}><ChevronRight size={16} /></td>
               </tr>
             ))}
-            {piRows.length === 0 && (
-              <tr><td colSpan={3} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg"><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Check size={14} color="var(--green)" /> Chưa có đợt nào chờ chấm</span></div></td></tr>
-            )}
           </tbody>
         </table>
       </div>
+      )}
     </div>
   )
 }
@@ -549,7 +565,7 @@ function PiDetail({ pi, reviews, stoppedPis, notice, onBack, onRefetch }: {
         <button onClick={onBack} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface2)', color: 'var(--text)', cursor: 'pointer' }}>
           <ChevronLeft size={15} /> Quay lại
         </button>
-        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, fontFamily: 'monospace' }}><LenhCode piCode={pi.poNumber} /></h2>
+        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}><LenhCode piCode={pi.poNumber} /></h2>
       </div>
 
       {notice}
@@ -574,7 +590,9 @@ function PiDetail({ pi, reviews, stoppedPis, notice, onBack, onRefetch }: {
         </div>
       )}
 
-      {isMobile ? (
+      {rows.length === 0 ? (
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12 }}><AllClear>Không còn lô chờ chấm.</AllClear></div>
+      ) : isMobile ? (
         <MobileListCards emptyText="Không còn lô chờ chấm." items={rows.map(x => {
           const muted = stateOf(x, stoppedPis).muted
           return {
@@ -629,9 +647,6 @@ function PiDetail({ pi, reviews, stoppedPis, notice, onBack, onRefetch }: {
                 </tr>
               )
             })}
-            {rows.length === 0 && (
-              <tr><td colSpan={6} style={{ padding: 24, textAlign: 'center', color: 'var(--text3)' }}>Không còn lô chờ chấm.</td></tr>
-            )}
           </tbody>
         </table>
       </div>

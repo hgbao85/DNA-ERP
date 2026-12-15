@@ -12,9 +12,10 @@
  */
 
 import { Fragment, type ReactNode } from 'react'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 import { tableScrollBox, stickyHeaderRow } from '../../styles/table'
+import EmptyState from '../EmptyState'
 
 export interface BoardColumn<T> {
   key: string
@@ -22,6 +23,9 @@ export interface BoardColumn<T> {
   align?: 'left' | 'right'
   width?: number
   cell: (row: T) => ReactNode
+  /** Thẻ điện thoại gọn: 'badge' = góc phải dòng đầu; 'secondary' = ghép vào 1 dòng phụ 'nhãn giá trị · …'; 'hide' = bỏ.
+   *  Cột không khai giữ cách hiển thị cũ (cặp nhãn / giá trị trong lưới). */
+  mobile?: 'badge' | 'secondary' | 'hide'
 }
 
 // default = thường · alert = nền đỏ (cảnh báo) · muted = mờ + khoá (không bấm được)
@@ -32,6 +36,7 @@ export interface LenhSanXuatBoardProps<T> {
   subtitle?: ReactNode
   /** Ẩn biểu tượng + tiêu đề (chỉ còn câu phụ) khi trang cha đã có tiêu đề chung (vd KCS Phôi, 11/12/2026). Mặc định hiện. */
   hideTitle?: boolean
+  /** Không còn hiển thị (đầu trang gọn, rà giao diện 14/12/2026) - giữ để các nơi gọi không phải sửa. */
   icon?: ReactNode
   onBack?: () => void
   backLabel?: string
@@ -67,6 +72,9 @@ export default function LenhSanXuatBoard<T>(p: LenhSanXuatBoardProps<T>) {
   // `columns` nên mọi màn dùng board (Lệnh SX Phôi/Hàn/Sơn, KCS, chi tiết vật tư...) tự có bản điện thoại.
   const isMobile = useIsMobile()
   const [firstCol, ...restCols] = p.columns
+  const badgeCols = restCols.filter(c => c.mobile === 'badge')
+  const secondaryCols = restCols.filter(c => c.mobile === 'secondary')
+  const gridCols = restCols.filter(c => !c.mobile)
   return (
     <div>
       {p.onBack && (
@@ -76,14 +84,10 @@ export default function LenhSanXuatBoard<T>(p: LenhSanXuatBoardProps<T>) {
       )}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 'var(--space-4)', flexWrap: 'wrap' }}>
-        {p.icon && !p.hideTitle && (
-          <div style={{ width: 34, height: 34, borderRadius: 'var(--radius)', background: 'var(--bg-fff3e0)', color: 'var(--fg-e65100)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            {p.icon}
-          </div>
-        )}
+        {/* Chuẩn C1: tiêu đề 22 / 700, câu phụ 13 px --text2, bỏ ô biểu tượng cam (menu đã có biểu tượng). */}
         <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-          {!p.hideTitle && <h2 style={{ fontSize: 'clamp(16px, 4.5vw, 19px)', fontWeight: 800, lineHeight: 1.3 }}>{p.title}</h2>}
-          {p.subtitle && <div style={{ fontSize: p.hideTitle ? 13 : 12, color: 'var(--text3)', marginTop: p.hideTitle ? 0 : 2 }}>{p.subtitle}</div>}
+          {!p.hideTitle && <h2 style={{ fontSize: 'clamp(17px, 5vw, 22px)', fontWeight: 700, lineHeight: 1.25, letterSpacing: '-0.01em' }}>{p.title}</h2>}
+          {p.subtitle && <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: p.hideTitle ? 0 : 2 }}>{p.subtitle}</div>}
         </div>
         {p.headerRight && <div style={{ marginLeft: 'auto' }}>{p.headerRight}</div>}
       </div>
@@ -114,12 +118,32 @@ export default function LenhSanXuatBoard<T>(p: LenhSanXuatBoardProps<T>) {
                   borderColor: tone === 'alert' ? 'var(--fg-f0c1c1)' : undefined,
                 }}
               >
-                {firstCol && <div style={{ fontSize: 13, fontWeight: 600, wordBreak: 'break-word' }}>{firstCol.cell(row)}</div>}
-                {restCols.length > 0 && (
+                {(badgeCols.length > 0 || secondaryCols.length > 0) ? (
+                  <>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      {firstCol && <div style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, wordBreak: 'break-word' }}>{firstCol.cell(row)}</div>}
+                      {badgeCols.map(c => <div key={c.key} style={{ flexShrink: 0 }}>{c.cell(row)}</div>)}
+                      {canClick && <ChevronRight size={16} color="var(--text3)" aria-hidden style={{ flexShrink: 0 }} />}
+                    </div>
+                    {secondaryCols.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6, rowGap: 2, marginTop: 4, fontSize: 13, color: 'var(--text2)' }}>
+                        {secondaryCols.map((c, i) => (
+                          <Fragment key={c.key}>
+                            {i > 0 && <span aria-hidden>·</span>}
+                            <span style={{ minWidth: 0, wordBreak: 'break-word' }}>{c.header !== '' && c.header != null && <>{c.header} </>}{c.cell(row)}</span>
+                          </Fragment>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  firstCol && <div style={{ fontSize: 13, fontWeight: 600, wordBreak: 'break-word' }}>{firstCol.cell(row)}</div>
+                )}
+                {gridCols.length > 0 && (
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px 12px', marginTop: 8, fontSize: 13 }}>
-                    {restCols.map(c => (
+                    {gridCols.map(c => (
                       <div key={c.key} style={{ minWidth: 0, gridColumn: isWideCol(c) ? '1 / -1' : undefined }}>
-                        {c.header !== '' && c.header != null && <div style={{ fontSize: 10, color: 'var(--text3)', marginBottom: 1 }}>{c.header}</div>}
+                        {c.header !== '' && c.header != null && <div style={{ fontSize: 12, color: 'var(--text2)', marginBottom: 1 }}>{c.header}</div>}
                         <div style={{ wordBreak: 'break-word' }}>{c.cell(row)}</div>
                       </div>
                     ))}
@@ -132,9 +156,12 @@ export default function LenhSanXuatBoard<T>(p: LenhSanXuatBoardProps<T>) {
             )
           })}
           {p.rows.length === 0 && (
-            <div className="card" style={{ padding: 24, textAlign: 'center', color: 'var(--text3)', fontSize: 13 }}>{p.emptyText ?? 'Không có dữ liệu.'}</div>
+            <EmptyState message={p.emptyText ?? 'Không có dữ liệu.'} />
           )}
         </div>
+      ) : p.rows.length === 0 ? (
+        // Không có dòng nào thì ẩn đầu bảng, chỉ còn câu rỗng (chuẩn C7).
+        <div style={{ marginTop: 'var(--space-5)' }}><EmptyState message={p.emptyText ?? 'Không có dữ liệu.'} /></div>
       ) : (
       <div style={{ ...tableScrollBox, ...(p.fullHeight ? { maxHeight: 'none', overflowY: 'visible' } : {}), border: '1px solid var(--border)', borderRadius: 'var(--radius)', marginTop: 'var(--space-5)' }}>
         <table style={{ ...tbl, ...(p.fixedLayout ? { tableLayout: 'fixed' as const, minWidth: 0 } : {}) }}>
@@ -167,9 +194,6 @@ export default function LenhSanXuatBoard<T>(p: LenhSanXuatBoardProps<T>) {
                 </Fragment>
               )
             })}
-            {p.rows.length === 0 && (
-              <tr><td colSpan={p.columns.length} style={{ ...td, textAlign: 'center', color: 'var(--text3)', padding: 24 }}><div className="table-empty-msg">{p.emptyText ?? 'Không có dữ liệu.'}</div></td></tr>
-            )}
           </tbody>
         </table>
       </div>

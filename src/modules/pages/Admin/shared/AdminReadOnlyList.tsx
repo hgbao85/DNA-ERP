@@ -110,12 +110,15 @@ export default function AdminReadOnlyList<T extends { id: number | string }>({ c
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 'var(--space-4)', flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: isMobile ? '100%' : 0 }}>
+        {/* Điện thoại: tiêu đề + số đếm 1 hàng (không xuống dòng), ô tìm xuống hàng riêng. */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, flexWrap: 'nowrap' }}>
           {config.icon}
-          <h3 style={{ ...cardTitle, margin: 0 }}>{config.title}</h3>
-          <span style={{ fontSize: 12, color: 'var(--text3)' }}>({filtered.length})</span>
+          <h3 style={{ ...cardTitle, margin: 0, whiteSpace: isMobile ? 'nowrap' : undefined }}>{config.title}</h3>
+          <span style={{ fontSize: 12, color: 'var(--text2)', whiteSpace: 'nowrap' }}>({filtered.length})</span>
         </div>
-        <SearchInput value={search} onChange={v => { setSearch(v); setPage(1) }} placeholder={config.searchPlaceholder ?? 'Tìm kiếm...'} />
+        <div style={isMobile ? { flex: '1 1 100%', minWidth: '100%' } : { flex: '0 0 280px' }}>
+          <SearchInput value={search} onChange={v => { setSearch(v); setPage(1) }} placeholder={config.searchPlaceholder ?? 'Tìm kiếm...'} />
+        </div>
       </div>
 
       {filterOptions && (
@@ -183,7 +186,7 @@ export default function AdminReadOnlyList<T extends { id: number | string }>({ c
                 {paged.map(item => (
                   <tr key={item.id} style={{ ...row, cursor: 'default' }} {...(config.focusEntityType ? focusAttr(config.focusEntityType, item.id) : {})}>
                     {config.columns.map(col => (
-                      <td key={col.key} style={{ ...td, textAlign: col.align ?? 'left' }}>
+                      <td key={col.key} style={{ ...td, textAlign: col.align ?? 'left', overflowWrap: 'anywhere' }}>
                         {renderCell(item, col)}
                       </td>
                     ))}

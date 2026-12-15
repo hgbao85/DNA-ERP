@@ -21,10 +21,10 @@ import {
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import MobileListCards from '../../../components/MobileListCards'
-import { pageSubtitle, pageTitle } from '../../../styles/typography'
+import EmptyState from '../../../components/EmptyState'
 import { errMsg } from '../../../utils/errors'
 import { fmtQty } from '../../../utils/numberFormat'
-import { AllClear, Panel } from '../Boss/bossUi'
+import { AllClear, BossPageHeader, Panel } from '../Boss/bossUi'
 import { btn, note, numStyle, sub, td, tdR, th, thR } from '../InboundWarehouse/viTriKho/vtkUi'
 import { assignTotal, assignProblem } from './hangChuaRoPoModel'
 
@@ -71,14 +71,13 @@ export default function HangChuaRoPoPage({ readOnly = false }: { readOnly?: bool
   )
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div>
       {confirmModal}
-      <div>
-        <h2 style={{ ...pageTitle, margin: 0 }}>Hàng chưa rõ PO</h2>
-        <p style={{ ...pageSubtitle, margin: '4px 0 0' }}>
-          Thủ kho đếm đầu kỳ ra hàng chưa rõ thuộc PO nào. Gán PO thì hàng mới load cont được. Gán nhầm thì sửa được khi hàng chưa load cont.
-        </p>
-      </div>
+      <BossPageHeader
+        title="Hàng chưa rõ PO"
+        subtitle="Thủ kho đếm đầu kỳ ra hàng chưa rõ thuộc PO nào. Gán PO thì hàng mới load cont được. Gán nhầm thì sửa được khi hàng chưa load cont."
+      />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {flash && <div style={note(flash.tone)}>{flash.text}</div>}
 
       <Panel title="Chờ gán PO" count={data.rows.length} countTone={data.rows.length > 0 ? 'warn' : 'neutral'} bodyPadding={isMobile && data.rows.length > 0 ? 10 : 0}>
@@ -112,7 +111,7 @@ export default function HangChuaRoPoPage({ readOnly = false }: { readOnly?: bool
 
       <Panel title="Đã gán gần đây" count={data.recent.length} bodyPadding={isMobile && data.recent.length > 0 ? 10 : 0}>
         {data.recent.length === 0 ? (
-          <div style={{ padding: '18px 16px', fontSize: 13, color: 'var(--text3)' }}>Chưa gán lần nào</div>
+          <EmptyState bare message="Chưa gán lần nào" />
         ) : isMobile ? (
           <MobileListCards
             emptyText="Chưa gán lần nào"
@@ -120,7 +119,7 @@ export default function HangChuaRoPoPage({ readOnly = false }: { readOnly?: bool
               key: a.id,
               title: <span style={{ fontWeight: 600, opacity: a.revertedAt ? 0.55 : 1 }}>{a.locationCode} · {a.sku}</span>,
               subtitle: `${when(a.assignedAt)} · ${a.warehouseName}`,
-              aside: <span style={{ opacity: a.revertedAt ? 0.55 : 1 }}>{fmtQty(a.qty)} <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text3)' }}>bộ</span></span>,
+              aside: <span style={{ opacity: a.revertedAt ? 0.55 : 1 }}>{fmtQty(a.qty)} <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text2)' }}>bộ</span></span>,
               meta: [
                 { label: 'PO', value: <span style={{ opacity: a.revertedAt ? 0.55 : 1 }}>{a.poCode}{a.lenhCode ? <> · lệnh <b>{a.lenhCode}</b></> : null}</span> },
                 { label: 'Khách', value: a.customerName || '—' },
@@ -155,6 +154,7 @@ export default function HangChuaRoPoPage({ readOnly = false }: { readOnly?: bool
           </div>
         )}
       </Panel>
+      </div>
     </div>
   )
 }
@@ -224,7 +224,7 @@ function RowWithAssign({ row, open, readOnly, mobile = false, onToggle, onDone }
           key: row.id,
           title: <span style={{ fontWeight: 600 }}>{row.locationCode} · {row.sku}</span>,
           subtitle: `${row.warehouseName}${row.productName ? ` · ${row.productName}` : ''}`,
-          aside: <>{fmtQty(row.qty)} <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text3)' }}>bộ</span></>,
+          aside: <>{fmtQty(row.qty)} <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text2)' }}>bộ</span></>,
           meta: [{ label: 'PO cùng SKU', value: candidatesText }],
           footer: (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

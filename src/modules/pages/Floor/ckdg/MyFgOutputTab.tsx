@@ -64,7 +64,7 @@ export default function MyFgOutputTab({ kind }: { kind: 'TRANSFER_CHECK' | 'PACK
   if (rangeErr) body = <Banner tone="warn">{rangeErr}</Banner>
   else if (!cur) body = <div style={loadingText}>Đang tải…</div>
   else if (cur.err || !cur.data) body = <Banner tone="err">{cur.err ?? 'Chưa xem được lúc này.'}</Banner>
-  else if (cur.data.rows.length === 0) body = <Banner tone="info">Không có lần nhập nào cho bạn trong khoảng này.</Banner>
+  else if (cur.data.rows.length === 0) body = <div style={{ padding: '28px 16px', textAlign: 'center', fontSize: 15, fontWeight: 600, color: 'var(--text)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12 }}>Không có lần nhập nào cho bạn trong khoảng này.</div>
   else {
     const { rows, totals } = cur.data
     body = (

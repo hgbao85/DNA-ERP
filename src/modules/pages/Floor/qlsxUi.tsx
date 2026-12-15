@@ -5,6 +5,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { BeReviewBlockedReason, BeWorkstation } from '../../../services/floor-api'
 import { MACHINE_LABEL } from '../../../utils/cutMachine'
+import { buttonStyle } from '../../../components/ui/Button'
 import { STAGE_LABEL, STEP_LABEL } from './floorUi'
 
 export { STAGE_LABEL, STEP_LABEL }
@@ -76,16 +77,9 @@ export const input: CSSProperties = {
   background: 'var(--surface)', color: 'var(--text)', minHeight: 36,
 }
 
+/** Nút QLSX: theo bộ nút chung (primary = màu phân hệ). */
 export function btn(kind: 'primary' | 'secondary' | 'danger' | 'ghost', disabled = false): CSSProperties {
-  const base: CSSProperties = {
-    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 36,
-    padding: '0 14px', borderRadius: 8, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
-    cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.55 : 1,
-  }
-  if (kind === 'primary') return { ...base, background: 'var(--blue)', color: '#fff', border: 'none' }
-  if (kind === 'danger') return { ...base, background: 'transparent', color: 'var(--red)', border: '1px solid var(--red)' }
-  if (kind === 'ghost') return { ...base, background: 'transparent', color: 'var(--text2)', border: 'none', padding: '0 8px' }
-  return { ...base, background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border2)' }
+  return buttonStyle(kind, 'md', disabled)
 }
 
 export function Notice({ tone, children }: { tone: 'ok' | 'warn' | 'err' | 'info'; children: ReactNode }) {

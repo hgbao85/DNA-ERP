@@ -6,8 +6,8 @@ import { Phone, CheckCircle2 } from 'lucide-react'
 import WeavingPointsPage from '../Admin/masterData/WeavingPointsPage'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle } from '../../../styles/typography'
-import { UnderlineTabs, Chip } from '../Boss/bossUi'
+import EmptyState from '../../../components/EmptyState'
+import { BossPageHeader, UnderlineTabs, Chip } from '../Boss/bossUi'
 import { useDieuPhoiDanEnabled } from '../../../hooks/useDieuPhoiDanEnabled'
 
 // ── Màn "Quản lý điểm đan" — 2 tab con: Thông tin điểm đan | Mảnh tại điểm đan ──
@@ -28,7 +28,7 @@ export default function QuanLyDiemDanPage({ readOnly = false }: { readOnly?: boo
 
   return (
     <div>
-      <h2 style={{ ...pageTitle, margin: '0 0 var(--space-5)' }}>Quản lý điểm đan</h2>
+      <BossPageHeader title="Quản lý điểm đan" />
 
       <UnderlineTabs ariaLabel="Quản lý điểm đan" items={tabs.map(t => ({ key: t.id, label: t.label }))} value={sub} onChange={setSub} />
 
@@ -48,7 +48,7 @@ export default function QuanLyDiemDanPage({ readOnly = false }: { readOnly?: boo
 // dựng từ (pieceCode, poNumber); poNumber đã ưu tiên salesOrderCode nếu có (xem BE).
 type PointGroup = BeWeavingPointGroup
 
-const th: React.CSSProperties = { textAlign: 'left', padding: '7px 12px', fontSize: 12, color: 'var(--text3)', fontWeight: 600, borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap' }
+const th: React.CSSProperties = { textAlign: 'left', padding: '7px 12px', fontSize: 12, color: 'var(--text2)', fontWeight: 600, borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap' }
 const td: React.CSSProperties = { padding: '7px 12px', fontSize: 13, borderBottom: '1px solid var(--border)' }
 
 function ManhTaiDiemDan() {
@@ -58,7 +58,7 @@ function ManhTaiDiemDan() {
 
   if (isLoading) return <LoadingState />
   if (error || !data) return <LoadErrorState error={error ?? 'Không rõ nguyên nhân'} onRetry={refetch} />
-  if (all.length === 0) return <div style={{ color: 'var(--text3)', fontSize: 13 }}>Chưa có điểm đan nào nhận mảnh.</div>
+  if (all.length === 0) return <EmptyState message="Chưa có điểm đan nào nhận mảnh." />
 
   const totalGiao = all.reduce((s, p) => s + p.assignments.reduce((a, x) => a + x.quantity, 0), 0)
   const totalVe = all.reduce((s, p) => s + p.assignments.reduce((a, x) => a + x.completed, 0), 0)
@@ -71,10 +71,10 @@ function ManhTaiDiemDan() {
       {/* Thanh tổng + nút lọc */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
         <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', fontSize: 13 }}>
-          <span style={{ color: 'var(--text3)' }}>Điểm đan: <strong style={{ color: 'var(--text)' }}>{all.length}</strong> <span style={{ color: 'var(--text3)' }}>(đang giữ {holdingCount})</span></span>
-          <span style={{ color: 'var(--text3)' }}>Đã giao: <strong style={{ color: 'var(--text)' }}>{totalGiao}</strong></span>
-          <span style={{ color: 'var(--text3)' }}>Đã về: <strong style={{ color: 'var(--fg-2e7d32)' }}>{totalVe}</strong></span>
-          <span style={{ color: 'var(--text3)' }}>Đang giữ: <strong style={{ color: 'var(--text)' }}>{totalGiu}</strong></span>
+          <span style={{ color: 'var(--text2)' }}>Điểm đan: <strong style={{ color: 'var(--text)' }}>{all.length}</strong> <span style={{ color: 'var(--text2)' }}>(đang giữ {holdingCount})</span></span>
+          <span style={{ color: 'var(--text2)' }}>Đã giao: <strong style={{ color: 'var(--text)' }}>{totalGiao}</strong></span>
+          <span style={{ color: 'var(--text2)' }}>Đã về: <strong style={{ color: 'var(--fg-2e7d32)' }}>{totalVe}</strong></span>
+          <span style={{ color: 'var(--text2)' }}>Đang giữ: <strong style={{ color: 'var(--text)' }}>{totalGiu}</strong></span>
         </div>
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 13, color: 'var(--text2)', cursor: 'pointer', userSelect: 'none' }}>
           <input type="checkbox" checked={onlyHolding} onChange={(e) => setOnlyHolding(e.target.checked)} style={{ cursor: 'pointer' }} />
@@ -83,7 +83,7 @@ function ManhTaiDiemDan() {
       </div>
 
       {points.length === 0 && (
-        <div style={{ color: 'var(--text3)', fontSize: 13 }}>Không có điểm đan nào đang giữ hàng — tất cả đã về kho.</div>
+        <EmptyState message="Không có điểm đan nào đang giữ hàng — tất cả đã về kho." />
       )}
 
       {points.map((pt) => {
@@ -93,8 +93,8 @@ function ManhTaiDiemDan() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 16px', background: 'var(--surface2)', borderBottom: '1px solid var(--border)', flexWrap: 'wrap', gap: 8 }}>
               <div>
                 <strong style={{ fontSize: 14 }}>{pt.code}</strong>
-                {pt.fullName && <span style={{ color: 'var(--text3)', marginLeft: 8, fontSize: 12 }}>· {pt.fullName}</span>}
-                {pt.phone && <span style={{ color: 'var(--text3)', marginLeft: 8, fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}><Phone size={11} />{pt.phone}</span>}
+                {pt.fullName && <span style={{ color: 'var(--text2)', marginLeft: 8, fontSize: 12 }}>· {pt.fullName}</span>}
+                {pt.phone && <span style={{ color: 'var(--text2)', marginLeft: 8, fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}><Phone size={11} />{pt.phone}</span>}
               </div>
               {held ? (
                 <Chip tone="warn">Đang giữ {pt.totalHolding} mảnh</Chip>
@@ -116,8 +116,8 @@ function ManhTaiDiemDan() {
                 <tbody>
                   {pt.assignments.map((a) => (
                     <tr key={`${a.pieceCode}-${a.poNumber}`}>
-                      <td style={td}><strong>{a.pieceName}</strong> <span style={{ color: 'var(--text3)', fontSize: 11 }}>{a.pieceCode}</span></td>
-                      <td style={{ ...td, fontSize: 12 }}>{a.poNumber}<div style={{ color: 'var(--text3)' }}>{a.productLabel}</div></td>
+                      <td style={td}><strong>{a.pieceName}</strong> <span style={{ color: 'var(--text2)', fontSize: 12 }}>{a.pieceCode}</span></td>
+                      <td style={{ ...td, fontSize: 12 }}>{a.poNumber}<div style={{ color: 'var(--text2)' }}>{a.productLabel}</div></td>
                       <td style={{ ...td, textAlign: 'right' }}>{a.quantity}</td>
                       <td style={{ ...td, textAlign: 'right', color: 'var(--fg-2e7d32)' }}>{a.completed}</td>
                       <td style={{ ...td, textAlign: 'right', fontWeight: 700, color: a.holding > 0 ? 'var(--text)' : 'var(--text3)' }}>{a.holding}</td>

@@ -311,7 +311,7 @@ export const manufacturingGroup: GuideGroup = {
       screenshot: '/guide-screens/mfg-qr-bao-san-luong.png',
       steps: [
         'Mở trang đăng nhập chính của ERP (bằng Chrome, điện thoại hay máy tính đều được), nhập tên đăng nhập và mật khẩu do QLSX đặt.',
-        'Muốn đổi mật khẩu: bấm "Đổi mật khẩu" rồi nhập mật khẩu mới (ít nhất 8 ký tự).',
+        'Muốn đổi mật khẩu: bấm nút tròn có chữ cái đầu tên bạn ở góc trên bên phải, chọn "Đổi mật khẩu" rồi nhập mật khẩu mới (ít nhất 8 ký tự). Đăng xuất cũng ở menu này.',
         'Công nhân không quét mã và không tự báo số. Làm xong thì nói số cho người thống kê của tổ, họ nhập thay bạn.',
         'Xem lại số mình đã làm (người thống kê đã nhập) và số "Đã kiểm xong" (số được tính cho bạn) ở "Sản lượng của tôi" (7 ngày qua / Tháng này / Tháng trước). Dòng "KCS chấm cả đợt: thiếu N · lỗi M" là số của cả đợt, không riêng phần bạn báo; chỉ hiện ở dòng mới nhất của đợt.',
       ],

@@ -1,9 +1,6 @@
 'use client'
 import { useMemo, useState } from 'react'
 
-// Chưa có dòng tồn kho = tồn 0 - hiện "0" như màn chi tiết kho (2026-10-20, changelog BE 10-08 mục 53; trước hiện "—" nên 2 màn
-// cùng vật tư ra 2 ký hiệu khác nhau).
-const fmtQty = (n: number | null | undefined) => (n ?? 0).toLocaleString('vi-VN')
 import { format } from 'date-fns'
 import { Search, X } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
@@ -11,34 +8,24 @@ import * as api from '../../../services/api'
 import type { BeMaterial } from '../../../services/materials-api'
 import type { BeWarehouse } from '../../../services/warehouses-api'
 import type { BeStockQuant } from '../../../services/stock-api'
+import { fmtQty as fmtQtyVi } from '../../../utils/numberFormat'
+import { tableScrollBox, stickyHeaderRow } from '../../../styles/table'
+import MobileListCards from '../../../components/MobileListCards'
 import { warehouseFamilyOf } from '../../../utils/warehouseFamily'
 import { inWarehouseCatalog } from '../../../utils/warehouseKinds'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
-import { Segmented } from '../Boss/bossUi'
+import EmptyState from '../../../components/EmptyState'
+import { BossPageHeader, Chip, Segmented } from '../Boss/bossUi'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { ghiChuKhoKhac, nhomTonTheoVatTu, tonMoiKhoThat } from './vatTuStock'
 
-const UNGROUPED = '__ungrouped__'
+// Chưa có dòng tồn kho = tồn 0 - hiện "0" như màn chi tiết kho (2026-10-20, changelog BE 10-08 mục 53; trước hiện "—" nên 2 màn
+// cùng vật tư ra 2 ký hiệu khác nhau). Số kiểu Việt, giữ tối đa 3 số lẻ như cũ.
+const fmtQty = (n: number | null | undefined) => fmtQtyVi(n ?? 0, 3)
 
-// Nhóm vật tư là danh mục ĐỘNG do Admin tự tạo (Admin > Danh mục > Nhóm vật tư) — không map cứng
-// theo tên như bản cũ (CAT_META cố định 1 bộ category), nên tô màu badge tuần hoàn theo key.
-const GROUP_PALETTE = [
-  { color: 'var(--fg-b45309)', bg: 'var(--bg-fef3c7)' },
-  { color: 'var(--fg-0369a1)', bg: 'var(--bg-e0f2fe)' },
-  { color: 'var(--fg-0e7490)', bg: 'var(--bg-cffafe)' },
-  { color: 'var(--fg-7c3aed)', bg: 'var(--bg-ede9fe)' },
-  { color: 'var(--fg-be185d)', bg: 'var(--bg-fce7f3)' },
-  { color: 'var(--fg-166534)', bg: 'var(--bg-dcfce7)' },
-  { color: 'var(--fg-1e40af)', bg: 'var(--bg-dbeafe)' },
-]
-function colorFor(key: string) {
-  let hash = 0
-  for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0
-  return GROUP_PALETTE[hash % GROUP_PALETTE.length]
-}
+const UNGROUPED = '__ungrouped__'
 
 function groupKeyOf(m: BeMaterial): string {
   return m.materialGroupId != null ? String(m.materialGroupId) : UNGROUPED
@@ -271,33 +258,33 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
   const isLoading = materialsLoading || (!!warehouseCode && !warehousesLoaded)
   // Cột "Chiều dài" chỉ hiện khi có ít nhất 1 dòng có chiều dài (rà giao diện 11/12/2026) - kho chưa có sắt cây thì khỏi chiếm chỗ.
   const hienCotDai = showLengthColumn && displayRows.some(r => !!r.stockLengthMm)
-  const colCount = (warehouseCode ? 6 : 7) + (hienCotDai ? 1 : 0)
+  // Đang lọc 1 nhóm thì cột Nhóm vật tư giống hệt ở mọi dòng -> ẩn (rà giao diện 14/12/2026, B-51).
+  const hienCotNhom = true
+  const colCount = (warehouseCode ? 6 : 7) + (hienCotDai ? 1 : 0) - (hienCotNhom ? 0 : 1)
   // Số 0 (kể cả vật tư chưa có dòng tồn) màu xám; số dương = màu chữ thường; đỏ chỉ cho số âm (rà giao diện 11/12, gói 5).
   const availColor = (n: number | null | undefined) => (n == null || n === 0 ? 'var(--text3)' : n < 0 ? 'var(--fg-c62828)' : 'var(--text)')
 
   return (
     <div>
-      <div style={{ marginBottom: 'var(--space-5)' }}>
-        <h2 style={{ ...pageTitle, margin: 0 }}>Tổng hợp vật tư</h2>
-        <p style={{ ...pageSubtitle, margin: '2px 0 0' }}>
-          {currentWarehouse ? `Kho: ${currentWarehouse.name} · ` : ''}Tổng số {materialsInScope.length} vật tư
-        </p>
-      </div>
+      <BossPageHeader
+        title="Tổng hợp vật tư"
+        subtitle={`${currentWarehouse ? `Kho: ${currentWarehouse.name} · ` : ''}Tổng số ${materialsInScope.length} vật tư`}
+      />
 
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap' }}>
         <Segmented<string>
-          ariaLabel="Lọc theo nhóm vật tư"
-          items={[{ key: 'all', label: 'Tất cả' }, ...groupTabs.map(g => ({ key: g.key, label: g.label }))]}
-          value={filterGroup}
-          onChange={setFilterGroup}
-        />
+            ariaLabel="Lọc theo nhóm vật tư"
+            items={[{ key: 'all', label: 'Tất cả' }, ...groupTabs.map(g => ({ key: g.key, label: g.label }))]}
+            value={filterGroup}
+            onChange={setFilterGroup}
+          />
         <div style={{ position: 'relative', width: isMobile ? '100%' : 280 }}>
           <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text3)', pointerEvents: 'none' }} />
           <input
             value={q}
             onChange={e => setQ(e.target.value)}
             placeholder="Tìm tên hoặc mã vật tư…"
-            style={{ width: '100%', padding: '7px 12px 7px 32px', border: '1px solid var(--border)', borderRadius: 'var(--radius)', fontSize: 13, background: 'var(--surface)', color: 'var(--text)', boxSizing: 'border-box', outline: 'none' }}
+            style={{ width: '100%', height: 36, padding: '0 12px 0 32px', border: '1px solid var(--border)', borderRadius: 'var(--radius)', fontSize: 13, background: 'var(--surface)', color: 'var(--text)', boxSizing: 'border-box', outline: 'none' }}
           />
         </div>
       </div>
@@ -307,69 +294,61 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
       ) : materialsError ? (
         <LoadErrorState error={materialsError} onRetry={refetchMaterials} />
       ) : warehouseCode && !currentWarehouse ? (
-        <div style={{ padding: 32, textAlign: 'center', color: 'var(--text3)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12 }}>
-          Không xác định được kho &quot;{warehouseCode}&quot;
-        </div>
+        <EmptyState message={`Không xác định được kho "${warehouseCode}"`} />
       ) : isMobile ? (
         // Điện thoại: thẻ thay bảng - chạm thẻ mở cùng khung chi tiết như bấm dòng bảng.
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {displayRows.map(row => {
+        <MobileListCards
+          emptyText={q.trim() || filterGroup !== 'all' ? 'Không tìm thấy vật tư phù hợp' : 'Không có vật tư nào'}
+          metaInline
+          items={displayRows.map(row => {
             const m = row.material
-            const meta = colorFor(groupKeyOf(m))
-            return (
-              <div key={row.key} className="card" onClick={() => setSelected(row)} style={{ padding: '11px 13px', cursor: 'pointer' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 600, wordBreak: 'break-word' }}>{m.name}</div>
-                    <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 2, wordBreak: 'break-word' }}>
-                      {[m.code, row.spec || m.spec, m.unit].filter(Boolean).join(' · ')}
-                      {showLengthColumn && row.stockLengthMm ? ` · ${row.stockLengthMm.toLocaleString('vi-VN')} mm` : ''}
-                    </div>
-                  </div>
-                  <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 20, color: meta.color, background: meta.bg, whiteSpace: 'nowrap' }}>
-                    {m.materialGroupName ?? 'Chưa phân nhóm'}
+            const note = ghiChuKhoKhac(row.khoKhac)
+            return {
+              key: row.key,
+              onClick: () => setSelected(row),
+              title: m.name,
+              subtitle: [m.code, row.spec || m.spec].filter(Boolean).join(' · ') + (showLengthColumn && row.stockLengthMm ? ` · ${row.stockLengthMm.toLocaleString('vi-VN')} mm` : ''),
+              badge: <Chip tone="neutral">{m.materialGroupName ?? 'Chưa phân nhóm'}</Chip>,
+              aside: (
+                <>
+                  <span style={{ color: row.qty ? undefined : 'var(--text3)' }}>
+                    {fmtQty(row.qty)}{m.unit ? <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text2)' }}> {m.unit}</span> : null}
                   </span>
-                </div>
-                <div style={{ display: 'flex', gap: 16, marginTop: 8, fontSize: 13, flexWrap: 'wrap' }}>
-                  {!warehouseCode && <span style={{ color: 'var(--text2)', flex: '1 1 auto', minWidth: 0 }}>{m.warehouseName ?? '—'}</span>}
-                  <span style={{ marginLeft: 'auto' }}><span style={{ color: 'var(--text3)', fontSize: 11 }}>Tồn </span><b>{fmtQty(row.qty)}</b></span>
-                  <span><span style={{ color: 'var(--text3)', fontSize: 11 }}>Khả dụng </span><b style={{ color: availColor(row.availableQty), fontVariantNumeric: 'tabular-nums' }}>{fmtQty(row.availableQty)}</b></span>
-                </div>
-                {(() => {
-                  const note = ghiChuKhoKhac(row.khoKhac)
-                  return note && <div title={note.title} style={{ fontSize: 12, color: 'var(--text3)', marginTop: 4, textAlign: 'right', wordBreak: 'break-word' }}>Tồn {note.text}</div>
-                })()}
-              </div>
-            )
+                  <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--text2)', marginTop: 2 }}>
+                    Khả dụng <b style={{ color: availColor(row.availableQty) }}>{fmtQty(row.availableQty)}</b>
+                  </div>
+                </>
+              ),
+              asideLabel: 'Tồn',
+              meta: [
+                { label: 'Kho', value: !warehouseCode ? m.warehouseName : null },
+              ],
+              footer: note ? <div title={note.title} style={{ fontSize: 12, color: 'var(--text2)', wordBreak: 'break-word' }}>Tồn {note.text}</div> : undefined,
+            }
           })}
-          {displayRows.length === 0 && (
-            <div className="card" style={{ padding: 30, textAlign: 'center', color: 'var(--text3)' }}>
-              {q.trim() || filterGroup !== 'all' ? 'Không tìm thấy vật tư phù hợp' : 'Không có vật tư nào'}
-            </div>
-          )}
-        </div>
+        />
       ) : (
-        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflowX: 'auto' }}>
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, ...tableScrollBox }}>
           {/* 2026-10-20 (changelog BE 10-08 mục 50/51): các cột phụ từng chiếm cố định 700px nên ở màn ~1024px cột "Tên
               vật tư" (cột quan trọng nhất, không đặt độ rộng) chỉ còn 80px ("Sơn E…") và cột "Khả dụng" bị cắt. Thu hẹp
               cột phụ để tên vật tư luôn còn ≥ ~150px ở khung 750px. */}
-          <table style={{ width: '100%', minWidth: 720, borderCollapse: 'collapse', fontSize: 13, tableLayout: 'fixed' }}>
+          <table style={{ width: '100%', minWidth: 800, borderCollapse: 'collapse', fontSize: 13, tableLayout: 'fixed' }}>
             <colgroup>
-              <col style={{ width: 92 }} />
+              <col style={{ width: 116 }} />
               <col />
-              <col style={{ width: 120 }} />
-              <col style={{ width: 110 }} />
-              {!warehouseCode && <col style={{ width: 128 }} />}
+              <col style={{ width: 170 }} />
+              {hienCotNhom && <col style={{ width: 130 }} />}
+              {!warehouseCode && <col style={{ width: 180 }} />}
               {hienCotDai && <col style={{ width: 90 }} />}
-              <col style={{ width: 76 }} />
-              <col style={{ width: 80 }} />
+              <col style={{ width: 100 }} />
+              <col style={{ width: 100 }} />
             </colgroup>
             <thead>
-              <tr style={{ background: 'var(--surface2)', textAlign: 'left' }}>
+              <tr style={{ ...stickyHeaderRow, textAlign: 'left' }}>
                 <th style={thStyle}>Mã vật tư</th>
                 <th style={thStyle}>Tên vật tư</th>
                 <th style={thStyle}>Quy cách</th>
-                <th style={thStyle}>Nhóm vật tư</th>
+                {hienCotNhom && <th style={thStyle}>Nhóm vật tư</th>}
                 {!warehouseCode && <th style={thStyle}>Kho</th>}
                 {hienCotDai && <th style={thStyle}>Chiều dài</th>}
                 <th style={{ ...thStyle, textAlign: 'right' }}>Tồn kho</th>
@@ -379,7 +358,6 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
             <tbody>
               {displayRows.map(row => {
                 const m = row.material
-                const meta = colorFor(groupKeyOf(m))
                 return (
                   <tr
                     key={row.key}
@@ -388,41 +366,43 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
                     onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface2)')}
                     onMouseLeave={e => (e.currentTarget.style.background = '')}
                   >
-                    <td style={{ ...tdStyle, color: 'var(--text3)' }}>{m.code}</td>
-                    <td title={m.name} style={{ ...tdStyle, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</td>
-                    <td title={[row.spec || m.spec, m.unit].filter(Boolean).join(' · ') || undefined} style={{ ...tdStyle, color: 'var(--text3)', overflowWrap: 'anywhere' }}>
-                      {[row.spec || m.spec, m.unit].filter(Boolean).join(' · ') || '—'}
+                    <td style={{ ...tdStyle, color: 'var(--text2)', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={m.code}>{m.code}</td>
+                    <td style={{ ...tdStyle, fontWeight: 500, overflowWrap: 'anywhere' }}>{m.name}</td>
+                    <td title={row.spec || m.spec || undefined} style={{ ...tdStyle, color: 'var(--text2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {row.spec || m.spec || '—'}
                     </td>
-                    <td style={tdStyle}>
-                      <span style={{ display: 'inline-block', fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 20, color: meta.color, background: meta.bg, whiteSpace: 'nowrap' }}>
-                        {m.materialGroupName ?? 'Chưa phân nhóm'}
-                      </span>
-                    </td>
+                    {hienCotNhom && (
+                      <td style={tdStyle}>
+                        <Chip tone="neutral">{m.materialGroupName ?? 'Chưa phân nhóm'}</Chip>
+                      </td>
+                    )}
                     {!warehouseCode && (() => {
                       // 02/12: số tồn đã cộng mọi kho thật - ghi rõ phần nằm ngoài kho nhà ngay dưới tên kho.
                       const note = ghiChuKhoKhac(row.khoKhac)
                       return (
-                        <td title={note ? `${m.warehouseName ?? ''} · ${note.title}` : m.warehouseName ?? undefined} style={{ ...tdStyle, color: 'var(--text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <td title={note ? `${m.warehouseName ?? ''} · ${note.title}` : m.warehouseName ?? undefined} style={{ ...tdStyle, color: 'var(--text2)', overflowWrap: 'anywhere' }}>
                           {m.warehouseName ?? '—'}
                           {note && <div style={{ fontSize: 11, color: 'var(--text3)', overflow: 'hidden', textOverflow: 'ellipsis' }}>{note.textKho}</div>}
                         </td>
                       )
                     })()}
                     {hienCotDai && (
-                      <td style={{ ...tdStyle, color: 'var(--text3)' }}>
+                      <td style={{ ...tdStyle, color: 'var(--text2)' }}>
                         {row.stockLengthMm ? `${row.stockLengthMm.toLocaleString('vi-VN')} mm` : '—'}
                       </td>
                     )}
-                    <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: row.qty ? undefined : 'var(--text3)' }}>{fmtQty(row.qty)}</td>
-                    <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: availColor(row.availableQty) }}>
-                      {fmtQty(row.availableQty)}
+                    <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: row.qty ? undefined : 'var(--text3)', whiteSpace: 'nowrap' }} title={String(row.qty ?? 0)}>
+                      {fmtQty(row.qty)}{unitAfter(m.unit)}
+                    </td>
+                    <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: availColor(row.availableQty), whiteSpace: 'nowrap' }} title={String(row.availableQty ?? 0)}>
+                      {fmtQty(row.availableQty)}{unitAfter(m.unit)}
                     </td>
                   </tr>
                 )
               })}
               {displayRows.length === 0 && (
                 <tr>
-                  <td colSpan={colCount} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}>
+                  <td colSpan={colCount} style={{ padding: 32, textAlign: 'center', color: 'var(--text2)' }}>
                     {q.trim() || filterGroup !== 'all' ? 'Không tìm thấy vật tư phù hợp' : 'Không có vật tư nào'}
                   </td>
                 </tr>
@@ -440,12 +420,7 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
           <div style={{ background: 'var(--surface)', width: 360, maxWidth: '100%', overflow: 'auto', padding: isMobile ? 18 : 24,
  boxShadow: '-4px 0 32px rgba(0,0,0,.14)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-              <span style={{
-                display: 'inline-block', fontSize: 11, fontWeight: 700, padding: '2px 10px', borderRadius: 20,
-                color: colorFor(groupKeyOf(selected.material)).color, background: colorFor(groupKeyOf(selected.material)).bg,
-              }}>
-                {selected.material.materialGroupName ?? 'Chưa phân nhóm'}
-              </span>
+              <Chip tone="neutral">{selected.material.materialGroupName ?? 'Chưa phân nhóm'}</Chip>
               <button onClick={() => setSelected(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', padding: 4, borderRadius: 4 }}>
                 <X size={18} color="var(--text3)" />
               </button>
@@ -476,6 +451,11 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
   )
 }
 
+/** Đơn vị ngay sau số (chữ thường khi hiển thị). */
+function unitAfter(unit: string | null | undefined) {
+  return unit ? <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text2)' }}> {unit}</span> : null
+}
+
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, gap: 8 }}>
@@ -485,5 +465,5 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-const thStyle: React.CSSProperties = { padding: '12px 16px', whiteSpace: 'nowrap', fontWeight: 600, fontSize: 12, color: 'var(--text3)' }
+const thStyle: React.CSSProperties = { padding: '12px 16px', whiteSpace: 'nowrap', fontWeight: 600, fontSize: 12, color: 'var(--text2)' }
 const tdStyle: React.CSSProperties = { padding: '12px 16px' }

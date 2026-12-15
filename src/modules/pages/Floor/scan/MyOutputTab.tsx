@@ -61,6 +61,14 @@ function DoneCard({ lines, periodLabel }: { lines: string[]; periodLabel: string
 function KcsCard({ kcs, periodLabel, statsLocked }: { kcs: KcsResult | null; periodLabel: string; statsLocked: boolean }) {
   const totals = kcs?.data ? totalsByOp(kcs.data.rows) : []
   const wait = kcs?.data ? workerPendingText(pendingText(kcs.data.pending)) : ''
+  // A-25 (14/12/2026): xưởng tính KCS theo tổ, chưa có số nào và không có hàng chờ kiểm -> không dựng thẻ số rỗng, chỉ một dòng ghi chú nhỏ.
+  if (statsLocked && kcs?.data && totals.length === 0 && !wait) {
+    return (
+      <div role="note" aria-label="Số đã kiểm xong" style={{ ...hint, background: 'var(--surface2)', borderRadius: 10, padding: '10px 14px' }}>
+        <b>Đã kiểm xong · {periodLabel}</b>: {kcsCardNote(statsLocked)}
+      </div>
+    )
+  }
   return (
     <section aria-label="Số đã kiểm xong" style={card}>
       <div style={label}>Đã kiểm xong · {periodLabel}</div>
@@ -83,7 +91,12 @@ function KcsCard({ kcs, periodLabel, statsLocked }: { kcs: KcsResult | null; per
           ))}
         </div>
       )}
-      {wait && <div style={{ ...hint, marginTop: 10 }}>Chưa kiểm xong: {wait}</div>}
+      {wait && (
+        <div style={{ marginTop: 10 }}>
+          <div style={{ ...hint, fontWeight: 600 }}>Chưa kiểm xong</div>
+          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>{wait}</div>
+        </div>
+      )}
     </section>
   )
 }
@@ -183,7 +196,7 @@ export default function MyOutputTab({ statsLocked = false }: { statsLocked?: boo
   let body: React.ReactNode
   if (!cur) body = <div style={loadingText}>Đang tải…</div>
   else if (cur.err) body = <Banner tone="err">{cur.err}</Banner>
-  else if (!cur.rows?.length) body = <Banner tone="info">{emptyOutputText(statsLocked, periodLabel)}</Banner>
+  else if (!cur.rows?.length) body = <div style={{ padding: '28px 16px', textAlign: 'center', fontSize: 15, fontWeight: 600, color: 'var(--text)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12 }}>{emptyOutputText(statsLocked, periodLabel)}</div>
   else body = <ReportedList rows={cur.rows} periodLabel={periodLabel} selfName={user?.name ?? null} selfId={user?.id ?? null} />
 
   return (

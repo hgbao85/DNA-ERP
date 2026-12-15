@@ -37,8 +37,10 @@ import { useConfirm } from '../../../hooks/useConfirm'
 import { useInspection } from '../../../context/InspectionContext'
 import * as api from '../../../services/api'
 import LoadingState from '../../../components/LoadingState'
+import EmptyState from '../../../components/EmptyState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { buttonStyle } from '../../../components/ui/Button'
+import { BossPageHeader } from '../Boss/bossUi'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 
 const ACCENT = 'var(--fg-3949ab)'
@@ -56,8 +58,8 @@ const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
 ]
 
 const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 14, marginBottom: 10 }
-const btnGhost: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 10px', fontSize: 12, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer' }
-const btnDanger: React.CSSProperties = { ...btnGhost, color: RED, borderColor: 'rgba(198,40,40,0.35)' }
+const btnGhost: React.CSSProperties = buttonStyle('secondary', 'sm')
+const btnDanger: React.CSSProperties = buttonStyle('danger', 'sm')
 
 /** Hàng chung cho 3 tab: thumbnail/link + thông tin + nút hành động. `onReplace` nhận File đã
  *  chọn (upload thật do caller tự lo, khác nhau giữa ảnh/document). */
@@ -155,7 +157,7 @@ function KcsPhotosTab() {
   return (
     <div>
       {confirmModal}
-      {withPhoto.length === 0 && <div style={{ padding: 24, textAlign: 'center', color: 'var(--text3)', fontSize: 13 }}>Chưa có ảnh lỗi KCS nào</div>}
+      {withPhoto.length === 0 && <EmptyState message="Chưa có ảnh lỗi KCS nào" />}
       {withPhoto.map(r => (
         <AttachmentRow key={r.id}
           thumbnailUrl={r.photoUrl} fileUrl={r.photoUrl!}
@@ -210,7 +212,7 @@ function TransferCheckPhotosTab() {
   return (
     <div>
       {confirmModal}
-      {defects.length === 0 && <div style={{ padding: 24, textAlign: 'center', color: 'var(--text3)', fontSize: 13 }}>Chưa có ảnh lỗi kiểm chuyển kho nào</div>}
+      {defects.length === 0 && <EmptyState message="Chưa có ảnh lỗi kiểm chuyển kho nào" />}
       {defects.map(d => (
         <AttachmentRow key={d.id}
           thumbnailUrl={d.imageUrl} fileUrl={d.imageUrl!}
@@ -297,14 +299,14 @@ export default function AttachmentsPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <ImageIcon size={18} color={ACCENT} />
-        <h2 style={{ ...pageTitle, margin: 0 }}>Quản lý tệp đính kèm</h2>
-      </div>
-      <div style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
-        Sửa/xóa ảnh hoặc file khi lỡ chọn nhầm - mọi thao tác đều được ghi vào audit log phía server
-        (tra được qua API GET /audit-logs; trang &quot;Nhật ký hoạt động&quot; hiện chưa đọc nguồn này).
-      </div>
+      <BossPageHeader title="Quản lý tệp đính kèm" />
+      <details style={{ fontSize: 13, color: 'var(--text2)', margin: '0 0 var(--space-4)', maxWidth: 760 }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách làm</summary>
+        <div style={{ marginTop: 6 }}>
+          Sửa/xóa ảnh hoặc file khi lỡ chọn nhầm - mọi thao tác đều được ghi vào audit log phía server
+          (tra được qua API GET /audit-logs; trang &quot;Nhật ký hoạt động&quot; hiện chưa đọc nguồn này).
+        </div>
+      </details>
 
       <AdminTabs tabs={TABS} active={tab} onChange={setTab} accent={ACCENT} />
 

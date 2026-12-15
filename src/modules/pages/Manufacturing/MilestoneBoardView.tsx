@@ -6,8 +6,8 @@ import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { focusAttr } from '../../../utils/notificationLink'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
-import { btnSecondary } from '../../../styles/buttons'
+import { BossPageHeader } from '../Boss/bossUi'
+import { buttonStyle } from '../../../components/ui/Button'
 import FilterPills from '../../../components/FilterPills'
 import { tableWrap, tableScrollBox, stickyHeaderRow, emptyBox } from '../../../styles/table'
 import {
@@ -30,7 +30,7 @@ const STATUS_META: Record<MilestoneStatus, { label: string; color: string; bg: s
   DONE: { label: 'Xong', color: 'var(--green)', bg: 'var(--green-bg)' },
   NO_DEADLINE: { label: 'Chưa đặt hạn', color: 'var(--text3)', bg: 'var(--surface2)' },
   UNKNOWN: { label: 'Chưa biết', color: 'var(--text2)', bg: 'transparent', border: '1px dashed var(--amber)' },
-  NA: { label: 'Không cần', color: 'var(--text3)', bg: 'transparent', border: '1px dashed var(--border)' },
+  NA: { label: 'Không cần', color: 'var(--text3)', bg: 'transparent' },
 }
 const LEGEND: MilestoneStatus[] = ['LATE', 'DUE_SOON', 'ON_TRACK', 'DONE', 'NO_DEADLINE', 'UNKNOWN', 'NA']
 const ATTENTION = new Set<MilestoneStatus>(['LATE', 'DUE_SOON'])
@@ -104,13 +104,13 @@ function StatusCell({ cell, start, active, onOpen }: { cell: MilestoneCell; star
       onClick={(e) => onOpen(e.currentTarget.getBoundingClientRect())}
       style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1, width: '100%', height: CELL_H, overflow: 'hidden', font: 'inherit', background: meta.bg, color: meta.color, border: meta.border ?? 'none', borderRadius: 6, padding: '4px 6px', textAlign: 'center', lineHeight: 1.25, cursor: 'pointer', outline: active ? '2px solid var(--fg-1d4ed8)' : undefined, outlineOffset: 1 }}
     >
-      <div style={{ fontSize: 12, fontWeight: ATTENTION.has(cell.status) ? 700 : 600, whiteSpace: 'nowrap' }}>{cellText(cell)}</div>
+      <div style={{ fontSize: 13, fontWeight: ATTENTION.has(cell.status) ? 700 : 600, whiteSpace: 'nowrap' }}>{cellText(cell)}</div>
       {(showDate || showPct) && (
-        <div style={{ fontSize: 10.5, opacity: 0.85, whiteSpace: 'nowrap' }}>
+        <div style={{ fontSize: 12, opacity: 0.85, whiteSpace: 'nowrap' }}>
           {showDate ? ddmm(cell.deadline!) : ''}{showDate && showPct ? ' · ' : ''}{showPct ? `${cell.percent}%` : ''}
         </div>
       )}
-      {start && <div style={{ fontSize: 10, opacity: 0.7, whiteSpace: 'nowrap' }}>Bắt đầu {ddmm(start)}</div>}
+      {start && <div style={{ fontSize: 11, opacity: 0.7, whiteSpace: 'nowrap' }}>Bắt đầu {ddmm(start)}</div>}
     </button>
   )
 }
@@ -236,20 +236,33 @@ export default function MilestoneBoardView({ viewSwitch }: { viewSwitch: ReactNo
   }, [rows, onlyAttention, search])
   const columns = rows[0]?.milestones.map(m => ({ key: m.key, label: m.label })) ?? []
 
-  const header = (
-    <div style={{ marginBottom: 'var(--space-5)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-        <h2 style={{ ...pageTitle, margin: 0 }}>Tổng hợp lệnh SX</h2>
-        {viewSwitch}
-      </div>
-      <p style={{ ...pageSubtitle, margin: '2px 0 0' }}>
+  const refreshBtn = data ? (
+          <button type="button" onClick={reload} disabled={reloading} title="Tải lại" aria-label="Tải lại" style={{ ...buttonStyle('secondary', 'md'), cursor: reloading ? 'wait' : 'pointer', opacity: reloading ? 0.7 : 1 }}>
+            <RefreshCw size={13} />{reloading ? 'Đang tải…' : 'Tải lại'}
+          </button>
+  ) : null
+  const subtitleNode = (<>
         {/* Chưa có bảng (đang tải / tải lỗi) thì chưa biết số SKU - không ghi "0 SKU" (test thật 32.27). */}
         {data ? `${rows.length} SKU đang chạy` : isLoading ? 'Đang tải bảng mốc…' : 'Chưa tải được bảng mốc'}
         {counts.late > 0 && <span style={{ color: 'var(--red)', fontWeight: 700 }}> · {counts.late} mốc trễ</span>}
         {counts.dueSoon > 0 && <span style={{ color: 'var(--amber)', fontWeight: 700 }}> · {counts.dueSoon} mốc sắp tới hạn</span>}
         {data && <> · cập nhật lúc {new Date(data.generatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</>}
-      </p>
-    </div>
+</>)
+  const header = (
+    <>
+    <BossPageHeader
+      title="Tổng hợp lệnh SX"
+      actions={isMobile ? undefined : refreshBtn}
+      subtitle={isMobile ? undefined : subtitleNode}
+    />
+    {isMobile && (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
+        <div style={{ flex: 1, minWidth: 0, fontSize: 13, color: 'var(--text2)' }}>{subtitleNode}</div>
+        <div style={{ flexShrink: 0 }}>{refreshBtn}</div>
+      </div>
+    )}
+    {viewSwitch}
+    </>
   )
 
   if (isLoading && !data) return <div>{header}<LoadingState /></div>
@@ -278,9 +291,6 @@ export default function MilestoneBoardView({ viewSwitch }: { viewSwitch: ReactNo
             onChange={k => setOnlyAttention(k === 'attention')}
             countFor={k => (k === 'all' ? rows.length : counts.attentionRows)}
           />
-          <button onClick={reload} disabled={reloading} title="Tải lại" style={{ ...btnSecondary, padding: '0 14px', minHeight: 36, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: reloading ? 'wait' : 'pointer', opacity: reloading ? 0.7 : 1 }}>
-            <RefreshCw size={13} /> {reloading ? 'Đang tải…' : 'Tải lại'}
-          </button>
         </div>
         <div style={{ position: 'relative', width: isMobile ? '100%' : 260 }}>
           <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text3)', pointerEvents: 'none' }} />
@@ -318,7 +328,7 @@ export default function MilestoneBoardView({ viewSwitch }: { viewSwitch: ReactNo
               <tr style={{ ...stickyHeaderRow, zIndex: 3 }}>
                 <th style={{ padding: '9px 12px', textAlign: 'left', fontSize: 12, fontWeight: 600, color: 'var(--text2)', width: FIRST_COL_W }}>Mã lệnh · SKU</th>
                 {columns.map(c => (
-                  <th key={c.key} style={{ padding: '9px 4px', textAlign: 'center', fontSize: 11.5, fontWeight: 600, color: 'var(--text2)', ...(c.key === STICKY_KEY ? stickyRight('var(--surface2)') : null) }}>{c.label}</th>
+                  <th key={c.key} style={{ padding: '9px 4px', textAlign: 'center', fontSize: 12, fontWeight: 600, color: 'var(--text2)', ...(c.key === STICKY_KEY ? stickyRight('var(--surface2)') : null) }}>{c.label}</th>
                 ))}
               </tr>
             </thead>
@@ -327,7 +337,7 @@ export default function MilestoneBoardView({ viewSwitch }: { viewSwitch: ReactNo
                 // Cảnh báo "nguy cơ trễ hạn giao" (entity PRODUCTION_INVOICE_ITEM) mở vào đây thì nháy đúng dòng SKU.
                 <tr key={r.itemId} {...focusAttr('PRODUCTION_INVOICE_ITEM', r.itemId)} style={{ borderTop: '1px solid var(--border)' }}>
                   <td style={{ padding: '8px 12px', verticalAlign: 'middle' }}>
-                    <div style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--fg-1d4ed8)' }}>{r.lsxCode ?? r.piCode}</div>
+                    <div style={{ fontWeight: 600, color: 'var(--fg-1d4ed8)' }}>{r.lsxCode ?? r.piCode}</div>
                     <div style={{ fontWeight: 600 }}>{r.skuCode}</div>
                     <div style={{ fontSize: 11.5, color: 'var(--text3)' }}>
                       ×{r.quantity.toLocaleString('vi-VN')}{r.floorStage === 'PENDING' ? ' · chưa bắt đầu' : r.floorStage === 'PAUSED' ? ' · tạm dừng' : ''}
@@ -375,7 +385,7 @@ function MobileCard({ row }: { row: MilestoneRow }) {
     <div {...focusAttr('PRODUCTION_INVOICE_ITEM', row.itemId)} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 12 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--fg-1d4ed8)' }}>{row.lsxCode ?? row.piCode}</div>
+          <div style={{ fontWeight: 600, color: 'var(--fg-1d4ed8)' }}>{row.lsxCode ?? row.piCode}</div>
           <div style={{ fontWeight: 600, wordBreak: 'break-word' }}>
             {row.skuCode} <span style={{ color: 'var(--text3)', fontWeight: 400 }}>×{row.quantity.toLocaleString('vi-VN')}{floorNote ? ` · ${floorNote}` : ''}</span>
           </div>

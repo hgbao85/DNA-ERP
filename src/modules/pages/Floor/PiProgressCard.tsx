@@ -38,7 +38,7 @@ export default function PiProgressCard({ title, status, statusTone = 'amber', de
         {percent != null && (
           <div role="progressbar" aria-label={`Tiến độ ${percent}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
             style={{ height: 6, borderRadius: 999, background: 'var(--border)', overflow: 'hidden', marginTop: 6 }}>
-            <div style={{ width: `${Math.min(100, Math.max(0, percent))}%`, height: '100%', background: 'var(--green)' }} />
+            <div style={{ width: `${Math.min(100, Math.max(0, percent))}%`, height: '100%', background: 'var(--module-accent, var(--green))' }} />
           </div>
         )}
       </div>

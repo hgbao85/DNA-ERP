@@ -11,7 +11,8 @@ import { ChevronLeft, X } from 'lucide-react'
 import type { Sku } from '../../../types/sku'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import EmptyState from '../../../components/EmptyState'
+import { BossPageHeader } from '../Boss/bossUi'
 import OtherWarehouseLenhNote from './OtherWarehouseLenhNote'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import MobileListCards from '../../../components/MobileListCards'
@@ -232,7 +233,7 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
                       ) : (
                         <button
                           onClick={openPopup}
-                          style={{ padding: '4px 12px', fontSize: 12, fontWeight: 600, border: 'none', borderRadius: 6, background: 'var(--bg-e65100)', color: '#fff', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                          style={{ padding: '4px 12px', fontSize: 12, fontWeight: 600, border: 'none', borderRadius: 6, background: 'var(--module-accent-solid, var(--bg-2563eb))', color: '#fff', cursor: 'pointer', whiteSpace: 'nowrap' }}
                         >
                           Đóng gói
                         </button>
@@ -289,7 +290,7 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
                 <button
                   onClick={handleConfirm}
                   disabled={!canConfirm}
-                  style={{ padding: '7px 18px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, background: canConfirm ? 'var(--bg-e65100)' : 'var(--surface2)', color: canConfirm ? '#fff' : 'var(--text3)', cursor: canConfirm ? 'pointer' : 'not-allowed' }}
+                  style={{ padding: '7px 18px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, background: canConfirm ? 'var(--module-accent-solid, var(--bg-2563eb))' : 'var(--surface2)', color: canConfirm ? '#fff' : 'var(--text3)', cursor: canConfirm ? 'pointer' : 'not-allowed' }}
                 >{saving ? 'Đang lưu...' : fgSaveLabel(fg.mode, selectedWorkerName)}</button>
               </div>
             </div>
@@ -315,20 +316,19 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
   // (cùng pattern với KhoChuyenKiemPage).
   return (
     <div>
-      <h2 style={{ ...pageTitle, margin: 0 }}>Đóng gói</h2>
-      <p style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
-        {readOnly ? 'Nhấn vào dòng để xem số đã đóng của lệnh (chỉ xem)' : 'Nhấn vào dòng để cập nhật số lượng đóng gói'}
-      </p>
+      <BossPageHeader title="Đóng gói" subtitle={readOnly ? 'Nhấn vào dòng để xem số đã đóng của lệnh (chỉ xem)' : 'Nhấn vào dòng để cập nhật số lượng đóng gói'} />
       <OtherWarehouseLenhNote scope={warehouseScope} rows={otherWarehouseRows} />
 
       {isLoading ? <LoadingState /> : skusError ? <LoadErrorState error={skusError} onRetry={refetchSkus} /> : isMobile ? (
-        <MobileListCards emptyText="Không có lệnh nào" items={active.map(pf => ({ key: productionOrderRowKey(pf), onClick: () => setSelectedPf(pf), title: <><b>{pf.mfgProduct?.factoryCode}</b>{pf.mfgProduct?.name && <span style={{ color: 'var(--text3)' }}> — {pf.mfgProduct.name}</span>} <MaterialChoiceTags wire={pf.wireMaterial} cushion={pf.cushionMaterial} /></>, meta: [{ label: 'PO', value: poInfoFor(pf)?.poCode ?? '—' }, { label: 'Lệnh', value: <LenhCode piCode={poInfoFor(pf)?.piCode} fallback="Chưa gắn đơn hàng" /> }, { label: 'Hạn giao', value: poInfoFor(pf)?.deliveryDate ? format(new Date(poInfoFor(pf)!.deliveryDate!), 'dd/MM/yyyy') : '—' }] }))} />
+        <MobileListCards emptyText="Không có lệnh nào" metaInline items={active.map(pf => ({ key: productionOrderRowKey(pf), onClick: () => setSelectedPf(pf), title: <><b>{pf.mfgProduct?.factoryCode}</b>{pf.mfgProduct?.name && pf.mfgProduct.name !== pf.mfgProduct.factoryCode && <span style={{ color: 'var(--text2)' }}> — {pf.mfgProduct.name}</span>} <MaterialChoiceTags wire={pf.wireMaterial} cushion={pf.cushionMaterial} /></>, meta: [{ label: 'PO', value: poInfoFor(pf)?.poCode ?? '—' }, { label: 'Lệnh', value: <LenhCode piCode={poInfoFor(pf)?.piCode} fallback="Chưa gắn đơn hàng" /> }, { label: 'Hạn giao', value: poInfoFor(pf)?.deliveryDate ? format(new Date(poInfoFor(pf)!.deliveryDate!), 'dd/MM/yyyy') : '—' }] }))} />
+      ) : active.length === 0 ? (
+        <EmptyState message="Không có lệnh nào" />
       ) : (
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', minWidth: 600, borderCollapse: 'collapse', fontSize: 13, tableLayout: 'fixed' }}>
               <colgroup>
-                <col style={{ width: 100 }} />
+                <col style={{ width: 170 }} />
                 <col style={{ width: 120 }} />
                 <col />
                 <col style={{ width: 130 }} />
@@ -350,15 +350,15 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
                     onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface2)')}
                     onMouseLeave={e => (e.currentTarget.style.background = '')}
                   >
-                    <td style={{ ...td, color: 'var(--text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <td style={{ ...td, fontWeight: 600, color: poInfoFor(pf)?.poCode ? 'var(--text2)' : 'var(--text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {poInfoFor(pf)?.poCode ?? '—'}
                     </td>
-                    <td style={{ ...td, fontWeight: 600, color: 'var(--text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <td style={{ ...td, fontWeight: 600, color: 'var(--text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       <LenhCode piCode={poInfoFor(pf)?.piCode} fallback="Chưa gắn đơn hàng" />
                     </td>
                     <td style={{ ...td, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       <span style={{ fontWeight: 600 }}>{pf.mfgProduct?.factoryCode}</span>
-                      {pf.mfgProduct?.name && (
+                      {pf.mfgProduct?.name && pf.mfgProduct.name !== pf.mfgProduct.factoryCode && (
                         <><span style={{ color: 'var(--text3)', margin: '0 4px' }}>—</span>{pf.mfgProduct.name}</>
                       )}
                     <span style={{ marginLeft: 6 }}><MaterialChoiceTags wire={pf.wireMaterial} cushion={pf.cushionMaterial} /></span>
@@ -370,11 +370,6 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
                     </td>
                   </tr>
                 ))}
-                {active.length === 0 && (
-                  <tr>
-                    <td colSpan={4} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">Không có lệnh nào</div></td>
-                  </tr>
-                )}
               </tbody>
             </table>
           </div>

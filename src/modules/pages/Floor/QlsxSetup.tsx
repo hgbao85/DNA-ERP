@@ -23,6 +23,7 @@ import { useFetch } from '../../../hooks/useFetch'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { errMsg } from '../../../utils/errors'
 import Modal from '../../../components/Modal'
+import { buttonStyle } from '../../../components/ui/Button'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { btn, card, countNonCutUnassigned, input, isCutUnassigned, isWorkshopUnassigned, KIND_LABEL, kindWithMachine, Notice, Pill, STAGE_LABEL, STEP_LABEL, summarizeCutMachines, td, th, UNASSIGNED_DEFAULT_WORKSHOP_TITLE, UNASSIGNED_WORKSHOP_TITLE } from './qlsxUi'
@@ -226,23 +227,21 @@ function AddWorkstation({ workshops, defaultWorkshopId, ckDg, fgWarehouses, onDo
  * Chưa đặt thì tem dùng địa chỉ trình duyệt đang mở.
  */
 function TemAddress({ saved, current }: { saved: string | null; current: string }) {
+  if (saved) {
+    return (
+      <div style={{ fontSize: 12, color: 'var(--text2)', lineHeight: 1.5, overflowWrap: 'anywhere' }}>
+        <b>Địa chỉ trên tem</b> · Tem trỏ về <b>{saved}</b>. Do Admin cài ở “Cấu hình hệ thống”. Đã dán tem rồi thì đừng nhờ đổi nếu không cần.
+      </div>
+    )
+  }
   return (
-    <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: 4 }}>
+    <Notice tone="warn">
       <div style={{ fontSize: 13, fontWeight: 700 }}>Địa chỉ trên tem</div>
-      {saved ? (
-        <div style={{ fontSize: 13 }}>
-          Tem trỏ về <b>{saved}</b>
-          <div style={{ fontSize: 12, color: 'var(--text3)' }}>Do Admin cài ở “Cấu hình hệ thống”. Đã dán tem rồi thì đừng nhờ đổi nếu không cần.</div>
-        </div>
-      ) : (
-        <div style={{ fontSize: 13 }}>
-          Chưa cài - tem dùng địa chỉ đang mở (<b>{current}</b>).
-          <div style={{ fontSize: 12, color: 'var(--text3)' }}>
-            Trước khi in tem thật, nhờ Admin điền “Địa chỉ ERP dùng cho tem QR” ở Admin › Cấu hình hệ thống.
-          </div>
-        </div>
-      )}
-    </div>
+      <div style={{ fontSize: 13, overflowWrap: 'anywhere' }}>Chưa cài - tem dùng địa chỉ đang mở (<b>{current}</b>).</div>
+      <div style={{ fontSize: 12, fontWeight: 400 }}>
+        Trước khi in tem thật, nhờ Admin điền “Địa chỉ ERP dùng cho tem QR” ở Admin › Cấu hình hệ thống.
+      </div>
+    </Notice>
   )
 }
 
@@ -294,7 +293,13 @@ function Workstations() {
   const isMobile = useIsMobile()
   // 13/11/2026: dùng chung cho bảng (màn rộng) và thẻ (< 640px). Ô Xưởng và ô Loại máy cắt cùng rộng/cao để thẳng hàng;
   // `full` = rộng hết thẻ trên điện thoại.
-  const selStyle = (full: boolean) => ({ ...miniSelect, width: full ? '100%' : 190, minWidth: 0, boxSizing: 'border-box' as const })
+  const selStyle = (full: boolean) => ({ ...miniSelect, width: full ? '100%' : 190, minWidth: 0, minHeight: full ? 40 : 32, boxSizing: 'border-box' as const })
+  // Ô chọn luôn có viền; ô cảnh báo (chưa gán xưởng) giữ viền vàng.
+  const quiet = (full: boolean, keep = false) => {
+    // Giữ viền nhạt thường trực (trước đây ẩn viền, chỉ hiện khi rê chuột).
+    void full; void keep
+    return { style: {}, handlers: {} }
+  }
   const machineCell = (w: BeWorkstation) => (
     <>
       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -310,7 +315,7 @@ function Workstations() {
     const none = isCut ? isCutUnassigned(w) : isWorkshopUnassigned(w)
     // Luôn đặt borderColor (không thêm / bớt): bớt thuộc tính lẻ khi style còn `border` gộp thì React cảnh báo và có thể giữ sai viền.
     return (
-      <select style={{ ...selStyle(full), borderColor: none ? 'var(--amber)' : 'var(--border2)' }} value={w.workshopId ?? ''} aria-label={`Xưởng của ${w.code}`}
+      <select style={{ ...selStyle(full), borderColor: none ? 'var(--amber)' : 'var(--border2)', ...quiet(full, none).style }} {...quiet(full, none).handlers} value={w.workshopId ?? ''} aria-label={`Xưởng của ${w.code}`}
         title={none ? (isCut ? UNASSIGNED_WORKSHOP_TITLE : UNASSIGNED_DEFAULT_WORKSHOP_TITLE) : undefined}
         onChange={(e) => {
           // Hỏi lại trước khi đổi. Ô chọn lấy giá trị từ dữ liệu nên Hủy thì tự về giá trị cũ, không gọi API.
@@ -325,10 +330,11 @@ function Workstations() {
     )
   }
   const typeCell = (w: BeWorkstation, full: boolean) => {
-    if (isFgKind(w.kind)) return `${kindWithMachine(w)} · ${w.warehouseName ?? 'chưa gắn kho'}`
-    if (w.kind !== 'CUT') return `${kindWithMachine(w)}${w.processStep ? ` · ${STEP_LABEL[w.processStep]}` : ''}`
+    const plain = (t: string) => (full ? t : <span style={{ display: 'inline-flex', alignItems: 'center', minHeight: 30 }}>{t}</span>)
+    if (isFgKind(w.kind)) return plain(`${kindWithMachine(w)} · ${w.warehouseName ?? 'chưa gắn kho'}`)
+    if (w.kind !== 'CUT') return plain(`${kindWithMachine(w)}${w.processStep ? ` · ${STEP_LABEL[w.processStep]}` : ''}`)
     return (
-      <select style={selStyle(full)} value={w.cutMachineType ?? ''} aria-label={`Loại máy cắt của ${w.code}`}
+      <select style={{ ...selStyle(full), ...quiet(full).style }} {...quiet(full).handlers} value={w.cutMachineType ?? ''} aria-label={`Loại máy cắt của ${w.code}`}
         onChange={(e) => {
           if (!e.target.value) return
           const nextType = e.target.value as SolverMachine
@@ -347,7 +353,7 @@ function Workstations() {
   )
   const qrActions = (w: BeWorkstation) => (
     <div style={{ display: 'flex', gap: 6, alignItems: 'center', justifyContent: isMobile ? 'flex-start' : 'flex-end' }}>
-      <button type="button" style={btn('secondary')} onClick={() => setShow(w)}><QrCode size={14} /> Xem / in</button>
+      <button type="button" style={buttonStyle('ghost', 'sm')} onClick={() => setShow(w)}><QrCode size={14} /> Xem / in</button>
       <button type="button" style={btn('ghost')} title="Đổi mã QR (tem cũ hết dùng)" aria-label={`Đổi mã QR của ${w.code}`}
         onClick={() => ask({ title: 'Đổi mã QR', message: `Đổi mã QR của ${wsTitle(w)}?\nTem đang dán sẽ KHÔNG quét được nữa - phải in và dán tem mới. Dùng khi tem bị mất hoặc bị chụp mang đi chỗ khác.`, confirmLabel: 'Đổi mã', danger: true },
           async () => { await floorAdmin.regenerateToken(w.id); void refetch() })}>
@@ -368,14 +374,17 @@ function Workstations() {
         <TemAddress saved={savedBase} current={base} />
       )}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: '1 1 240px', minWidth: 0 }}>
           <div style={{ fontSize: 15, fontWeight: 700 }}>Máy &amp; điểm làm việc</div>
-          <div style={{ fontSize: 12, color: 'var(--text3)' }}>Mỗi máy 1 mã QR dán cố định. Mã không chứa lệnh - Hàn / Sơn tự chọn lệnh trên màn quét, Phôi theo bảng chia máy cắt.</div>
+          <details style={{ fontSize: 12, color: 'var(--text2)' }}>
+            <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách làm</summary>
+            Mỗi máy 1 mã QR dán cố định. Mã không chứa lệnh - Hàn / Sơn tự chọn lệnh trên màn quét, Phôi theo bảng chia máy cắt.
+          </details>
         </div>
-        <button type="button" disabled={printing || !list.some((w) => w.isActive)} onClick={() => void printAll()} style={btn('secondary', printing)}>
+        <button type="button" disabled={printing || !list.some((w) => w.isActive)} onClick={() => void printAll()} style={{ ...btn('secondary', printing), ...(isMobile ? { flex: '1 1 auto', minHeight: 44 } : null) }}>
           <Printer size={14} /> In tất cả tem
         </button>
-        <button type="button" onClick={() => setAdding(true)} style={btn('primary')}><Plus size={14} /> Thêm máy</button>
+        <button type="button" onClick={() => setAdding(true)} style={{ ...btn('primary'), ...(isMobile ? { flex: '1 1 auto', minHeight: 44 } : null) }}><Plus size={14} /> Thêm máy</button>
       </div>
       {cutSummary && (
         <div style={{ ...card, fontSize: 13 }} aria-label="Tóm tắt máy cắt theo xưởng">
@@ -669,12 +678,16 @@ function Workers() {
     </>
   )
   // Nút tự xuống dòng khi hẹp - trước đây nowrap làm cột này tràn khỏi bảng ở khung ~670px.
+  // Điện thoại: 3 nút chính chia đều một hàng, cao 44; "Mở khoá tạm" chiếm cả hàng riêng.
+  const mBtn = (v: 'secondary' | 'danger', full = false): React.CSSProperties => isMobile
+    ? { ...btn(v), flex: full ? '1 1 100%' : '1 1 0', minWidth: 0, minHeight: 44, whiteSpace: 'normal', justifyContent: 'center' }
+    : btn(v)
   const actions = (w: BeFloorWorker) => (
-    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: isMobile ? 'flex-start' : 'flex-end' }}>
-      {w.lockedUntil && <button type="button" style={btn('secondary')} onClick={() => unlock(w)}>Mở khoá tạm</button>}
-      <button type="button" style={btn('secondary')} onClick={() => setEditing(w)}><Pencil size={14} /> Sửa tổ</button>
-      <button type="button" style={btn('secondary')} onClick={() => setResetting(w)}><KeyRound size={14} /> Đặt lại mật khẩu</button>
-      <button type="button" style={btn(w.isActive ? 'danger' : 'secondary')} onClick={() => toggle(w)}>{w.isActive ? 'Khoá' : 'Mở khoá'}</button>
+    <div style={isMobile ? { display: 'flex', flexWrap: 'wrap', gap: 6 } : { display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+      {w.lockedUntil && <button type="button" style={mBtn('secondary', true)} onClick={() => unlock(w)}>Mở khoá tạm</button>}
+      <button type="button" style={mBtn('secondary')} onClick={() => setEditing(w)}><Pencil size={14} /> Sửa tổ</button>
+      <button type="button" style={mBtn('secondary')} onClick={() => setResetting(w)}><KeyRound size={14} style={{ flexShrink: 0 }} /> Đặt lại mật khẩu</button>
+      <button type="button" style={mBtn(w.isActive ? 'danger' : 'secondary')} onClick={() => toggle(w)}>{w.isActive ? 'Khoá' : 'Mở khoá'}</button>
     </div>
   )
 
@@ -682,11 +695,11 @@ function Workers() {
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }} aria-label="Tài khoản công nhân">
       {confirmModal}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: '1 1 240px', minWidth: 0 }}>
           <div style={{ fontSize: 15, fontWeight: 700 }}>Tài khoản công nhân</div>
-          <div style={{ fontSize: 12, color: 'var(--text3)' }}>Mỗi người 1 tài khoản riêng, QLSX đặt mật khẩu. Công nhân đăng nhập web để xem sản lượng của mình.</div>
+          <div style={{ fontSize: 12, color: 'var(--text2)' }}>Mỗi người 1 tài khoản riêng, QLSX đặt mật khẩu. Công nhân đăng nhập web để xem sản lượng của mình.</div>
         </div>
-        <button type="button" onClick={() => { setAdding(true); setCreated(null) }} style={btn('primary')}><Plus size={14} /> Thêm công nhân</button>
+        <button type="button" onClick={() => { setAdding(true); setCreated(null) }} style={{ ...btn('primary'), ...(isMobile ? { flex: '1 1 100%', minHeight: 44 } : null) }}><Plus size={14} /> Thêm công nhân</button>
       </div>
       {created && (
         <Notice tone="ok">
@@ -712,7 +725,7 @@ function Workers() {
         <div style={{ ...card, padding: 0, overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead><tr style={{ background: 'var(--surface2)' }}>
-              <th style={th}>Công nhân</th><th style={th}>Xưởng</th><th style={th}>Trạng thái</th><th style={{ ...th, textAlign: 'right' }}> </th>
+              <th style={th}>Công nhân</th><th style={th}>Xưởng</th><th style={{ ...th, width: 220 }}>Trạng thái</th><th style={{ ...th, textAlign: 'right' }}> </th>
             </tr></thead>
             <tbody>
               {list.map((w) => (

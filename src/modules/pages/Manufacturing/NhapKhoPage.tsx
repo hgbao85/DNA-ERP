@@ -3,8 +3,7 @@ import { useEffect, useState } from 'react'
 import { canReceiveAt } from '../../../types/warehouse-transfer'
 import { useUrlState } from '../../../hooks/useUrlState'
 import { NhapNoiBoSection } from '../InboundWarehouse/InternalTransferSections'
-import { pageTitle } from '../../../styles/typography'
-import { UnderlineTabs } from '../Boss/bossUi'
+import { BossPageHeader, UnderlineTabs } from '../Boss/bossUi'
 import NhapKhoNhanHang from './NhapKhoNhanHang'
 
 // ── Main page ────────────────────────────────────────────────
@@ -29,8 +28,7 @@ export default function NhapKhoPage({ lockedGroup, readOnly = false }: { lockedG
 
   return (
     <div>
-      <h2 style={{ ...pageTitle, marginBottom: readOnly ? 4 : 'var(--space-5)' }}>Nhập kho</h2>
-      {readOnly && <p style={{ margin: '0 0 var(--space-5)', fontSize: 13, color: 'var(--text3)' }}>Giám đốc chỉ xem</p>}
+      <BossPageHeader title="Nhập kho" subtitle={readOnly ? 'Giám đốc chỉ xem' : undefined} />
 
       {/* Tab cấp 1: UnderlineTabs dùng chung (gói 4, 11/12/2026) - 1 kiểu gạch chân cho cả phân hệ. */}
       <UnderlineTabs ariaLabel="Nhập kho" items={tabs} value={nhapTab} onChange={setNhapTab} />

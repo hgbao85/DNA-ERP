@@ -16,7 +16,9 @@ import {
 } from '../../../services/floor-entry-api'
 import { describeError } from '../Floor/floorUi'
 import { Banner } from '../Floor/scan/ScanParts'
-import { chip, chipRow, column, hint, loadingText } from '../Floor/scan/scanUi'
+import { column, loadingText } from '../Floor/scan/scanUi'
+import { UnderlineTabs } from '../Boss/bossUi'
+import { metaText, pageSubtitle, pageTitle } from '../../../styles/typography'
 import EntrySelector from './EntrySelector'
 import { keepWorkshop, RECENT_FIRST, RECENT_MORE } from './entryFlowModel'
 import MachineEntry from './MachineEntry'
@@ -171,11 +173,12 @@ export default function StatsEntryPage() {
   const receiveNow = (issueId: string) => { setSteelIssueId(issueId); setTab('steel'); clearNotice() }
 
   return (
-    <div className="stats-entry-root floor-root" style={{ maxWidth: 720, margin: '0 auto', paddingBottom: 160 }}>
+    <div className="stats-entry-root floor-root" style={{ paddingBottom: 160 }}>
       <style>{BAR_FIX}</style>
-      <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 4px' }}>Nhập sản lượng</h2>
-      <div style={{ ...hint, marginBottom: 12 }}>
-        Nhập số thay công nhân. Chọn đúng công nhân đã làm trước khi lưu.
+      <div style={{ maxWidth: 720 }}>
+      <div style={{ marginBottom: 16 }}>
+        <h1 style={{ ...pageTitle, margin: 0 }}>Nhập sản lượng</h1>
+        <div style={pageSubtitle}>Nhập số thay công nhân. Chọn đúng công nhân đã làm trước khi lưu.</div>
       </div>
 
       {tagError && <div style={{ marginBottom: 12 }}><Banner tone="err">{tagError}</Banner></div>}
@@ -183,24 +186,18 @@ export default function StatsEntryPage() {
 
       {pendingTag ? <div style={loadingText}>Đang mở theo tem…</div> : (<>
       {available.length > 1 && (
-        <div style={{ ...chipRow, marginBottom: 12 }} role="tablist">
-          {hasMachine && (
-            <button type="button" role="tab" aria-selected={active === 'machine'} style={chip(active === 'machine')} onClick={() => goTab('machine')}>
-              Nhập theo máy
-            </button>
-          )}
-          {hasManual && (
-            <button type="button" role="tab" aria-selected={active === 'manual'} style={chip(active === 'manual')} onClick={() => goTab('manual')}
-              title="Pat, mảnh vật tư thành phẩm, chân nhôm, chốt / pat tồn chung">
-              Nhập tay
-            </button>
-          )}
-          {hasSteel && (
-            <button type="button" role="tab" aria-selected={active === 'steel'} style={chip(active === 'steel')} onClick={() => goTab('steel')}>
-              Nhận sắt
-            </button>
-          )}
-        </div>
+        <UnderlineTabs<Tab>
+          items={[
+            ...(hasMachine ? [{ key: 'machine' as const, label: 'Nhập theo máy' }] : []),
+            ...(hasManual ? [{ key: 'manual' as const, label: 'Nhập tay' }] : []),
+            ...(hasSteel ? [{ key: 'steel' as const, label: 'Nhận sắt' }] : []),
+          ]}
+          value={active}
+          onChange={goTab}
+        />
+      )}
+      {available.length > 1 && active === 'manual' && (
+        <div style={{ ...metaText, margin: '8px 0 12px' }}>Pat, mảnh vật tư thành phẩm, chân nhôm, chốt / pat tồn chung</div>
       )}
 
       {available.length === 0 ? <Banner tone="warn">Tài khoản này chưa được giao tổ nào để nhập thay. Báo quản trị viên.</Banner>
@@ -220,6 +217,7 @@ export default function StatsEntryPage() {
               </div>
             )}
       </>)}
+      </div>
     </div>
   )
 }

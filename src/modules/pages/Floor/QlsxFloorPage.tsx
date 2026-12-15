@@ -10,7 +10,7 @@
 
 import { useState } from 'react'
 import { useUrlState } from '../../../hooks/useUrlState'
-import { BossPageHeader, Segmented, UnderlineTabs } from '../Boss/bossUi'
+import { BossPageHeader, LinkButton, Segmented, UnderlineTabs } from '../Boss/bossUi'
 import QlsxCutAllocation from './QlsxCutAllocation'
 import QlsxSetup from './QlsxSetup'
 import QlsxStats from './QlsxStats'
@@ -55,18 +55,16 @@ export default function QlsxFloorPage({ initialTab }: { initialTab?: 'handover' 
   const shownTab: Tab = tab === 'handover' && !handoverOn ? 'cut' : tab
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <BossPageHeader
-        title="Sản lượng xưởng"
-        subtitle={(
-          <>
-            {FLOOR_PAGE_NOTE_HEAD}
-            <button type="button" onClick={() => setUrlTab('xem-cac-to')}
-              style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'var(--blue-text)', textDecoration: 'underline', cursor: 'pointer' }}>Xem các tổ</button>.
-          </>
-        )}
-      />
+      <BossPageHeader title="Sản lượng xưởng" subtitle={<LinkButton onClick={() => setUrlTab('xem-cac-to')}>Xem các tổ</LinkButton>} />
+      {/* Đoạn giải thích dài gập lại (giữ nguyên chữ), khỏi chiếm đầu mọi tab. */}
+      <details style={{ marginTop: -8, fontSize: 13, color: 'var(--text2)' }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách làm</summary>
+        <div style={{ paddingTop: 4, lineHeight: 1.5 }}>
+          {FLOOR_PAGE_NOTE_HEAD}
+        </div>
+      </details>
 
-      <UnderlineTabs ariaLabel="Sản lượng xưởng" items={tabs.map((t) => ({ key: t.id, label: t.label }))} value={shownTab} onChange={setTab} />
+      <UnderlineTabs ariaLabel="Sản lượng xưởng" items={tabs.map((t) => ({ key: t.id, label: t.label, shortLabel: t.id === 'handover' ? 'Giao nhận' : t.id === 'machines' ? 'Máy & tem' : undefined }))} value={shownTab} onChange={setTab} />
 
       {shownTab === 'cut' && <QlsxCutAllocation />}
       {shownTab === 'stats' && (

@@ -27,6 +27,7 @@ import {
 import { buildStatsWorkbook } from './floorStatsExport'
 import { card, input, Notice, STAGE_LABEL, td, th } from './qlsxUi'
 import { Segmented } from '../Boss/bossUi'
+import { buttonStyle } from '../../../components/ui/Button'
 
 const MODES: { id: PeriodMode; label: string }[] = [
   { id: 'day', label: 'Ngày' }, { id: 'month', label: 'Tháng' }, { id: 'year', label: 'Năm' }, { id: 'range', label: 'Khoảng' },
@@ -175,7 +176,7 @@ function TallyTable({ title, firstCol, rows, hint, onPick }: {
                   {onPick ? (
                     <button type="button" title={`Xem riêng ${r.name}`} onClick={() => onPick(r.key, r.name)} style={{
                       background: 'none', border: 'none', padding: 0, font: 'inherit', textAlign: 'left',
-                      color: 'var(--blue-text)', textDecoration: 'underline', cursor: 'pointer',
+                      color: 'var(--module-accent, var(--blue-text))', fontWeight: 600, minHeight: 32, cursor: 'pointer',
                     }}>{r.name}</button>
                   ) : r.name}
                 </td>
@@ -276,9 +277,10 @@ export default function QlsxStats() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div>
         <h2 style={{ fontSize: 16, fontWeight: 700 }}>Báo cáo sản lượng đạt KCS</h2>
-        <div style={{ fontSize: 13, color: 'var(--text2)' }}>
+        <details style={{ fontSize: 13, color: 'var(--text2)' }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 600, minHeight: 28 }}>Cách làm</summary>
           Số KCS đã duyệt, tính theo ngày KCS duyệt (giờ Việt Nam). Số công nhân đã báo mà KCS chưa duyệt nằm ở mục “đang chờ KCS”.
-        </div>
+        </details>
       </div>
 
       {/* một hàng bộ lọc phía trên mọi thứ nó chi phối */}
@@ -329,10 +331,7 @@ export default function QlsxStats() {
 
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
           <RefreshButton onRefresh={() => setTick((t) => t + 1)} loading={loading} />
-          <button type="button" disabled={!rows.length} onClick={() => void exportXlsx()} style={{
-            display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 14px', borderRadius: 8, fontSize: 13, fontWeight: 600,
-            border: '1px solid var(--border2)', background: 'var(--surface)', color: 'var(--text)', cursor: rows.length ? 'pointer' : 'default', opacity: rows.length ? 1 : 0.55,
-          }}>
+          <button type="button" disabled={!rows.length} onClick={() => void exportXlsx()} style={buttonStyle('secondary', 'md', !rows.length)}>
             <FileSpreadsheet size={15} /> Xuất Excel
           </button>
         </div>
@@ -354,7 +353,7 @@ export default function QlsxStats() {
             {byOneWorker && (
               <button type="button" onClick={() => setWorker({ key: WORKER_ALL, name: 'Tất cả công nhân' })} style={{
                 marginLeft: 10, background: 'none', border: 'none', padding: 0, font: 'inherit',
-                color: 'var(--blue-text)', textDecoration: 'underline', cursor: 'pointer',
+                color: 'var(--module-accent, var(--blue-text))', fontWeight: 600, minHeight: 32, cursor: 'pointer',
               }}>Xem tất cả công nhân</button>
             )}
           </div>
@@ -367,19 +366,20 @@ export default function QlsxStats() {
 
           {tileOps.length > 0 && (
             <>
-              <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
+              <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 120px), 1fr))' }}>
                 {tileOps.map((o) => {
                   const t = totals.find((x) => x.op === o) ?? { op: o, passed: 0, failed: 0 }
                   const on = o === op
                   return (
                     <button key={o} type="button" aria-pressed={on} onClick={() => setSelOp(o)} style={{
                       ...card, textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 2,
-                      border: `${on ? 2 : 1}px solid ${on ? 'var(--blue)' : 'var(--border)'}`,
-                      background: on ? 'var(--blue-bg)' : 'var(--surface)', color: 'var(--text)', padding: on ? 15 : 16,
+                      border: `1px solid ${on ? 'var(--module-accent, var(--blue))' : 'var(--border)'}`,
+                      boxShadow: on ? 'inset 3px 0 0 var(--module-accent, var(--blue))' : undefined,
+                      background: on ? 'var(--module-accent-bg, var(--blue-bg))' : 'var(--surface)', color: 'var(--text)', padding: 16,
                     }}>
                       <span style={{ fontSize: 13, color: 'var(--text2)', fontWeight: 600 }}>{opTitle(o)}</span>
                       <span style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.2 }}>{fmtQty(t.passed)}</span>
-                      <span style={{ fontSize: 13, color: 'var(--text2)' }}>Lỗi {fmtQty(t.failed)} {OP_UNIT[o]} · tỷ lệ đạt {fmtRate(passRate(t))}</span>
+                      <span style={{ fontSize: 12, color: 'var(--text2)' }}>Lỗi {fmtQty(t.failed)} {OP_UNIT[o]} · tỷ lệ đạt {fmtRate(passRate(t))}</span>
                     </button>
                   )
                 })}

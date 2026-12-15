@@ -1,6 +1,8 @@
 'use client'
 import { useRef, useState } from 'react'
 import { Workflow } from 'lucide-react'
+import { fmtNum } from '../../../../utils/numberFormat'
+import { Chip } from '../../Boss/bossUi'
 import { useFetch } from '../../../../hooks/useFetch'
 import {
   getMaterialYieldRecipes, createMaterialYieldRecipe, updateMaterialYieldRecipe, deleteMaterialYieldRecipe,
@@ -111,7 +113,7 @@ export default function MaterialYieldRecipesPage({ canManageActive = true }: { c
 
   const config: AdminEntityConfig<MaterialYieldRecipe> = {
     title: 'Định mức vật tư thành phẩm',
-    icon: <Workflow size={18} color="var(--fg-3949ab)" />,
+    icon: <Workflow size={18} color="var(--text2)" />,
     searchFields: ['outputMaterialCode', 'outputMaterialName', 'inputMaterialCode', 'inputMaterialName'],
     searchPlaceholder: 'Tìm theo mã hoặc tên vật tư...',
     emptyMessage: 'Chưa có định mức nào — vào đây khai "1 vật tư vào cắt ra N vật tư ra" (vd thanh nhôm → chân nhôm)',
@@ -120,13 +122,13 @@ export default function MaterialYieldRecipesPage({ canManageActive = true }: { c
     columns: [
       { key: 'outputMaterialCode', label: 'Vật tư ra', render: m => materialLabel(m.outputMaterialId, m.outputMaterialName) },
       { key: 'inputMaterialCode', label: 'Vật tư vào', render: m => materialLabel(m.inputMaterialId, m.inputMaterialName) },
-      { key: 'piecesPerBar', label: 'Số vật tư ra / 1 đơn vị vào', align: 'right' },
+      { key: 'piecesPerBar', label: 'Số vật tư ra / 1 đơn vị vào', align: 'right', render: m => fmtNum(m.piecesPerBar) },
       {
         key: 'processSteps', label: 'Công đoạn',
         render: m => m.processSteps.length ? m.processSteps.map(s => PROCESS_STEP_LABELS[s]).join(', ') : '—',
       },
       ...(canManageActive
-        ? [{ key: 'isActive' as const, label: 'Hoạt động', render: (m: MaterialYieldRecipe) => m.isActive ? 'Có' : 'Không' }]
+        ? [{ key: 'isActive' as const, label: 'Hoạt động', render: (m: MaterialYieldRecipe) => <Chip tone={m.isActive ? 'ok' : 'neutral'}>{m.isActive ? 'Có' : 'Không'}</Chip> }]
         : []),
       ...(canManageActive
         ? [{ key: 'sharedPoolSince' as const, label: 'Tồn chung', render: (m: MaterialYieldRecipe) => sharedPoolColumnText(m.sharedPoolSince) }]

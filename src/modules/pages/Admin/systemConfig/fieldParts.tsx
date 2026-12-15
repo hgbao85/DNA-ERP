@@ -34,7 +34,7 @@ export function HelpText({ id, text, more }: { id: string; text: string; more?: 
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
             style={{
-              padding: 0, border: 'none', background: 'none', font: 'inherit', fontWeight: 600, color: 'var(--fg-3949ab)',
+              padding: 0, border: 'none', background: 'none', font: 'inherit', fontWeight: 600, color: 'var(--module-accent, var(--blue))',
               cursor: 'pointer', textDecoration: 'underline',
             }}
           >
@@ -85,7 +85,7 @@ export function NumField({ f, form, fallback, style }: { f: McField; form: Confi
       <label htmlFor={`mc-${f.name}`} style={labelStyle}>{f.label}</label>
       <McInput
         k={f.name} form={form} value={fmtMcNum(form.values[f.name] ?? fallback)} helpId={`mc-${f.name}-help`}
-        inputMode={f.integer ? 'numeric' : 'decimal'} style={style}
+        inputMode={f.integer ? 'numeric' : 'decimal'} style={{ maxWidth: 120, minHeight: 36, ...style }}
       />
       <HelpText id={`mc-${f.name}-help`} text={f.help} more={f.more} />
     </div>

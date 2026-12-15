@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import FloorStoppedBanner from '../../../components/FloorStoppedBanner'
-import { QrCode, ClipboardList, Settings, Grid, Package, Boxes, Warehouse, ClipboardCheck, Box, CalendarClock, Wrench, Flame, SprayCan, Check, Frame, Layers, Play, Ruler, AlertTriangle, Eye, Scissors, CalendarDays, ArrowLeftRight, PencilLine, Factory, TreePine } from 'lucide-react'
+import { QrCode, ClipboardList, Settings, Grid, Package, Boxes, Warehouse, ClipboardCheck, Box, CalendarClock, Wrench, Flame, SprayCan, Check, Frame, Layers, Play, Ruler, AlertTriangle, Eye, Scissors, CalendarDays, ArrowLeftRight, PencilLine, Factory, Axe, BarChart3 } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
 import { useUrlState } from '../../../hooks/useUrlState'
 import { useWorkQueue } from '../../../context/WorkQueueContext'
@@ -240,8 +240,8 @@ export default function MfgApp({ onBack }: MfgAppProps) {
     ...(isKcs ? [{ id: 'kcs-han' as TabId, label: 'Hàn', icon: <Flame size={16} /> }] : []),
     ...(isKcs ? [{ id: 'kcs-son' as TabId, label: 'Sơn', icon: <SprayCan size={16} /> }] : []),
     // Tổ gỗ (12/12/2026): mảnh gỗ thủ kho Gỗ báo - KCS chấm lấy mẫu.
-    ...(isKcs ? [{ id: 'kcs-go' as TabId, label: 'Gỗ', icon: <TreePine size={16} /> }] : []),
-    ...((isKcs || isDirector) ? [{ id: 'loi-kcs-phoi' as TabId, label: 'Lỗi KCS Phôi', icon: <AlertTriangle size={16} /> }] : []),
+    ...(isKcs ? [{ id: 'kcs-go' as TabId, label: 'Gỗ', icon: <Axe size={16} /> }] : []),
+    ...((isKcs || isDirector) ? [{ id: 'loi-kcs-phoi' as TabId, label: 'Lỗi KCS Phôi', icon: <BarChart3 size={16} /> }] : []),
     ...(isProdMgr ? [{ id: 'sku-list' as TabId, label: 'Danh sách SKU', icon: <Package size={16} /> }] : []),
     ...(canSeeWarehouses ? [{ id: 'materials' as TabId, label: 'Tổng hợp vật tư', icon: <Boxes size={16} /> }] : []),
     ...(canSeeWarehouses ? [{ id: 'warehouses' as TabId, label: 'Tổng hợp kho', icon: <Warehouse size={16} /> }] : []),

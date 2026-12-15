@@ -10,7 +10,8 @@
  * thấy trang này. Chưa đăng nhập thì chuyển về trang đăng nhập chính. Có nút Đổi mật khẩu và Đăng xuất.
  */
 
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { KeyRound, LogOut } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '../../../context/AuthContext'
@@ -21,7 +22,46 @@ import MyFgOutputTab from './ckdg/MyFgOutputTab'
 import { statsEntryUrlForTag } from '../StatsEntry/statsEntryModel'
 import { STAGE_LABEL } from './scan/scanModel'
 import { Banner } from './scan/ScanParts'
-import { btn, chip, column, hint, loadingText, page, wrap } from './scan/scanUi'
+import { initialsOf } from '../../../components/shell/appShellModel'
+import { btn, column, hint, loadingText, page, wrap } from './scan/scanUi'
+
+/** Nút tròn 44 px (chữ cái đầu tên) ở góc trên phải; bấm mở menu nhỏ "Đổi mật khẩu" / "Đăng xuất" (A-24, rà giao diện 14/12/2026). */
+function AccountMenu({ name, onChangePassword, onLogout }: { name: string; onChangePassword: () => void; onLogout: () => void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent | TouchEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('touchstart', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('touchstart', onDown); document.removeEventListener('keydown', onKey) }
+  }, [open])
+  const item: React.CSSProperties = {
+    display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 48, padding: '0 14px', border: 'none',
+    background: 'transparent', borderRadius: 8, cursor: 'pointer', fontSize: 16, color: 'var(--text)', textAlign: 'left',
+  }
+  return (
+    <div ref={ref} style={{ position: 'relative', flexShrink: 0 }}>
+      <button type="button" onClick={() => setOpen(v => !v)} aria-haspopup="menu" aria-expanded={open} aria-label={`Tài khoản ${name}`}
+        style={{ width: 44, height: 44, padding: 0, borderRadius: '50%', border: '1px solid var(--border2)', background: 'var(--surface2)', color: 'var(--text)', fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {initialsOf(name)}
+      </button>
+      {open && (
+        <div role="menu" aria-label="Tài khoản" style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 20, minWidth: 200, padding: 4, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, boxShadow: 'var(--shadow-md, 0 8px 24px rgba(0,0,0,.12))' }}>
+          <button type="button" role="menuitem" style={item} onClick={() => { setOpen(false); onChangePassword() }}>
+            <KeyRound size={18} color="var(--text2)" />Đổi mật khẩu
+          </button>
+          <div style={{ height: 1, background: 'var(--border)', margin: '4px 0' }} />
+          <button type="button" role="menuitem" style={{ ...item, color: 'var(--red)' }} onClick={() => { setOpen(false); onLogout() }}>
+            <LogOut size={18} />Đăng xuất
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
 
 function Header({ user, onChangePassword, onLogout }: {
   user: { name: string; mfgRole?: string | null } | null; onChangePassword: () => void; onLogout: () => void
@@ -33,19 +73,14 @@ function Header({ user, onChangePassword, onLogout }: {
   }, [user?.mfgRole, title])
   return (
     <header style={{ background: 'var(--surface)', borderBottom: '1px solid var(--border)', position: 'sticky', top: 0, zIndex: 10 }}>
-      <div style={{ ...wrap, paddingBottom: 8, paddingTop: 8, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minHeight: 56 }}>
-        <div style={{ flex: '1 1 160px', minWidth: 0 }}>
+      <div style={{ ...wrap, paddingBottom: 8, paddingTop: 8, display: 'flex', alignItems: 'center', gap: 8, minHeight: 56 }}>
+        <div style={{ flex: '1 1 0', minWidth: 0 }}>
           <h1 style={{ fontSize: 16, fontWeight: 700 }}>{title}</h1>
           {user && <div style={{ ...hint, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {user.name}{user.mfgRole && STAGE_LABEL[user.mfgRole] ? ` · tổ ${STAGE_LABEL[user.mfgRole]}` : ''}
           </div>}
         </div>
-        {user && (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" onClick={onChangePassword} style={{ ...chip(false), minHeight: 40 }}>Đổi mật khẩu</button>
-            <button type="button" onClick={onLogout} style={{ ...chip(false), minHeight: 40 }}>Đăng xuất</button>
-          </div>
-        )}
+        {user && <AccountMenu name={user.name} onChangePassword={onChangePassword} onLogout={onLogout} />}
       </div>
     </header>
   )

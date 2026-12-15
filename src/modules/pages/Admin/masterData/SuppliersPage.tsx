@@ -4,6 +4,7 @@ import { Truck } from 'lucide-react'
 import { getSuppliers, createSupplier, updateSupplier, deleteSupplier } from '../../../../services/api'
 import AdminEntityPage, { type AdminEntityConfig } from '../shared/AdminEntityPage'
 import SupplierOrderCountersPanel from './SupplierOrderCountersPanel'
+import { Chip } from '../../Boss/bossUi'
 
 interface Supplier {
   id: number
@@ -37,18 +38,11 @@ export default function SuppliersPage({ purchasingView = false, readOnly = false
       { key: 'name', label: 'Tên nhà cung cấp' },
       { key: 'contactName', label: 'Người liên hệ' },
       { key: 'phone', label: 'Điện thoại' },
-      { key: 'taxCode', label: 'Mã số thuế' },
-      { key: 'address', label: 'Địa chỉ' },
+      { key: 'taxCode', label: 'Mã số thuế', mobile: 'hidden' },
+      { key: 'address', label: 'Địa chỉ', mobile: 'hidden' },
       {
-        key: 'isActive', label: 'Trạng thái', align: 'center', render: (s) => (
-          <span style={{
-            fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 20,
-            background: s.isActive ? 'var(--green-bg)' : 'var(--red-bg)',
-            color: s.isActive ? 'var(--green)' : 'var(--red)',
-          }}>
-            {s.isActive ? 'Hoạt động' : 'Ngừng hợp tác'}
-          </span>
-        ),
+        key: 'isActive', label: 'Trạng thái', align: 'center', mobile: 'badge',
+        render: (s) => <Chip tone={s.isActive ? 'ok' : 'danger'}>{s.isActive ? 'Hoạt động' : 'Ngừng hợp tác'}</Chip>,
       },
     ],
     filters: [

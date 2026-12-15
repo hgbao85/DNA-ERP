@@ -3,7 +3,6 @@
 // xưởng vẫn chạy theo mốc cũ tới khi Sếp duyệt. Sếp duyệt -> mốc mới có hiệu lực + báo Mua hàng, QLSX, Kho; từ chối -> giữ mốc cũ,
 // KHSX nhận lý do. FE chỉ trình bày + gửi quyết định; BE tính hết (cảnh báo, kiểm mốc đã đổi từ lúc gửi...). Không hiện mã PI.
 import { useMemo, useState } from 'react'
-import { CalendarClock } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import { useWorkQueue } from '../../../context/WorkQueueContext'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
@@ -17,10 +16,11 @@ import {
 import ConfirmModal from '../../../components/ConfirmModal'
 import LoadErrorState from '../../../components/LoadErrorState'
 import LoadingState from '../../../components/LoadingState'
+import EmptyState from '../../../components/EmptyState'
 import ReasonModal from '../../../components/ReasonModal'
 import RefreshButton from '../../../components/RefreshButton'
 import { th, td } from '../../../styles/table'
-import { Chip, InfoNote, Panel, Segmented, TONE, num, wrapText, type Tone } from './bossUi'
+import { AllClear, Chip, InfoNote, Panel, Segmented, TONE, num, wrapText, type Tone } from './bossUi'
 import { errMsg } from '../../../utils/errors'
 import {
   approvablePending, canApproveAny, changeText, confirmApproveText, defaultSelection, fmtDateTimeVN, isBlocked, pendingRequests, planApprove,
@@ -29,8 +29,8 @@ import {
 
 type View = 'PENDING' | 'DECIDED'
 
-const BTN_MIN = 40
-const OK_BTN: React.CSSProperties = { minHeight: BTN_MIN, padding: '0 20px', background: 'var(--bg-2e7d32)', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, color: '#fff' }
+const BTN_MIN = 36
+const OK_BTN: React.CSSProperties = { minHeight: BTN_MIN, padding: '0 20px', background: 'var(--module-accent-solid, var(--bg-2e7d32))', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, color: '#fff' }
 const NO_BTN: React.CSSProperties = { minHeight: BTN_MIN, padding: '0 20px', background: 'transparent', border: '1px solid var(--fg-c62828)', borderRadius: 8, fontSize: 13, fontWeight: 600, color: 'var(--fg-c62828)' }
 const disabledLook = (off: boolean): React.CSSProperties => ({ cursor: off ? 'not-allowed' : 'pointer', opacity: off ? 0.5 : 1 })
 
@@ -59,7 +59,7 @@ function SkuCell({ r }: { r: DeadlineChangeRequestDto }) {
   return (
     <div>
       <div style={{ fontWeight: 600 }}>{r.skuCode}</div>
-      {r.skuName && <div style={{ fontSize: 12, color: 'var(--text3)' }}>{r.skuName}</div>}
+      {r.skuName && <div style={{ fontSize: 12, color: 'var(--text2)' }}>{r.skuName}</div>}
     </div>
   )
 }
@@ -72,7 +72,7 @@ function DecidedCell({ r, batch }: { r: DeadlineChangeRequestDto; batch: Deadlin
       <Chip tone={tone}>{statusText(r.status)}</Chip>
       {r.status === 'REJECTED' && r.rejectReason && <div style={{ fontSize: 12, color: 'var(--text2)', ...wrapText }}>Lý do: {r.rejectReason}</div>}
       {batch.decidedBy && r.status !== 'CANCELLED' && (
-        <div style={{ fontSize: 12, color: 'var(--text3)', ...num }}>{batch.decidedBy.name} · {fmtDateTimeVN(batch.decidedAt)}</div>
+        <div style={{ fontSize: 12, color: 'var(--text2)', ...num }}>{batch.decidedBy.name} · {fmtDateTimeVN(batch.decidedAt)}</div>
       )}
     </div>
   )
@@ -146,10 +146,10 @@ function BatchBlock({ batch, readOnly, onDone }: { batch: DeadlineChangeBatchDto
                 <input type="checkbox" checked={!isBlocked(r) && selected.has(r.id)} disabled={isBlocked(r)} onChange={() => toggle(r.id)} aria-label={`Chọn ${r.lenhCode} ${r.skuCode}`} style={{ marginTop: 4, width: 18, height: 18 }} />
               )}
               <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--fg-1d4ed8)' }}>{r.lenhCode}</div>
+                <div style={{ fontWeight: 600, color: 'var(--fg-1d4ed8)', whiteSpace: 'nowrap' }}>{r.lenhCode}</div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                   <SkuCell r={r} />
-                  <span style={{ fontSize: 12, color: 'var(--text3)', ...num }}>×{r.quantity.toLocaleString('vi-VN')}</span>
+                  <span style={{ fontSize: 12, color: 'var(--text2)', ...num }}>×{r.quantity.toLocaleString('vi-VN')}</span>
                 </div>
                 <ChangesCell r={r} wrap />
                 {readOnly ? <DecidedCell r={r} batch={batch} /> : (r.warnings.length > 0 || isBlocked(r)) && <WarningsCell r={r} />}
@@ -178,7 +178,7 @@ function BatchBlock({ batch, readOnly, onDone }: { batch: DeadlineChangeBatchDto
                       {r.status === 'PENDING' && <input type="checkbox" checked={!isBlocked(r) && selected.has(r.id)} disabled={isBlocked(r)} onChange={() => toggle(r.id)} aria-label={`Chọn ${r.lenhCode} ${r.skuCode}`} />}
                     </td>
                   )}
-                  <td style={{ ...td, fontFamily: 'monospace', fontWeight: 700, color: 'var(--fg-1d4ed8)', whiteSpace: 'nowrap' }}>{r.lenhCode}</td>
+                  <td style={{ ...td, fontWeight: 600, color: 'var(--fg-1d4ed8)', whiteSpace: 'nowrap' }}>{r.lenhCode}</td>
                   <td style={td}><SkuCell r={r} /></td>
                   <td style={{ ...td, textAlign: 'right', ...num }}>{r.quantity.toLocaleString('vi-VN')}</td>
                   <td style={td}><ChangesCell r={r} /></td>
@@ -273,7 +273,7 @@ export default function DuyetDoiMocPage() {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 16 }}>
         <Segmented<View> ariaLabel="Lọc" value={view} onChange={v => { setView(v); setNotice(null) }} items={[{ key: 'PENDING', label: 'Chờ duyệt' }, { key: 'DECIDED', label: 'Đã quyết' }]} />
         <span style={{ flex: 1 }} />
-        <RefreshButton onRefresh={refetch} loading={isLoading} style={{ minHeight: 40 }} />
+        <RefreshButton onRefresh={refetch} loading={isLoading} />
       </div>
       {view === 'PENDING' && (
         <InfoNote>Lệnh đã duyệt mà Kế hoạch SX xin đổi mốc. Trong lúc chờ, xưởng vẫn chạy theo mốc cũ.</InfoNote>
@@ -286,10 +286,9 @@ export default function DuyetDoiMocPage() {
         <LoadingState />
       ) : batches.length === 0 ? (
         <Panel title="Lô đổi mốc">
-          <div style={{ padding: '36px 24px', textAlign: 'center', color: 'var(--text3)', fontSize: 13 }}>
-            <CalendarClock size={28} style={{ opacity: 0.4, marginBottom: 8 }} />
-            <div>{view === 'PENDING' ? 'Không có lô đổi mốc nào chờ duyệt.' : 'Chưa có lô đổi mốc nào đã quyết.'}</div>
-          </div>
+          {view === 'PENDING'
+            ? <AllClear>Không có lô đổi mốc nào chờ duyệt.</AllClear>
+            : <EmptyState bare message="Chưa có lô đổi mốc nào đã quyết." />}
         </Panel>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

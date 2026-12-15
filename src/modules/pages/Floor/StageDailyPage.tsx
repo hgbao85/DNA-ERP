@@ -25,7 +25,7 @@ import { todayVn } from './floorStats'
 import { deadlineText } from './stageOutputModel'
 import { btn, input, Notice, STAGE_LABEL } from './qlsxUi'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
-import { Segmented } from '../Boss/bossUi'
+import { BossPageHeader, Segmented } from '../Boss/bossUi'
 
 const TOPICS = ['floor', 'steel-issues', 'production-batches', 'qc-reviews'] as const
 const STAGES: FloorStage[] = ['PHOI', 'HAN', 'SON']
@@ -97,17 +97,38 @@ export default function StageDailyPage({ fixedStage }: { fixedStage: FloorStage 
 
   return (
     <section aria-label="Tiến độ theo ngày" style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0, maxWidth: '100%' }}>
-      <div>
-        {/* Cỡ chữ tiêu đề chung (pageTitle / pageSubtitle) như các màn khác trong menu - trước 16 px, nhỏ lệch hẳn. */}
-        <h2 style={{ ...pageTitle, margin: 0 }}>Tiến độ theo ngày{fixedStage ? ` · Tổ ${STAGE_LABEL[fixedStage]}` : ''}</h2>
-        <div style={pageSubtitle}>Số mỗi tổ báo theo từng ngày, tách buổi sáng (trước 12h) và buổi chiều (từ 12h).</div>
-      </div>
+      {fixedStage ? (
+        <div>
+          {/* Màn của 1 tổ: giữ tiêu đề hiện cả trên điện thoại vì thanh trên không ghi tên tổ. */}
+          <h2 style={{ ...pageTitle, margin: 0 }}>Tiến độ theo ngày · Tổ {STAGE_LABEL[fixedStage]}</h2>
+          <div style={pageSubtitle}>Số mỗi tổ báo theo từng ngày, tách buổi sáng (trước 12h) và buổi chiều (từ 12h).</div>
+        </div>
+      ) : (
+        <BossPageHeader title="Tiến độ theo ngày" subtitle="Số mỗi tổ báo theo từng ngày, tách buổi sáng (trước 12h) và buổi chiều (từ 12h)." />
+      )}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         {!fixedStage && (
           <Segmented ariaLabel="Chọn tổ" value={stage} onChange={pickStage} items={STAGES.map((s) => ({ key: s, label: STAGE_LABEL[s] }))} />
         )}
-        {showPicker && <QueueWorkshopPicker ws={ws} />}
+        {showPicker && <div style={{ display: 'flex', alignItems: 'center', minHeight: 36 }}><QueueWorkshopPicker ws={ws} /></div>}
+        {!list.error && listFresh && rows.length > 0 && (
+          <>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, minWidth: 0 }}>
+              <span style={{ whiteSpace: 'nowrap' }}>Lệnh</span>
+              <select style={{ ...input, width: 'auto', minWidth: 0, minHeight: 36, maxWidth: '100%' }} value={piId ?? ''} onChange={(e) => setPickedPi(e.target.value)} aria-label="Chọn lệnh">
+                {rows.map((r) => (
+                  <option key={r.productionInvoiceId} value={r.productionInvoiceId}>
+                    {[lookup(r.code), `${r.percent}%`, deadlineText(r.deadline)].filter(Boolean).join(' · ')}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" style={{ ...btn('secondary', !board), marginLeft: 'auto' }} disabled={!board} onClick={() => { void exportExcel() }}>
+              <Download size={14} aria-hidden /> Xuất Excel
+            </button>
+          </>
+        )}
       </div>
 
       {list.error ? <LoadErrorState error={list.error} onRetry={refetchAll} />
@@ -118,21 +139,6 @@ export default function StageDailyPage({ fixedStage }: { fixedStage: FloorStage 
             </div>
           ) : (
             <>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, minWidth: 0 }}>
-                  Lệnh
-                  <select style={{ ...input, minWidth: 0, maxWidth: '100%' }} value={piId ?? ''} onChange={(e) => setPickedPi(e.target.value)} aria-label="Chọn lệnh">
-                    {rows.map((r) => (
-                      <option key={r.productionInvoiceId} value={r.productionInvoiceId}>
-                        {[lookup(r.code), `${r.percent}%`, deadlineText(r.deadline)].filter(Boolean).join(' · ')}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button type="button" style={{ ...btn('secondary', !board), marginLeft: 'auto' }} disabled={!board} onClick={() => { void exportExcel() }}>
-                  <Download size={14} aria-hidden /> Xuất Excel
-                </button>
-              </div>
               {exportErr && <Notice tone="err">{exportErr}</Notice>}
               {loadError ? <LoadErrorState error={loadError} onRetry={refetchAll} />
                 : !board ? <LoadingState />
@@ -144,12 +150,20 @@ export default function StageDailyPage({ fixedStage }: { fixedStage: FloorStage 
 }
 
 function BoardTable({ board }: { board: DailyBoardView }) {
-  const nameW = useIsMobile() ? NAME_W_MOBILE : NAME_W
+  const mobile = useIsMobile()
+  const nameW = mobile ? NAME_W_MOBILE : NAME_W
   const cols = 2 + board.days.length * 2 + 3
   const head: CSSProperties = {
     padding: '6px 6px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', background: 'var(--surface2)',
-    borderBottom: '1px solid var(--border)', textAlign: 'center', whiteSpace: 'nowrap',
+    borderBottom: '1px solid var(--border)', textAlign: 'right', whiteSpace: 'nowrap',
   }
+  const sumHead = (
+    <>
+      <th rowSpan={2} style={{ ...head, minWidth: NUM_W, ...(mobile ? null : { borderLeft: '1px solid var(--border)' }) }}>Tổng báo</th>
+      <th rowSpan={2} style={{ ...head, minWidth: NUM_W }}>Còn thiếu</th>
+      <th rowSpan={2} style={{ ...head, minWidth: 48 }}>%</th>
+    </>
+  )
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
       {!board.hasReports && <Notice tone="info">Chưa có lần báo nào trên ERP cho lệnh này.</Notice>}
@@ -164,10 +178,9 @@ function BoardTable({ board }: { board: DailyBoardView }) {
               <tr>
                 <th rowSpan={2} style={{ ...head, textAlign: 'left', position: 'sticky', left: 0, zIndex: 2, minWidth: nameW, maxWidth: nameW }}>Tên</th>
                 <th rowSpan={2} style={{ ...head, minWidth: NUM_W }}>Cần</th>
-                {board.days.map((d) => <th key={d} colSpan={2} style={{ ...head, borderLeft: '1px solid var(--border)', borderBottom: 'none' }}>{dayLabel(d)}</th>)}
-                <th rowSpan={2} style={{ ...head, minWidth: NUM_W, borderLeft: '1px solid var(--border)' }}>Tổng báo</th>
-                <th rowSpan={2} style={{ ...head, minWidth: NUM_W }}>Còn thiếu</th>
-                <th rowSpan={2} style={{ ...head, minWidth: 48 }}>%</th>
+                {mobile && sumHead}
+                {board.days.map((d) => <th key={d} colSpan={2} style={{ ...head, textAlign: 'center', borderLeft: '1px solid var(--border)', borderBottom: 'none' }}>{dayLabel(d)}</th>)}
+                {!mobile && sumHead}
               </tr>
               <tr>
                 {board.days.flatMap((d) => [
@@ -184,7 +197,7 @@ function BoardTable({ board }: { board: DailyBoardView }) {
           </table>
         </ScrollX>
       )}
-      <div style={{ fontSize: 12, color: 'var(--text3)' }}>
+      <div style={{ fontSize: 12, color: 'var(--text2)' }}>
         Ô ngày là số tổ báo (gồm phần KCS chưa chấm, đã trừ lần báo QLSX huỷ). Còn thiếu và % lấy từ chi tiết lệnh, đã trừ lỗi KCS, nên có thể khác Tổng báo.
       </div>
     </div>
@@ -196,7 +209,7 @@ function GroupRows({ title, rows, totals, cols, nameW }: { nameW: number; title:
     <>
       <tr>
         <td colSpan={cols} style={{ padding: 0, background: 'var(--surface2)', borderTop: '1px solid var(--border)' }}>
-          <div style={{ position: 'sticky', left: 0, width: 'max-content', padding: '6px 10px', fontSize: 13, fontWeight: 700 }}>{title}</div>
+          <div style={{ position: 'sticky', left: 0, width: 'max-content', padding: '6px 10px', fontSize: 13, fontWeight: 600 }}>{title}</div>
         </td>
       </tr>
       {rows.map((r) => <DataRow key={r.key || r.name} r={r} nameW={nameW} />)}
@@ -206,29 +219,36 @@ function GroupRows({ title, rows, totals, cols, nameW }: { nameW: number; title:
 }
 
 function DataRow({ r, nameW, total = false }: { r: DailyRowView; nameW: number; total?: boolean }) {
+  const mobile = useIsMobile()
   const bg = total ? 'var(--surface2)' : 'var(--surface)'
   const cell: CSSProperties = {
-    padding: '6px 6px', fontSize: 13, textAlign: 'center', borderTop: '1px solid var(--border)', background: bg,
+    padding: '6px 8px', fontSize: 13, textAlign: 'right', borderTop: total ? '1px solid var(--border2)' : '1px solid var(--border)', background: bg,
     fontWeight: total ? 700 : 400, fontVariantNumeric: 'tabular-nums',
   }
   const dayCell = (n: number) => (n !== 0 ? fmt(n) : '')
-  return (
-    <tr>
-      <td style={{ ...cell, textAlign: 'left', position: 'sticky', left: 0, zIndex: 1, minWidth: nameW, maxWidth: nameW, whiteSpace: 'normal', overflowWrap: 'anywhere', fontSize: nameW < NAME_W ? 12 : 13 }}>
-        <div style={{ fontWeight: total ? 700 : 600 }}>{r.name}</div>
-        {r.sub && <div style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 400 }}>{r.sub}</div>}
-        {r.outOfPlan && <div style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 400 }}>ngoài định mức</div>}
-      </td>
-      <td style={cell}>{r.required === null ? '—' : fmt(r.required)}</td>
-      {r.cells.flatMap((c, i) => [
-        <td key={`${i}-s`} style={{ ...cell, borderLeft: '1px solid var(--border)' }}>{dayCell(c.morning)}</td>,
-        <td key={`${i}-c`} style={cell}>{dayCell(c.afternoon)}</td>,
-      ])}
-      <td style={{ ...cell, fontWeight: 700, borderLeft: '1px solid var(--border)' }}>{r.total !== 0 ? fmt(r.total) : ''}</td>
+  const sumCells = (
+    <>
+      <td style={{ ...cell, fontWeight: 700, ...(mobile ? null : { borderLeft: '1px solid var(--border)' }) }}>{r.total !== 0 ? fmt(r.total) : ''}</td>
       <td style={{ ...cell, fontWeight: 600, color: r.remaining !== null && r.remaining > 0 ? 'var(--amber)' : 'inherit' }}>
         {r.remaining === null ? '—' : fmt(r.remaining)}
       </td>
       <td style={cell}>{r.percent === null ? '—' : `${r.percent}%`}</td>
+    </>
+  )
+  return (
+    <tr>
+      <td style={{ ...cell, textAlign: 'left', position: 'sticky', left: 0, zIndex: 1, minWidth: nameW, maxWidth: nameW, whiteSpace: 'normal', overflowWrap: 'anywhere', fontSize: nameW < NAME_W ? 12 : 13 }}>
+        <div style={{ fontWeight: total ? 700 : 600 }}>{r.name}</div>
+        {r.sub && <div style={{ fontSize: 11, color: 'var(--text2)', fontWeight: 400 }}>{r.sub}</div>}
+        {r.outOfPlan && <div style={{ fontSize: 11, color: 'var(--text2)', fontWeight: 400 }}>ngoài định mức</div>}
+      </td>
+      <td style={cell}>{r.required === null ? '—' : fmt(r.required)}</td>
+      {mobile && sumCells}
+      {r.cells.flatMap((c, i) => [
+        <td key={`${i}-s`} style={{ ...cell, borderLeft: '1px solid var(--border)' }}>{dayCell(c.morning)}</td>,
+        <td key={`${i}-c`} style={cell}>{dayCell(c.afternoon)}</td>,
+      ])}
+      {!mobile && sumCells}
     </tr>
   )
 }

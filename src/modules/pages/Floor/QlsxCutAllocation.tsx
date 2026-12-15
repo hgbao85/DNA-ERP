@@ -13,7 +13,8 @@ import { useScopedWorkshop } from '../../../hooks/useScopedWorkshop'
 import { useFetch } from '../../../hooks/useFetch'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { emptyBox, input, Pill, rowWrap, sectionTitle, stack } from './qlsxUi'
+import { useIsMobile } from '../../../hooks/useMediaQuery'
+import { emptyBox, input, Pill, stack } from './qlsxUi'
 import { workshopLabel as fmtWorkshopName } from './cutAllocationModel'
 import Board from './cutAllocation/Board'
 
@@ -27,11 +28,12 @@ function readRemembered(): string {
 function WorkshopSelect({ scopedName, scoped, value, list, onChoose }: {
   scopedName: string | null; scoped: boolean; value: string; list: Workshop[]; onChoose: (id: string) => void
 }) {
+  const isMobile = useIsMobile()
   if (scoped) return <Pill tone="blue">{fmtWorkshopName(scopedName)}</Pill>
   return (
-    <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
+    <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, width: '100%', maxWidth: isMobile ? '100%' : 300 }}>
       <span style={{ fontWeight: 600 }}>Xưởng</span>
-      <select style={input} value={value} onChange={(e) => onChoose(e.target.value)} aria-label="Chọn xưởng">
+      <select style={{ ...input, flex: 1, minWidth: 0 }} value={value} onChange={(e) => onChoose(e.target.value)} aria-label="Chọn xưởng">
         <option value="">- Chọn xưởng -</option>
         {list.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
       </select>
@@ -56,13 +58,10 @@ export default function QlsxCutAllocation() {
 
   return (
     <section style={stack(12)} aria-label="Chia máy cắt">
-      <div style={{ ...rowWrap, gap: 10 }}>
-        <div style={{ flex: 1, minWidth: 200 }}>
-          <div style={sectionTitle}>Chia máy cắt</div>
-          <div style={{ fontSize: 12, color: 'var(--text3)' }}>
-            Bảng kế hoạch cắt của từng máy. Hệ thống chia sẵn, bấm “Sửa” ở thẻ máy khi cần chỉnh.
-          </div>
-        </div>
+      <div style={{ fontSize: 12, color: 'var(--text2)' }}>
+        Bảng kế hoạch cắt của từng máy. Hệ thống chia sẵn, bấm “Sửa” ở thẻ máy khi cần chỉnh.
+      </div>
+      <div>
         <WorkshopSelect scoped={!listing} scopedName={scopedWorkshopName} value={effective} list={list} onChoose={choose} />
       </div>
       {listing && shops.isLoading ? <LoadingState /> : listing && shops.error ? (

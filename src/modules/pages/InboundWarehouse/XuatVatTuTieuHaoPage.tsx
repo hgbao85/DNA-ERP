@@ -13,7 +13,8 @@
 
 import MaterialChoiceTags from '../../../components/MaterialChoiceTags'
 import { useState } from 'react'
-import { ChevronLeft, Check } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Check } from 'lucide-react'
+import { buttonStyle } from '../../../components/ui/Button'
 import { format } from 'date-fns'
 import { useFetch } from '../../../hooks/useFetch'
 import * as api from '../../../services/api'
@@ -28,13 +29,10 @@ import LoadErrorState from '../../../components/LoadErrorState'
 import type { Sku } from '../../../types/sku'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import MobileListCards from '../../../components/MobileListCards'
-import { pageSubtitle } from '../../../styles/typography'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
 import { resolveProductionOrderId } from '../../../services/production-invoice-item'
 import { useIssueSlipCart } from './IssueSlipCart'
-
-const ACCENT = 'var(--fg-4527a0)'
 
 const th: React.CSSProperties = { padding: '10px 14px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', textAlign: 'left', whiteSpace: 'nowrap' }
 const thR: React.CSSProperties = { ...th, textAlign: 'right' }
@@ -112,18 +110,21 @@ export default function XuatVatTuTieuHaoPage({ stage, desc }: { stage: MaterialI
           <div>
             <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
               {selectedPf.mfgProduct?.factoryCode}
-              {selectedPf.mfgProduct?.name && (
+              {selectedPf.mfgProduct?.name && selectedPf.mfgProduct.name !== selectedPf.mfgProduct.factoryCode && (
                 <span style={{ fontWeight: 400, color: 'var(--text2)', marginLeft: 6 }}>— {selectedPf.mfgProduct.name}</span>
               )}
               <span style={{ marginLeft: 8 }}><MaterialChoiceTags wire={selectedPf.wireMaterial} cushion={selectedPf.cushionMaterial} /></span>
             </h2>
-            <div style={{ fontSize: 13, color: 'var(--text3)', marginTop: 2 }}>
+            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2 }}>
               PO: {poInfoFor(selectedPf)?.poCode ?? 'Chưa gắn đơn hàng'}
               {poInfoFor(selectedPf)?.piCode && <> · Lệnh: <LenhCode piCode={poInfoFor(selectedPf)!.piCode} /></>}
             </div>
           </div>
         </div>
-        <div style={{ color: 'var(--text3)', fontSize: 13, margin: '0 0 16px' }}>{desc}</div>
+        <details style={{ margin: '0 0 16px' }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 12, color: 'var(--text2)' }}>Cách làm</summary>
+          <div style={{ color: 'var(--text2)', fontSize: 13, maxWidth: 720, marginTop: 6 }}>{desc}</div>
+        </details>
 
         {planLoading ? <LoadingState /> : plan.length === 0 ? (
           <div style={emptyBox}>
@@ -174,7 +175,7 @@ export default function XuatVatTuTieuHaoPage({ stage, desc }: { stage: MaterialI
                                 }}
                                 style={{ width: 70, padding: '4px 8px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)' }} />
                               <button onClick={() => xuat(d)} disabled={busy === d.materialId}
-                                style={{ padding: '5px 14px', fontSize: 12, fontWeight: 600, border: 'none', borderRadius: 6, background: ACCENT, color: '#fff', cursor: busy === d.materialId ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap' }}>
+                                style={buttonStyle('primary', 'sm', busy === d.materialId)}>
                                 {busy === d.materialId ? '...' : 'Thêm vào phiếu'}
                               </button>
                             </div>
@@ -196,53 +197,60 @@ export default function XuatVatTuTieuHaoPage({ stage, desc }: { stage: MaterialI
   // ── List view ─────────────────────────────────────────────────────────────────
   return (
     <div>
-      <div style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>{desc}</div>
+      <details style={{ marginBottom: 'var(--space-5)' }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 12, color: 'var(--text2)' }}>Cách làm</summary>
+        <div style={{ color: 'var(--text2)', fontSize: 13, maxWidth: 720, marginTop: 6 }}>{desc}</div>
+      </details>
 
       {isLoading ? <LoadingState /> : skusError ? <LoadErrorState error={skusError} onRetry={refetchSkus} /> : isMobile ? (
-        <MobileListCards emptyText="Không có PO nào" items={active.map(pf => ({ key: productionOrderRowKey(pf), onClick: () => setSelectedPf(pf), title: <><b>{pf.mfgProduct?.factoryCode}</b>{pf.mfgProduct?.name && <span style={{ color: 'var(--text3)' }}> — {pf.mfgProduct.name}</span>} <MaterialChoiceTags wire={pf.wireMaterial} cushion={pf.cushionMaterial} /></>, meta: [{ label: 'PO', value: poInfoFor(pf)?.poCode ?? 'Chưa gắn đơn hàng' }, { label: 'Lệnh', value: <LenhCode piCode={poInfoFor(pf)?.piCode} /> }, { label: 'Hạn giao', value: poInfoFor(pf)?.deliveryDate ? format(new Date(poInfoFor(pf)!.deliveryDate!), 'dd/MM/yyyy') : '—' }] }))} />
+        <MobileListCards emptyText="Không có PO nào" metaInline items={active.map(pf => ({ key: productionOrderRowKey(pf), onClick: () => setSelectedPf(pf), title: <><b>{pf.mfgProduct?.factoryCode}</b>{pf.mfgProduct?.name && pf.mfgProduct.name !== pf.mfgProduct.factoryCode && <span style={{ color: 'var(--text2)' }}> — {pf.mfgProduct.name}</span>} <MaterialChoiceTags wire={pf.wireMaterial} cushion={pf.cushionMaterial} /></>, meta: [{ label: 'PO', value: poInfoFor(pf)?.poCode ?? 'Chưa gắn đơn hàng' }, { label: 'Lệnh', value: <LenhCode piCode={poInfoFor(pf)?.piCode} /> }, { label: 'Hạn giao', value: poInfoFor(pf)?.deliveryDate ? format(new Date(poInfoFor(pf)!.deliveryDate!), 'dd/MM/yyyy') : '—' }] }))} />
       ) : (
         <div style={{ ...tableWrap, ...tableScrollBox }}>
           <table style={tbl}>
             <colgroup>
-              <col style={{ width: 130 }} />
-              <col />
+              <col style={{ width: 170 }} />
               <col style={{ width: 110 }} />
+              <col />
               <col style={{ width: 130 }} />
+              <col style={{ width: 36 }} />
             </colgroup>
             <thead>
               <tr style={{ ...stickyHeaderRow, textAlign: 'left' }}>
                 <th style={thStyle}>PO</th>
-                <th style={thStyle}>SKU</th>
                 <th style={thStyle}>Lệnh</th>
+                <th style={thStyle}>SKU</th>
                 <th style={thStyle}>Hạn giao</th>
+                <th aria-hidden style={thStyle} />
               </tr>
             </thead>
             <tbody>
               {active.map(pf => {
                 const poInfo = poInfoFor(pf)
                 return (
-                  <tr key={productionOrderRowKey(pf)} onClick={() => setSelectedPf(pf)} style={row}>
-                    <td style={{ ...tdStyle, fontWeight: 600, color: 'var(--text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <tr key={productionOrderRowKey(pf)} onClick={() => setSelectedPf(pf)} style={row}
+                    onMouseEnter={e => { e.currentTarget.style.background = 'var(--surface2)' }} onMouseLeave={e => { e.currentTarget.style.background = '' }}>
+                    <td style={{ ...tdStyle, fontWeight: 600, color: 'var(--text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {poInfo?.poCode ?? 'Chưa gắn đơn hàng'}
+                    </td>
+                    <td style={{ ...tdStyle, color: 'var(--text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <LenhCode piCode={poInfo?.piCode} />
                     </td>
                     <td style={{ ...tdStyle, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       <span style={{ fontWeight: 600 }}>{pf.mfgProduct?.factoryCode}</span>
-                      {pf.mfgProduct?.name && (
+                      {pf.mfgProduct?.name && pf.mfgProduct.name !== pf.mfgProduct.factoryCode && (
                         <><span style={{ color: 'var(--text3)', margin: '0 4px' }}>—</span>{pf.mfgProduct.name}</>
                       )}
                     <span style={{ marginLeft: 6 }}><MaterialChoiceTags wire={pf.wireMaterial} cushion={pf.cushionMaterial} /></span>
                     </td>
-                    <td style={{ ...tdStyle, color: 'var(--text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      <LenhCode piCode={poInfo?.piCode} />
-                    </td>
                     <td style={{ ...tdStyle, whiteSpace: 'nowrap', color: 'var(--text2)' }}>
                       {poInfo?.deliveryDate ? format(new Date(poInfo.deliveryDate), 'dd/MM/yyyy') : '—'}
                     </td>
+                    <td style={{ ...tdStyle, textAlign: 'right' }}><ChevronRight size={16} color="var(--text3)" /></td>
                   </tr>
                 )
               })}
               {active.length === 0 && (
-                <tr><td colSpan={4} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">Không có PO nào</div></td></tr>
+                <tr><td colSpan={5} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">Không có PO nào</div></td></tr>
               )}
             </tbody>
           </table>

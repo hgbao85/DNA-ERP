@@ -8,12 +8,13 @@ import { AUDIT_ACTION_META, AUDIT_TABLE_LABEL } from '../../../services/audit-lo
 import EmptyState from '../../../components/EmptyState'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { BossPageHeader } from '../Boss/bossUi'
+import { useIsMobile } from '../../../hooks/useMediaQuery'
 import Pagination from '../../../components/Pagination'
 import AuditLogList from '../../../components/AuditLogList'
 import type { SystemUser } from '../../../types/admin'
 
-const selectStyle = { padding: '7px 10px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text)', width: 'auto', maxWidth: '100%' } as const
+const selectStyle = { minHeight: 36, padding: '0 10px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text)', width: 'auto', maxWidth: '100%' } as const
 
 const TABLE_OPTIONS = Object.entries(AUDIT_TABLE_LABEL).sort((a, b) => a[1].localeCompare(b[1], 'vi'))
 
@@ -32,6 +33,7 @@ function dayBoundary(day: string, end: boolean): string | undefined {
  * nó. Lọc + phân trang đều ở BE vì bảng tăng mãi.
  */
 export default function AuditLogPage() {
+  const isMobile = useIsMobile()
   const [tableName, setTableName] = useState('')
   const [userId, setUserId] = useState('')
   const [action, setAction] = useState<'' | AuditLogQuery['action']>('')
@@ -61,16 +63,14 @@ export default function AuditLogPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <History size={18} color="var(--fg-3949ab)" />
-        <h2 style={{ ...pageTitle, margin: 0 }}>Nhật ký hoạt động</h2>
-        {data && <span style={{ fontSize: 12, color: 'var(--text3)' }}>({data.total.toLocaleString('vi-VN')})</span>}
-      </div>
-      <div style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
-        Hệ thống tự ghi mọi lần tạo/sửa/xoá dữ liệu nghiệp vụ, kèm người thực hiện và các trường đã đổi.
-      </div>
+      <BossPageHeader
+        title="Nhật ký hoạt động"
+        subtitle={`Hệ thống tự ghi mọi lần tạo/sửa/xoá dữ liệu nghiệp vụ, kèm người thực hiện và các trường đã đổi.${data ? ` (${data.total.toLocaleString('vi-VN')})` : ''}`}
+      />
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 'var(--space-4)', flexWrap: 'wrap' }}>
+      <details open={!isMobile} style={{ marginBottom: 'var(--space-4)' }}>
+        <summary style={{ display: isMobile ? 'list-item' : 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>Bộ lọc</summary>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <select value={tableName} onChange={e => resetPage(setTableName)(e.target.value)} style={selectStyle} aria-label="Đối tượng">
           <option value="">Tất cả đối tượng</option>
           {TABLE_OPTIONS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
@@ -85,14 +85,15 @@ export default function AuditLogPage() {
         </select>
         <input
           type="date" value={dateFrom} onChange={e => resetPage(setDateFrom)(e.target.value)} aria-label="Từ ngày"
-          style={{ ...selectStyle, padding: '6px 10px' }}
+          style={selectStyle}
         />
-        <span style={{ fontSize: 12, color: 'var(--text3)' }}>đến</span>
+        <span style={{ fontSize: 12, color: 'var(--text2)' }}>đến</span>
         <input
           type="date" value={dateTo} onChange={e => resetPage(setDateTo)(e.target.value)} aria-label="Đến ngày"
           style={{ ...selectStyle, padding: '6px 10px' }}
         />
       </div>
+      </details>
 
       {isLoading && !data ? (
         <LoadingState />

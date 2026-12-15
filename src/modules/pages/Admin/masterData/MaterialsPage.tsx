@@ -2,6 +2,7 @@
 import { Package } from 'lucide-react'
 import { useFetch } from '../../../../hooks/useFetch'
 import { useAuth } from '../../../../context/AuthContext'
+import { useIsMobile } from '../../../../hooks/useMediaQuery'
 import { getMaterials, createMaterial, updateMaterial, deleteMaterial, getMaterialGroups, getWarehouses, getUsers, getStockQuants } from '../../../../services/api'
 import { MATERIAL_GROUP_SYSTEM_KEYS } from '../../../../constants/materialGroupSystemKeys'
 import AdminEntityPage, { type AdminEntityConfig } from '../shared/AdminEntityPage'
@@ -113,6 +114,7 @@ export default function MaterialsPage() {
   // phụ trách (MaterialsService.assertCanWriteOpeningStock). Ẩn ô với kho khác để không chặn oan cả lần tạo vật tư (vd Quản lý
   // vật tư không gán kho điền ô này thì bị 403 "chưa được gán kho phụ trách").
   const { user } = useAuth()
+  const isMobile = useIsMobile()
   const canWriteOpeningAt = (warehouseId: unknown) => {
     if (!user) return false
     if (user.role === 'ADMIN' || user.role === 'BOSS') return true
@@ -175,33 +177,54 @@ export default function MaterialsPage() {
     emptyMessage: 'Chưa có vật tư nào',
     addLabel: 'Thêm vật tư',
     pageSize: 10,
+    // Điện thoại: tên làm tiêu đề, "mã · đơn vị · kho" làm dòng phụ, Khả dụng làm số chính góc phải.
+    mobileTitle: (m) => m.name || m.code,
+    mobileSubtitle: (m) => [m.name ? m.code : '', m.unit, m.warehouseId ? warehouseName(m.warehouseId) : ''].filter(Boolean).join(' · '),
     columns: [
       // D-07 / I-04: cột Tên vật tư rộng tối thiểu 260 px (bảng chia đều từng làm tên gãy 5-6 dòng); mã / đơn vị / số gọn lại.
-      { key: 'code', label: 'Mã vật tư', width: 110 },
-      { key: 'name', label: 'Tên vật tư', width: 260 },
-      { key: 'unit', label: 'Đơn vị', width: 70 },
-      { key: 'spec', label: 'Quy cách', render: (m) => m.spec || '—' },
-      { key: 'materialGroupId', label: 'Nhóm vật tư', render: (m) => groupName(m.materialGroupId) },
-      { key: 'detailKind', label: 'Phân loại', render: (m) => m.detailKind ? DETAIL_KIND_LABEL[m.detailKind] : '—' },
+      // E-01 / H-02: mọi cột khai độ rộng - chữ không còn đè sang cột bên (Quy cách 1 dòng, cắt '…', đủ chuỗi trong title).
+      { key: 'code', label: 'Mã vật tư', width: 76, mobile: 'hidden' },
+      { key: 'name', label: 'Tên vật tư', width: 150, mobile: 'hidden' },
+      { key: 'unit', label: 'Đơn vị', width: 48, mobile: 'hidden' },
       {
-        key: 'steelSubGroup', label: 'Nhóm con Sắt',
+        key: 'spec', label: 'Quy cách', width: 96,
+        render: (m) => isMobile
+          ? <span>{m.spec || '—'}</span>
+          : <span style={{ overflowWrap: 'anywhere' }}>{m.spec || '—'}</span>,
+      },
+      { key: 'materialGroupId', label: 'Nhóm vật tư', width: 90, render: (m) => groupName(m.materialGroupId) },
+      { key: 'detailKind', label: 'Phân loại', width: 72, render: (m) => m.detailKind ? DETAIL_KIND_LABEL[m.detailKind] : '—' },
+      {
+        key: 'steelSubGroup', label: 'Nhóm con Sắt', width: 72,
         render: (m) => isSteelGroup(m) && m.steelSubGroup ? STEEL_SUB_GROUP_LABEL[m.steelSubGroup] : '—',
       },
-      { key: 'warehouseId', label: 'Kho', render: (m) => warehouseName(m.warehouseId) },
+      {
+        key: 'warehouseId', label: 'Kho', width: 90, mobile: 'hidden',
+        render: (m) => <span style={{ overflowWrap: 'anywhere' }}>{warehouseName(m.warehouseId)}</span>,
+      },
       {
         // Chỉ đọc - "Sửa nhanh tồn kho" đã chuyển hẳn sang Admin > Quản lý kho (2026-09-14, theo
         // yêu cầu trực tiếp: gộp việc sửa tồn về đúng 1 nơi duy nhất thay vì rải rác 2 màn cùng
         // sửa 1 dữ liệu). Trang này chỉ hiển thị để tham khảo nhanh khi quản lý danh mục vật tư.
-        key: 'stockQty', label: 'Tồn kho', align: 'right', width: 90,
+        key: 'stockQty', label: 'Tồn kho', align: 'right', width: 80,
         render: (m) => {
           const qty = stockQtyOf(m)
           if (qty == null) return <span style={{ color: 'var(--text3)' }}>—</span>
           const breakdown = specBreakdownOf(m)
+          if (isMobile) {
+            // Thẻ điện thoại: dòng gộp inline nên trả toàn bộ nội dung inline (không block / div).
+            return (
+              <span>
+                <span style={{ fontWeight: 700, color: qty <= 0 ? 'var(--fg-c62828)' : 'var(--text)' }}>{qty.toLocaleString('vi-VN')}</span>
+                {breakdown && <span style={{ fontSize: 11, color: 'var(--text2)' }}> ({breakdown.map((b) => `${b.label}: ${b.qty.toLocaleString('vi-VN')}`).join(', ')})</span>}
+              </span>
+            )
+          }
           return (
             <div>
               <span style={{ fontWeight: 700, color: qty <= 0 ? 'var(--fg-c62828)' : 'var(--text)' }}>{qty.toLocaleString('vi-VN')}</span>
               {breakdown && (
-                <div style={{ fontSize: 11, color: 'var(--text3)', lineHeight: 1.4, marginTop: 2 }}>
+                <div style={{ fontSize: 11, color: 'var(--text2)', lineHeight: 1.4, marginTop: 2 }}>
                   {breakdown.map((b) => (
                     <div key={b.label} style={{ whiteSpace: 'nowrap' }}>{b.label}: {b.qty.toLocaleString('vi-VN')}</div>
                   ))}
@@ -214,18 +237,18 @@ export default function MaterialsPage() {
       {
         // Vấn đề #13 audit 26/08 - "Tồn kho" ở trên là tồn thực tế; cột này là phần CÒN DÙNG
         // ĐƯỢC sau khi trừ giữ chỗ (cắt sắt/chuyển kho nội bộ ACTIVE).
-        key: 'availableQty', label: 'Khả dụng', align: 'right', width: 90,
+        key: 'availableQty', label: 'Khả dụng', align: 'right', width: 76, mobile: 'aside',
         render: (m) => {
           const qty = availableQtyOf(m)
           if (qty == null) return <span style={{ color: 'var(--text3)' }}>—</span>
           return <span style={{ fontWeight: 700, color: qty <= 0 ? 'var(--fg-c62828)' : 'var(--fg-2563eb)' }}>{qty.toLocaleString('vi-VN')}</span>
         },
       },
-      { key: 'buyerId', label: 'Nhân viên mua hàng', render: (m) => buyerName(m.buyerId) },
+      { key: 'buyerId', label: 'Nhân viên mua hàng', width: 90, render: (m) => buyerName(m.buyerId) },
       {
         // % dự trù hao hụt khi MUA. Nhóm Sắt (STEEL_BAR) không có % hao hụt ở đây: ngưỡng hao hụt khi
         // CẮT do KHSX quyết định ở "Tối ưu cắt sắt" (2026-09-30) - nên cột này luôn "—" với Sắt.
-        key: 'wastePercentage', label: '% hao hụt', align: 'right',
+        key: 'wastePercentage', label: '% hao hụt', align: 'right', width: 70,
         render: (m) => {
           if (m.purchaseWastePercentage == null) return '—'
           const roundUpNote = m.purchaseRoundUp === true ? ' · làm tròn' : m.purchaseRoundUp === false ? ' · giữ lẻ' : ''

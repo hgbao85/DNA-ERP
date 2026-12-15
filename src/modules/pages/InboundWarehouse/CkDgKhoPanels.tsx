@@ -9,6 +9,7 @@
 
 import { useState, type CSSProperties } from 'react'
 import { format } from 'date-fns'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import {
@@ -209,8 +210,9 @@ export function FoldPanel({ title, children }: { title: string; children: React.
   return (
     <section style={{ marginTop: 'var(--space-6)' }}>
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-        style={{ padding: '8px 14px', fontSize: 13, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface2)', color: 'var(--text)', cursor: 'pointer', maxWidth: '100%', textAlign: 'left' }}>
-        {open ? 'Ẩn: ' : 'Xem: '}{title}
+        style={{ width: '100%', minHeight: 48, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '0 14px', fontSize: 14, fontWeight: 650, border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', color: 'var(--text)', cursor: 'pointer', textAlign: 'left' }}>
+        <span>{open ? 'Ẩn: ' : 'Xem: '}{title}</span>
+        {open ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
       </button>
       {open && <div style={{ marginTop: 12 }}>{children}</div>}
     </section>

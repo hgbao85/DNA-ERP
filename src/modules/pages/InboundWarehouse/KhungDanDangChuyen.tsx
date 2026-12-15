@@ -17,8 +17,7 @@ import {
 import LenhCode from '../../../components/LenhCode'
 import { compactTh as th, compactTd as td, tableWrap } from '../../../styles/table'
 import { errMsg } from '../../../utils/errors'
-
-const btn: React.CSSProperties = { padding: '4px 10px', borderRadius: 6, fontSize: 12.5, cursor: 'pointer' }
+import { buttonStyle } from '../../../components/ui/Button'
 
 export default function KhungDanDangChuyen() {
   const { data, refetch } = useFetch(() => getWovenInTransit(), [])
@@ -78,7 +77,7 @@ export default function KhungDanDangChuyen() {
   }
 
   return (
-    <div className="card" style={{ padding: 14, marginBottom: 'var(--space-5)', borderLeft: '4px solid var(--fg-e65100, #e65100)' }}>
+    <div className="card" style={{ padding: 14, marginBottom: 'var(--space-5)', borderLeft: '4px solid var(--module-accent, var(--blue))' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
         <Truck size={18} />
         <strong>Khung đan chuyển từ kho khác - chờ nhận ({rows.length})</strong>
@@ -111,7 +110,7 @@ export default function KhungDanDangChuyen() {
             <tbody>
               {rows.map(r => (
                 <tr key={r.id}>
-                  <td style={td}>{r.pieceCode} <span style={{ color: 'var(--text3)' }}>{r.pieceName}</span></td>
+                  <td style={td}>{r.pieceCode} <span style={{ color: 'var(--text2)' }}>{r.pieceName}</span></td>
                   <td style={{ ...td, textAlign: 'right' }}>{r.qty}</td>
                   <td style={{ ...td, textAlign: 'right' }}>
                     <input
@@ -156,7 +155,7 @@ export default function KhungDanDangChuyen() {
                     <button
                       disabled={busyId === r.id}
                       onClick={() => void receive(r)}
-                      style={{ ...btn, border: 'none', background: 'var(--accent, #1565c0)', color: '#fff', fontWeight: 600, opacity: busyId === r.id ? 0.6 : 1 }}
+                      style={{ ...buttonStyle('primary', 'sm'), opacity: busyId === r.id ? 0.6 : 1 }}
                     >
                       {busyId === r.id ? 'Đang lưu...' : 'Nhận'}
                     </button>

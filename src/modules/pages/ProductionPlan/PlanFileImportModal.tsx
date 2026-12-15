@@ -221,7 +221,7 @@ export default function PlanFileImportModal({ file, onClose, onCommitted }: {
                         return (
                           <tr key={`${r.sheet}-${r.rowNumber}`} style={{ background: bad ? 'var(--bg-fef2f2)' : undefined }}>
                             <td style={{ ...cell, whiteSpace:'nowrap', fontVariantNumeric:'tabular-nums', color:'var(--text2)' }}>{r.sheet} · {r.rowNumber}</td>
-                            <td style={{ ...cell, fontFamily:'monospace', fontWeight:700 }}>{r.lenh}</td>
+                            <td style={{ ...cell, fontWeight:700 }}>{r.lenh}</td>
                             <td style={cell}>
                               <div style={{ display:'flex', flexDirection:'column', gap:4, alignItems:'flex-start' }}>
                                 <Badge label={kind.label} tone={kind.tone}/>
@@ -234,7 +234,7 @@ export default function PlanFileImportModal({ file, onClose, onCommitted }: {
                                 return (
                                   <div key={i.itemId} style={{ marginBottom: r.items.length > 1 ? 6 : 0 }}>
                                     <div style={{ display:'flex', gap:6, alignItems:'center', flexWrap:'wrap' }}>
-                                      <span style={{ fontFamily:'monospace', fontWeight:600 }}>{i.lsxCode}</span>
+                                      <span style={{ fontWeight:600 }}>{i.lsxCode}</span>
                                       <span style={{ color:'var(--text3)', fontSize:11.5 }}>{i.skuCode}</span>
                                       {!bad && <Badge label={b.label} tone={b.tone}/>}
                                     </div>
@@ -291,7 +291,7 @@ export default function PlanFileImportModal({ file, onClose, onCommitted }: {
           {!done && (
             <button onClick={confirm} disabled={committing || loading || !!error || writable === 0}
               title={writable === 0 && !loading && !error ? 'Không có dòng nào đổi mốc' : undefined}
-              style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'9px 20px', background:'var(--bg-1976d2)', border:'none', borderRadius:'var(--radius)', fontSize:13, fontWeight:700, color:'#fff',
+              style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'9px 20px', background:'var(--module-accent-solid, var(--bg-2563eb))', border:'none', borderRadius:'var(--radius)', fontSize:13, fontWeight:700, color:'#fff',
                 cursor: (committing || loading || error || writable === 0) ? 'not-allowed' : 'pointer', opacity: (committing || loading || error || writable === 0) ? 0.5 : 1 }}>
               {committing ? <><Loader2 size={13} className="spin"/> Đang ghi...</> : `Xác nhận đổi mốc${writable > 0 ? ` (${writable} SKU)` : ''}`}
             </button>

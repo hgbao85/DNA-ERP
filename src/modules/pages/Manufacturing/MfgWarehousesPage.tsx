@@ -8,7 +8,7 @@ import {
   updateUser, getUsers, getWarehouses, createWarehouse, deleteWarehouse,
   getMaterials, createMaterial, getMaterialGroups, getStockQuants, adjustStock,
 } from '../../../services/api'
-import { Plus, Trash2, X, ArrowLeft, Warehouse, Search, Copy } from 'lucide-react'
+import { Plus, Trash2, X, ArrowLeft, Warehouse, Search, Copy, ChevronRight } from 'lucide-react'
 import {
   quyenTrenKho, tachDongTheoO, thongKeTheKho, laSatCay, lyDoKhoaSuaTon, type TrangThaiNhomVatTu, cachGhiChieuDai, docChieuDaiCay, CAU_CHIEU_DAI_SAI,
   type CachGhiChieuDai, type QuantRow, type StockItem,
@@ -18,12 +18,12 @@ import WarehouseLedgerHistory from '../../../components/WarehouseLedgerHistory'
 import WarehouseStatsEntryToggle from './WarehouseStatsEntryToggle'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { buttonStyle } from '../../../components/ui/Button'
 import { warehouseFamilyOf, type WarehouseFamily } from '../../../utils/warehouseFamily'
 import { inWarehouseCatalog } from '../../../utils/warehouseKinds'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
-import { UnderlineTabs, num } from '../Boss/bossUi'
+import { BossPageHeader, UnderlineTabs, num } from '../Boss/bossUi'
 export { isThanhPhamScope } from '../../../utils/warehouseFamily'
 export type { StockItem } from './mfgWarehousesModel'
 
@@ -98,6 +98,7 @@ export default function MfgWarehousesPage({ groupKey }: { groupKey?: string | nu
   // MATERIAL:CREATE có sẵn trong permissions của role ADMIN, warehouseScope=null bỏ qua kiểm tra
   // phạm vi kho ở StockLedgerService.assertScopeTouchesWarehouses()).
   const isAdmin  = user?.role === 'ADMIN'
+  const isMobileList = useIsMobile()
 
   const { data: warehouses, isLoading: whLoading, error: whError, refetch: refetchWarehouses } = useFetch<WhRow[]>(getWarehouses)
   const { data: materials, refetch: refetchMaterials } = useFetch<MaterialRow[]>(getMaterials)
@@ -204,19 +205,17 @@ export default function MfgWarehousesPage({ groupKey }: { groupKey?: string | nu
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 2 }}>
-        <h2 style={pageTitle}>{group ? group.label : 'Tổng hợp kho'}</h2>
-        {isAdmin && (
-          <button onClick={() => setShowCreateForm(true)} style={btnPrimary}>
+      <BossPageHeader
+        title={group ? group.label : 'Tổng hợp kho'}
+        subtitle={group ? group.desc : 'Chọn kho để xem tồn & nhập/xuất'}
+        actions={isAdmin && (
+          <button onClick={() => setShowCreateForm(true)} style={buttonStyle('primary', 'md')}>
             <Plus size={14} /> Tạo kho mới
           </button>
         )}
-      </div>
-      <div style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
-        {group ? group.desc : 'Chọn kho để xem tồn & nhập/xuất'}
-      </div>
+      />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(240px,100%),1fr))', gap: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobileList ? '1fr' : 'repeat(auto-fill,minmax(min(240px,100%),1fr))', gap: isMobileList ? 10 : 14 }}>
         {visibleWhs.map(wh => {
           // Đếm theo vật tư (1 vật tư có thể ra nhiều dòng theo chiều dài / quy cách). Trước 02/12 thẻ ghi "Tồn N"
           // = cộng số lượng mọi dòng, lẫn kg / cái / cây / cuộn nên con số không có nghĩa.
@@ -228,6 +227,7 @@ export default function MfgWarehousesPage({ groupKey }: { groupKey?: string | nu
               <WhCard
                 wh={wh}
                 stats={stats}
+                isMobile={isMobileList}
                 onOpen={() => setOpenId(wh.code)}
               />
               {showStatsToggle && <WarehouseStatsEntryToggle wh={wh} onChanged={() => { void refetchWarehouses() }} />}
@@ -395,38 +395,49 @@ function CreateWarehouseModal({ suggestedFamily, warehouses, onClose, onDone }: 
 
 // ── Thẻ kho ───────────────────────────────────────────────────────────────────
 
-function WhCard({ wh, stats, onOpen }: { wh: WhRow; stats: ReturnType<typeof thongKeTheKho>; onOpen: () => void }) {
+function WhCard({ wh, stats, isMobile, onOpen }: { wh: WhRow; stats: ReturnType<typeof thongKeTheKho>; isMobile: boolean; onOpen: () => void }) {
+  const statsBlock = (
+    <div style={{ textAlign: isMobile ? 'right' : 'left', flexShrink: 0 }}>
+      <div style={{ fontSize: isMobile ? 14 : 20, fontWeight: 700, color: stats.soMatHang === 0 ? 'var(--text3)' : 'var(--text)', lineHeight: 1.2, whiteSpace: 'nowrap', ...num }}>
+        {stats.soMatHang} <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text2)' }}>mặt hàng</span>
+      </div>
+      <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 2, whiteSpace: 'nowrap' }}>
+        {stats.dangCoTon} đang có tồn
+      </div>
+      {stats.tonAm > 0 && (
+        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-c62828)', marginTop: 2, whiteSpace: 'nowrap' }}>
+          {stats.tonAm} tồn âm
+        </div>
+      )}
+    </div>
+  )
+  const noteStyle = isMobile
+    ? { fontSize: 12, color: 'var(--text2)', overflowWrap: 'anywhere' as const }
+    : { fontSize: 12, color: 'var(--text2)', overflowWrap: 'anywhere' as const }
   return (
     <button
       onClick={onOpen}
       style={{
-        textAlign: 'left', cursor: 'pointer', padding: 16, width: '100%', boxSizing: 'border-box', borderRadius: 'var(--radius)',
+        textAlign: 'left', cursor: 'pointer', padding: isMobile ? 12 : 16, width: '100%', height: '100%', minHeight: isMobile ? undefined : 112, boxSizing: 'border-box', borderRadius: 'var(--radius)',
         border: '1px solid var(--border)',
         background: 'var(--surface)',
         transition: 'box-shadow .1s',
+        display: 'flex', flexDirection: isMobile ? 'row' : 'column', alignItems: isMobile ? 'center' : 'stretch', gap: isMobile ? 10 : 0,
       }}
       onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 2px 10px rgba(0,0,0,.08)' }}
       onMouseLeave={e => { e.currentTarget.style.boxShadow = 'none' }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-        <Warehouse size={18} color="var(--text2)" />
-        <span style={{ fontWeight: 700, fontSize: 15 }}>{wh.name}</span>
-      </div>
-      {wh.note && <div style={{ fontSize: 12, color: 'var(--text2)' }}>{wh.note}</div>}
-      <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-end' }}>
-        <div style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)', lineHeight: 1, ...num }}>
-            {stats.soMatHang} mặt hàng
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 2 }}>
-            {stats.dangCoTon} đang có tồn
-          </div>
-          {stats.tonAm > 0 && (
-            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-c62828)', marginTop: 2 }}>
-              {stats.tonAm} tồn âm
-            </div>
-          )}
+      <div style={{ flex: isMobile ? 1 : undefined, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+          <Warehouse size={18} color="var(--text2)" style={{ flexShrink: 0 }} />
+          <span style={{ fontWeight: 700, fontSize: 15, minWidth: 0, flex: 1 }}>{wh.name}</span>
+          {!isMobile && <ChevronRight size={16} color="var(--text3)" aria-hidden />}
         </div>
+        {wh.note && <div title={wh.note} style={noteStyle}>{wh.note}</div>}
+      </div>
+      <div style={isMobile ? { display: 'flex', alignItems: 'center', gap: 6 } : { marginTop: 8 }}>
+        {statsBlock}
+        {isMobile && <ChevronRight size={16} color="var(--text3)" aria-hidden />}
       </div>
     </button>
   )
@@ -1032,7 +1043,7 @@ const td: React.CSSProperties         = { padding: '8px 12px', color: 'var(--tex
 const inp: React.CSSProperties        = { width: '100%', padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 'var(--radius)', fontSize: 13, background: 'var(--surface)', color: 'var(--text)', boxSizing: 'border-box' }
 const lbl: React.CSSProperties        = { display: 'block', fontSize: 12, color: 'var(--text2)', margin: '10px 0 4px' }
 const btnGhost: React.CSSProperties   = { display: 'inline-flex', alignItems: 'center', gap: 5, padding: '7px 12px', border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--surface)', color: 'var(--text2)', fontSize: 13, cursor: 'pointer' }
-const btnPrimary: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 5, padding: '7px 14px', border: 'none', borderRadius: 'var(--radius)', background: 'var(--bg-e65100)', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }
+const btnPrimary: React.CSSProperties = buttonStyle('primary', 'md')
 const iconBtn: React.CSSProperties    = { padding: 5, background: 'transparent', border: 'none', cursor: 'pointer', display: 'inline-flex' }
 const modalCard: React.CSSProperties  = { width: 420, maxWidth: '100%', maxHeight: '90dvh', overflowY: 'auto', background: 'var(--surface)', borderRadius: 'var(--radius)', padding: 20, boxShadow: '0 8px 30px rgba(0,0,0,.2)' }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MODULE_META, findNavItem, hasAnyBadge, initialsOf } from './appShellModel'
+import { MODULE_META, displayName, findNavItem, hasAnyBadge, initialsOf } from './appShellModel'
 
 describe('appShellModel', () => {
   it('mỗi phân hệ một màu nhấn riêng, chỉ dùng biến màu', () => {
@@ -20,6 +20,14 @@ describe('appShellModel', () => {
     const groups = [{ key: 'a', items: [{ id: 'x', label: 'X' }] }, { key: 'b', label: 'B', items: [{ id: 'y', label: 'Y' }] }]
     expect(findNavItem(groups, 'y')?.label).toBe('Y')
     expect(findNavItem(groups, 'z')).toBeUndefined()
+  })
+
+  it('displayName bỏ phần lặp khi họ và tên đặt trùng nhau', () => {
+    expect(displayName('qlsx qlsx')).toBe('qlsx')
+    expect(displayName('boss boss')).toBe('boss')
+    expect(displayName('Nguyễn Văn An')).toBe('Nguyễn Văn An')
+    expect(displayName('An An An')).toBe('An An An')
+    expect(displayName(undefined)).toBe('')
   })
 
   it('initialsOf lấy 2 chữ đầu của từ cuối', () => {

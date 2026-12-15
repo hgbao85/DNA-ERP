@@ -200,17 +200,17 @@ export default function WarehouseLedgerHistory({ warehouseId, warehouseCode }: {
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           {hasFilter && (
             <button onClick={() => { setDir('ALL'); setDateFrom(''); setDateTo('') }}
-              style={{ fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--fg-dc2626)', cursor: 'pointer' }}>
+              style={{ fontSize: 12, fontWeight: 600, minHeight: 32, padding: '3px 10px', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--fg-dc2626)', cursor: 'pointer' }}>
               ✕ Xóa bộ lọc
             </button>
           )}
           <span style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 600 }}>Từ ngày</span>
           <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)}
-            style={{ padding: '5px 8px', fontSize: 12, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)', width: 'auto', minWidth: 0, flex: '1 1 120px' }} />
+            style={{ padding: '5px 8px', fontSize: 13, height: 36, boxSizing: 'border-box', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)', width: 'auto', minWidth: 0, flex: '1 1 120px' }} />
 
           <span style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 600 }}>đến</span>
           <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)}
-            style={{ padding: '5px 8px', fontSize: 12, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)', width: 'auto', minWidth: 0, flex: '1 1 120px' }} />
+            style={{ padding: '5px 8px', fontSize: 13, height: 36, boxSizing: 'border-box', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)', width: 'auto', minWidth: 0, flex: '1 1 120px' }} />
 
         </div>
         )}
@@ -242,25 +242,40 @@ export default function WarehouseLedgerHistory({ warehouseId, warehouseCode }: {
               subtitle: (
                 <>
                   {gio}
-                  {lenh && <> · <span style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--text2)' }}>{e.refCode ?? <LenhCode piCode={e.piCode} />}</span></>}
-                  {e.poCode && <> · <span style={{ fontFamily: 'monospace' }}>{e.poCode}</span></>}
+                  {lenh && <> · <span style={{ fontWeight: 600, color: 'var(--text2)' }}>{e.refCode ?? <LenhCode piCode={e.piCode} />}</span></>}
+                  {e.poCode && <> · <span style={{ fontWeight: 600 }}>{e.poCode}</span></>}
                 </>
               ),
-              meta: [
-                { label: 'Từ → Đến', value: `${whLabel(e.fromWarehouseCode, e.fromWarehouseName, e)} → ${whLabel(e.toWarehouseCode, e.toWarehouseName, e)}` },
-                ...((e.note || nguoiSua) ? [{ label: 'Ghi chú', value: <>{e.note || '—'}{nguoiSua && <div style={{ fontSize: 12, color: 'var(--text3)' }}>{nguoiSua}</div>}</> }] : []),
-              ],
+              // Từ → Đến và Ghi chú mỗi thứ một hàng rộng 100% (không bó trong nửa cột).
+              footer: (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12.5 }}>
+                  <div><span style={mutedText}>Từ → Đến: </span>{whLabel(e.fromWarehouseCode, e.fromWarehouseName, e)} → {whLabel(e.toWarehouseCode, e.toWarehouseName, e)}</div>
+                  {(e.note || nguoiSua) && (
+                    <div><span style={mutedText}>Ghi chú: </span>{e.note || '—'}{nguoiSua && <div style={{ fontSize: 12, color: 'var(--text2)' }}>{nguoiSua}</div>}</div>
+                  )}
+                </div>
+              ),
             }
           })}
         />
       ) : (
       <div style={{ ...tableWrap, ...tableScrollBox }}>
-        <table style={{ ...tbl, minWidth: 1040, tableLayout: 'auto' }}>
+        <table style={{ ...tbl, minWidth: 1080, tableLayout: 'fixed' }}>
+          <colgroup>
+            <col style={{ width: 120 }} />
+            <col style={{ width: 140 }} />
+            <col style={{ width: 160 }} />
+            <col style={{ width: 120 }} />
+            <col style={{ width: 120 }} />
+            <col style={{ width: 170 }} />
+            <col style={{ width: 100 }} />
+            <col style={{ minWidth: 200 }} />
+          </colgroup>
           <thead>
             <tr style={{ ...stickyHeaderRow, textAlign: 'left' }}>
               <th style={th}>Thời gian</th>
-              <th style={th}>Lệnh sản xuất</th>
-              <th style={th}>Mã đơn hàng (PO)</th>
+              <th style={{ ...th, whiteSpace: 'nowrap' }}>Lệnh sản xuất</th>
+              <th style={{ ...th, whiteSpace: 'nowrap' }}>Mã đơn hàng (PO)</th>
               <th style={th}>Từ</th>
               <th style={th}>Đến</th>
               <th style={th}>Mặt hàng</th>
@@ -282,16 +297,16 @@ export default function WarehouseLedgerHistory({ warehouseId, warehouseCode }: {
                       hiển thị) - "—" khi bút toán không gắn Lệnh sản xuất/phiếu nào (mua hàng,
                       điều chỉnh tay...). KHÔNG kèm nhãn loại nghiệp vụ (bỏ hẳn 2026-09-12, theo
                       yêu cầu người dùng - thấy không cần thiết). */}
-                  <td style={{ ...td, fontWeight: 700, fontFamily: (e.refCode ?? e.piCode) ? 'monospace' : undefined, whiteSpace: 'nowrap', color: (e.refCode ?? e.piCode) ? undefined : 'var(--text3)' }}>
+                  <td style={{ ...td, fontWeight: 600, whiteSpace: 'nowrap', color: (e.refCode ?? e.piCode) ? undefined : 'var(--text3)' }}>
                     {e.refCode ?? <LenhCode piCode={e.piCode} />}
                   </td>
-                  <td style={{ ...td, fontFamily: e.poCode ? 'monospace' : undefined, whiteSpace: 'nowrap', color: e.poCode ? undefined : 'var(--text3)' }}>
+                  <td style={{ ...td, fontWeight: e.poCode ? 600 : undefined, whiteSpace: 'nowrap', color: e.poCode ? undefined : 'var(--text3)' }}>
                     {e.poCode ?? '—'}
                   </td>
-                  <td style={{ ...td, fontSize: 12, color: isIn ? 'var(--text2)' : 'var(--text3)' }}>
+                  <td style={{ ...td, fontSize: 12, color: 'var(--text2)' }}>
                     {whLabel(e.fromWarehouseCode, e.fromWarehouseName, e)}
                   </td>
-                  <td style={{ ...td, fontSize: 12, color: isIn ? 'var(--text3)' : 'var(--text2)' }}>
+                  <td style={{ ...td, fontSize: 12, color: 'var(--text2)' }}>
                     {whLabel(e.toWarehouseCode, e.toWarehouseName, e)}
                   </td>
                   <td style={td}>
@@ -299,11 +314,11 @@ export default function WarehouseLedgerHistory({ warehouseId, warehouseCode }: {
                     {item.name && <div style={{ fontSize: 11, color: 'var(--text3)' }}>{item.name}</div>}
                   </td>
                   <td style={{ ...td, textAlign: 'right', fontWeight: 700, whiteSpace: 'nowrap', color: isIn ? 'var(--fg-15803d)' : 'var(--fg-c2410c)' }}>
-                    {isIn ? '+' : '−'}{e.qty.toLocaleString('vi-VN')}
+                    {isIn ? '+' : '−'}{fmtQty(e.qty)}
                     {item.unit && <span style={{ fontWeight: 400, color: 'var(--text3)', fontSize: 11 }}> {item.unit}</span>}
                   </td>
-                  <td style={{ ...td, fontSize: 12, color: 'var(--text3)' }}>
-                    {e.note || '—'}
+                  <td style={{ ...td, fontSize: 12, color: 'var(--text2)' }} title={e.note || undefined}>
+                    <div style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}>{e.note || '—'}</div>
                     {chuNguoiSuaHienThi(e) && <div style={{ fontSize: 11 }}>{chuNguoiSuaHienThi(e)}</div>}
                   </td>
                 </tr>

@@ -11,6 +11,7 @@
 
 import { useState } from 'react'
 import ProgressBar from '../../../components/ProgressBar'
+import { buttonStyle } from '../../../components/ui/Button'
 import { listTh as thStyle, listTd as tdStyle, emptyBox } from '../../../styles/table'
 import type { ManhLine } from '../../../types/manh'
 
@@ -123,7 +124,7 @@ export default function ManhSkuDetail({
                             <button
                               onClick={() => submit(line.id, alloc.weavingPointId, alloc.id, remaining)}
                               disabled={busyAllocId === alloc.id}
-                              style={{ padding: '4px 12px', fontSize: 12, fontWeight: 600, border: 'none', borderRadius: 6, background: 'var(--bg-166534)', color: '#fff', cursor: busyAllocId === alloc.id ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap' }}
+                              style={buttonStyle('primary', 'sm', busyAllocId === alloc.id)}
                             >
                               {busyAllocId === alloc.id ? 'Đang lưu...' : 'Nhập'}
                             </button>

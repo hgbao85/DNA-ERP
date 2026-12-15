@@ -268,7 +268,7 @@ export default function KcsChuyenKiemPanel() {
   return (
     <div style={tabColumn}>
       <div>
-        <h2 style={{ fontSize: 22, fontWeight: 700 }}>KCS chuyền kiểm</h2>
+        <h2 className="boss-page-title" style={{ fontSize: 22, fontWeight: 700 }}>KCS chuyền kiểm</h2>
         <div style={hint}>Chấm các đợt công nhân chuyền kiểm vừa báo. Số đạt chỉ tính “đã qua chuyền kiểm” sau khi chấm.</div>
       </div>
       {flash && <Banner tone="ok">{flash}</Banner>}
@@ -279,7 +279,7 @@ export default function KcsChuyenKiemPanel() {
         ))}
       </div>
       {data.batches.length === 0 ? (
-        <Banner tone="info">{status === 'AWAITING_KCS' ? 'Không có đợt nào chờ chấm.' : 'Chưa chấm đợt nào.'}</Banner>
+        <div style={{ padding: '28px 16px', textAlign: 'center', fontSize: 15, fontWeight: 600, color: 'var(--text)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12 }}>{status === 'AWAITING_KCS' ? 'Không có đợt nào chờ chấm.' : 'Chưa chấm đợt nào.'}</div>
       ) : data.batches.map((b) => (
         <BatchCard key={b.id} b={b} onGrade={status === 'AWAITING_KCS' ? () => { setFlash(null); setNewBatch(null); setGrading(b) } : undefined} />
       ))}

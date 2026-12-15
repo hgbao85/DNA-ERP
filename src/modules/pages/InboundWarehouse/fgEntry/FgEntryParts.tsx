@@ -88,7 +88,7 @@ export function FgConfirmDialog({ input, busy, error, onConfirm, onBack }: {
           <button onClick={onBack} disabled={busy}
             style={{ padding: '8px 18px', fontSize: 13, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface2)', color: 'var(--text)', cursor: busy ? 'not-allowed' : 'pointer' }}>Sửa lại</button>
           <button onClick={() => { if (!busy) onConfirm() }} disabled={busy}
-            style={{ padding: '8px 18px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, background: busy ? 'var(--surface2)' : 'var(--bg-e65100)', color: busy ? 'var(--text3)' : '#fff', cursor: busy ? 'not-allowed' : 'pointer' }}>
+            style={{ padding: '8px 18px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 8, background: busy ? 'var(--surface2)' : 'var(--module-accent-solid, var(--bg-2563eb))', color: busy ? 'var(--text3)' : '#fff', cursor: busy ? 'not-allowed' : 'pointer' }}>
             {busy ? 'Đang lưu...' : 'Đúng, lưu'}
           </button>
         </div>
@@ -110,8 +110,8 @@ export function FgRecentList({ kind, reloadKey }: { kind: FgKind; reloadKey: num
     <section aria-label="Lần nhập gần đây" style={{ marginTop: 24 }}>
       <h3 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 8px' }}>Lần nhập gần đây</h3>
       {error && <div role="alert" style={{ fontSize: 12, color: 'var(--fg-c62828)' }}>{error}</div>}
-      {isLoading && !data && <div style={{ fontSize: 12, color: 'var(--text3)' }}>Đang tải…</div>}
-      {data && list.length === 0 && <div style={{ fontSize: 12, color: 'var(--text3)' }}>Chưa có lần nhập nào.</div>}
+      {isLoading && !data && <div style={{ fontSize: 12, color: 'var(--text2)' }}>Đang tải…</div>}
+      {data && list.length === 0 && <div style={{ fontSize: 12, color: 'var(--text2)' }}>Chưa có lần nhập nào.</div>}
       {list.length > 0 && isMobile && (
         // G-11 (11/12/2026): điện thoại - mỗi lần nhập một thẻ, số (quan trọng nhất) ở bên phải, không phải vuốt ngang.
         <MobileListCards
@@ -120,7 +120,8 @@ export function FgRecentList({ kind, reloadKey }: { kind: FgKind; reloadKey: num
             key: r.key,
             title: <span style={{ fontWeight: 600 }}>{showPiece ? (r.pieceName || r.sku) : r.sku}</span>,
             subtitle: [lenhOf(r.piCode), showPiece && r.pieceName ? r.sku : '', r.time].filter(Boolean).join(' · '),
-            aside: <><span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text3)' }}>Số </span>{r.qty}</>,
+            aside: r.qty,
+            asideLabel: 'Số',
             meta: [{ label: 'Người làm', value: r.worker }, { label: 'Nhập bởi', value: r.enteredBy }],
           }))}
         />
@@ -138,7 +139,7 @@ export function FgRecentList({ kind, reloadKey }: { kind: FgKind; reloadKey: num
             <tbody>
               {list.map(r => (
                 <tr key={r.key} style={{ borderTop: '1px solid var(--border)' }}>
-                  <td style={{ ...td, color: 'var(--text3)' }}>{r.time}</td>
+                  <td style={{ ...td, color: 'var(--text2)' }}>{r.time}</td>
                   <td style={td}>{lenhOf(r.piCode)}</td>
                   <td style={td}>{r.sku}</td>
                   {showPiece && <td style={td}>{r.pieceName || '—'}</td>}

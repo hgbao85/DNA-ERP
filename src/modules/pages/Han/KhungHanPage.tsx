@@ -23,14 +23,14 @@
  */
 
 import { useMemo, useState } from 'react'
-import { Frame, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import * as api from '../../../services/api'
 import type { BeProductionBatch } from '../../../services/production-batches-api'
 import { backBtn } from '../../../styles/buttons'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { BossPageHeader } from '../Boss/bossUi'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import StageOutputBlock from '../Floor/StageOutputBlock'
 import { useLenhCodeLookup } from '../../../components/LenhCode'
@@ -43,7 +43,10 @@ const tdR: React.CSSProperties = { ...td, textAlign: 'right' }
 // overflowX (không cắt): bảng 2-3 cột vừa điện thoại, khung chỉ cuộn nếu nội dung thật sự dài.
 const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflowX: 'auto' }
 
-export default function KhungHanPage() {
+export default function KhungHanPage({ embedded = false }: {
+  /** Nhúng trong "Xem các tổ" (đã có tiêu đề trang): không vẽ tiêu đề trang. */
+  embedded?: boolean
+} = {}) {
   const { data: batches, isLoading: batchesLoading, error: batchesError, refetch: refetchBatches } = useFetch<BeProductionBatch[]>(() => api.getProductionBatchesByStage('HAN'), [])
   useRealtimeRefetch(['production-batches'], refetchBatches)
   const qcDone = useMemo(() => chiLoQcDone(batches), [batches])
@@ -113,15 +116,16 @@ export default function KhungHanPage() {
   // ── Trang tổng: danh sách SKU ─────────────────────────────────────────────────
   return (
     <div>
-      <h2 style={{ ...pageTitle, marginBottom: 2, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-        <Frame size={20} /> Khung hàn
-      </h2>
+      {!embedded && <BossPageHeader title="Khung hàn" />}
       {/* 23/11/2026: sản lượng theo lệnh của tổ (thay cho hàng đợi xưởng), kho cũ giữ bên dưới. */}
       <StageOutputBlock stage="HAN" />
       <h3 style={{ margin: '0 0 4px', fontSize: 15, fontWeight: 700 }}>Kho khung hàn</h3>
-      <div style={{ ...pageSubtitle, marginBottom: 'var(--space-5)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-        Kho chứa các mảnh/khung Tổ Hàn đã hàn & KCS duyệt đạt — chờ chuyển sang Sơn. Bấm vào 1 sản phẩm để xem các mảnh còn tồn. Cùng một sản phẩm có thể hiện nhiều dòng, mỗi dòng là một lệnh (hoặc một đơn PO) khác nhau.
-      </div>
+      <details style={{ marginBottom: 'var(--space-5)', fontSize: 13, color: 'var(--text2)' }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 12, color: 'var(--text2)' }}>Cách làm</summary>
+        <div style={{ maxWidth: 720, fontSize: 13, lineHeight: 1.5 }}>
+          Kho chứa các mảnh/khung Tổ Hàn đã hàn & KCS duyệt đạt — chờ chuyển sang Sơn. Bấm vào 1 sản phẩm để xem các mảnh còn tồn. Cùng một sản phẩm có thể hiện nhiều dòng, mỗi dòng là một lệnh (hoặc một đơn PO) khác nhau.
+        </div>
+      </details>
 
       <div style={card}>
         <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>

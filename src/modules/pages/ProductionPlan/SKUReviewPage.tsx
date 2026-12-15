@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { focusAttr } from '../../../utils/notificationLink'
-import { format } from 'date-fns'
+import { fmtDateTime } from '../../../utils/dateFormat'
 import { useFetch } from '../../../hooks/useFetch'
 import * as api from '../../../services/api'
 import { ImagePlus, Plus, X } from 'lucide-react'
@@ -14,7 +14,9 @@ import SearchableSelect from '../../../components/SearchableSelect'
 import FilterPills from '../../../components/FilterPills'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle } from '../../../styles/typography'
+import { ACCENT_SOLID, buttonStyle } from '../../../components/ui/Button'
+import EmptyState from '../../../components/EmptyState'
+import { AllClear, BossPageHeader } from '../Boss/bossUi'
 import { listTh as thStyle, listTd as tdStyle } from '../../../styles/table'
 import type { SalesCustomer } from '../../../types/sales'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
@@ -46,7 +48,8 @@ const emptyForm = (): CreateSkuPayload => ({
   mfgProductId: '', note: '',
 })
 
-export default function SKUReviewPage() {
+/** `embedded`: nhúng trong Tổng hợp chờ duyệt của Giám đốc - không vẽ tiêu đề trang thứ hai, rỗng dùng khối chung. */
+export default function SKUReviewPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { isBoss } = useAuth()
   const isPending = isBoss ? isBossPending : isPlannerPending
   const FILTERS = isBoss ? BOSS_FILTERS : PLANNER_FILTERS
@@ -278,7 +281,7 @@ export default function SKUReviewPage() {
           </button>
           <button
             onClick={handleEditSubmit} disabled={editSubmitting}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 20px', background: 'var(--bg-2e7d32)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 600, fontSize: 13, cursor: editSubmitting ? 'not-allowed' : 'pointer', opacity: editSubmitting ? 0.7 : 1 }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 20px', background: ACCENT_SOLID, color: '#fff', border: 'none', borderRadius: 8, fontWeight: 600, fontSize: 13, cursor: editSubmitting ? 'not-allowed' : 'pointer', opacity: editSubmitting ? 0.7 : 1 }}
           >
             {editSubmitting ? 'Đang lưu...' : 'Lưu'}
           </button>
@@ -309,23 +312,38 @@ export default function SKUReviewPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: isMobile ? 14 : 24, flexWrap: 'wrap' }}>
-        <div>
-          <h2 style={{ ...pageTitle, margin: 0 }}>Duyệt SKU</h2>
-          {success && <span style={{ fontSize: 13, color: 'var(--fg-16a34a)', fontWeight: 600, display: 'block', marginTop: 4 }}>✓ Đã thêm thành công</span>}
-        </div>
-        {/* Chỉ KHSX mới được tạo SKU mới — Sếp chỉ duyệt. */}
-        {!isBoss && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <button
+      {embedded ? (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: success ? 12 : 0, flexWrap: 'wrap' }}>
+          <div>
+            {success && <span style={{ fontSize: 13, color: 'var(--fg-16a34a)', fontWeight: 600, display: 'block' }}>✓ Đã thêm thành công</span>}
+          </div>
+          {/* Chỉ KHSX mới được tạo SKU mới — Sếp chỉ duyệt. */}
+          {!isBoss && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <button
               onClick={() => setShowForm(true)}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none', background: 'var(--bg-2e7d32)', color: '#fff', cursor: 'pointer', whiteSpace: 'nowrap' }}
+              style={{ ...buttonStyle('primary', 'md'), whiteSpace: 'nowrap' }}
             >
               <Plus size={14} /> Tạo SKU mới
             </button>
-          </div>
-        )}
-      </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <BossPageHeader
+          title="Duyệt SKU"
+          subtitle={success ? <span style={{ color: 'var(--fg-16a34a)', fontWeight: 600 }}>✓ Đã thêm thành công</span> : undefined}
+          /* Chỉ KHSX mới được tạo SKU mới — Sếp chỉ duyệt. */
+          actions={!isBoss ? (
+            <button
+              onClick={() => setShowForm(true)}
+              style={{ ...buttonStyle('primary', 'md'), whiteSpace: 'nowrap' }}
+            >
+              <Plus size={14} /> Tạo SKU mới
+            </button>
+          ) : undefined}
+        />
+      )}
 
       {/* Create form modal */}
       {showForm && (
@@ -397,7 +415,7 @@ export default function SKUReviewPage() {
               </button>
               <button
                 onClick={handleSubmit} disabled={submitting}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 20px', background: 'var(--bg-2e7d32)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 600, fontSize: 13, cursor: submitting ? 'not-allowed' : 'pointer', opacity: submitting ? 0.7 : 1 }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 20px', background: ACCENT_SOLID, color: '#fff', border: 'none', borderRadius: 8, fontWeight: 600, fontSize: 13, cursor: submitting ? 'not-allowed' : 'pointer', opacity: submitting ? 0.7 : 1 }}
               >
                 <Plus size={14} />
                 {submitting ? 'Đang lưu...' : 'Thêm SKU'}
@@ -412,7 +430,9 @@ export default function SKUReviewPage() {
       {/* Status filter + search */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
         <FilterPills options={FILTERS} active={statusFilter} onChange={setStatusFilter} countFor={countByStatus} />
-        <SearchInput value={search} onChange={setSearch} placeholder="Tìm SKU, sản phẩm, khách hàng..." />
+        <div style={{ marginLeft: 'auto', display: 'flex', minWidth: 0, maxWidth: '100%', width: isMobile ? '100%' : 280 }}>
+          <SearchInput value={search} onChange={setSearch} placeholder="Tìm SKU, sản phẩm, khách hàng..." width={isMobile ? 1000 : 280} />
+        </div>
       </div>
 
       {isLoading ? (
@@ -432,12 +452,16 @@ export default function SKUReviewPage() {
                 </>
               )} />
           ))}
-          {displayed.length === 0 && (
-            <div className="card" style={{ padding: 30, textAlign: 'center', color: 'var(--text3)' }}>
-              {q ? 'Không tìm thấy kết quả' : 'Không có SKU nào đang chờ duyệt'}
-            </div>
-          )}
+          {displayed.length === 0 && (embedded
+            ? (q ? <EmptyState message="Không tìm thấy kết quả" /> : <div className="card"><AllClear>Không có SKU nào đang chờ duyệt</AllClear></div>)
+            : (
+              <div className="card" style={{ padding: 30, textAlign: 'center', color: 'var(--text3)' }}>
+                {q ? 'Không tìm thấy kết quả' : 'Không có SKU nào đang chờ duyệt'}
+              </div>
+            ))}
         </div>
+      ) : embedded && displayed.length === 0 ? (
+        q ? <EmptyState message="Không tìm thấy kết quả" /> : <div className="card"><AllClear>Không có SKU nào đang chờ duyệt</AllClear></div>
       ) : (
 
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
@@ -480,8 +504,8 @@ export default function SKUReviewPage() {
                     {pf.customerName ?? '—'}
                   </td>
                   <td style={tdStyle}><SkuStatusBadge pf={pf} /></td>
-                  <td style={{ ...tdStyle, whiteSpace: 'nowrap', color: 'var(--text3)', fontSize: 12 }}>
-                    {format(new Date(pf.createdAt), 'HH:mm · dd/MM/yyyy')}
+                  <td style={{ ...tdStyle, whiteSpace: 'nowrap', color: 'var(--text2)', fontSize: 12 }}>
+                    {fmtDateTime(pf.createdAt)}
                   </td>
                 </tr>
               ))}

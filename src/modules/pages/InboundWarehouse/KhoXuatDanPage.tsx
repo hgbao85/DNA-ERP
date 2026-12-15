@@ -1,7 +1,8 @@
 'use client'
 import MaterialChoiceTags from '../../../components/MaterialChoiceTags'
 import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, Printer } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Printer } from 'lucide-react'
+import { buttonStyle } from '../../../components/ui/Button'
 import { format } from 'date-fns'
 import { useFetch } from '../../../hooks/useFetch'
 import { useConfirm } from '../../../hooks/useConfirm'
@@ -15,7 +16,7 @@ import { errMsg } from '../../../utils/errors'
 import { tableWrap, tbl, row, emptyBox, listTh as thStyle, listTd as tdStyle, tableScrollBox, stickyHeaderRow } from '../../../styles/table'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { pageSubtitle } from '../../../styles/typography'
 import type { Sku } from '../../../types/sku'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import MobileListCards from '../../../components/MobileListCards'
@@ -140,12 +141,12 @@ export default function KhoXuatDanPage({ readOnly = false, filterExportOrderId }
           <div>
             <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
               {selectedPf.mfgProduct?.factoryCode}
-              {selectedPf.mfgProduct?.name && (
+              {selectedPf.mfgProduct?.name && selectedPf.mfgProduct.name !== selectedPf.mfgProduct.factoryCode && (
                 <span style={{ fontWeight: 400, color: 'var(--text2)', marginLeft: 6 }}>— {selectedPf.mfgProduct.name}</span>
               )}
               <span style={{ marginLeft: 8 }}><MaterialChoiceTags wire={selectedPf.wireMaterial} cushion={selectedPf.cushionMaterial} /></span>
             </h2>
-            <div style={{ fontSize: 13, color: 'var(--text3)', marginTop: 2 }}>
+            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2 }}>
               PO: {poInfoFor(selectedPf)?.poCode ?? '—'} · Lệnh: <LenhCode piCode={poInfoFor(selectedPf)?.piCode} fallback="Chưa gắn đơn hàng" />
             </div>
           </div>
@@ -153,7 +154,7 @@ export default function KhoXuatDanPage({ readOnly = false, filterExportOrderId }
 
         {created && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', marginBottom: 14, borderRadius: 10, background: 'var(--bg-e8f5e9)', color: 'var(--fg-2e7d32)', fontSize: 13 }}>
-            <span>Đã lập phiếu <b style={{ fontFamily: 'monospace' }}>{created.code}</b> cho {created.weavingPointName}. In phiếu → điểm đan ký → tải ảnh ở tab <b>Phiếu xuất</b> rồi xác nhận xuất. Kho Phụ kiện đã được báo để lập phiếu vật tư kèm.</span>
+            <span>Đã lập phiếu <b style={{ fontWeight: 600 }}>{created.code}</b> cho {created.weavingPointName}. In phiếu → điểm đan ký → tải ảnh ở tab <b>Phiếu xuất</b> rồi xác nhận xuất. Kho Phụ kiện đã được báo để lập phiếu vật tư kèm.</span>
             <button onClick={() => printIssueSlip(created)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', fontSize: 12, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer' }}>
               <Printer size={13} /> In phiếu
             </button>
@@ -184,7 +185,7 @@ export default function KhoXuatDanPage({ readOnly = false, filterExportOrderId }
                 <button
                   onClick={handleCreate}
                   disabled={busy || chosen.length === 0 || !pointId}
-                  style={{ padding: '8px 20px', fontSize: 13, fontWeight: 600, border: 'none', borderRadius: 6, background: busy || chosen.length === 0 || !pointId ? 'var(--border)' : 'var(--bg-d97706)', color: busy || chosen.length === 0 || !pointId ? 'var(--text3)' : '#fff', cursor: busy || chosen.length === 0 || !pointId ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap' }}
+                  style={buttonStyle('primary', 'md', busy || chosen.length === 0 || !pointId)}
                 >
                   {busy ? 'Đang lập…' : `Lập phiếu xuất mảnh${totalChosen > 0 ? ` (${totalChosen})` : ''}`}
                 </button>
@@ -306,21 +307,21 @@ export default function KhoXuatDanPage({ readOnly = false, filterExportOrderId }
   // ── List view ─────────────────────────────────────────────────────────────────
   return (
     <div>
-      <h2 style={{ ...pageTitle, margin: 0 }}>Xuất đan</h2>
       <p style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
         Nhấn vào dòng để lập phiếu xuất mảnh cho điểm đan — dây, gỗ, đinh, nút do kho Phụ kiện lập phiếu riêng
       </p>
 
       {isLoading ? <LoadingState /> : skusError ? <LoadErrorState error={skusError} onRetry={refetchSkus} /> : isMobile ? (
-        <MobileListCards emptyText="Không có lệnh nào" items={active.map(pf => ({ key: productionOrderRowKey(pf), onClick: () => openPf(pf), title: <><b>{pf.mfgProduct?.factoryCode}</b>{pf.mfgProduct?.name && <span style={{ color: 'var(--text3)' }}> — {pf.mfgProduct.name}</span>} <MaterialChoiceTags wire={pf.wireMaterial} cushion={pf.cushionMaterial} /></>, meta: [{ label: 'PO', value: poInfoFor(pf)?.poCode ?? '—' }, { label: 'Lệnh', value: <LenhCode piCode={poInfoFor(pf)?.piCode} fallback="Chưa gắn đơn hàng" /> }, { label: 'Hạn giao', value: poInfoFor(pf)?.deliveryDate ? format(new Date(poInfoFor(pf)!.deliveryDate!), 'dd/MM/yyyy') : '—' }] }))} />
+        <MobileListCards emptyText="Không có lệnh nào" metaInline items={active.map(pf => ({ key: productionOrderRowKey(pf), onClick: () => openPf(pf), title: <><b>{pf.mfgProduct?.factoryCode}</b>{pf.mfgProduct?.name && pf.mfgProduct.name !== pf.mfgProduct.factoryCode && <span style={{ color: 'var(--text2)' }}> — {pf.mfgProduct.name}</span>} <MaterialChoiceTags wire={pf.wireMaterial} cushion={pf.cushionMaterial} /></>, meta: [{ label: 'PO', value: poInfoFor(pf)?.poCode ?? '—' }, { label: 'Lệnh', value: <LenhCode piCode={poInfoFor(pf)?.piCode} fallback="Chưa gắn đơn hàng" /> }, { label: 'Hạn giao', value: poInfoFor(pf)?.deliveryDate ? format(new Date(poInfoFor(pf)!.deliveryDate!), 'dd/MM/yyyy') : '—' }] }))} />
       ) : (
         <div style={{ ...tableWrap, ...tableScrollBox }}>
           <table style={tbl}>
             <colgroup>
-              <col style={{ width: 100 }} />
+              <col style={{ width: 170 }} />
               <col style={{ width: 130 }} />
               <col />
               <col style={{ width: 130 }} />
+              <col style={{ width: 36 }} />
             </colgroup>
             <thead>
               <tr style={{ ...stickyHeaderRow, textAlign: 'left' }}>
@@ -328,20 +329,22 @@ export default function KhoXuatDanPage({ readOnly = false, filterExportOrderId }
                 <th style={thStyle}>Lệnh</th>
                 <th style={thStyle}>SKU</th>
                 <th style={thStyle}>Hạn giao</th>
+                <th aria-hidden style={thStyle} />
               </tr>
             </thead>
             <tbody>
               {active.map(pf => (
-                <tr key={productionOrderRowKey(pf)} onClick={() => openPf(pf)} style={row}>
-                  <td style={{ ...tdStyle, color: 'var(--text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <tr key={productionOrderRowKey(pf)} onClick={() => openPf(pf)} style={row}
+                  onMouseEnter={e => { e.currentTarget.style.background = 'var(--surface2)' }} onMouseLeave={e => { e.currentTarget.style.background = '' }}>
+                  <td style={{ ...tdStyle, color: 'var(--text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {poInfoFor(pf)?.poCode ?? '—'}
                   </td>
-                  <td style={{ ...tdStyle, fontWeight: 600, color: 'var(--text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <td style={{ ...tdStyle, fontWeight: 600, color: 'var(--text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     <LenhCode piCode={poInfoFor(pf)?.piCode} fallback="Chưa gắn đơn hàng" />
                   </td>
                   <td style={{ ...tdStyle, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     <span style={{ fontWeight: 600 }}>{pf.mfgProduct?.factoryCode}</span>
-                    {pf.mfgProduct?.name && (
+                    {pf.mfgProduct?.name && pf.mfgProduct.name !== pf.mfgProduct.factoryCode && (
                       <><span style={{ color: 'var(--text3)', margin: '0 4px' }}>—</span>{pf.mfgProduct.name}</>
                     )}
                     <span style={{ marginLeft: 6 }}><MaterialChoiceTags wire={pf.wireMaterial} cushion={pf.cushionMaterial} /></span>
@@ -351,10 +354,11 @@ export default function KhoXuatDanPage({ readOnly = false, filterExportOrderId }
                       ? format(new Date(poInfoFor(pf)!.deliveryDate!), 'dd/MM/yyyy')
                       : '—'}
                   </td>
+                  <td style={{ ...tdStyle, textAlign: 'right' }}><ChevronRight size={16} color="var(--text3)" /></td>
                 </tr>
               ))}
               {active.length === 0 && (
-                <tr><td colSpan={4} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">Không có lệnh nào</div></td></tr>
+                <tr><td colSpan={5} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">Không có lệnh nào</div></td></tr>
               )}
             </tbody>
           </table>

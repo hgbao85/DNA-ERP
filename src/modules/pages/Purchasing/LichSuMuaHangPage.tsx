@@ -12,7 +12,7 @@ import { visibleProposalsFor, buildBuyerByMaterialId, splitItemsByOwner } from '
 import { ApprovalFileCell } from './TheoDoiMuaHangPage'
 import { ItemCard, ProposalCards } from './mobileCards'
 import EmptyState from '../../../components/EmptyState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { BossPageHeader, Chip, num } from '../Boss/bossUi'
 
 const th: React.CSSProperties = { padding: '9px 12px', fontWeight: 600, fontSize: 12, color: 'var(--text2)' }
 const td: React.CSSProperties = { padding: '9px 12px' }
@@ -100,7 +100,7 @@ export default function LichSuMuaHangPage() {
             <ChevronLeft size={14} /> Danh sách
           </button>
           <span style={{ fontSize: 13, color: 'var(--text3)' }}>/</span>
-          <span style={{ fontSize: 13, fontWeight: 700, fontFamily: 'monospace' }}>{selected.salesOrderCode ?? '—'}</span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', ...num }}>{selected.salesOrderCode ?? '—'}</span>
           <span style={{ fontSize: 13, color: 'var(--text2)' }}>{selected.skuCode}{selected.skuName ? ` — ${selected.skuName}` : ''}</span>
         </div>
 
@@ -114,7 +114,7 @@ export default function LichSuMuaHangPage() {
                   spec={r.spec}
                   stockLengthMm={r.stockLengthMm}
                   fields={[
-                    { label: 'Đã mua', value: <><b style={{ color: 'var(--fg-166534)' }}>{r.buyQty}</b> <span style={{ color: 'var(--text3)', fontSize: 11 }}>{r.unit}</span></> },
+                    { label: 'Đã mua', value: <><b style={{ color: 'var(--fg-166534)' }}>{r.buyQty}</b> <span style={{ color: 'var(--text2)', fontSize: 11 }}>{r.unit}</span></> },
                     { label: 'Hàng về kho', value: warehouseName(r.warehouseCode, r.khoLabel) },
                   ]}
                   footer={<ApprovalFileCell proposalId={r.proposalId} itemId={r.itemId} approvalFileUrl={r.approvalFileUrl} inOrder={r.inOrder} />}
@@ -139,14 +139,14 @@ export default function LichSuMuaHangPage() {
             <tbody>
               {rows.map(r => (
                 <tr key={r.key} style={{ borderTop: '1px solid var(--border)' }}>
-                  <td style={{ ...td, fontWeight: 700, fontFamily: 'monospace', color: 'var(--text3)' }}>{r.poNumber ?? '—'}</td>
+                  <td style={{ ...td, fontWeight: 600, fontSize: 13, color: 'var(--text2)', ...num }}>{r.poNumber ?? '—'}</td>
                   <td style={{ ...td, fontWeight: 600 }}>{r.itemName}</td>
-                  <td style={{ ...td, fontSize: 12, color: 'var(--text3)' }}>{r.spec || '—'}</td>
+                  <td style={{ ...td, fontSize: 12, color: 'var(--text2)' }}>{r.spec || '—'}</td>
                   <td style={{ ...td, textAlign: 'right', fontSize: 12, fontWeight: r.stockLengthMm != null ? 700 : 400, color: r.stockLengthMm != null ? 'var(--fg-e65100)' : 'var(--text3)' }}>
                     {r.stockLengthMm != null ? `${r.stockLengthMm}mm` : '—'}
                   </td>
                   <td style={{ ...td, textAlign: 'right', fontWeight: 700, color: 'var(--fg-166534)' }}>{r.buyQty}</td>
-                  <td style={{ ...td, color: 'var(--text3)' }}>{r.unit}</td>
+                  <td style={{ ...td, color: 'var(--text2)' }}>{r.unit}</td>
                   <td style={{ ...td, fontWeight: 600 }}>{warehouseName(r.warehouseCode, r.khoLabel)}</td>
                   {/* Giá + NCC nằm TRONG file này (2026-08-27) - phần mềm không lưu tách ra. */}
                   <td style={td}>
@@ -170,28 +170,25 @@ export default function LichSuMuaHangPage() {
   // ── List view: theo từng PO đã mua xong ───────────────────────────────────────
   return (
     <div>
-      <h2 style={pageTitle}>Lịch sử đã mua</h2>
-      <div style={{ ...pageSubtitle, marginBottom: 'var(--space-6)' }}>
-        Các lệnh mua đã nhận đủ hàng — lưu lại làm lịch sử tra cứu.
-      </div>
+      <BossPageHeader
+        title="Lịch sử đã mua"
+        subtitle="Các lệnh mua đã nhận đủ hàng — lưu lại làm lịch sử tra cứu."
+      />
 
       {proposals.length === 0 ? (
         <EmptyState icon={<History size={28} />} message="Chưa có lệnh mua nào hoàn tất" />
       ) : (
         <div style={{ marginBottom: 'var(--space-6)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 'var(--space-3)' }}>
-            <History size={16} color="var(--fg-166534)" />
-            <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--fg-166534)' }}>Đã mua</span>
-            <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 20, background: 'var(--bg-dcfce7)', color: 'var(--fg-166534)', border: '1px solid var(--fg-86efac)' }}>
-              {proposals.length}
-            </span>
+            <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>Đã mua</span>
+            <Chip tone="neutral">{proposals.length}</Chip>
           </div>
 
           {isMobile ? (
             <ProposalCards
               proposals={proposals}
               onSelect={setSelectedId}
-              meta={p => <span style={{ color: 'var(--text3)' }}>Hoàn tất lúc {p.purchasedAt ? format(new Date(p.purchasedAt), 'HH:mm dd/MM/yyyy') : 'Chưa nhận đủ'}</span>}
+              meta={p => <span style={{ color: 'var(--text2)' }}>Hoàn tất lúc {p.purchasedAt ? format(new Date(p.purchasedAt), 'HH:mm dd/MM/yyyy') : 'Chưa nhận đủ'}</span>}
             />
           ) : (
           <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflowX: 'auto', background: 'var(--surface)' }}>
@@ -214,13 +211,13 @@ export default function LichSuMuaHangPage() {
                       onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface2)')}
                       onMouseLeave={e => (e.currentTarget.style.background = '')}
                     >
-                      <td style={{ ...td, fontWeight: 700, fontFamily: 'monospace' }}>{p.salesOrderCode ?? '—'}</td>
-                      <td style={{ ...td, fontFamily: 'monospace', color: 'var(--text3)' }}>{p.lenhCode}</td>
+                      <td style={{ ...td, fontWeight: 600, color: 'var(--text)', ...num }}>{p.salesOrderCode ?? '—'}</td>
+                      <td style={{ ...td, color: 'var(--text2)', ...num }}>{p.lenhCode}</td>
                       <td style={td}>
                         <span style={{ fontWeight: 600 }}>{p.skuCode}</span>
-                        {p.skuName && <span style={{ marginLeft: 6, color: 'var(--text3)', fontSize: 12 }}>{p.skuName}</span>}
+                        {p.skuName && <span style={{ marginLeft: 6, color: 'var(--text2)', fontSize: 12 }}>{p.skuName}</span>}
                       </td>
-                      <td style={{ ...td, color: 'var(--text3)', fontSize: 12 }}>
+                      <td style={{ ...td, color: 'var(--text2)', fontSize: 12 }}>
                         {p.purchasedAt ? format(new Date(p.purchasedAt), 'HH:mm dd/MM/yyyy') : 'Chưa nhận đủ'}
                       </td>
                     </tr>

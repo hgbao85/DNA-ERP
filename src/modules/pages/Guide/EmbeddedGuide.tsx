@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Clock, Search, X } from 'lucide-react'
+import { ACCENT_SOLID } from '../../../components/ui/Button'
 import { useIsCompact } from '../../../hooks/useMediaQuery'
 import { useUrlState } from '../../../hooks/useUrlState'
 import type { GuideArticle, GuideGroup } from './types'
@@ -36,8 +37,10 @@ interface Props {
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
-export default function EmbeddedGuide({ group, title, note, linkFor, accent = 'var(--blue)', accentBg = 'var(--blue-bg)', tocMinWidth = 1620 }: Props) {
+export default function EmbeddedGuide({ group, title, note, linkFor, accent = 'var(--module-accent, var(--blue))', accentBg = 'var(--module-accent-bg, var(--blue-bg))', tocMinWidth = 1620 }: Props) {
   const isCompact = useIsCompact()
+  // Nền nút chữ trắng: màu phân hệ mặc định dùng bản đặc (giao diện tối không bị sáng lên).
+  const accentSolid = accent.startsWith('var(--module-accent') ? ACCENT_SOLID : accent
   const rootRef = useRef<HTMLDivElement>(null)
   const [urlId, setUrlId] = useUrlState('a')
   const [query, setQuery] = useState('')
@@ -187,15 +190,15 @@ export default function EmbeddedGuide({ group, title, note, linkFor, accent = 'v
   const overview = (
     <div style={{ maxWidth: 860 }}>
       <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderTop: `3px solid ${accent}`, borderRadius: 'var(--radius-lg)', padding: isCompact ? '20px 18px' : '26px 30px', marginBottom: 20 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: accent, marginBottom: 8 }}>Tài liệu hướng dẫn</div>
-        <h1 style={{ margin: '0 0 10px', fontSize: isCompact ? 22 : 26, fontWeight: 800, letterSpacing: '-0.015em', lineHeight: 1.25, color: 'var(--text)' }}>{title}</h1>
+        <div style={{ fontSize: 12, fontWeight: 700, color: accent, marginBottom: 8 }}>Tài liệu hướng dẫn</div>
+        <h1 style={{ margin: '0 0 10px', fontSize: 22, fontWeight: 800, letterSpacing: '-0.015em', lineHeight: 1.25, color: 'var(--text)' }}>{title}</h1>
         <p style={{ margin: '0 0 6px', fontSize: 15, lineHeight: 1.7, color: 'var(--text2)', maxWidth: 640 }}>{group.description}</p>
         <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: 'var(--text3)' }}>{note}</p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginTop: 18 }}>
           {articles[0] && (
             <button
               onClick={() => open((nextUnread ?? articles[0]).id)}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 16px', fontSize: 13.5, fontWeight: 700, border: 'none', borderRadius: 'var(--radius)', background: accent, color: '#fff', cursor: 'pointer' }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 16px', fontSize: 13.5, fontWeight: 700, border: 'none', borderRadius: 'var(--radius)', background: accentSolid, color: '#fff', cursor: 'pointer' }}
             >
               {visited.size === 0 ? 'Bắt đầu đọc' : nextUnread ? 'Đọc tiếp' : 'Đọc lại từ đầu'}
               <ArrowRight size={14} />

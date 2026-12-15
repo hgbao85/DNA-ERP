@@ -6,6 +6,7 @@ import SearchInput from '../../../../components/SearchInput'
 import { bulkUpdateMaterialWaste } from '../../../../services/api'
 import { MATERIAL_GROUP_SYSTEM_KEYS } from '../../../../constants/materialGroupSystemKeys'
 import { btnSecondary } from '../../../../styles/buttons'
+import { buttonStyle } from '../../../../components/ui/Button'
 
 interface MaterialLite {
   id: number
@@ -248,7 +249,7 @@ export default function MaterialsBulkWasteModal({
             <button
               onClick={submit}
               disabled={!canSubmit}
-              style={{ padding: '8px 18px', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, color: '#fff', background: 'var(--bg-3949ab)', cursor: canSubmit ? 'pointer' : 'not-allowed', opacity: canSubmit ? 1 : 0.6 }}
+              style={{ ...buttonStyle('primary', 'md'), cursor: canSubmit ? 'pointer' : 'not-allowed', opacity: canSubmit ? 1 : 0.6 }}
             >
               {saving ? 'Đang lưu...' : 'Áp dụng'}
             </button>

@@ -5,6 +5,7 @@ import { PauseCircle } from 'lucide-react'
 import { getAllPages } from '../services/core/getAllPages'
 import { useRealtimeRefetch } from '../realtime/hooks'
 import { STOPPED_EXPLAIN, stoppedSummary, stoppedViewLabel } from './floorStoppedSummary'
+import { TONE } from '../modules/pages/Boss/bossUi'
 
 interface OrderRow {
   productionInvoiceId: string
@@ -55,29 +56,30 @@ export default function FloorStoppedBanner() {
   })
 
   if (paused.length === 0) return null
-  // 10/12/2026: 1 dòng ngắn + nút "Xem" (trước đây cả câu dài + danh sách chiếm màn đầu ở 375 px).
+  // 14/12/2026 (rà giao diện C10): thành chip nhỏ trên thanh trên của khung (trước là băng vàng chiếm 1 hàng đầu mọi màn).
+  // Bấm chip mở danh sách lệnh + câu giải thích ngay dưới chip; chữ giữ nguyên.
   return (
-    <div
-      role="status"
-      style={{
-        padding: '8px 12px', marginBottom: 14, borderRadius: 8, border: '1px solid #f59e0b',
-        background: 'rgba(245, 158, 11, 0.12)', fontSize: 13,
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-        <PauseCircle size={16} color="#f59e0b" style={{ flexShrink: 0 }} />
-        <b style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{stoppedSummary(paused.length)}</b>
-        <button
-          type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-          style={{ flexShrink: 0, padding: '2px 10px', fontSize: 12, fontWeight: 600, border: '1px solid #f59e0b', borderRadius: 6, background: 'transparent', color: 'inherit', cursor: 'pointer' }}
-        >
-          {stoppedViewLabel(open)}
-        </button>
-      </div>
+    <div role="status" style={{ position: 'relative', display: 'inline-flex', maxWidth: '100%' }}>
+      <button
+        type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
+        style={{
+          display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%', minHeight: 32, padding: '0 10px',
+          fontSize: 12, fontWeight: 600, borderRadius: 16, cursor: 'pointer',
+          border: '1px solid ' + TONE.warn.bar, background: TONE.warn.bg, color: TONE.warn.fg,
+        }}
+      >
+        <PauseCircle size={14} style={{ flexShrink: 0 }} />
+        <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{stoppedSummary(paused.length)}</span>
+        <span style={{ flexShrink: 0, fontWeight: 500, textDecoration: 'underline' }}>{stoppedViewLabel(open)}</span>
+      </button>
       {open && (
-        <div style={{ marginTop: 6, overflowWrap: 'anywhere' }}>
+        <div style={{
+          position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 30, width: 'min(420px, calc(100vw - 28px))', padding: '10px 12px',
+          background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, boxShadow: 'var(--shadow-md, 0 8px 24px rgba(0,0,0,.12))',
+          fontSize: 13, color: 'var(--text)', overflowWrap: 'anywhere',
+        }}>
           <div>{paused.join(', ')}</div>
-          <div style={{ marginTop: 2, fontSize: 12, color: 'var(--text2)' }}>{STOPPED_EXPLAIN}</div>
+          <div style={{ marginTop: 4, fontSize: 12, color: 'var(--text2)' }}>{STOPPED_EXPLAIN}</div>
         </div>
       )}
     </div>

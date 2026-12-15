@@ -9,7 +9,9 @@ import EmptyState from '../../../components/EmptyState'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { btnSecondary } from '../../../styles/buttons'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { BossPageHeader } from '../Boss/bossUi'
+import { buttonStyle } from '../../../components/ui/Button'
+import { tableWrap, tableScrollBox, th as tableTh } from '../../../styles/table'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { errMsg } from '../../../utils/errors'
@@ -84,17 +86,15 @@ export default function CustomerManagementPage({ readOnly = false }: { readOnly?
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: isMobile ? 'var(--space-4)' : 'var(--space-6)' }}>
-        <div>
-          <div style={pageTitle}>Quản lí khách hàng</div>
-          <div style={pageSubtitle}>{customers?.length ?? 0} khách hàng</div>
-        </div>
-        {!readOnly && (
-          <button className="primary" onClick={openNew} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <BossPageHeader
+        title="Quản lí khách hàng"
+        subtitle={`${customers?.length ?? 0} khách hàng`}
+        actions={!readOnly && (
+          <button onClick={openNew} style={buttonStyle('primary', isMobile ? 'lg' : 'md')}>
             <Plus size={14} /> Thêm khách hàng
           </button>
         )}
-      </div>
+      />
 
       {isMobile ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -126,12 +126,12 @@ export default function CustomerManagementPage({ readOnly = false }: { readOnly?
           )}
         </div>
       ) : (
-      <div className="card" style={{ overflowX: 'auto' }}>
+      <div style={tableWrap}><div style={tableScrollBox}>
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--border)', background: 'var(--surface2)' }}>
               {['Mã khách hàng', 'SĐT', 'Email', 'Địa chỉ', 'Sales phụ trách', 'PO đã hoàn thành', ...(readOnly ? [] : ['Hành động'])].map(h => (
-                <th key={h} style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text3)', fontWeight: 600 }}>{h}</th>
+                <th key={h} style={{ ...tableTh, padding: '10px 12px', ...(h === 'PO đã hoàn thành' ? { textAlign: 'right' } : null) }}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -143,7 +143,7 @@ export default function CustomerManagementPage({ readOnly = false }: { readOnly?
                 <td style={{ padding: '10px 12px', fontSize: 13 }}>{c.email || '—'}</td>
                 <td style={{ padding: '10px 12px', fontSize: 13 }}>{c.address || '—'}</td>
                 <td style={{ padding: '10px 12px', fontSize: 13 }}>{c.salesOwnerName || '—'}</td>
-                <td style={{ padding: '10px 12px', fontSize: 13, fontWeight: 600 }}>
+                <td style={{ padding: '10px 12px', fontSize: 13, fontWeight: 600, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                   {fmtQty(completedPoCount((pos ?? []).filter((p) => p.customerId === String(c.id))))}
                 </td>
                 {!readOnly && <td style={{ padding: '10px 12px' }}>
@@ -159,11 +159,11 @@ export default function CustomerManagementPage({ readOnly = false }: { readOnly?
               </tr>
             ))}
             {(customers ?? []).length === 0 && (
-              <tr><td colSpan={readOnly ? 6 : 7} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">Chưa có khách hàng nào</div></td></tr>
+              <tr><td colSpan={readOnly ? 6 : 7} style={{ padding: 32, textAlign: 'center', color: 'var(--text2)' }}><div className="table-empty-msg">Chưa có khách hàng nào</div></td></tr>
             )}
           </tbody>
         </table>
-      </div>
+      </div></div>
       )}
 
       <Modal open={!!modal} onClose={() => setModal(null)} maxWidth={480}>
@@ -199,7 +199,7 @@ export default function CustomerManagementPage({ readOnly = false }: { readOnly?
             {saveError && <div style={{ marginTop: 'var(--space-4)', fontSize: 13, color: 'var(--fg-dc2626)', whiteSpace: 'pre-line' }}>{saveError}</div>}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 'var(--space-6)' }}>
               <button onClick={() => setModal(null)} style={btnSecondary}>Hủy</button>
-              <button className="primary" onClick={handleSave} disabled={saving || !form.name.trim() || !form.phone.trim()}>
+              <button onClick={handleSave} disabled={saving || !form.name.trim() || !form.phone.trim()} style={buttonStyle('primary', 'md', saving || !form.name.trim() || !form.phone.trim())}>
                 {saving ? 'Đang lưu...' : 'Lưu'}
               </button>
             </div>

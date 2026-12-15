@@ -2,6 +2,7 @@
 import { Scissors } from 'lucide-react'
 import { getWeavingPoints, createWeavingPoint, updateWeavingPoint, deleteWeavingPoint } from '../../../../services/api'
 import AdminEntityPage, { type AdminEntityConfig } from '../shared/AdminEntityPage'
+import { Chip } from '../../Boss/bossUi'
 
 // BE (module weaving-points) không có field `name` (tên điểm đan) riêng biệt với `code`, cũng
 // không có `sortOrder` — 2 field này chỉ tồn tại ở mock cũ nên đã bỏ khỏi cột/form thay vì gửi
@@ -37,17 +38,10 @@ export default function WeavingPointsPage({ readOnly = false, embedded = false }
       // Điều phối đan Đ3 (25/11/2026): người liên hệ ở điểm đan.
       { key: 'contactPerson', label: 'Người liên hệ' },
       { key: 'phone', label: 'Điện thoại' },
-      { key: 'address', label: 'Địa chỉ' },
+      { key: 'address', label: 'Địa chỉ', mobile: 'hidden' },
       {
-        key: 'isActive', label: 'Trạng thái', align: 'center', render: (w) => (
-          <span style={{
-            fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 20,
-            background: w.isActive ? 'var(--green-bg)' : 'var(--red-bg)',
-            color: w.isActive ? 'var(--green)' : 'var(--red)',
-          }}>
-            {w.isActive ? 'Hoạt động' : 'Ngừng hoạt động'}
-          </span>
-        ),
+        key: 'isActive', label: 'Trạng thái', align: 'center', mobile: 'badge',
+        render: (w) => <Chip tone={w.isActive ? 'ok' : 'danger'}>{w.isActive ? 'Hoạt động' : 'Ngừng hoạt động'}</Chip>,
       },
     ],
     filters: [

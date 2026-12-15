@@ -13,6 +13,7 @@ import MobileListCards from '../../../../components/MobileListCards'
 import { useIsCompact, useIsMobile } from '../../../../hooks/useMediaQuery'
 import { tableWrap, tbl, th, td, row, badge, tableScrollBox, stickyHeaderRow } from '../../../../styles/table'
 import { cardTitle } from '../../../../styles/typography'
+import { buttonStyle } from '../../../../components/ui/Button'
 import { buildCuttingGuideTable, exportCuttingGuideExcel, printCuttingGuide } from '../../../../utils/cuttingGuide'
 import PrintExportButton from '../../../../components/PrintExportButton'
 import { PatternMachineCell } from '../../ProductionPlan/CuttingSolvePanel'
@@ -192,7 +193,7 @@ export default function CuttingProposalsPage() {
       <div>
         <span style={{ ...badge, background: s.bg, color: s.color }}>{s.label}</span>
         {p.displayStatus === 'NEEDS_ACTION' && p.displayReason && (
-          <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 4, maxWidth: 260 }}>{p.displayReason}</div>
+          <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 4, maxWidth: 260 }}>{p.displayReason}</div>
         )}
       </div>
     )
@@ -201,7 +202,7 @@ export default function CuttingProposalsPage() {
   const retryBtn = (p: CuttingProposal) => (
     <button
       onClick={() => setRetryTarget(p)}
-      style={{ padding: '4px 10px', fontSize: 12, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', cursor: 'pointer' }}
+      style={buttonStyle('secondary', 'sm')}
     >
       Tính lại
     </button>
@@ -215,7 +216,9 @@ export default function CuttingProposalsPage() {
           <h3 style={{ ...cardTitle, margin: 0 }}>Cắt sắt</h3>
           <span style={{ fontSize: 12, color: 'var(--text3)' }}>({filtered.length})</span>
         </div>
-        <SearchInput value={search} onChange={v => { setSearch(v); setPage(1) }} placeholder="Tìm theo mã PO hoặc SKU..." />
+        <div style={isMobile ? { flex: '1 1 100%', minWidth: '100%' } : { flex: '0 0 280px' }}>
+          <SearchInput value={search} onChange={v => { setSearch(v); setPage(1) }} placeholder="Tìm theo mã PO hoặc SKU..." />
+        </div>
       </div>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 12, color: 'var(--text3)', marginBottom: 'var(--space-4)' }}>
         <Info size={13} style={{ flexShrink: 0, marginTop: 1 }} />
@@ -327,7 +330,7 @@ export default function CuttingProposalsPage() {
                 {detail?.displayStatus === 'NEEDS_ACTION' && (
                   <button
                     onClick={() => setRetryTarget(detail)}
-                    style={{ padding: '4px 10px', fontSize: 12, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', cursor: 'pointer' }}
+                    style={buttonStyle('secondary', 'sm')}
                   >
                     Tính lại
                   </button>

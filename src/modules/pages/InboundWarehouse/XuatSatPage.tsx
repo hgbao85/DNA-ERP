@@ -20,7 +20,7 @@
 
 import { focusAttr } from '../../../utils/notificationLink'
 import { useEffect, useState } from 'react'
-import { ArrowUpFromLine, ChevronLeft, Check } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Check } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import { useIssueSlipCart } from './IssueSlipCart'
 import * as api from '../../../services/api'
@@ -33,12 +33,14 @@ import LoadErrorState from '../../../components/LoadErrorState'
 import type { Sku } from '../../../types/sku'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import MobileListCards from '../../../components/MobileListCards'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { pageSubtitle } from '../../../styles/typography'
+import { buttonStyle } from '../../../components/ui/Button'
+import { BossPageHeader } from '../Boss/bossUi'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
 import SatTraVeChoXacNhan from './SatTraVeChoXacNhan'
 
-const ACCENT = 'var(--fg-4527a0)'
+const ACCENT = 'var(--module-accent, var(--blue))'
 
 interface PiGroup {
   productionInvoiceId: string
@@ -216,7 +218,7 @@ export default function XuatSatPage({ embedded = false }: { embedded?: boolean }
             <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
               Lệnh: <LenhCode piCode={selectedPi.piCode} />
             </h2>
-            <div style={{ fontSize: 13, color: 'var(--text3)', marginTop: 2 }}>
+            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2 }}>
               PO: {poLabel(selectedPi)}
               {' · '}{selectedPi.products.length} lệnh: {selectedPi.products.join(', ')}
             </div>
@@ -340,7 +342,7 @@ export default function XuatSatPage({ embedded = false }: { embedded?: boolean }
                           </div>
                           <button
                             onClick={() => handleXuat(item)}
-                            style={{ padding: '5px 14px', fontSize: 12, fontWeight: 600, border: 'none', borderRadius: 6, background: ACCENT, color: '#fff', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                            style={buttonStyle('primary', 'sm')}
                           >
                             Thêm vào phiếu
                           </button>
@@ -394,49 +396,55 @@ export default function XuatSatPage({ embedded = false }: { embedded?: boolean }
   // ── List view (theo PI) ─────────────────────────────────────────────────────────
   return (
     <div>
-      {!embedded && (
-        <h2 style={{ ...pageTitle, marginBottom: 2, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <ArrowUpFromLine size={20} /> Xuất sắt cho Phôi
-        </h2>
+      {embedded ? (
+        <p style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
+          Nhấn vào dòng để xem loại sắt cần xuất cho cả lệnh (theo phương án cắt sắt đã duyệt) và xuất theo chiều dài/số cây.
+        </p>
+      ) : (
+        <BossPageHeader
+          title="Xuất sắt cho Phôi"
+          subtitle="Nhấn vào dòng để xem loại sắt cần xuất cho cả lệnh (theo phương án cắt sắt đã duyệt) và xuất theo chiều dài/số cây."
+        />
       )}
-      <p style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
-        Nhấn vào dòng để xem loại sắt cần xuất cho cả lệnh (theo phương án cắt sắt đã duyệt) và xuất theo chiều dài/số cây.
-      </p>
       <SatTraVeChoXacNhan />
 
       {isLoading ? <LoadingState /> : listError ? <LoadErrorState error={listError} onRetry={() => { refetchSkus(); refetchOrders() }} /> : isMobile ? (
-        <MobileListCards emptyText="Không có lệnh nào" items={piGroups.map(g => ({ key: String(g.productionInvoiceId), onClick: () => setSelectedPi(g), title: <b>{g.products.join(', ') || '—'}</b>, meta: [{ label: 'Lệnh', value: <LenhCode piCode={g.piCode} /> }, { label: 'PO', value: poLabel(g) }] }))} />
+        <MobileListCards emptyText="Không có lệnh nào" metaInline items={piGroups.map(g => ({ key: String(g.productionInvoiceId), onClick: () => setSelectedPi(g), title: <b>{g.products.join(', ') || '—'}</b>, meta: [{ label: 'Lệnh', value: <LenhCode piCode={g.piCode} /> }, { label: 'PO', value: poLabel(g) }] }))} />
       ) : (
         <div style={{ ...tableWrap, ...tableScrollBox }}>
           <table style={tbl}>
             <colgroup>
               <col style={{ width: 130 }} />
-              <col style={{ width: 130 }} />
+              <col style={{ width: 170 }} />
               <col />
+              <col style={{ width: 36 }} />
             </colgroup>
             <thead>
               <tr style={{ ...stickyHeaderRow, textAlign: 'left' }}>
                 <th style={thStyle}>Lệnh</th>
                 <th style={thStyle}>PO</th>
                 <th style={thStyle}>Sản phẩm</th>
+                <th aria-hidden style={thStyle} />
               </tr>
             </thead>
             <tbody>
               {piGroups.map(g => (
-                <tr key={g.productionInvoiceId} {...focusAttr('PI_CODE', g.piCode)} onClick={() => setSelectedPi(g)} style={row}>
-                  <td style={{ ...tdStyle, fontWeight: 600, color: 'var(--text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <tr key={g.productionInvoiceId} {...focusAttr('PI_CODE', g.piCode)} onClick={() => setSelectedPi(g)} style={row}
+                  onMouseEnter={e => { e.currentTarget.style.background = 'var(--surface2)' }} onMouseLeave={e => { e.currentTarget.style.background = '' }}>
+                  <td style={{ ...tdStyle, fontWeight: 600, color: 'var(--text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     <LenhCode piCode={g.piCode} />
                   </td>
-                  <td style={{ ...tdStyle, color: 'var(--text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <td title={poLabel(g)} style={{ ...tdStyle, color: 'var(--text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {poLabel(g)}
                   </td>
                   <td style={{ ...tdStyle, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {g.products.join(', ')}
                   </td>
+                  <td style={{ ...tdStyle, textAlign: 'right' }}><ChevronRight size={16} color="var(--text3)" /></td>
                 </tr>
               ))}
               {piGroups.length === 0 && (
-                <tr><td colSpan={3} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">Không có lệnh nào</div></td></tr>
+                <tr><td colSpan={4} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">Không có lệnh nào</div></td></tr>
               )}
             </tbody>
           </table>

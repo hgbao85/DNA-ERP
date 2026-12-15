@@ -21,13 +21,14 @@ import LoadErrorState from '../../../components/LoadErrorState'
 import LoadingState from '../../../components/LoadingState'
 import Modal from '../../../components/Modal'
 import RefreshButton from '../../../components/RefreshButton'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { buttonStyle } from '../../../components/ui/Button'
+import { BossPageHeader } from '../Boss/bossUi'
 import { compactTh as th, compactTd as td, tableWrap } from '../../../styles/table'
 import { errMsg } from '../../../utils/errors'
 import { canWritePlanning } from '../../../utils/writeAccess'
 import { fmtDateTimeVN } from '../Boss/duyetDoiMoc'
 
-const btn: React.CSSProperties = { padding: '4px 10px', borderRadius: 6, fontSize: 12, cursor: 'pointer', border: '1px solid var(--border)', background: 'var(--surface)' }
+const btn: React.CSSProperties = buttonStyle('secondary', 'sm')
 
 type Target = { row: CancelledGoodsRow; kind: CancelledGoodsKind; available: number; label: string }
 
@@ -45,22 +46,21 @@ export default function HangSkuHuyPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-        <h2 style={{ ...pageTitle, margin: 0 }}>Hàng của SKU đã huỷ</h2>
-        <span style={{ flex: 1 }} />
-        <RefreshButton onRefresh={refetch} loading={isLoading} />
-      </div>
-      <p style={{ ...pageSubtitle, marginTop: 0, marginBottom: 16 }}>
-        Hàng đã đóng gói chuyển sang dòng SKU khác cùng sản phẩm, màu dây và vải nệm. Khung đã đan nằm ở tồn khung đan kho thành phẩm
-        (theo mảnh + màu dây), lệnh sau cần đúng loại tự lấy trước - không cần chuyển tay.
-      </p>
+      <BossPageHeader title="Hàng của SKU đã huỷ" actions={<RefreshButton onRefresh={refetch} loading={isLoading} />} />
+      <details style={{ marginTop: -8, marginBottom: 16, fontSize: 13, color: 'var(--text2)' }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách làm</summary>
+        <p style={{ margin: '6px 0 0' }}>
+          Hàng đã đóng gói chuyển sang dòng SKU khác cùng sản phẩm, màu dây và vải nệm. Khung đã đan nằm ở tồn khung đan kho thành phẩm
+          (theo mảnh + màu dây), lệnh sau cần đúng loại tự lấy trước - không cần chuyển tay.
+        </p>
+      </details>
       {notice && <div style={{ margin: '10px 0', padding: '10px 14px', borderRadius: 8, background: 'var(--bg-e8f5e9)', color: 'var(--fg-2e7d32)', fontSize: 13 }}>{notice}</div>}
       {error && !data ? (
         <LoadErrorState error={error} onRetry={refetch} />
       ) : isLoading && !data ? (
         <LoadingState />
       ) : rows.length === 0 ? (
-        <EmptyState icon={<PackageOpen size={28} style={{ opacity: 0.4, marginBottom: 8 }} />} message="Không có SKU đã huỷ nào còn hàng đã đóng gói hoặc khung đã đan." />
+        <EmptyState icon={<PackageOpen size={32} />} message="Không có SKU đã huỷ nào còn hàng đã đóng gói hoặc khung đã đan." />
       ) : (
         <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
           {rows.map(r => (

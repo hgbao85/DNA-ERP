@@ -88,7 +88,7 @@ function AddAllRow({ fix, isMobile, onAddItems }: { fix: CuttingBatchFixOptions;
     <div style={{ marginTop: 10, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
       {ids.length > 0 ? (
         <button type="button" onClick={() => onAddItems(ids)}
-          style={{ ...smallBtn(isMobile), border: 'none', background: 'var(--bg-2e7d32)', color: '#fff' }}>
+          style={{ ...smallBtn(isMobile), border: 'none', background: 'var(--module-accent-solid, var(--bg-2563eb))', color: '#fff' }}>
           <Check size={13} /> Thêm tất cả đơn gợi ý ({ids.length} đơn)
         </button>
       ) : (

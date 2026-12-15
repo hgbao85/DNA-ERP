@@ -20,7 +20,7 @@
  * (nút "Xem hướng dẫn cắt" trong CutBatchPanel) thay vì bắt chọn lại từ đầu.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronLeft, Ruler, AlertTriangle } from 'lucide-react'
+import { ChevronLeft, AlertTriangle } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import * as api from '../../../services/api'
 import { getPhoiProgress, type BePhoiProgressItem, type BeSteelIssue } from '../../../services/steel-issues-api'
@@ -36,7 +36,7 @@ import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { PatternMachineCell } from '../ProductionPlan/CuttingSolvePanel'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { pageTitle, pageSubtitle } from '../../../styles/typography'
+import { BossPageHeader } from '../Boss/bossUi'
 import PrintExportButton from '../../../components/PrintExportButton'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { useLenhCodeLookup } from '../../../components/LenhCode'
@@ -72,9 +72,11 @@ function buildPiOptions(issues: BeSteelIssue[]): PiOption[] {
   return [...seen.values()]
 }
 
-export default function HuongDanCatPage({ initialPiId, onConsumeInitialPi }: {
+export default function HuongDanCatPage({ initialPiId, onConsumeInitialPi, embedded = false }: {
   initialPiId?: string | null
   onConsumeInitialPi?: () => void
+  /** Nhúng trong "Xem các tổ" (đã có tiêu đề trang): không vẽ tiêu đề, câu dẫn gập vào "Cách làm". */
+  embedded?: boolean
 }) {
   const { data: issues, isLoading, error, refetch } = useFetch<BeSteelIssue[]>(() => api.getSteelIssuesByStatus(), [])
   const lenhOf = useLenhCodeLookup((issues ?? []).map(i => i.piCode))
@@ -105,15 +107,14 @@ export default function HuongDanCatPage({ initialPiId, onConsumeInitialPi }: {
   }, [])
 
   // Tiêu đề trang hiện cả lúc đang tải / lỗi (13/11/2026) - trước đây lỗi thay cả trang, mất tiêu đề, người dùng không biết đang ở màn nào.
-  const header = (
-    <>
-      <h2 style={{ ...pageTitle, marginBottom: 2, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-        <Ruler size={20} /> Hướng dẫn cắt
-      </h2>
-      <div style={{ ...pageSubtitle, marginBottom: 'var(--space-5)' }}>
-        Bảng cắt theo đúng phương án đã duyệt cho từng loại sắt — chọn PO/lệnh để xem chi tiết và xuất file in.
-      </div>
-    </>
+  const moTa = 'Bảng cắt theo đúng phương án đã duyệt cho từng loại sắt — chọn PO/lệnh để xem chi tiết và xuất file in.'
+  const header = embedded ? (
+    <details style={{ marginBottom: 12, fontSize: 13, color: 'var(--text2)' }}>
+      <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 12, color: 'var(--text2)' }}>Cách làm</summary>
+      <div style={{ maxWidth: 720, fontSize: 13, lineHeight: 1.5 }}>{moTa}</div>
+    </details>
+  ) : (
+    <BossPageHeader title="Hướng dẫn cắt" subtitle={moTa} />
   )
 
   if (isLoading) return <div>{header}<LoadingState /></div>
@@ -141,7 +142,7 @@ export default function HuongDanCatPage({ initialPiId, onConsumeInitialPi }: {
               const done = row ? phoiDoneLabel(row.phoiDoneAt) : null
               return (
                 <li key={p.productionInvoiceId}>
-                  <PiProgressCard title={<span style={{ fontFamily: 'monospace' }}>{p.poNumber}</span>}
+                  <PiProgressCard title={<span style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.poNumber}</span>}
                     status={done ?? (row && !row.complete ? stageMissingText(row, 'đoạn / mảnh') : null)} statusTone={done ? 'green' : 'amber'}
                     deadline={row?.deadline} percent={row ? row.percent : null} onClick={() => setSelPiId(p.productionInvoiceId)} />
                 </li>
@@ -184,7 +185,7 @@ function PiCuttingGuide({ pi, onBack }: { pi: PiOption; onBack: () => void }) {
         <button onClick={onBack} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface2)', color: 'var(--text)', cursor: 'pointer' }}>
           <ChevronLeft size={15} /> Quay lại
         </button>
-        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, fontFamily: 'monospace' }}>{pi.poNumber}</h2>
+        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{pi.poNumber}</h2>
         {/* Cùng 1 PO thường có nhiều loại sắt - xuất chung 1 file (mỗi vật tư 1 sheet) để in 1
             lần, thay vì bấm từng vật tư. Chỉ hiện khi có ≥2 vật tư, 1 vật tư thì nút riêng bên
             dưới đã đủ, thêm nút này chỉ dư thừa. */}

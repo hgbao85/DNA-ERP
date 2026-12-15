@@ -14,7 +14,9 @@ import { canReceiveAt } from '../../../types/warehouse-transfer'
 import { safeArr } from '../../../utils/array'
 import { errMsg } from '../../../utils/errors'
 import ReasonModal from '../../../components/ReasonModal'
-import { compactTh as th, compactTd as td, emptyBox } from '../../../styles/table'
+import { compactTh as th, compactTd as td } from '../../../styles/table'
+import EmptyState from '../../../components/EmptyState'
+import { buttonStyle } from '../../../components/ui/Button'
 
 interface Wh { id: string; name: string; code: string }
 
@@ -44,7 +46,7 @@ export function NhapNoiBoSection({ warehouseCode }: { warehouseCode: string }) {
   useRealtimeRefetch(['warehouse-transfers'], refetchPending)
 
   if (!canReceiveAt(warehouseCode) || !myWarehouse) {
-    return <div style={emptyBox}>Kho này không thuộc bước nhận trong chuỗi chuyển kho nội bộ</div>
+    return <EmptyState message="Kho này không thuộc bước nhận trong chuỗi chuyển kho nội bộ" />
   }
 
   const pending = safeArr(pendingData).filter(t => t.toWarehouseId === myWarehouse.id)
@@ -80,7 +82,7 @@ export function DoneTransfersPanel({ warehouseId }: { warehouseId: string | null
       <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>Phiếu chuyển kho đã nhận gần đây</h3>
       {err && <div style={{ fontSize: 12, color: 'var(--fg-dc2626, #dc2626)', marginBottom: 8 }}>{err}</div>}
       {mine.length === 0 ? (
-        <div style={emptyBox}>Chưa có phiếu nào đã nhận</div>
+        <EmptyState bare message="Chưa có phiếu nào đã nhận" />
       ) : (
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflowX: 'auto' }}>
           <table style={{ width: '100%', minWidth: 560, borderCollapse: 'collapse', fontSize: 13 }}>
@@ -96,12 +98,12 @@ export function DoneTransfersPanel({ warehouseId }: { warehouseId: string | null
             <tbody>
               {mine.map(t => (
                 <tr key={t.id} style={{ borderTop: '1px solid var(--border)' }}>
-                  <td style={{ ...td, fontWeight: 700, fontFamily: 'monospace' }}>{t.code}</td>
+                  <td style={{ ...td, fontWeight: 600, whiteSpace: 'nowrap' }}>{t.code}</td>
                   <td style={td}>{t.fromWarehouseName}</td>
                   <td style={td}>{t.toWarehouseName}</td>
-                  <td style={{ ...td, color: 'var(--text3)' }}>{t.confirmedAt ? new Date(t.confirmedAt).toLocaleDateString('vi-VN') : '—'}</td>
+                  <td style={{ ...td, color: 'var(--text2)' }}>{t.confirmedAt ? new Date(t.confirmedAt).toLocaleDateString('vi-VN') : '—'}</td>
                   <td style={td}>
-                    <button onClick={() => void reprint(t.id)} disabled={busy === t.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 10px', fontSize: 12, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text2)', cursor: busy === t.id ? 'wait' : 'pointer', whiteSpace: 'nowrap' }}>
+                    <button onClick={() => void reprint(t.id)} disabled={busy === t.id} style={{ ...buttonStyle('secondary', 'sm'), cursor: busy === t.id ? 'wait' : 'pointer' }}>
                       <Printer size={13} /> {busy === t.id ? 'Đang mở…' : 'In lại'}
                     </button>
                   </td>
@@ -201,7 +203,7 @@ function IncomingInbox({ pending, onChanged }: { pending: WarehouseTransfer[]; o
     <div style={{ marginBottom: 24 }}>
       <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>Nhập nội bộ — phiếu chuyển kho đang chờ nhận</h3>
       {pending.length === 0 ? (
-        <div style={emptyBox}>Không có phiếu chuyển kho nào đang chờ xác nhận</div>
+        <EmptyState bare message="Không có phiếu chuyển kho nào đang chờ xác nhận" />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {pending.map(t => {
@@ -212,7 +214,7 @@ function IncomingInbox({ pending, onChanged }: { pending: WarehouseTransfer[]; o
                   onClick={() => setExpandedId(isExpanded ? null : t.id)}
                   style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', cursor: 'pointer' }}
                 >
-                  <span style={{ fontWeight: 700, fontFamily: 'monospace', fontSize: 14 }}>{t.code}</span>
+                  <span style={{ fontWeight: 600, fontSize: 14, whiteSpace: 'nowrap' }}>{t.code}</span>
                   <span style={{ fontSize: 13, color: 'var(--text2)' }}>Từ: {t.fromWarehouseName}</span>
                   <span style={{ fontSize: 12, color: 'var(--text3)' }}>{t.items.length + t.pieceItems.length} vật tư</span>
                   {t.destinationOutdated && (
@@ -272,10 +274,10 @@ function IncomingInbox({ pending, onChanged }: { pending: WarehouseTransfer[]; o
                       <div style={{ padding: '8px 16px', fontSize: 12, color: 'var(--text2)', borderTop: '1px solid var(--border)' }}>Ghi chú: {t.note}</div>
                     )}
                     <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: '12px 16px', borderTop: '1px solid var(--border)', background: 'var(--surface2)' }}>
-                      <button onClick={() => printTransferSlip(t)} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '7px 12px', fontSize: 12, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer' }}>
+                      <button onClick={() => printTransferSlip(t)} style={buttonStyle('secondary', 'md')}>
                         <Printer size={13} /> In phiếu
                       </button>
-                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '7px 12px', fontSize: 12, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer' }}>
+                      <label style={buttonStyle('secondary', 'md')}>
                         <Paperclip size={13} /> Ảnh phiếu đã ký <span style={{ color: 'var(--fg-dc2626, #dc2626)' }}>*</span>
                         <input type="file" accept="image/*,application/pdf" multiple hidden onChange={e => { const fl = Array.from(e.target.files ?? []); setFiles(p => ({ ...p, [t.id]: [...(p[t.id] ?? []), ...fl] })); e.target.value = '' }} />
                       </label>
@@ -289,14 +291,14 @@ function IncomingInbox({ pending, onChanged }: { pending: WarehouseTransfer[]; o
                       <button
                         onClick={() => { setRejectModal(t); setRejectReason(''); setRejectError(null) }}
                         disabled={busy === t.id}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '8px 16px', background: 'var(--bg-fce4ec)', border: '1px solid var(--fg-ef9a9a)', borderRadius: 8, fontSize: 13, fontWeight: 600, color: 'var(--fg-c62828)', cursor: 'pointer' }}
+                        style={buttonStyle('danger', 'md')}
                       >
                         <XCircle size={14} /> Từ chối
                       </button>
                       <button
                         onClick={() => handleConfirm(t)}
                         disabled={busy === t.id}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 20px', fontSize: 13, fontWeight: 600, borderRadius: 8, border: 'none', background: 'var(--bg-2e7d32)', color: '#fff', cursor: busy === t.id ? 'not-allowed' : 'pointer', opacity: busy === t.id ? 0.7 : 1 }}
+                        style={{ ...buttonStyle('primary', 'md'), cursor: busy === t.id ? 'not-allowed' : 'pointer', opacity: busy === t.id ? 0.7 : 1 }}
                       >
                         <CheckCircle2 size={15} /> {busy === t.id ? 'Đang xử lý...' : 'Xác nhận nhận hàng'}
                       </button>
@@ -384,12 +386,12 @@ export function OutgoingTransfersPanel({ warehouseId, title = 'Phiếu đã gử
     )
   }
 
-  const btn = { display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 10px', fontSize: 12, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer', whiteSpace: 'nowrap' } as const
+  const btn = buttonStyle('secondary', 'sm')
   return (
     <div style={{ marginTop: 20 }}>
       <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>{title}</h3>
       {mine.length === 0 ? (
-        <div style={emptyBox}>Chưa có phiếu nào đang chờ</div>
+        <EmptyState bare message="Chưa có phiếu nào đang chờ" />
       ) : (
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflowX: 'auto' }}>
           <table style={{ width: '100%', minWidth: 560, borderCollapse: 'collapse', fontSize: 13 }}>
@@ -405,7 +407,7 @@ export function OutgoingTransfersPanel({ warehouseId, title = 'Phiếu đã gử
             <tbody>
               {mine.map(t => (
                 <tr key={t.id} style={{ borderTop: '1px solid var(--border)', verticalAlign: 'top' }}>
-                  <td style={{ ...td, fontWeight: 700, fontFamily: 'monospace' }}>{t.code}</td>
+                  <td style={{ ...td, fontWeight: 600, whiteSpace: 'nowrap' }}>{t.code}</td>
                   <td style={td}>
                     {t.toWarehouseName}
                     {t.destinationOutdated && (
@@ -417,15 +419,15 @@ export function OutgoingTransfersPanel({ warehouseId, title = 'Phiếu đã gử
                       <div style={{ marginTop: 4, fontSize: 12, color: msg[t.id].startsWith('Đã đổi') ? 'var(--fg-2e7d32)' : 'var(--fg-dc2626, #dc2626)' }}>{msg[t.id]}</div>
                     )}
                   </td>
-                  <td style={{ ...td, color: 'var(--text3)' }}>{[...t.items.map(it => `${it.materialName} (${it.quantity} ${it.unit})`), ...t.pieceItems.map(it => `${it.pieceName} (${it.quantity} mảnh)`)].join(', ')}</td>
-                  <td style={{ ...td, color: 'var(--text3)' }}>{new Date(t.createdAt).toLocaleDateString('vi-VN')}</td>
+                  <td style={{ ...td, color: 'var(--text2)' }}>{[...t.items.map(it => `${it.materialName} (${it.quantity} ${it.unit})`), ...t.pieceItems.map(it => `${it.pieceName} (${it.quantity} mảnh)`)].join(', ')}</td>
+                  <td style={{ ...td, color: 'var(--text2)' }}>{new Date(t.createdAt).toLocaleDateString('vi-VN')}</td>
                   <td style={td}>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       <button onClick={() => printTransferSlip(t)} style={btn}>
                         <Printer size={13} /> In phiếu
                       </button>
                       {t.productionInvoiceId && t.destinationOutdated && (
-                        <button onClick={() => doChangeDestination(t)} disabled={busy === t.id} style={{ ...btn, color: 'var(--bg-2563eb)', borderColor: 'var(--bg-2563eb)' }}>
+                        <button onClick={() => doChangeDestination(t)} disabled={busy === t.id} style={{ ...btn, color: 'var(--module-accent, var(--blue))', borderColor: 'var(--module-accent, var(--blue))' }}>
                           <ArrowRightLeft size={13} /> Đổi nơi nhận
                         </button>
                       )}
@@ -501,7 +503,7 @@ export function WorkshopMovePanel() {
           return (
             <div key={key} style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden', background: 'var(--surface)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', background: 'var(--surface2)', borderBottom: '1px solid var(--border)' }}>
-                <b style={{ fontFamily: 'monospace' }}>{p.lenhCode}</b>
+                <b style={{ fontWeight: 600 }}>{p.lenhCode}</b>
                 <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: p.part === 'STEEL' ? 'var(--bg-fef3c7, #fef3c7)' : 'var(--bg-e0f2fe, #e0f2fe)', color: p.part === 'STEEL' ? 'var(--fg-b45309)' : 'var(--fg-0369a1, #0369a1)' }}>
                   {p.part === 'STEEL' ? 'Sắt' : 'Vật tư khác'}
                 </span>
@@ -511,7 +513,7 @@ export function WorkshopMovePanel() {
                   ? <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-b45309)' }}>Chờ KHSX kiểm lại phương án cắt</span>
                   : (
                     <button onClick={() => void create(p)} disabled={busy === key}
-                      style={{ padding: '6px 14px', fontSize: 12, fontWeight: 600, border: 'none', borderRadius: 8, background: busy === key ? 'var(--surface2)' : 'var(--bg-2563eb)', color: busy === key ? 'var(--text3)' : '#fff', cursor: busy === key ? 'not-allowed' : 'pointer' }}>
+                      style={buttonStyle('primary', 'sm', busy === key)}>
                       {busy === key ? 'Đang lập…' : 'Lập phiếu chuyển'}
                     </button>
                   )}

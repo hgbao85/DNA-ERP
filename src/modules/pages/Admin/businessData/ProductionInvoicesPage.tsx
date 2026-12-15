@@ -4,6 +4,7 @@ import { Factory } from 'lucide-react'
 import { getProductionInvoices, recomputeNonSteelPurchase } from '../../../../services/api'
 import { errMsg } from '../../../../utils/errors'
 import { Chip, type Tone } from '../../Boss/bossUi'
+import { buttonStyle } from '../../../../components/ui/Button'
 import AdminReadOnlyList, { type AdminReadOnlyListConfig } from '../shared/AdminReadOnlyList'
 
 interface ProductionInvoice {
@@ -57,7 +58,7 @@ function RecomputeNonSteelButton({ pi }: { pi: ProductionInvoice }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
       <button onClick={e => { e.stopPropagation(); void run() }} disabled={busy}
         title="Chạy lại bước sau khi Sếp duyệt cho cả lệnh: duyệt phương án cắt tính trước (nếu còn chưa duyệt) + tạo dòng mua vật tư tiêu hao, pat, chân nhôm - không tạo dòng trùng"
-        style={{ padding: '4px 10px', fontSize: 12, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: busy ? 'var(--text3)' : 'var(--text)', cursor: busy ? 'not-allowed' : 'pointer' }}>
+        style={buttonStyle('secondary', 'sm', busy)}>
         {busy ? 'Đang tạo…' : 'Tạo lại'}
       </button>
       {msg && <span style={{ fontSize: 11, color: msg.ok ? 'var(--fg-2e7d32)' : 'var(--fg-dc2626, #dc2626)' }}>{msg.text}</span>}

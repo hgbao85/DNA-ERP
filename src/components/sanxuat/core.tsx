@@ -131,7 +131,13 @@ export const dateVN = (iso: string) => {
   const d = new Date(iso)
   return isNaN(d.getTime()) ? '—' : d.toLocaleDateString('vi-VN')
 }
-export const timeVN = (iso: string) => new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })
+// Cố định dạng "dd/MM HH:mm" (D-06, 14/12/2026): trước đây giờ đứng trước, ngày dùng gạch ngang tuỳ trình duyệt.
+export const timeVN = (iso: string) => {
+  const d = new Date(iso)
+  if (isNaN(d.getTime())) return '—'
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
 const minutesSince = (iso: string | null) => iso == null ? Infinity : Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
 
 const lineStats = (lines: ProcLine[]) => {
