@@ -8,6 +8,7 @@ import SearchableSelect from '../../../components/SearchableSelect'
 import Modal from '../../../components/Modal'
 import { useFetch } from '../../../hooks/useFetch'
 import { useConfirm } from '../../../hooks/useConfirm'
+import { buttonStyle } from '../../../components/ui/Button'
 import { useMaterialGroupIds } from '../../../hooks/useMaterialGroupIds'
 import * as api from '../../../services/api'
 import { useAuth } from '../../../context/AuthContext'
@@ -242,6 +243,33 @@ export default function SpecSteelPage({ subTab }: {
   const steelSubGroupOf = (g: ManhChildGroup) => STEEL_SUB_GROUP_OF[g]
 
   const findPf = (id: string) => skus.find(pf => pf.id === id)
+  // 15/12/2026: mã đã duyệt được tài khoản định mức "Mở lại để sửa" (BE giữ bản đang dùng tới khi Sếp duyệt bản mới).
+  const reopenedOf = (id: string) => !!findPf(id)?.reopened
+  const [reopenBusy, setReopenBusy] = useState(false)
+  const [reopenError, setReopenError] = useState<string | null>(null)
+  const reopenManh = (id: string) => ask({
+    title: 'Mở lại mã đã duyệt để sửa?',
+    message: 'Định mức mảnh đang dùng vẫn chạy cho lệnh sản xuất và bán hàng. Sửa xong bấm "Gửi phê duyệt": KHSX duyệt lại phần mảnh rồi Sếp duyệt - lúc đó định mức mới mới thay định mức cũ (lệnh đang chạy vẫn giữ số cũ). Đổi ý thì bấm "Huỷ sửa lại".',
+    confirmLabel: 'Mở lại để sửa',
+    cancelLabel: 'Không',
+  }, async () => {
+    setReopenBusy(true); setReopenError(null)
+    try { patchSku(await api.reopenSkuQuota(id, 'manh')) }
+    catch (e) { setReopenError(e instanceof Error ? e.message : 'Không mở lại được') }
+    finally { setReopenBusy(false) }
+  })
+  const cancelReopen = (id: string) => ask({
+    title: 'Huỷ sửa lại?',
+    message: 'Bỏ toàn bộ phần đang sửa (cả mảnh lẫn chi tiết nếu đã mở), mã trở về đã duyệt với định mức đang dùng.',
+    confirmLabel: 'Huỷ sửa lại',
+    cancelLabel: 'Không',
+    danger: true,
+  }, async () => {
+    setReopenBusy(true); setReopenError(null)
+    try { patchSku(await api.cancelSkuReopen(id)); setSelectedBom(null) }
+    catch (e) { setReopenError(e instanceof Error ? e.message : 'Không huỷ được') }
+    finally { setReopenBusy(false) }
+  })
 
   // ── Định mức (mảnh) — Sku thật (manhData.pieces / manhEntryMeta / manhReviewStatus) ────────
   // Mảnh là bước nhập đầu tiên trong flow hiện tại nên hiện luôn cho mọi SKU chưa DRAFT.
@@ -792,9 +820,9 @@ export default function SpecSteelPage({ subTab }: {
           {isMobile ? (
             <MobileListCards
               emptyText="Không có SKU nào."
-              items={manhBoms.filter(b => `${b.ten} ${b.maKhachHang}`.toLowerCase().includes(manhBomSearch.toLowerCase()) && (manhBomStatus(b.id) !== 'approved' || isAdmin)).map(item => {
+              items={manhBoms.filter(b => `${b.ten} ${b.maKhachHang}`.toLowerCase().includes(manhBomSearch.toLowerCase())).map(item => {
                 const st = manhBomStatus(item.id)
-                const rejectReason = st === 'rejected' ? findPf(item.id)?.manhReviewStatus?.reason : undefined
+                const rejectReason = st === 'rejected' && !reopenedOf(item.id) ? findPf(item.id)?.manhReviewStatus?.reason : undefined
                 const draft = (() => { const pf = findPf(item.id); return !!pf && resolveManhSource(pf).isDraft })()
                 return {
                   key: item.id,
@@ -805,8 +833,9 @@ export default function SpecSteelPage({ subTab }: {
                     
                     {rejectReason && <div style={{ color: 'var(--fg-c62828)', fontStyle: 'italic' }}>{rejectReason}</div>}
                   </>,
-                  badge: st === 'approved' ? <Chip tone="ok">✓ Đã duyệt (Admin ghi đè)</Chip>
-                    : st === 'pending' ? <Chip tone="warn">⏳ Chờ duyệt</Chip>
+                  badge: st === 'approved' ? <Chip tone="ok">{isAdmin ? '✓ Đã duyệt (Admin ghi đè)' : '✓ Đã duyệt'}</Chip>
+                    : st === 'pending' ? <Chip tone="warn">{reopenedOf(item.id) ? '⏳ Chờ duyệt (sửa lại)' : '⏳ Chờ duyệt'}</Chip>
+                    : st === 'rejected' && reopenedOf(item.id) ? <Chip tone="info">Đang sửa lại</Chip>
                     : st === 'rejected' ? <Chip tone="danger">✕ Bị từ chối</Chip>
                     : <Chip tone="info">{draft ? 'Đang nhập (nháp)' : 'Chờ nhập'}</Chip>,
                   aside: <ChevronRight size={16} color="var(--text3)" />,
@@ -824,9 +853,9 @@ export default function SpecSteelPage({ subTab }: {
                 </tr>
               </thead>
               <tbody>
-                {manhBoms.filter(b => `${b.ten} ${b.maKhachHang}`.toLowerCase().includes(manhBomSearch.toLowerCase()) && (manhBomStatus(b.id) !== 'approved' || isAdmin)).map(item => {
+                {manhBoms.filter(b => `${b.ten} ${b.maKhachHang}`.toLowerCase().includes(manhBomSearch.toLowerCase())).map(item => {
                   const st = manhBomStatus(item.id)
-                  const rejectReason = st === 'rejected' ? findPf(item.id)?.manhReviewStatus?.reason : undefined
+                  const rejectReason = st === 'rejected' && !reopenedOf(item.id) ? findPf(item.id)?.manhReviewStatus?.reason : undefined
                   return (
                   <tr key={item.id} {...focusAttr('SKU', item.id)}
                     onClick={() => openBom(item)}
@@ -844,9 +873,11 @@ export default function SpecSteelPage({ subTab }: {
                     <td style={{ padding: '12px 14px', color: 'var(--text2)' }}>{item.thoiGian}</td>
                     <td style={{ padding: '12px 14px' }}>
                       {st === 'approved'
-                        ? <span style={{ background: 'var(--bg-e8f5e9)', color: 'var(--fg-2e7d32)', padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600 }}>✓ Đã duyệt (Admin ghi đè)</span>
+                        ? <span style={{ background: 'var(--bg-e8f5e9)', color: 'var(--fg-2e7d32)', padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600 }}>{isAdmin ? '✓ Đã duyệt (Admin ghi đè)' : '✓ Đã duyệt'}</span>
                         : st === 'pending'
-                        ? <span style={{ background: 'var(--bg-fff3e0)', color: 'var(--fg-e65100)', padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600 }}>⏳ Chờ duyệt</span>
+                        ? <span style={{ background: 'var(--bg-fff3e0)', color: 'var(--fg-e65100)', padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600 }}>{reopenedOf(item.id) ? '⏳ Chờ duyệt (sửa lại)' : '⏳ Chờ duyệt'}</span>
+                        : st === 'rejected' && reopenedOf(item.id)
+                        ? <span style={{ background: 'var(--bg-eef2ff)', color: 'var(--fg-3949ab)', padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600 }}>Đang sửa lại</span>
                         : st === 'rejected'
                         ? <span style={{ background: 'var(--bg-ffebee)', color: 'var(--fg-c62828)', padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600 }}>✕ Bị từ chối</span>
                         : <span style={{ background: 'var(--bg-eef2ff)', color: 'var(--fg-3949ab)', padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600 }}>{(() => { const pf = findPf(item.id); return !!pf && resolveManhSource(pf).isDraft })() ? 'Đang nhập (nháp)' : 'Chờ nhập'}</span>
@@ -943,7 +974,13 @@ export default function SpecSteelPage({ subTab }: {
             </div>
           )}
 
-          {manhSt === 'rejected' && (
+          {manhSt === 'rejected' && reopenedOf(selectedBom.id) && (
+            <div style={{ padding: '10px 16px', background: 'var(--bg-eef2ff)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', marginBottom: 16, fontSize: 13, color: 'var(--text)' }}>
+              <strong>Đang sửa lại mã đã duyệt.</strong>{' '}Sửa xong bấm &quot;Gửi phê duyệt&quot; - KHSX rồi Sếp duyệt lại. Tới lúc đó định mức cũ vẫn chạy cho lệnh và bán hàng.
+            </div>
+          )}
+
+          {manhSt === 'rejected' && !reopenedOf(selectedBom.id) && (
             <div style={{ padding: '10px 16px', background: 'var(--bg-fff5f5)', border: '1px solid var(--fg-fca5a5)', borderRadius: 'var(--radius-lg)', marginBottom: 16 }}>
               <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--fg-dc2626)' }}>⚠ KHSX đã từ chối — vui lòng chỉnh sửa và gửi lại</div>
               {findPf(selectedBom.id)?.manhReviewStatus?.reason && (
@@ -1461,29 +1498,49 @@ export default function SpecSteelPage({ subTab }: {
                   <span style={{ fontSize: 13, color: 'var(--fg-2e7d32)', fontWeight: 600 }}>
                     ✓ Đã được duyệt
                   </span>
-                  <button onClick={() => setSelectedBom(null)} style={{
-                    padding: '7px 14px', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
-                    background: 'var(--surface)', cursor: 'pointer', fontSize: 13, color: 'var(--text2)',
-                  }}>Quay lại danh sách</button>
+                  {reopenError && <span style={{ fontSize: 12, color: 'var(--fg-c62828)', flex: '1 1 100%' }}>{reopenError}</span>}
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button onClick={() => setSelectedBom(null)} style={buttonStyle('secondary', 'md')}>Quay lại danh sách</button>
+                    <button
+                      onClick={() => reopenManh(selectedBom.id)}
+                      disabled={reopenBusy}
+                      title="Thêm màu dây / sửa định mức mảnh của mã đã duyệt - KHSX và Sếp duyệt lại"
+                      style={buttonStyle('primary', 'md', reopenBusy)}
+                    >{reopenBusy ? 'Đang mở...' : 'Mở lại để sửa'}</button>
+                  </div>
                 </>
               ) : manhSt === 'pending' && !isAdmin ? (
                 <>
                   <span style={{ fontSize: 13, color: 'var(--fg-e65100)', fontWeight: 600 }}>
-                    ⏳ Đã gửi phê duyệt — chờ KHSX duyệt
+                    ⏳ Đã gửi phê duyệt — chờ KHSX duyệt{reopenedOf(selectedBom.id) ? ' (sửa lại mã đã duyệt — định mức cũ vẫn chạy tới khi Sếp duyệt)' : ''}
                   </span>
-                  <button onClick={() => setSelectedBom(null)} style={{
-                    padding: '7px 14px', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
-                    background: 'var(--surface)', cursor: 'pointer', fontSize: 13, color: 'var(--text2)',
-                  }}>Quay lại danh sách</button>
+                  {reopenError && <span style={{ fontSize: 12, color: 'var(--fg-c62828)', flex: '1 1 100%' }}>{reopenError}</span>}
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button onClick={() => setSelectedBom(null)} style={buttonStyle('secondary', 'md')}>Quay lại danh sách</button>
+                    {reopenedOf(selectedBom.id) && (
+                      <button onClick={() => cancelReopen(selectedBom.id)} disabled={reopenBusy}
+                        style={{ ...buttonStyle('ghost', 'md', reopenBusy), color: 'var(--fg-c62828)' }}>Huỷ sửa lại</button>
+                    )}
+                  </div>
                 </>
               ) : (
                 <>
                   {submitManhError && (
                     <span style={{ fontSize: 12, color: 'var(--fg-c62828)', flex: '1 1 100%' }}>{submitManhError}</span>
                   )}
-                  {isAdmin && (manhSt === 'approved' || manhSt === 'pending') && (
+                  {reopenedOf(selectedBom.id) && (
+                    <span style={{ fontSize: 12, color: 'var(--text2)', flex: '1 1 100%', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                      Đang sửa lại mã đã duyệt — định mức cũ vẫn chạy cho lệnh và bán hàng tới khi KHSX + Sếp duyệt bản này.
+                      <button onClick={() => cancelReopen(selectedBom.id)} disabled={reopenBusy}
+                        style={{ ...buttonStyle('ghost', 'sm', reopenBusy), color: 'var(--fg-c62828)' }}>Huỷ sửa lại</button>
+                    </span>
+                  )}
+                  {reopenError && <span style={{ fontSize: 12, color: 'var(--fg-c62828)', flex: '1 1 100%' }}>{reopenError}</span>}
+                  {/* Admin chỉ ghi đè thẳng khi SKU ĐÃ DUYỆT (bản định mức đang dùng). SKU đang chờ duyệt / đang sửa lại thì Admin gửi
+                      cũng đi luồng duyệt thường (BE resolveNonDraftOrAdminOverride) - không hiện cảnh báo ghi đè. */}
+                  {isAdmin && manhSt === 'approved' && findPf(selectedBom.id)?.status === 'APPROVED' && (
                     <span style={{ fontSize: 12, color: 'var(--fg-e65100)', flex: '1 1 100%' }}>
-                      ⚠ SKU này đã {manhSt === 'approved' ? 'được duyệt' : 'nộp, đang chờ duyệt'} — sửa và gửi sẽ ghi đè trực tiếp, không cần duyệt lại.
+                      ⚠ SKU này đã được duyệt — sửa và gửi sẽ ghi đè trực tiếp, không cần duyệt lại.
                     </span>
                   )}
                   {wiresMissingQty.length > 0 && (
@@ -1525,7 +1582,7 @@ export default function SpecSteelPage({ subTab }: {
                         cursor: totalChildren > 0 && !savingManh && wiresMissingQty.length === 0 && unlistedWires.length === 0 ? 'pointer' : 'not-allowed',
                         opacity: savingManh ? 0.7 : 1,
                       }}
-                    >{savingManh ? 'Đang gửi...' : (manhSt === 'approved' && isAdmin) ? 'Ghi đè định mức →' : 'Gửi phê duyệt →'}</button>
+                    >{savingManh ? 'Đang gửi...' : (manhSt === 'approved' && isAdmin && findPf(selectedBom.id)?.status === 'APPROVED') ? 'Ghi đè định mức →' : 'Gửi phê duyệt →'}</button>
                   </div>
                 </>
               )}

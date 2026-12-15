@@ -443,8 +443,9 @@ export default function SKUReviewPage({ embedded = false }: { embedded?: boolean
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {displayed.map(pf => (
             <SkuMobileCard key={pf.id} pf={pf} onClick={() => setSelectedPf(pf)}
-              note={(pf.bossRejectReason || showLoadContMissingTag(pf.status, pf.containerLoad)) && (
+              note={(pf.bossRejectReason || pf.reopened || showLoadContMissingTag(pf.status, pf.containerLoad)) && (
                 <>
+                  {pf.reopened && <div style={{ marginTop: 4 }}><span style={{ display: 'inline-block', padding: '2px 8px', fontSize: 11, fontWeight: 700, borderRadius: 20, background: 'var(--bg-eef2ff)', color: 'var(--fg-3949ab)', whiteSpace: 'nowrap' }}>Sửa lại mã đã duyệt</span></div>}
                   {pf.bossRejectReason && (
                     <div style={{ marginTop: 4, fontSize: 12, color: 'var(--fg-dc2626)', fontStyle: 'italic', wordBreak: 'break-word' }}>⚠ Sếp từ chối: {pf.bossRejectReason}</div>
                   )}
@@ -493,6 +494,7 @@ export default function SKUReviewPage({ embedded = false }: { embedded?: boolean
                   <td style={{ ...tdStyle, fontWeight: 600, color: 'var(--text3)' }}>{pf.id}</td>
                   <td style={{ ...tdStyle, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     <span style={{ fontWeight: 600 }}>{pf.mfgProduct?.name}</span>
+                    {pf.reopened && <div style={{ marginTop: 2 }}><span style={{ display: 'inline-block', padding: '2px 8px', fontSize: 11, fontWeight: 700, borderRadius: 20, background: 'var(--bg-eef2ff)', color: 'var(--fg-3949ab)', whiteSpace: 'nowrap' }}>Sửa lại mã đã duyệt</span></div>}
                     {pf.bossRejectReason && (
                       <div style={{ marginTop: 2, fontSize: 11, color: 'var(--fg-dc2626)', fontStyle: 'italic', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         ⚠ Sếp từ chối: {pf.bossRejectReason}

@@ -152,6 +152,8 @@ interface BeSku {
   } | null;
   manhForwardedAt: string | null;
   detailForwardedAt: string | null;
+  /** 15/12/2026: đang sửa lại mã đã duyệt (bản định mức cũ vẫn chạy tới khi Sếp duyệt bản mới). BE cũ chưa có -> undefined. */
+  reopened?: boolean;
   bossRejectReason: string | null;
   createdById: string;
   createdAt: string;
@@ -289,6 +291,7 @@ function toSku(pf: BeSku): Sku {
     note: pf.note,
     manhForwardedAt: pf.manhForwardedAt,
     detailForwardedAt: pf.detailForwardedAt,
+    reopened: pf.reopened ?? false,
     bossRejectReason: pf.bossRejectReason,
     customerName: pf.customerName,
     imageUrl: pf.imageUrl,
@@ -579,6 +582,17 @@ export async function getSkuHistory(id: number | string): Promise<AuditLogEntry[
     at: r.at,
     note: r.note ?? undefined,
   }));
+}
+
+/** 15/12/2026: tài khoản định mức mở lại mã ĐÃ DUYỆT để sửa 1 nhánh - sửa xong KHSX + Sếp duyệt lại; bản đang dùng vẫn
+ *  chạy tới khi Sếp duyệt bản mới. */
+export async function reopenSkuQuota(id: number | string, track: 'manh' | 'detail'): Promise<Sku> {
+  return toSku(await http.post<BeSku>(`/skus/${id}/${track}-quota/reopen`));
+}
+
+/** Huỷ sửa lại: bỏ bản đang sửa, mã về đã duyệt với định mức đang dùng. */
+export async function cancelSkuReopen(id: number | string): Promise<Sku> {
+  return toSku(await http.post<BeSku>(`/skus/${id}/reopen/cancel`));
 }
 
 export async function approvePartsSku(id: number | string): Promise<Sku> {

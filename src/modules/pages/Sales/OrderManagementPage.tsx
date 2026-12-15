@@ -129,7 +129,7 @@ export default function OrderManagementPage() {
   const skuOptions = (() => {
     const byId = new Map<string, { id: string; code: string; name: string; customerName: string }>()
     for (const pf of skus ?? []) {
-      if (pf.status === 'APPROVED' && pf.mfgProduct && skuBelongsToCustomer(pf, selectedCustomerName)) {
+      if ((pf.status === 'APPROVED' || !!pf.reopened) && pf.mfgProduct && skuBelongsToCustomer(pf, selectedCustomerName)) {
         byId.set(pf.mfgProduct.id, {
           id: pf.mfgProduct.id,
           code: pf.mfgProduct.factoryCode,
@@ -147,7 +147,7 @@ export default function OrderManagementPage() {
     const key = customerName.trim().toLowerCase()
     if (!key) return []
     return (skus ?? []).filter((pf) =>
-      pf.status === 'APPROVED' && !pf.exportOrderId && pf.mfgProduct &&
+      (pf.status === 'APPROVED' || !!pf.reopened) && !pf.exportOrderId && pf.mfgProduct &&
       (pf.customerName ?? '').trim().toLowerCase() === key
     )
   }
@@ -155,7 +155,7 @@ export default function OrderManagementPage() {
   // Đổi khách hàng thì bỏ các dòng đã chọn SKU của khách khác (dòng trống giữ nguyên) - tránh lên đơn lẫn SKU giữa 2 khách.
   const keepItemsOfCustomer = (items: ItemDraft[], customerName: string): ItemDraft[] => {
     const key = customerName.trim().toLowerCase()
-    const allowed = new Set((skus ?? []).filter(pf => pf.status === 'APPROVED' && pf.mfgProduct && skuBelongsToCustomer(pf, key)).map(pf => pf.mfgProduct!.id))
+    const allowed = new Set((skus ?? []).filter(pf => (pf.status === 'APPROVED' || !!pf.reopened) && pf.mfgProduct && skuBelongsToCustomer(pf, key)).map(pf => pf.mfgProduct!.id))
     const kept = items.filter(it => !it.mfgProductId || allowed.has(it.mfgProductId))
     return kept.length > 0 ? kept : [{ ...EMPTY_ITEM }]
   }
