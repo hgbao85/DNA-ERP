@@ -18,7 +18,7 @@ export const salesGroup: GuideGroup = {
       roles: ['sales'],
       purpose: 'Ghi nhận một đơn đặt hàng mới của khách vào hệ thống, làm điểm khởi đầu cho toàn bộ chuỗi sản xuất.',
       preconditions: [
-        'Khách hàng đã có trong danh mục (mục "Quản lí khách hàng") — có thể tạo nhanh nếu chưa có.',
+        'Khách hàng đã có trong danh mục (mục "Quản lý khách hàng") — có thể tạo nhanh nếu chưa có.',
         'Sản phẩm (SKU — mã sản phẩm) muốn bán phải đã được Giám đốc duyệt định mức xong — chỉ những SKU này hiện trong danh sách chọn.',
       ],
       screenshot: '/guide-screens/sales-tao-po.png',
@@ -30,7 +30,7 @@ export const salesGroup: GuideGroup = {
         buttons: ['Thêm SKU', 'Hủy', 'Lưu'],
       },
       steps: [
-        'Bấm "Tạo PO" ở tab Quản lí đơn hàng.',
+        'Bấm "Tạo PO" ở tab Quản lý đơn hàng.',
         'Nhập Mã đơn hàng (bắt buộc, không được trùng với đơn khác).',
         'Chọn Khách hàng (bắt buộc). Nếu khách đã có sẵn SKU đã duyệt gắn riêng và chưa gắn PO nào, hệ thống tự điền vào bảng SKU bên dưới.',
         'Với mỗi dòng: chọn SKU (chỉ chọn được SKU đã duyệt; danh sách hiện kèm tên khách hàng vì hai khách có thể trùng mã SKU — chọn đúng dòng của khách mình), nhập Hạn giao và Tổng số — cả hai đều BẮT BUỘC cho từng dòng. Bấm "Thêm SKU" nếu đơn có nhiều sản phẩm.',
@@ -63,7 +63,7 @@ export const salesGroup: GuideGroup = {
       purpose: 'Theo dõi tiến độ sản xuất/giao hàng của từng đơn, đánh dấu đã nhận cọc.',
       screenshot: '/guide-screens/sales-theo-doi-po.png',
       mock: {
-        title: 'Quản lí đơn hàng',
+        title: 'Quản lý đơn hàng',
         columns: ['PO', 'Khách hàng', 'SKU', 'Số lượng', 'Hạn giao', 'Trạng thái', 'Xác nhận cọc'],
         rows: [['PO-2026-014', 'Công ty ABC', '2 SKU', '250', '30/09/2026', '1 xong · 1 chưa xong', 'Đã xác nhận cọc']],
         buttons: ['Tạo PO'],

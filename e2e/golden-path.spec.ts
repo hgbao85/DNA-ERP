@@ -85,7 +85,7 @@ test.describe('Golden path', () => {
       const ctx = await browser.newContext();
       const page = await ctx.newPage();
       await uiLogin(page, 'sales');
-      await expect(page.getByText('Quản lí đơn hàng')).toBeVisible();
+      await expect(page.getByText('Quản lý đơn hàng')).toBeVisible();
 
       await page.getByRole('button', { name: 'Tạo PO' }).click();
       await expect(page.getByText('Tạo PO mới')).toBeVisible();

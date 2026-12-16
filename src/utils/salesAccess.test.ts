@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { canWriteSalesOrders } from './salesAccess'
 
-// 20/11/2026 (E2E-4): luật ẩn nút ghi ở Quản lí đơn hàng bám @RequireRole(SALES_STAFF, ADMIN) của BE.
+// 20/11/2026 (E2E-4): luật ẩn nút ghi ở Quản lý đơn hàng bám @RequireRole(SALES_STAFF, ADMIN) của BE.
 describe('canWriteSalesOrders', () => {
   it('Giám đốc (BOSS) hoặc chưa đăng nhập thì không được ghi', () => {
     expect(canWriteSalesOrders({ role: 'BOSS', isSale: false })).toBe(false)

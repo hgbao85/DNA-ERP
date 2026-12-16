@@ -87,7 +87,7 @@ export default function CustomerManagementPage({ readOnly = false }: { readOnly?
   return (
     <div>
       <BossPageHeader
-        title="Quản lí khách hàng"
+        title="Quản lý khách hàng"
         subtitle={`${customers?.length ?? 0} khách hàng`}
         actions={!readOnly && (
           <button onClick={openNew} style={buttonStyle('primary', isMobile ? 'lg' : 'md')}>

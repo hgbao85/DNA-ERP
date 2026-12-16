@@ -39,9 +39,9 @@ export default function SalesApp({ onBack }: Props) {
   const groups: ShellNavGroup[] = [{
     key: 'sales',
     items: [
-      { id: 'orders',    label: 'Quản lí đơn hàng',  icon: <ClipboardList size={16} />, badge: workQueue.salesReadyToShip },
+      { id: 'orders',    label: 'Quản lý đơn hàng',  icon: <ClipboardList size={16} />, badge: workQueue.salesReadyToShip },
       { id: 'bookings',  label: 'Lịch xuất hàng',     icon: <CalendarDays size={16} /> }, // Phần A – Đợt 10a
-      { id: 'customers', label: 'Quản lí khách hàng', icon: <Users size={16} /> },
+      { id: 'customers', label: 'Quản lý khách hàng', icon: <Users size={16} /> },
       { id: 'history',   label: 'Lịch sử mua hàng',   icon: <History size={16} /> },
       ...(vtk?.enabled || tab === 'hang-chua-ro-po'
         ? [{ id: 'hang-chua-ro-po', label: 'Hàng chưa rõ PO', icon: <PackageSearch size={16} /> }]

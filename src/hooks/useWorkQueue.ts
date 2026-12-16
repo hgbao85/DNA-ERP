@@ -27,7 +27,7 @@ import { WORK_QUEUE_DEBOUNCE_MS, workQueueTopics } from './workQueueTopics'
  *     'production-invoices'. qlsxProductionQueue còn cộng thêm countNeedsAction() (CuttingProposal
  *     DRAFT/FAILED cần duyệt tay) -> topic 'cutting-proposals'.
  *   - salesReadyToShip = số ĐƠN có ít nhất 1 dòng SKU sẵn sàng giao (SalesOrdersService.countReadyToShip,
- *     "Hoàn thành = đóng gói đủ VÀ QLSX bấm Kết thúc"); màn Quản lí đơn hàng có chip "Sẵn sàng giao".
+ *     "Hoàn thành = đóng gói đủ VÀ QLSX bấm Kết thúc"); màn Quản lý đơn hàng có chip "Sẵn sàng giao".
  *     Phụ thuộc CẢ 3: 'sales-orders' (shippedQty), 'packaging-issues'
  *     (đóng gói đủ), 'production-orders' (QLSX bấm Kết thúc).
  * qlsxAwaitingFinish = số SKU đóng gói đủ chờ QLSX bấm "Kết thúc".
