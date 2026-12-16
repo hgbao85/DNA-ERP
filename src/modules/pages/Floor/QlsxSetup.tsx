@@ -492,9 +492,8 @@ function AddWorker({ workshops, scopedWorkshopId, onDone, onCancel }: {
   const [pickedWorkshop, setPickedWorkshop] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  // Không còn tổ Chuyền kiểm / Đóng gói (chốt 09/12); KCS chuyền kiểm chỉ khi BE bật công tắc quét.
-  const ckDg = useCkDgEnabled() === true
-  const stages = accountStageOptions(ckDg)
+  // Không còn tổ Chuyền kiểm / Đóng gói (chốt 09/12); tổ KCS chuyền kiểm luôn chọn được.
+  const stages = accountStageOptions(false)
   const wsRule = workshopFieldRule(stage, scopedWorkshopId)
   const workshopId = scopedWorkshopId ?? pickedWorkshop
   const problem = createWorkerError({ firstName, username, password, stage, fgWarehouseCode: '', workshopId, scopedWorkshopId })
@@ -539,8 +538,7 @@ function AddWorker({ workshops, scopedWorkshopId, onDone, onCancel }: {
 
 /** Sửa tổ / kho thành phẩm của công nhân đã có. */
 function EditWorkerModal({ w, fgWarehouses, onClose, onDone }: { w: BeFloorWorker; fgWarehouses: BeWarehouse[]; onClose: () => void; onDone: () => void }) {
-  const ckDg = useCkDgEnabled() === true
-  const stages = accountStageOptions(ckDg || w.stage === 'KCS_CHUYEN_KIEM', w.stage)
+  const stages = accountStageOptions(false, w.stage)
   const [stage, setStage] = useState<FloorAccountStage>(w.stage ?? 'PHOI')
   const [fgCode, setFgCode] = useState(w.fgWarehouseCode ?? '')
   const [busy, setBusy] = useState(false)

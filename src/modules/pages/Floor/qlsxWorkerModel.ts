@@ -16,12 +16,12 @@ export const needsFgWarehouse = (s: FloorAccountStage | null | undefined): boole
 /**
  * Danh sách tổ chọn được (chốt 09/12: chuyền kiểm / đóng gói không ghi tên công nhân): Phôi, Hàn, Sơn luôn có;
  * Chuyền kiểm / Đóng gói KHÔNG đưa vào, trừ khi công nhân đang ở đúng tổ đó (`currentStage`) để còn hiện đúng tổ hiện tại;
- * KCS chuyền kiểm chỉ khi công tắc quét bật.
+ * KCS chuyền kiểm luôn có ở cuối (ghi mảnh lỗi chuyền kiểm dùng được kể cả khi công tắc quét tắt).
  */
-export function accountStageOptions(ckDgScanOn: boolean, currentStage?: FloorAccountStage | null): FloorAccountStage[] {
+export function accountStageOptions(_ckDgScanOn?: boolean, currentStage?: FloorAccountStage | null): FloorAccountStage[] {
   const list: FloorAccountStage[] = [...BASE_STAGES]
   if (currentStage && needsFgWarehouse(currentStage)) list.push(currentStage)
-  return ckDgScanOn ? [...list, 'KCS_CHUYEN_KIEM'] : list
+  return [...list, 'KCS_CHUYEN_KIEM']
 }
 
 /** Câu báo lỗi của mật khẩu QLSX đặt; null = được. */

@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { DoneTransfersPanel, OutgoingTransfersPanel, WorkshopMovePanel } from './InternalTransferSections'
 import PhieuXuatPage from './PhieuXuatPage'
 import { IssueSlipCartProvider } from './IssueSlipCart'
@@ -27,6 +27,11 @@ import XuatHangBookingSection from './XuatHangBookingSection'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
 import { useRetrySafeKey } from '../../../hooks/useRetrySafeKey'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useAuth } from '../../../context/AuthContext'
+import { switchWarehouse } from '../../../services/auth-api'
+import Button from '../../../components/ui/Button'
+import { xuatKhoLinkHint } from './xuatKhoLinkHint'
 
 interface Wh { id: string; name: string; code: string; kind?: string | null; workshopId?: string | null }
 
@@ -223,6 +228,49 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
 
   const { data: warehouses } = useFetch<Wh[]>(() => api.getWarehouses(), [])
   const myWarehouse = safeArr(warehouses).find(w => w.code === scope) ?? null
+
+  // M13: tin "cần chuyển hàng" mang mã kho nguồn (?kho=...): nhắc khi đang làm ở kho khác.
+  const { user } = useAuth()
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const linkKho = searchParams?.get('kho') ?? null
+  const [khoDismissed, setKhoDismissed] = useState(false)
+  const khoHint = khoDismissed ? { kind: 'none' as const } : xuatKhoLinkHint(linkKho, scope, user?.warehouseScopes)
+  const khoName = (code: string) => safeArr(warehouses).find(w => w.code === code)?.name ?? code
+  const [switchingKho, setSwitchingKho] = useState(false)
+  const [switchKhoErr, setSwitchKhoErr] = useState<string | null>(null)
+  // Bỏ tham số khỏi URL (không thêm nấc lịch sử): ?kho= không được nằm lại rồi nhắc sai lúc khi sau này đổi kho ở chân menu.
+  const dropParams = useCallback((names: string[]) => {
+    const p = new URLSearchParams(searchParams?.toString() ?? '')
+    if (!names.some(n => p.has(n))) return
+    names.forEach(n => p.delete(n))
+    router.replace(`?${p.toString()}`, { scroll: false })
+  }, [router, searchParams])
+  // Đã ở đúng kho của tin -> không cần nhắc, bỏ ?kho=.
+  useEffect(() => { if (linkKho && linkKho === scope) dropParams(['kho']) }, [linkKho, scope, dropParams])
+  // Vừa đổi kho từ dải nhắc: cuộn tới khối "hàng của lệnh cần chuyển" (cuối trang - chỗ từng bị tưởng là "không có thẻ").
+  const xem = searchParams?.get('xem') ?? null
+  useEffect(() => {
+    if (xem !== 'hang-can-chuyen') return
+    const t = setTimeout(() => {
+      document.getElementById('hang-can-chuyen')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      dropParams(['xem'])
+    }, 800)
+    return () => clearTimeout(t)
+  }, [xem, dropParams])
+  const doSwitchKho = async (code: string) => {
+    setSwitchingKho(true); setSwitchKhoErr(null)
+    try {
+      await switchWarehouse(code)
+      const u = new URL(window.location.href)
+      u.searchParams.delete('kho')
+      u.searchParams.set('xem', 'hang-can-chuyen')
+      window.location.replace(u.toString())
+    } catch (e) {
+      setSwitchKhoErr(errMsg(e)); setSwitchingKho(false)
+    }
+  }
+  const dismissKho = () => { setKhoDismissed(true); dropParams(['kho']) }
 
   // Nghiệp vụ 09/11/2026: mảnh KHÔNG đan chuyển thẳng sang kho Thành phẩm của lệnh (QLSX đã chọn cho từng SKU) - kho đích lấy
   // theo lệnh; lệnh cũ chưa chọn kho thì thủ kho chọn trong các kho Thành phẩm. Mảnh cần đan không còn ở đây (xuất đan bằng phiếu).
@@ -619,6 +667,28 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
     <div>
       <BossPageHeader title="Xuất theo đơn hàng" />
 
+      {khoHint.kind !== 'none' && (
+        <div role="status" style={{ margin: '0 0 12px', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-fef3c7)', color: 'var(--fg-92400e)', fontSize: 13, display: 'grid', gap: 8, overflowWrap: 'anywhere' }}>
+          {khoHint.kind === 'switch' ? (
+            <>
+              <span>Tin bạn vừa mở nói về hàng đang giữ ở {khoName(khoHint.code)}. Bạn đang làm ở {scope ? khoName(scope) : 'kho khác'} nên màn này chưa hiện hàng đó.</span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                <Button variant="primary" size={isMobile ? 'lg' : 'md'} disabled={switchingKho} onClick={() => void doSwitchKho(khoHint.code)}>
+                  {switchingKho ? 'Đang đổi kho…' : `Đổi sang ${khoName(khoHint.code)}`}
+                </Button>
+                <Button variant="ghost" size={isMobile ? 'lg' : 'md'} disabled={switchingKho} onClick={dismissKho}>Bỏ qua</Button>
+              </div>
+              {switchKhoErr && <span role="alert" style={{ color: 'var(--red)' }}>{switchKhoErr}</span>}
+            </>
+          ) : (
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+              <span style={{ flex: '1 1 220px' }}>Hàng cần chuyển đang giữ ở {khoName(khoHint.code)}. Tài khoản của bạn không giữ kho này - nhờ thủ kho kho đó lập phiếu chuyển.</span>
+              <Button variant="ghost" size={isMobile ? 'lg' : 'md'} onClick={dismissKho}>Đã hiểu</Button>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Đợt 10b: kho thành phẩm (và tổng kho) xuất hàng cho khách theo booking. */}
       {(isShipScope || scope == null) && <XuatHangBookingSection />}
 
@@ -681,7 +751,7 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
       )}
       {/* 09/11/2026: phiếu chuyển mảnh đã lập, chờ kho nhận - in phiếu để người nhận ký (v8 4.1/4.2). */}
       {/* Đổi xưởng (10/11/2026): hàng đang giữ cho lệnh ở kho này cần chuyển sang kho xưởng mới. */}
-      {isPieceScope && !isGoScope && <div style={{ marginTop: 24 }}><WorkshopMovePanel /></div>}
+      {isPieceScope && !isGoScope && <div id="hang-can-chuyen" style={{ marginTop: 24, scrollMarginTop: 72 }}><WorkshopMovePanel /></div>}
       {isPieceScope && <OutgoingTransfersPanel warehouseId={myWarehouse?.id ?? null} />}
       {isPieceScope && <DoneTransfersPanel warehouseId={myWarehouse?.id ?? null} />}
       {/* Phiếu xuất đóng gói chờ ký / đã xuất của kho (09/11/2026). */}

@@ -35,14 +35,13 @@ describe('ô Xưởng của form tạo công nhân', () => {
 })
 
 describe('danh sách tổ', () => {
-  it('không có Chuyền kiểm / Đóng gói, KCS chuyền kiểm chỉ khi bật công tắc quét', () => {
-    expect(accountStageOptions(false)).toEqual(['PHOI', 'HAN', 'SON'])
-    expect(accountStageOptions(true)).toEqual(['PHOI', 'HAN', 'SON', 'KCS_CHUYEN_KIEM'])
+  it('không có Chuyền kiểm / Đóng gói, KCS chuyền kiểm luôn có dù công tắc quét tắt', () => {
+    expect(accountStageOptions(false)).toEqual(['PHOI', 'HAN', 'SON', 'KCS_CHUYEN_KIEM'])
   })
   it('công nhân đang ở Chuyền kiểm / Đóng gói thì vẫn thấy đúng tổ hiện tại', () => {
-    expect(accountStageOptions(false, 'CHUYEN_KIEM')).toEqual(['PHOI', 'HAN', 'SON', 'CHUYEN_KIEM'])
-    expect(accountStageOptions(false, 'DONG_GOI')).toEqual(['PHOI', 'HAN', 'SON', 'DONG_GOI'])
-    expect(accountStageOptions(false, 'HAN')).toEqual(['PHOI', 'HAN', 'SON'])
+    expect(accountStageOptions(false, 'CHUYEN_KIEM')).toEqual(['PHOI', 'HAN', 'SON', 'CHUYEN_KIEM', 'KCS_CHUYEN_KIEM'])
+    expect(accountStageOptions(false, 'DONG_GOI')).toEqual(['PHOI', 'HAN', 'SON', 'DONG_GOI', 'KCS_CHUYEN_KIEM'])
+    expect(accountStageOptions(false, 'HAN')).toEqual(['PHOI', 'HAN', 'SON', 'KCS_CHUYEN_KIEM'])
   })
   it('chỉ chuyền kiểm / đóng gói cần kho', () => {
     expect(needsFgWarehouse('CHUYEN_KIEM')).toBe(true)
