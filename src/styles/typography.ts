@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react'
  *  (bảng cố ý giữ nguyên mật độ cũ, xem `styles/table.ts`). Dùng thay cho số magic rời rạc
  *  (fontSize: 18, 20...) để nhất quán phân cấp thị giác giữa các trang. */
 
-/** Tiêu đề chính của trang (vd "Quản lí đơn hàng"). */
+/** Tiêu đề chính của trang (vd "Quản lý đơn hàng"). */
 export const pageTitle: CSSProperties = { fontSize: 20, fontWeight: 700, color: 'var(--text)', lineHeight: 1.3 }
 
 /** Dòng mô tả phụ ngay dưới tiêu đề trang (vd "12 PO"). */

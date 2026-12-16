@@ -200,7 +200,7 @@ export const journeyGroup: GuideGroup = {
           rows: [
             ['1. Khai các màu được phép', 'Chuyên viên định mức mảnh (dây), chuyên viên định mức chi tiết (nệm)', 'Quản lý định mức > Định mức mảnh / Định mức mới', 'Bấm "Chọn các màu dây" / "Chọn các màu vải nệm", tick các màu Sales được chọn. Rồi nhập số lượng của từng màu: dây theo từng mảnh, nệm theo từng dòng Phụ kiện.'],
             ['2. Duyệt định mức', 'KHSX, rồi Giám đốc', 'Duyệt SKU', 'Duyệt như thường lệ. Danh sách màu đã tick đi cùng bản định mức, và bị khoá khi bản đó đã duyệt.'],
-            ['3. Chọn màu cho dòng đơn', 'Sales', 'Quản lí đơn hàng > Tạo PO', 'Mỗi dòng SKU chọn 1 "Màu dây" và 1 "Màu vải nệm" trong số đã tick. Muốn hai màu khác nhau của cùng một SKU thì thêm hai dòng.'],
+            ['3. Chọn màu cho dòng đơn', 'Sales', 'Quản lý đơn hàng > Tạo PO', 'Mỗi dòng SKU chọn 1 "Màu dây" và 1 "Màu vải nệm" trong số đã tick. Muốn hai màu khác nhau của cùng một SKU thì thêm hai dòng.'],
             ['4. Gộp & tạo lệnh sản xuất', 'KHSX', 'Tối ưu cắt sắt', 'Hai dòng cùng SKU khác màu vẫn gộp chung một đợt cắt được (dây và nệm không ảnh hưởng cắt sắt). Nhãn màu hiện cạnh mã SKU để phân biệt.'],
             ['5. Duyệt lệnh', 'QLSX, rồi Giám đốc', 'Lệnh sản xuất', 'Khi duyệt, hệ thống kiểm màu đã chọn có khớp bản định mức sắp áp dụng không, rồi CHỐT màu vào lệnh. Từ đây mua hàng và xuất đan đọc màu từ lệnh, không đọc lại đơn.'],
             ['6. Mua hàng & nhập kho', 'Mua hàng, Thủ kho', 'Lệnh mua vật tư, Nhập kho', 'Đề xuất mua chỉ gồm dây/vải nệm của màu đã chọn, tính riêng cho từng lệnh. Nệm khác quy cách ra dòng riêng, Thủ kho nhận hàng đúng dòng đó.'],
@@ -212,7 +212,7 @@ export const journeyGroup: GuideGroup = {
           intro: 'Nhãn hiện TÊN màu (ví dụ "Dây nâu SHT08", "Nệm màu be"), không hiện mã vật tư; dây có thêm ảnh nhỏ. Rê chuột vào nhãn để xem "Màu dây: …" / "Màu vải nệm: …".',
           columns: ['Màn hình', 'Hiện thế nào'],
           rows: [
-            ['Quản lí đơn hàng (Sales)', 'Mỗi dòng trong chi tiết đơn có nhãn màu dây · màu vải nệm.'],
+            ['Quản lý đơn hàng (Sales)', 'Mỗi dòng trong chi tiết đơn có nhãn màu dây · màu vải nệm.'],
             ['Tối ưu cắt sắt, Lệnh sản xuất (KHSX, QLSX, Giám đốc)', 'Nhãn màu cạnh mã SKU, để phân biệt hai dòng cùng SKU khác màu.'],
             ['Bảng thống kê, chi tiết PI của QLSX', 'Nhãn màu ở đầu trang, trong bảng và trên thẻ điện thoại. Bảng Mua hàng của từng SKU chỉ giữ dây/vải nệm của màu SKU đó; sắt, đinh... giữ số gộp cả PI kèm chữ "(mua chung)".'],
             ['Các màn của Thủ kho', 'Theo dõi xuất đan, Theo dõi nhập đan, Chuyền kiểm, Đóng gói, và Phân phối nội bộ > Xuất vật tư TP / hàn / sơn: mỗi LỆNH một dòng, kèm nhãn màu.'],

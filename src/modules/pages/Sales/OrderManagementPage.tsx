@@ -34,7 +34,7 @@ import { useAuth } from '../../../context/AuthContext'
 import { canWriteSalesOrders } from '../../../utils/salesAccess'
 import { fmtNum, fmtQty } from '../../../utils/numberFormat'
 
-/** Số SKU của đơn sẵn sàng giao: chưa huỷ, chưa giao hết, đang ở Đóng gói / Hoàn thành (khớp số đỏ menu "Quản lí đơn hàng"). */
+/** Số SKU của đơn sẵn sàng giao: chưa huỷ, chưa giao hết, đang ở Đóng gói / Hoàn thành (khớp số đỏ menu "Quản lý đơn hàng"). */
 const readyToShipCount = (po: SalesOrder) =>
   po.items.filter((it) => !it.cancelledAt && it.shippedQty < it.totalQty && (it.status === 'DONG_GOI' || it.status === 'HOAN_THANH')).length
 
@@ -303,7 +303,7 @@ export default function OrderManagementPage() {
         </div>
       ) : (
         <BossPageHeader
-          title="Quản lí đơn hàng"
+          title="Quản lý đơn hàng"
           subtitle={`${pos?.length ?? 0} PO${canWrite ? '' : ' · chỉ xem'}`}
           actions={canWrite && (
             <button onClick={openNew} style={buttonStyle('primary', isMobile ? 'lg' : 'md')}>
