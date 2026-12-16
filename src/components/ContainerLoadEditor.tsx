@@ -203,6 +203,21 @@ export default function ContainerLoadEditor({ skuId, value, canEdit, onSaved }: 
         {canEdit ? summary : (value?.loadCont != null ? `Load cont ${value.loadCont} bộ/cont${value.source === 'MANUAL' ? ' (nhập tay)' : ''}` : 'Chưa có load cont')}
       </div>
 
+      {/* 16/12/2026: phần mềm tính cont = số lượng ÷ load cont của TỪNG mã (cộng các mã trong đơn) - hàng bộ ghép (bàn + ghế
+          là 2 mã) mà nhập số bộ ghép cho cả 2 mã thì cont bị tính đôi. Ghi cách nhập ngay ở ô cho người nhập sau. */}
+      {canEdit && (
+        <details style={{ marginTop: 10, fontSize: 12, color: 'var(--text2)', lineHeight: 1.55 }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách nhập load cont</summary>
+          <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+            <li>Nhập số <b>cái của riêng mã này</b> nếu cả cont chỉ chở mã này, cùng đơn vị với số lượng trên đơn (ghế đếm theo cái thì nhập số ghế).</li>
+            <li>Phần mềm tính mỗi mã riêng: số cont = số lượng ÷ load cont, rồi cộng các mã trong đơn.</li>
+            <li><b>Hàng bộ ghép</b> (bàn và ghế là 2 mã): KHÔNG nhập số bộ ghép cho cả 2 mã (cont sẽ bị tính đôi). Mỗi mã nhập số riêng sao cho cộng lại vừa 1 cont. Ví dụ 1 cont = 173 bàn T6 + 346 ghế C3: nhập T6 = 577, C3 = 494, vì 173 ÷ 577 + 346 ÷ 494 = 1.</li>
+            <li>Chỉ biết số bộ ghép: lấy mã đã biết số, phần cont còn lại chia cho mã kia. Ví dụ 1 cont = 141 bàn T8 + 282 ghế C4, đã biết T8 = 470: 141 ÷ 470 = 0,30 cont, ghế C4 chiếm 0,70 cont, nên C4 = 282 ÷ 0,70 ≈ 403.</li>
+            <li>Cont chở lẫn nhiều mã cùng loại (ví dụ tủ GIGA): nhập số cái/cont của loại đó cho từng mã.</li>
+          </ul>
+        </details>
+      )}
+
       {canEdit && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 10, flexWrap: 'wrap' }}>
           <button

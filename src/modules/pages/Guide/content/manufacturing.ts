@@ -959,6 +959,15 @@ export const manufacturingGroup: GuideGroup = {
             ['90 × 75 × 125, nhập tay 75', '1', '0,8438 m³', '75 (số nhập tay thắng công thức)'],
           ],
         },
+        {
+          title: 'Hàng bộ ghép: mỗi mã nhập số riêng (ví dụ J55)',
+          columns: ['1 cont chở', 'Nhập vào từng mã', 'Kiểm lại'],
+          rows: [
+            ['173 bàn T6 + 346 ghế C3', 'T6 = 577, C3 = 494', '173 ÷ 577 + 346 ÷ 494 = 1 cont'],
+            ['141 bàn T8 + 282 ghế C4 (đã biết T8 = 470)', 'C4 = 282 ÷ (1 − 141 ÷ 470) ≈ 403', '141 ÷ 470 + 282 ÷ 403 = 1 cont'],
+            ['240 bàn T4 + 240 ghế C4 (đã biết C4 = 403)', 'T4 = 240 ÷ (1 − 240 ÷ 403) ≈ 594', '240 ÷ 594 + 240 ÷ 403 = 1 cont'],
+          ],
+        },
       ],
       result: 'SKU có load cont; màn đơn hàng, lệnh sản xuất và danh sách SKU hiện "Load cont 80 · ≈ 2,5 cont". SKU chưa có thì hiện "Chưa có load cont".',
       warnings: [
@@ -967,8 +976,11 @@ export const manufacturingGroup: GuideGroup = {
         'Nhập kích thước hoặc sửa load cont được cả khi định mức bao bì của SKU đã gửi hoặc đã duyệt — không cần duyệt lại.',
         'Thể tích cont mặc định 68 m³; Admin đổi ở "Cấu hình hệ thống" > "Thể tích cont 40HC (m³)". Đổi số này thì load cont của mọi SKU được tính lại.',
         'Thiếu một trong ba kích thước và không nhập tay thì chưa tính được load cont.',
+        'Load cont là số CÁI của riêng mã đó nếu cả cont chỉ chở mã đó, cùng đơn vị với số lượng trên đơn (ghế đếm theo cái thì nhập số ghế, không nhập số bộ). Phần mềm tính số cont của từng mã = số lượng ÷ load cont rồi cộng các mã trong đơn.',
+        'Hàng bộ ghép (bàn và ghế là 2 mã riêng): KHÔNG nhập số bộ ghép cho cả 2 mã - ví dụ nhập 173 cho cả bàn lẫn ghế thì 1 cont thật bị tính thành 3 cont. Mỗi mã nhập số riêng sao cho cộng lại vừa 1 cont (xem bảng ví dụ). Chỉ biết số bộ ghép thì lấy mã đã biết số, phần cont còn lại chia cho mã kia.',
+        'Cont chở lẫn nhiều mã cùng loại (ví dụ tủ GIGA "loại A 325 cái/cont"): nhập số cái/cont của loại đó cho từng mã.',
       ],
-      tags: ['load cont', 'container', 'cont 40HC', 'thùng', 'kích thước thùng', 'số thùng bộ', 'cont tương đương', 'bộ/cont'],
+      tags: ['load cont', 'container', 'cont 40HC', 'bộ ghép', 'bàn ghế', 'nhập tay', 'thùng', 'kích thước thùng', 'số thùng bộ', 'cont tương đương', 'bộ/cont'],
       sourceRefs: ['src/components/ContainerLoadEditor.tsx', 'src/utils/containerLoad.ts', 'src/modules/pages/Manufacturing/SpecDetailQuotaPage.tsx', 'src/modules/pages/ProductionPlan/SKUDetail.tsx'],
     },
   ],
