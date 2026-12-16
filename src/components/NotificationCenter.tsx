@@ -7,12 +7,13 @@
  *
  * Panel dùng `position: fixed` (không đo vị trí nút chuông) vì nút chuông nằm ở nhiều chỗ khác
  * nhau tuỳ sidebar mỗi app (đơn giản, chắc chắn không bị cắt bởi overflow của sidebar cha).
- * Bấm 1 dòng: đánh dấu đã đọc + điều hướng theo `link` (module/page) qua `router.push('/?m=...')`
+ * Bấm 1 dòng (hoặc ô nổi): đánh dấu đã đọc + mở hộp chi tiết (NotificationDetailDialog, 16/12/2026 - danh sách / ô nổi chỉ hiện
+ * ngắn); nút "Mở màn liên quan" trong hộp mới điều hướng theo `link` (module/page) qua `router.push('/?m=...')`
  * (đồng bộ với `useUrlState('m')` ở app/page.tsx — xem đó để hiểu vì sao KHÔNG cần truyền callback
  * điều hướng xuyên suốt props của 7 tầng *App.tsx).
  */
 import { emitNotificationNavigate } from '../hooks/useCloseNavOnNotification'
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { Bell, X, CheckCheck, Info, CheckCircle2, AlertTriangle, AlertCircle } from 'lucide-react'
 import { useIsCompact } from '../hooks/useMediaQuery'
@@ -22,6 +23,7 @@ import type { NotificationTab } from '../hooks/useNotifications'
 import { useNotifications } from '../context/NotificationsContext'
 import type { Notification } from '../types/admin'
 import { errMsg } from '../utils/errors'
+import NotificationDetailDialog from './NotificationDetailDialog'
 
 const SEVERITY_STYLE: Record<string, { color: string; Icon: typeof Info }> = {
   INFO: { color: 'var(--text3)', Icon: Info },
@@ -131,8 +133,36 @@ export default function NotificationCenter({ size = 16, color, buttonStyle }: No
   const { user } = useAuth()
   const { unread, items, listLoading, tab, toast, openWithTab, switchTab, markRead, markAllRead, resolve, dismissToast } = useNotifications()
 
+  // 16/12/2026: panel mở SÁT nút chuông theo vị trí đo thật (người dùng: "thông báo nhấn góc phải mà lại hiện ở góc trái ở dưới") -
+  // khung AppShell (11/12) đã đưa chuông lên thanh trên bên phải cả ở máy tính, còn panel vẫn cố định chân menu trái.
+  const btnRef = useRef<HTMLButtonElement>(null)
+  const [anchor, setAnchor] = useState<React.CSSProperties>({ top: 56, right: 12, maxHeight: '75vh' })
+  const placePanel = useCallback(() => {
+    const r = btnRef.current?.getBoundingClientRect()
+    if (!r) return
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+    const gap = 8
+    const edge = 12
+    // Chuông ở nửa trên → xổ XUỐNG dưới chuông; nửa dưới (chân menu) → xổ LÊN trên chuông.
+    const vert: React.CSSProperties = r.top < vh / 2
+      ? { top: Math.round(r.bottom + gap), maxHeight: `min(75vh, ${Math.round(vh - r.bottom - gap - edge)}px)` }
+      : { bottom: Math.round(vh - r.top + gap), maxHeight: `min(75vh, ${Math.round(r.top - gap - edge)}px)` }
+    // Chuông ở nửa phải → canh mép phải panel với mép phải chuông; nửa trái → canh mép trái.
+    const horiz: React.CSSProperties = r.left + r.width / 2 > vw / 2
+      ? { right: Math.max(edge, Math.round(vw - r.right)) }
+      : { left: Math.max(edge, Math.round(r.left)) }
+    setAnchor({ ...vert, ...horiz })
+  }, [])
+  useEffect(() => {
+    if (!open) return
+    window.addEventListener('resize', placePanel)
+    return () => window.removeEventListener('resize', placePanel)
+  }, [open, placePanel])
+
   const toggle = () => {
     const next = !open
+    if (next) placePanel()
     setOpen(next)
     if (next) openWithTab(tab)
   }
@@ -140,14 +170,26 @@ export default function NotificationCenter({ size = 16, color, buttonStyle }: No
   // Bấm ra ngoài đóng panel - dùng chung 1 cơ chế cho cả 2 layout (backdrop trong suốt/mờ bọc
   // ngoài panel, xem `panel` bên dưới) thay vì riêng document-listener cho desktop.
 
-  const openNotification = async (n: Notification) => {
+  // 16/12/2026: bấm thông báo mở hộp chi tiết (đủ nội dung), không nhảy thẳng sang màn nữa.
+  const [detail, setDetail] = useState<Notification | null>(null)
+  const openNotification = (n: Notification) => {
     if (!n.isRead) markRead(n.id)
     setOpen(false)
-    const url = resolveNotificationUrl(n, user)
-    if (url) {
+    setDetail({ ...n, isRead: true })
+  }
+  const closeDetail = useCallback(() => setDetail(null), [])
+  const detailUrl = detail ? resolveNotificationUrl(detail, user) : null
+  const goToScreen = () => {
+    setDetail(null)
+    if (detailUrl) {
       emitNotificationNavigate()
-      router.push(url)
+      router.push(detailUrl)
     }
+  }
+  const resolveDetail = async () => {
+    if (!detail) return
+    await resolve(detail.id)
+    setDetail({ ...detail, isResolved: true })
   }
 
   const openToast = () => { if (toast) openNotification(toast); dismissToast() }
@@ -178,8 +220,8 @@ export default function NotificationCenter({ size = 16, color, buttonStyle }: No
   // Vị trí panel PHẢI khớp với chỗ nút chuông thực sự nằm, không phải 1 vị trí cố định chung
   // (2026-09-25, phản hồi "bấm chuông sao thông báo lại xổ dưới, phải nằm dọc cạnh bên phải chứ" -
   // trước đó panel compact luôn là bottom-sheet dù chuông đã chuyển lên góc phải top bar):
-  //  - compact (top bar, chuông góc phải trên): panel xổ XUỐNG bên phải, sát top bar.
-  //  - desktop (chân sidebar, chuông góc trái dưới): panel xổ LÊN bên trái, sát chân sidebar.
+  //  - 16/12/2026: không còn vị trí cố định theo compact / desktop - đo nút chuông lúc mở (`placePanel`), chuông ở đâu thì panel
+  //    xổ ra sát đó (thanh trên bên phải: xổ xuống, canh phải; chân menu trái: xổ lên, canh trái).
   // Cả 2 dùng chung 1 backdrop trong suốt phủ toàn màn hình để bấm ra ngoài là đóng - thay cho
   // document-mousedown-listener riêng trước đây (đơn giản hơn, không phụ thuộc DOM ref).
   const panel = (
@@ -191,18 +233,12 @@ export default function NotificationCenter({ size = 16, color, buttonStyle }: No
       <div
         onClick={e => e.stopPropagation()}
         className="dna-modal-card-in"
-        style={isCompact ? {
-          position: 'absolute', top: 56, right: 12,
-          width: 'min(360px, calc(100vw - 24px))', maxHeight: '75vh',
+        style={{
+          position: 'absolute', ...anchor,
+          width: 'min(360px, calc(100vw - 24px))',
           display: 'flex', flexDirection: 'column',
           background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12,
-          boxShadow: '0 8px 30px rgba(0,0,0,.25)', overflow: 'hidden',
-        } : {
-          position: 'absolute', bottom: 68, left: 16,
-          width: 340, maxHeight: '70vh',
-          display: 'flex', flexDirection: 'column',
-          background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12,
-          boxShadow: '0 8px 30px rgba(0,0,0,.2)', overflow: 'hidden',
+          boxShadow: isCompact ? '0 8px 30px rgba(0,0,0,.25)' : '0 8px 30px rgba(0,0,0,.2)', overflow: 'hidden',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderBottom: '1px solid var(--border)' }}>
@@ -246,6 +282,7 @@ export default function NotificationCenter({ size = 16, color, buttonStyle }: No
   return (
     <div style={{ position: 'relative', flexShrink: 0 }}>
       <button
+        ref={btnRef}
         onClick={toggle}
         title="Thông báo"
         style={{ position: 'relative', padding: 4, background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex', ...buttonStyle }}
@@ -264,6 +301,15 @@ export default function NotificationCenter({ size = 16, color, buttonStyle }: No
 
       {open && panel}
 
+      {detail && (
+        <NotificationDetailDialog
+          n={detail}
+          onClose={closeDetail}
+          onOpenScreen={detailUrl ? goToScreen : undefined}
+          onResolve={detail.manualResolvable === true && !detail.isResolved ? resolveDetail : undefined}
+        />
+      )}
+
       {toast && (
         <div
           onClick={openToast}
@@ -279,10 +325,11 @@ export default function NotificationCenter({ size = 16, color, buttonStyle }: No
           })()}
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 2 }}>{CATEGORY_LABEL[toast.category] ?? toast.category}</div>
-            <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 2 }}>{toast.title}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--text2)' }}>{toast.message}</div>
+            {/* 16/12: tin dài (tin sáng vật tư > 1.000 ký tự) từng làm ô nổi tràn cả màn - cắt dòng như danh sách chuông; bấm mở màn đích xem đủ. */}
+            <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{toast.title}</div>
+            <div style={{ fontSize: 11.5, color: 'var(--text2)', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}>{toast.message}</div>
           </div>
-          <button onClick={e => { e.stopPropagation(); dismissToast() }} style={{ padding: 2, background: 'none', border: 'none', cursor: 'pointer', display: 'flex', height: 'fit-content' }}>
+          <button aria-label="Đóng thông báo" onClick={e => { e.stopPropagation(); dismissToast() }} style={{ padding: 2, background: 'none', border: 'none', cursor: 'pointer', display: 'flex', height: 'fit-content' }}>
             <X size={14} color="var(--text3)" />
           </button>
         </div>

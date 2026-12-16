@@ -12,7 +12,7 @@
  * lại đúng chỗ đang xem, xem `MainERP`).
  */
 import { emitNotificationNavigate } from '../hooks/useCloseNavOnNotification'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useIsMobile } from '../hooks/useMediaQuery'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, Bell, CheckCheck, Info, CheckCircle2, AlertTriangle, AlertCircle } from 'lucide-react'
@@ -27,6 +27,7 @@ import SearchInput from './SearchInput'
 import EmptyState from './EmptyState'
 import LoadingState from './LoadingState'
 import Pagination from './Pagination'
+import NotificationDetailDialog from './NotificationDetailDialog'
 
 const SEVERITY_STYLE: Record<string, { color: string; Icon: typeof Info }> = {
   INFO: { color: 'var(--text2)', Icon: Info },
@@ -172,21 +173,33 @@ export default function MyNotificationsPage({ onClose }: MyNotificationsPageProp
 
   const changeFilter = (fn: () => void) => { fn(); setPage(1) }
 
+  // 16/12/2026: bấm 1 dòng mở hộp chi tiết (đủ nội dung); nút "Mở màn liên quan" trong hộp mới điều hướng.
+  const [detail, setDetail] = useState<Notification | null>(null)
   const openNotification = async (n: Notification) => {
-    if (!n.isRead) await markReadInContext(n.id)
-    const url = resolveNotificationUrl(n, user)
-    if (url) {
-      emitNotificationNavigate()
-      router.push(url)
-      return
+    setDetail({ ...n, isRead: true })
+    if (!n.isRead) {
+      await markReadInContext(n.id)
+      refetch()
     }
-    // Không có link để điều hướng - chỉ cần cập nhật lại dòng vừa đọc trong danh sách đang xem.
-    refetch()
+  }
+  const closeDetail = useCallback(() => setDetail(null), [])
+  const detailUrl = detail ? resolveNotificationUrl(detail, user) : null
+  const goToScreen = () => {
+    setDetail(null)
+    if (detailUrl) {
+      emitNotificationNavigate()
+      router.push(detailUrl)
+    }
   }
 
   const resolveOne = async (n: Notification) => {
     await resolveInContext(n.id)
     refetch()
+  }
+  const resolveDetail = async () => {
+    if (!detail) return
+    await resolveOne(detail)
+    setDetail({ ...detail, isResolved: true })
   }
 
   const markAllRead = async () => {
@@ -258,6 +271,15 @@ export default function MyNotificationsPage({ onClose }: MyNotificationsPageProp
           <Pagination page={page} pageSize={limit} total={total} onPageChange={setPage} />
         </div>
       </div>
+
+      {detail && (
+        <NotificationDetailDialog
+          n={detail}
+          onClose={closeDetail}
+          onOpenScreen={detailUrl ? goToScreen : undefined}
+          onResolve={detail.manualResolvable === true && !detail.isResolved ? resolveDetail : undefined}
+        />
+      )}
     </div>
   )
 }
