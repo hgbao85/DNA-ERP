@@ -44,7 +44,7 @@ export const BOSS_NAV: { id: BossPage; label: string; group: BossNavGroup }[] = 
 ]
 
 /**
- * 11/12/2026 (Sang chốt bỏ trang chọn phân hệ): Giám đốc sang phân hệ khác qua nhóm "Phân hệ khác" cuối menu Giám đốc.
+ * 11/12/2026 (IT chốt bỏ trang chọn phân hệ): Giám đốc sang phân hệ khác qua nhóm "Phân hệ khác" cuối menu Giám đốc.
  * Thứ tự + tên như các thẻ của trang chọn phân hệ cũ; chỉ gồm phân hệ đã làm mà Giám đốc mở được.
  */
 export const BOSS_OTHER_MODULES: { id: 'sales' | 'production_plan' | 'purchasing' | 'inbound_warehouse' | 'production'; label: string }[] = [

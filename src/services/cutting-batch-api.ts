@@ -430,10 +430,10 @@ export async function cancelCuttingBatchSolve(id: string): Promise<void> {
   await http.post(`/cutting-batch-solves/${id}/cancel`)
 }
 
-/** Gói 1 (anh Nhân 08/12/2026, câu 3a): KHSX chọn xưởng cho các dòng SKU đang chờ (null = bỏ chọn) - QLSX xưởng đó mới tính được.
+/** Gói 1 (Quản lý 08/12/2026, câu 3a): KHSX chọn xưởng cho các dòng SKU đang chờ (null = bỏ chọn) - QLSX xưởng đó mới tính được.
  *  SKU đang nằm trong nháp của xưởng khác thì nháp đó tự huỷ. */
 /**
- * Luồng mới 08/12/2026 (anh Nhân câu 2b): KHSX chọn xưởng cho phương án MC Tự động chưa có xưởng - phần mềm tính lại theo xưởng đó
+ * Luồng mới 08/12/2026 (Quản lý câu 2b): KHSX chọn xưởng cho phương án MC Tự động chưa có xưởng - phần mềm tính lại theo xưởng đó
  * (trừ đoạn tồn + cây lẻ của xưởng). Trả lượt tính mới (đang tính); lượt cũ bị thay.
  */
 export async function reworkCuttingBatchSolve(id: string, workshopId: string): Promise<CuttingBatchSolve> {

@@ -261,7 +261,7 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
     return packagingItemsToOrders(summaries, mine)
   }, [scope])
 
-  // Phụ kiện theo lệnh (12/12/2026, anh Nhân chốt): ốc vít, bulon của hàng sắt + gỗ / vải / mút của mảnh gỗ - cùng cách lọc
+  // Phụ kiện theo lệnh (12/12/2026, quản lý chốt): ốc vít, bulon của hàng sắt + gỗ / vải / mút của mảnh gỗ - cùng cách lọc
   // theo mã kho thật của vật tư như đóng gói (accessoryItemsToOrders).
   const { data: accessoryOrders, error: accessoryOrdersError, refetch: refetchAccessoryOrders } = useFetch<Order[]>(async () => {
     const summaries = await api.listProductionOrdersForStage()

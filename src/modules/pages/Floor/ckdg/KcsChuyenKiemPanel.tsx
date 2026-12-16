@@ -28,7 +28,7 @@ import {
   type KcsGrade,
 } from './ckDgModel'
 
-/** Lượt 5 (Nhân chốt 30/11/2026): 3 ô tách phần làm lại của mảnh có đan. */
+/** Lượt 5 (Quản lý chốt 30/11/2026): 3 ô tách phần làm lại của mảnh có đan. */
 const SPLIT_FIELDS = [
   ['frame', 'Lỗi khung'],
   ['weave', 'Lỗi đan'],

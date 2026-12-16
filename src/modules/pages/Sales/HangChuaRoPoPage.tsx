@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Màn "Hàng chưa rõ PO" của Sales (lượt 6c, 02/12/2026 - Nhân 02/12 câu 1-5): thủ kho đếm đầu kỳ ra hàng không rõ thuộc PO nào.
+ * Màn "Hàng chưa rõ PO" của Sales (lượt 6c, 02/12/2026 - Quản lý 02/12 câu 1-5): thủ kho đếm đầu kỳ ra hàng không rõ thuộc PO nào.
  *  - Gán hàng của 1 ô cho 1 hoặc nhiều PO cùng SKU (câu 2b); chỉ Sales phụ trách khách gán được (câu 3b - khách chưa khai Sales
  *    phụ trách thì Sales nào cũng gán được). Chưa gán thì không load cont được (câu 1a).
  *  - Gán nhầm thì "Sửa gán": hàng còn nguyên ở ô (chưa load cont) thì trả về "chưa rõ PO" để gán lại (câu 5b).
@@ -29,7 +29,7 @@ import { btn, note, numStyle, sub, td, tdR, th, thR } from '../InboundWarehouse/
 import { assignTotal, assignProblem } from './hangChuaRoPoModel'
 
 const when = (iso: string) => format(new Date(iso), 'dd/MM HH:mm')
-/** Cột thao tác dính mép phải bảng cuộn ngang - màn nhỏ vẫn thấy nút "Sửa gán" (góp ý Nhân 03/12). */
+/** Cột thao tác dính mép phải bảng cuộn ngang - màn nhỏ vẫn thấy nút "Sửa gán" (góp ý quản lý 03/12). */
 const stickyTh: CSSProperties = { ...th, position: 'sticky', right: 0, background: 'var(--surface)' }
 const stickyTd: CSSProperties = { ...td, position: 'sticky', right: 0, background: 'var(--surface)', boxShadow: '-6px 0 6px -6px rgba(0,0,0,0.25)' }
 const day = (iso: string | null) => (iso ? format(new Date(iso), 'dd/MM/yyyy') : '—')
@@ -40,7 +40,7 @@ export default function HangChuaRoPoPage({ readOnly = false }: { readOnly?: bool
   const { data, isLoading, error, refetch } = useFetch(() => getUnassigned(), [])
   const [open, setOpen] = useState<string | null>(null)
   const [flash, setFlash] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null)
-  // Hộp xác nhận của app: confirm() của trình duyệt bị chặn thì "Sửa gán" không làm gì (Nhân báo 03/12).
+  // Hộp xác nhận của app: confirm() của trình duyệt bị chặn thì "Sửa gán" không làm gì (Quản lý báo 03/12).
   const { ask, confirmModal } = useConfirm()
   const isMobile = useIsMobile()
 

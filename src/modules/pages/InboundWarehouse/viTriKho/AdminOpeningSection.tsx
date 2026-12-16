@@ -2,7 +2,7 @@
 
 /**
  * Admin -> Quản lý kho: khối "Đếm đầu kỳ kho thành phẩm" (03/12/2026). Admin chỉ có phân hệ Quản trị, không vào được
- * Kho -> Vị trí kho, nên trước đây không có chỗ bấm "Mở lại" sau khi thủ kho chốt (Nhân 02/12: mở lại chỉ Admin).
+ * Kho -> Vị trí kho, nên trước đây không có chỗ bấm "Mở lại" sau khi thủ kho chốt (Quản lý 02/12: mở lại chỉ Admin).
  * Dùng lại OpeningTab: tài khoản không gắn kho thì có ô chọn kho TP, chỉ xem + Admin "Mở lại". Vị trí kho tắt thì ẩn.
  */
 import { useFetch } from '../../../../hooks/useFetch'

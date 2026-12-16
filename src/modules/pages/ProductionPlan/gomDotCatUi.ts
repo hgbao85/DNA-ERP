@@ -294,7 +294,7 @@ export function buildMachineParams(
           value: perWorkshop.map(([code, n]) => `${workshopNameOf(code) ?? code}: ${fmtNum(n)}`).join(' · '),
         }]
       : []),
-    // Anh Nhân 08/12/2026 câu 4: bỏ hẳn ràng buộc mốc cần sắt cách nhau N ngày (BE đã thôi chặn từ 24/11) - chỉ còn trần số SKU.
+    // Quản lý 08/12/2026 câu 4: bỏ hẳn ràng buộc mốc cần sắt cách nhau N ngày (BE đã thôi chặn từ 24/11) - chỉ còn trần số SKU.
     { label: 'Luật gộp', value: `Tối đa ${fmtNum(d.solverMergeMaxSkus ?? DEFAULT_MERGE_MAX_SKUS)} SKU mỗi lệnh gộp` },
   ]
 }
@@ -370,7 +370,7 @@ export function resultsTabBadge(
 }
 
 /**
- * Tính cắt nháp (anh Nhân 07/12/2026): chọn tính ÍT HƠN số bộ của SKU. `input` = ô KHSX/QLSX gõ theo dòng SKU (trống = làm đủ).
+ * Tính cắt nháp (Quản lý 07/12/2026): chọn tính ÍT HƠN số bộ của SKU. `input` = ô KHSX/QLSX gõ theo dòng SKU (trống = làm đủ).
  * Trả `quantities` chỉ gồm SKU làm ít hơn (BE: phần còn lại thành dòng mới chưa gom lúc tạo lệnh), hoặc câu lỗi đầu tiên để khoá Tính.
  */
 export function buildPartialQuantities(

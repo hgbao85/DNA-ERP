@@ -44,7 +44,7 @@ Không đổi API, nghiệp vụ, quyền, URL (?m= ?p= và tham số con), nhã
 - **Quản lý vật tư / Điều phối đan**: bỏ khung thanh trên riêng, dùng AppShell (2 mục mỗi phân hệ).
 - **Trang chọn phân hệ**: màu thẻ theo `MODULE_META`; phân hệ chưa làm màu trung tính.
 
-## Bỏ trang chọn phân hệ của Giám đốc (Sang chốt 11/12/2026, sau khi đẩy gói 1-5)
+## Bỏ trang chọn phân hệ của Giám đốc (IT chốt 11/12/2026, sau khi đẩy gói 1-5)
 - Trang "Hệ thống Quản trị Doanh nghiệp" (lưới ô phân hệ) chỉ Giám đốc thuần thấy - nay Giám đốc không còn vào trang này: đăng nhập vào thẳng
   màn Giám đốc; gõ `?m=` phân hệ không có quyền cũng về màn Giám đốc (trước về trang chọn phân hệ).
 - Menu Giám đốc thêm nhóm "Phân hệ khác" cuối menu: Bán hàng, Kế hoạch SX, Mua hàng, Kho đầu vào, Sản xuất (`BOSS_OTHER_MODULES` ở

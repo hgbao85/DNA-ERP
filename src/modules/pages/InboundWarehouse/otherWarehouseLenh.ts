@@ -1,5 +1,5 @@
 /**
- * Lệnh bị ẩn vì thuộc kho thành phẩm khác (Nhân báo 05/12/2026): tài khoản giữ nhiều kho TP đang chọn
+ * Lệnh bị ẩn vì thuộc kho thành phẩm khác (Quản lý báo 05/12/2026): tài khoản giữ nhiều kho TP đang chọn
  * Kho TP 1 thì màn Nhập đan / Chuyền kiểm / Đóng gói chỉ ghi "Không có lệnh nào" - thủ kho dễ tưởng
  * điểm đan chưa trả hàng. Đếm số lệnh (PI) theo từng kho khác để màn ghi rõ.
  */

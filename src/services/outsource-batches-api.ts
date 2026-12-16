@@ -1,5 +1,5 @@
 /**
- * Phú Tài (14/12/2026, anh Nhân trả lời 10 câu): xưởng gia công ngoài nhập số khung hàn xong theo từng lệnh (BE `outsource-batches`).
+ * Phú Tài (14/12/2026, quản lý trả lời 10 câu): xưởng gia công ngoài nhập số khung hàn xong theo từng lệnh (BE `outsource-batches`).
  * Mỗi lần nhập là 1 lô gửi KCS ngay - KCS của mình chấm 1 lần khi khung về (không qua KCS Phôi). Đạt thì khung vào Kho Hàn Phú Tài,
  * chuyển sang Kho Sơn Phú An ở "Xuất theo đơn hàng". KHSX bấm "Kết thúc lệnh Phú Tài" để xoá sắt dư (Phú Tài không trả sắt).
  */

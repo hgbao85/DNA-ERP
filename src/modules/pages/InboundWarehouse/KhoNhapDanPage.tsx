@@ -70,7 +70,7 @@ export default function KhoNhapDanPage({ readOnly = false, filterExportOrderId, 
       : activePiIds.has(poInfoFor(p)?.productionInvoiceId ?? '')),
   )
   const active = beforeScope.filter(inWarehouseScope)
-  // Lệnh bị ẩn vì thuộc kho TP khác - màn ghi rõ (Nhân báo 05/12/2026).
+  // Lệnh bị ẩn vì thuộc kho TP khác - màn ghi rõ (Quản lý báo 05/12/2026).
   const otherWarehouseRows = beforeScope.map(p => ({ productionInvoiceId: poInfoFor(p)?.productionInvoiceId, warehouseCode: poInfoFor(p)?.warehouseCode }))
   const cancelledTag = (p: Sku) => isCancelled(p)
     ? <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, padding: '1px 6px', borderRadius: 4, background: 'var(--bg-fee2e2)', color: 'var(--fg-b91c1c)' }}>SKU đã huỷ - nhận về vào tồn</span>
@@ -181,7 +181,7 @@ export default function KhoNhapDanPage({ readOnly = false, filterExportOrderId, 
                                   value={qty[key] ?? ''}
                                   onChange={e => {
                                     setQty(p => ({ ...p, [key]: e.target.value }))
-                                    // Sửa lại số thì bỏ dòng đỏ cũ (Nhân báo 05/12: sửa 25 → 24 vẫn còn "Số lượng không hợp lệ").
+                                    // Sửa lại số thì bỏ dòng đỏ cũ (Quản lý báo 05/12: sửa 25 → 24 vẫn còn "Số lượng không hợp lệ").
                                     setMsgs(p => (p[key] ? { ...p, [key]: '' } : p))
                                   }}
                                   placeholder="SL"
@@ -194,7 +194,7 @@ export default function KhoNhapDanPage({ readOnly = false, filterExportOrderId, 
                                 >
                                   {busy === key ? '...' : 'Nhận'}
                                 </button>
-                                {/* Báo lỗi nằm ngang hàng sau nút Nhận (anh Bảo 05/12) - không đẩy dòng cao lên. */}
+                                {/* Báo lỗi nằm ngang hàng sau nút Nhận (IT 05/12) - không đẩy dòng cao lên. */}
                                 {msgs[key] && <span style={{ fontSize: 12, lineHeight: 1.3, color: 'var(--fg-dc2626)', maxWidth: 220 }}>{msgs[key]}</span>}
                               </div>
                             </div>

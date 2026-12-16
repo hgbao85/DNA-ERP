@@ -318,7 +318,7 @@ export async function updateProductionInvoiceItemsDeadlines(
 }
 
 /**
- * Luồng mới 08/12/2026 (anh Nhân): bỏ bước QLSX duyệt lệnh - KHSX chọn kho thành phẩm rồi gửi THẲNG Sếp. Xưởng đã chốt theo phương án
+ * Luồng mới 08/12/2026 (Quản lý): bỏ bước QLSX duyệt lệnh - KHSX chọn kho thành phẩm rồi gửi THẲNG Sếp. Xưởng đã chốt theo phương án
  * cắt; `workshopId` chỉ cần cho lệnh cũ chưa có xưởng. Nhận cả SKU còn kẹt "Chờ QLSX" (gửi theo luồng cũ). `itemIds` = chỉ gửi các
  * SKU này (SKU khác kho thành phẩm gửi theo từng nhóm kho); bỏ trống = mọi SKU gửi được.
  */

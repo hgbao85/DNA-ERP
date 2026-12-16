@@ -186,7 +186,7 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
     activePiIds.has(poInfoFor(p)?.productionInvoiceId ?? ''),
   )
   const active = beforeScope.filter(inWarehouseScope)
-  // Lệnh bị ẩn vì thuộc kho TP khác - màn ghi rõ (Nhân báo 05/12/2026).
+  // Lệnh bị ẩn vì thuộc kho TP khác - màn ghi rõ (Quản lý báo 05/12/2026).
   const otherWarehouseRows = beforeScope.map(p => ({ productionInvoiceId: poInfoFor(p)?.productionInvoiceId, warehouseCode: poInfoFor(p)?.warehouseCode }))
 
   // Drill-down từ bảng tổng hợp SX (qlsx@) truyền sẵn filterExportOrderId → nhảy thẳng vào chi
@@ -414,7 +414,7 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
                   </div>
                 )}
 
-                {/* Gói 1 đổi cách làm (anh Nhân 08/12/2026, câu 2a hỏi lại): thủ kho chỉ nhập số đạt - mảnh lỗi do KCS chuyền kiểm ghi ở màn riêng. */}
+                {/* Gói 1 đổi cách làm (Quản lý 08/12/2026, câu 2a hỏi lại): thủ kho chỉ nhập số đạt - mảnh lỗi do KCS chuyền kiểm ghi ở màn riêng. */}
                 <div style={{ marginTop: 14, fontSize: 12, color: 'var(--text3)', lineHeight: 1.5 }}>
                   Chỉ nhập số mảnh <b>đạt</b>. Mảnh lỗi do KCS chuyền kiểm ghi ở màn riêng; mảnh sửa tại chỗ hoặc làm lại xong quay về thì nhập đạt như mảnh thường.
                 </div>

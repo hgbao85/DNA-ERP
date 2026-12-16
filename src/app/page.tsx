@@ -98,7 +98,7 @@ function MainERP() {
   let content: React.ReactNode;
 
   // 01/12/2026 (L-03): phân hệ đang mở mà tài khoản không được mở (vd Sếp thuần ?m=admin) -> về trang chọn phân hệ.
-  // 11/12/2026 (Sang chốt bỏ trang chọn phân hệ): Giám đốc thuần không còn trang này - không mở được / chưa chọn thì vào màn Giám đốc.
+  // 11/12/2026 (IT chốt bỏ trang chọn phân hệ): Giám đốc thuần không còn trang này - không mở được / chưa chọn thì vào màn Giám đốc.
   const allowedModule = activeModule && canOpenModule(activeModule, user) ? activeModule : (isDirector ? 'boss' : null);
   const backToBoss = isDirector ? () => setActiveModule('boss') : undefined;
 

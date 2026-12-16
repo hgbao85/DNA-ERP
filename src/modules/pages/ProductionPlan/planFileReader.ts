@@ -1,5 +1,5 @@
 /**
- * File Kế hoạch SX của KHSX (09/12/2026): đọc file Excel Nhân ký thành lưới chữ để gửi BE (`PlanFileInput`). BE lo hết luật (tìm cột theo tên,
+ * File Kế hoạch SX của KHSX (09/12/2026): đọc file Excel quản lý ký thành lưới chữ để gửi BE (`PlanFileInput`). BE lo hết luật (tìm cột theo tên,
  * năm của ngày, tìm lệnh). FE đọc vì exceljs ở BE không mở được file này (ảnh chữ ký) - thư viện xlsx đọc được mọi kiểu file Excel.
  * Truyền module xlsx vào (nạp động ở nơi gọi) như floorStatsExport.ts - test ở planFileReader.test.ts.
  */

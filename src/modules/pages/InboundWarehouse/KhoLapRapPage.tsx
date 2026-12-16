@@ -1,6 +1,6 @@
 'use client'
 /**
- * Hàng gỗ/sofa (11/12/2026, Nhân trả lời câu 2a): THỦ KHO báo số bộ lắp ráp xong mỗi ngày; lắp xong mới sang chuyền kiểm.
+ * Hàng gỗ/sofa (11/12/2026, quản lý trả lời câu 2a): THỦ KHO báo số bộ lắp ráp xong mỗi ngày; lắp xong mới sang chuyền kiểm.
  * Chỉ liệt kê SKU có mảnh gỗ trong định mức (tick "Mảnh gỗ" ở màn định mức). Báo nhầm thì huỷ lần báo (ghi lý do), không sửa số.
  */
 import { useMemo, useState } from 'react'

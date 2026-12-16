@@ -196,7 +196,7 @@ interface Props {
   /** 01/12/2026: Giám đốc chỉ xem - ẩn chọn SKU, cài đặt, nút tính; kết quả đã tính chỉ xem. */
   readOnly?: boolean
   /**
-   * Gói 1 đổi cách làm (anh Nhân 08/12/2026, luồng mới cùng ngày): 'qlsx' = QLSX tính KHÔNG theo xưởng (mặc định MC Tự động; chọn MC
+   * Gói 1 đổi cách làm (Quản lý 08/12/2026, luồng mới cùng ngày): 'qlsx' = QLSX tính KHÔNG theo xưởng (mặc định MC Tự động; chọn MC
    * Laser thì tự tính cho Xưởng Phú An); 'khsx' = KHSX chọn xưởng trên thẻ phương án (phần mềm tính lại theo xưởng đó), tạo lệnh,
    * "Trả lại" kèm lý do, bấm "Đã kiểm" lệnh đổi xưởng; 'view' = Giám đốc chỉ xem. Thiếu = suy từ readOnly như cũ.
    */
@@ -240,7 +240,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   const [overrideOpen, setOverrideOpen] = useState(false)
   // Máy cắt KHSX chọn cho ĐÚNG đợt sắp tính. null = theo mặc định của hệ thống (Admin > Cấu hình hệ thống > Máy cắt).
   // Đứng độc lập với chế độ cắt ở trên: hai chế độ "Bình thường" / "Chấp nhận hao hụt cao hơn" áp cho cả hai máy.
-  // Luồng mới 08/12/2026 (anh Nhân): QLSX ưu tiên MC Tự động cho cả 2 xưởng; trường hợp đặc biệt mới chọn MC Laser.
+  // Luồng mới 08/12/2026 (Quản lý): QLSX ưu tiên MC Tự động cho cả 2 xưởng; trường hợp đặc biệt mới chọn MC Laser.
   const [machine, setMachine] = useState<SolverMachine | null>(mode === 'qlsx' ? 'tu_dong' : null)
   // Xưởng cơ khí KHSX chọn cho đợt sắp tính (13/11/2026) - BẮT BUỘC, không tự chọn sẵn. '' = chưa chọn.
   const [workshops, setWorkshops] = useState<Workshop[]>([])
@@ -868,7 +868,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   const defaultMachineLabel = defaults?.solverMachine ? MACHINE_LABEL[defaults.solverMachine] : null
 
   // Thông số máy cắt hiện tại, KHSX CHỈ XEM (đóng sẵn): thông số của ĐÚNG máy sẽ dùng cho đợt (máy chọn riêng, không thì máy mặc định).
-  // Chế độ 2 máy tính theo lưỡi / tề đầu MC Tự động (Nhân 01/12 câu 7a) -> hiện thông số MC Tự động.
+  // Chế độ 2 máy tính theo lưỡi / tề đầu MC Tự động (Quản lý 01/12 câu 7a) -> hiện thông số MC Tự động.
   const paramsMachine: SolverMachine =
     usedMachine === 'laser_tu_dong' ? 'tu_dong' : (usedMachine ?? defaults?.solverMachine ?? 'laser')
   const machineParams = buildMachineParams(defaults, paramsMachine, (code) => workshops.find((w) => w.code === code)?.name)

@@ -4,7 +4,7 @@ import { test, expect, type APIRequestContext, type Page } from '@playwright/tes
  * Baseline e2e cho luồng tạo lệnh sản xuất (roadmap mục 08, M4): PO khách hàng -> duyệt SKU -> QLSX tính
  * phương án cắt -> KHSX tính lại theo xưởng + tạo lệnh + gửi Sếp -> Sếp duyệt.
  *
- * Luồng mới 08/12/2026 (anh Nhân): QLSX tính KHÔNG theo xưởng (máy mặc định MC Tự động); KHSX chọn xưởng ở thẻ phương
+ * Luồng mới 08/12/2026 (Quản lý): QLSX tính KHÔNG theo xưởng (máy mặc định MC Tự động); KHSX chọn xưởng ở thẻ phương
  * án ("Tính lại theo xưởng" - trừ đoạn tồn + cây lẻ của xưởng đó), tạo lệnh, nhập số LSX, chọn kho thành phẩm TỪNG SKU
  * rồi gửi THẲNG Sếp - bỏ bước QLSX duyệt lệnh ("Xử lý lệnh sản xuất").
  *
