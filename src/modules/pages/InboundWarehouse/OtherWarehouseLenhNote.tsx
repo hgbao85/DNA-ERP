@@ -7,7 +7,7 @@ import { countOtherWarehouseLenh, type OtherWarehouseRow } from './otherWarehous
 
 /**
  * Dòng nhắc "Có X lệnh thuộc Kho … - đổi ở ô Kho đang làm" khi danh sách đã lọc theo kho đang làm
- * (Nhân báo 05/12/2026). `rows` = mọi dòng qua đủ các điều kiện khác TRỪ điều kiện kho.
+ * (Quản lý báo 05/12/2026). `rows` = mọi dòng qua đủ các điều kiện khác TRỪ điều kiện kho.
  */
 export default function OtherWarehouseLenhNote({ rows, scope }: { rows: OtherWarehouseRow[]; scope: string | null | undefined }) {
   const { user } = useAuth()

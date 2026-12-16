@@ -94,7 +94,7 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
     activePiIds.has(poInfoFor(p)?.productionInvoiceId ?? ''),
   )
   const active = beforeScope.filter(inWarehouseScope)
-  // Lệnh bị ẩn vì thuộc kho TP khác - màn ghi rõ (Nhân báo 05/12/2026).
+  // Lệnh bị ẩn vì thuộc kho TP khác - màn ghi rõ (Quản lý báo 05/12/2026).
   const otherWarehouseRows = beforeScope.map(p => ({ productionInvoiceId: poInfoFor(p)?.productionInvoiceId, warehouseCode: poInfoFor(p)?.warehouseCode }))
 
   // Drill-down từ bảng tổng hợp SX (qlsx@) truyền sẵn filterExportOrderId → nhảy thẳng vào chi

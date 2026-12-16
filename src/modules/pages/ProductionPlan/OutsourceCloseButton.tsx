@@ -1,6 +1,6 @@
 'use client'
 /**
- * Phú Tài (14/12/2026, câu 7b anh Nhân): hết lệnh thì xoá tồn sắt dư - xưởng gia công ngoài không trả sắt. KHSX / Admin bấm "Kết thúc
+ * Phú Tài (14/12/2026, câu 7b quản lý): hết lệnh thì xoá tồn sắt dư - xưởng gia công ngoài không trả sắt. KHSX / Admin bấm "Kết thúc
  * lệnh Phú Tài": sắt lệnh còn giữ ở Kho Phôi Phú Tài ghi là đã dùng + hao hụt, nhả giữ chỗ. Bấm lại không ghi thêm.
  */
 import { useState } from 'react'

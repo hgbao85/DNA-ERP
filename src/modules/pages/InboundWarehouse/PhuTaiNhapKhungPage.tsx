@@ -1,6 +1,6 @@
 'use client'
 /**
- * Phú Tài nhập khung (14/12/2026, anh Nhân trả lời 10 câu): xưởng gia công ngoài Phú Tài CHỈ nhập số khung hàn xong theo từng lệnh
+ * Phú Tài nhập khung (14/12/2026, quản lý trả lời 10 câu): xưởng gia công ngoài Phú Tài CHỈ nhập số khung hàn xong theo từng lệnh
  * (câu 4b) - không qua KCS Phôi (5a). Mỗi lần nhập là 1 lô gửi KCS; KCS của mình chấm khi khung về. Đạt thì khung vào Kho Hàn Phú
  * Tài, chuyển sang Kho Sơn Phú An ở "Xuất theo đơn hàng" (thủ kho Sơn nhận theo phiếu có ký, 10a). Lỗi / thiếu bị trừ - làm bù rồi
  * nhập lại. Phần tính dùng chung với Tổ gỗ báo mảnh (toGoModel).

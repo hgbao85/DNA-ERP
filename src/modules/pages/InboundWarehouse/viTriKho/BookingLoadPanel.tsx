@@ -118,7 +118,7 @@ function PickTable({ lines, container, containers, bookingId, onPickContainer, o
 }
 
 /**
- * Lấy hàng: số + QUÉT TEM ô (bằng chứng đứng ở ô nào). Lượt 6 (Nhân chốt 30/11/2026 câu 15): ô gợi ý chỉ là gợi ý - quét ô khác
+ * Lấy hàng: số + QUÉT TEM ô (bằng chứng đứng ở ô nào). Lượt 6 (Quản lý chốt 30/11/2026 câu 15): ô gợi ý chỉ là gợi ý - quét ô khác
  * cũng được, miễn ô có hàng đúng SKU + lệnh/PO của dòng booking (BE kiểm, sai thì báo "Sai mã" / "ô chỉ có N bộ").
  */
 function PickBox({ bookingId, line, loc, container, onClose, onDone }: {

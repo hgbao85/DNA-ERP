@@ -1,4 +1,4 @@
-// File Kế hoạch SX của KHSX (09/12/2026, Nhân trả lời 9 câu): hộp xem trước khi tải file Kế hoạch SX đã ký. FE đọc file (planFileReader.ts),
+// File Kế hoạch SX của KHSX (09/12/2026, quản lý trả lời 9 câu): hộp xem trước khi tải file Kế hoạch SX đã ký. FE đọc file (planFileReader.ts),
 // BE tìm lệnh theo số LSX + kiểm luật (chưa ghi gì); KHSX xem bảng rồi bấm Xác nhận mới ghi. File đã ký nên lệnh Sếp đã duyệt cũng đổi thẳng
 // (Sếp nhận thông báo); đóng gói sau hạn giao chỉ cảnh báo; xưởng / số bộ / màu / PO / hạn giao khác phần mềm chỉ báo lệch.
 import { useEffect, useMemo, useState } from 'react'

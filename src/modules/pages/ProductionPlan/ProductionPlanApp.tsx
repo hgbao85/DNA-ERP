@@ -40,7 +40,7 @@ export default function ProductionPlanApp({ onBack }: Props) {
   useEffect(() => {
     if (isPage(urlPage) && urlPage !== activePage) setActivePageState(urlPage)
   }, [urlPage])
-  // Gói 1 đổi cách làm (anh Nhân 08/12/2026): QLSX tính, KHSX tạo lệnh - số đỏ của KHSX = phương án QLSX tính xong, dùng được,
+  // Gói 1 đổi cách làm (Quản lý 08/12/2026): QLSX tính, KHSX tạo lệnh - số đỏ của KHSX = phương án QLSX tính xong, dùng được,
   // chờ tạo lệnh. (Số đỏ gợi ý gộp + lệnh đổi xưởng chờ kiểm đã chuyển sang menu QLSX.) Giám đốc thuần chỉ xem - không tải.
   const { data: batchSolves, refetch: refetchSolves } = useFetch(() => (canPlan ? getCuttingBatchSolves() : Promise.resolve([])), [canPlan])
   // Luồng mới 08/12/2026: lệnh đổi xưởng - KHSX bấm "Đã kiểm" phương án cắt (cộng vào số đỏ Tối ưu cắt sắt).

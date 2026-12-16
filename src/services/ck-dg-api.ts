@@ -218,7 +218,7 @@ export function cancelPackingReport(id: string, reason: string) {
   return http.post<DgReport>(`/ck-dg/packing/reports/${enc(id)}/cancel`, { reason })
 }
 
-// ─── Gói 1 đổi cách làm (anh Nhân 08/12/2026): KCS chuyền kiểm ghi mảnh lỗi ở màn riêng, chạy cả khi công tắc quét tắt ───────────
+// ─── Gói 1 đổi cách làm (Quản lý 08/12/2026): KCS chuyền kiểm ghi mảnh lỗi ở màn riêng, chạy cả khi công tắc quét tắt ───────────
 
 export type KcsCkHandling = 'FIX_IN_PLACE' | 'REWORK'
 

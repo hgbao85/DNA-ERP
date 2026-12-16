@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Tab "Đếm đầu kỳ" của thủ kho Thành phẩm (lượt 6c, 02/12/2026 - Nhân 30/11 C17a, câu 10b; 02/12 câu 1-5):
+ * Tab "Đếm đầu kỳ" của thủ kho Thành phẩm (lượt 6c, 02/12/2026 - Quản lý 30/11 C17a, câu 10b; 02/12 câu 1-5):
  *  - quét ô -> chọn SKU -> chọn lệnh / PO nếu biết, không biết thì "Chưa rõ PO" -> số bộ -> Lưu;
  *  - hàng "chưa rõ PO" nằm riêng, Sales được báo để gán PO (chưa gán thì không load cont được);
  *  - nhập dần nhiều lần, xong bấm "Chốt đầu kỳ" (khoá kho; Admin mở lại).
@@ -64,7 +64,7 @@ export default function OpeningTab() {
   const [busy, setBusy] = useState(false)
   const [flash, setFlash] = useState<Flash>(null)
   const retryKey = useRetrySafeKey()
-  // Hộp xác nhận của app, không dùng confirm() của trình duyệt - trình duyệt có thể chặn (Nhân báo 03/12 ở "Sửa gán").
+  // Hộp xác nhận của app, không dùng confirm() của trình duyệt - trình duyệt có thể chặn (Quản lý báo 03/12 ở "Sửa gán").
   const { ask, confirmModal } = useConfirm()
 
   // Tìm SKU khi gõ >= 2 ký tự (trễ 300 ms).

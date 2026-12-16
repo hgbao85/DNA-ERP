@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Gói 1 đổi cách làm (anh Nhân 08/12/2026, câu 2 hỏi lại): KCS chuyền kiểm ghi mảnh lỗi ở màn riêng khi phần công nhân quét (CK_DG_QR)
+ * Gói 1 đổi cách làm (Quản lý 08/12/2026, câu 2 hỏi lại): KCS chuyền kiểm ghi mảnh lỗi ở màn riêng khi phần công nhân quét (CK_DG_QR)
  * đang tắt; thủ kho thành phẩm chỉ nhập số đạt. Chốt: số lỗi tách riêng số đạt (1a), "trả về làm lại" chỉ ghi số theo dõi - xưởng tự xử lý
  * (2a), ghi lúc nào cũng được (3a), bắt buộc ≥1 ảnh, ghi nhầm thì KCS tự huỷ dòng kèm lý do. Mảnh có đan tách lỗi khung / đan / cả hai
  * (chốt 30/11); mảnh không đan chỉ có lỗi khung.

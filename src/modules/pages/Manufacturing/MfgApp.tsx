@@ -211,7 +211,7 @@ export default function MfgApp({ onBack }: MfgAppProps) {
     ...(isDirector ? [{ id: 'ke-hoach' as TabId, label: 'Kế hoạch SX', icon: <CalendarClock size={16} /> }] : []),
     ...(isProdMgr ? [{ id: 'ke-hoach' as TabId, label: 'Tổng hợp lệnh SX', icon: <CalendarClock size={16} /> }] : []),
     ...(isProdMgr ? [{ id: 'lenh-sx' as TabId, label: 'Xử lý lệnh sản xuất', icon: <Play size={16} /> }] : []),
-    // Gói 1 đổi cách làm (anh Nhân 08/12/2026, câu 1a): QLSX tính phương án cắt (luồng mới: không theo xưởng); KHSX chọn xưởng + tạo lệnh từ đó.
+    // Gói 1 đổi cách làm (Quản lý 08/12/2026, câu 1a): QLSX tính phương án cắt (luồng mới: không theo xưởng); KHSX chọn xưởng + tạo lệnh từ đó.
     ...(isProdMgr ? [{ id: 'toi-uu-cat-sat' as TabId, label: 'Tối ưu cắt sắt', icon: <Layers size={16} /> }] : []),
     ...(isProdMgr ? [{ id: 'san-luong-xuong' as TabId, label: 'Sản lượng xưởng', icon: <QrCode size={16} /> }] : []),
     // Tồn đoạn theo lệnh (13/11/2026): Hàn / Sơn báo vượt không chặn, QLSX đóng từng dòng có lý do; Giám đốc xem.

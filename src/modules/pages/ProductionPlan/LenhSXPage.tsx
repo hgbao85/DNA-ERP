@@ -372,7 +372,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
   const [cancelReqTarget, setCancelReqTarget] = useState<{ requestId: string; label: string } | null>(null)
   const [cancellingReq, setCancellingReq] = useState(false)
   const planFileInputRef = useRef<HTMLInputElement>(null)
-  // File Kế hoạch SX Nhân ký (09/12/2026) - phần mềm đọc thẳng file, chỉ đổi ngày mốc.
+  // File Kế hoạch SX quản lý ký (09/12/2026) - phần mềm đọc thẳng file, chỉ đổi ngày mốc.
   const [signedPlanFile, setSignedPlanFile] = useState<File | null>(null)
   const signedPlanInputRef = useRef<HTMLInputElement>(null)
   const [search, setSearch] = useState('')
@@ -1672,7 +1672,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
                   <Upload size={13}/> Tải lên Excel
                 </button>
                 <input ref={planFileInputRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={handlePickPlanFile} style={{ display:'none' }} />
-                {/* File Kế hoạch SX Nhân ký (09/12/2026): đọc thẳng file, đổi ngày mốc theo số LSX ở cột Lệnh */}
+                {/* File Kế hoạch SX quản lý ký (09/12/2026): đọc thẳng file, đổi ngày mốc theo số LSX ở cột Lệnh */}
                 <button onClick={() => signedPlanInputRef.current?.click()}
                   title="Chọn file Kế hoạch SX đã ký (mỗi tháng 1 sheet) - phần mềm tìm lệnh theo cột Lệnh, xem trước rồi mới đổi ngày mốc"
                   style={buttonStyle('secondary','md')}>

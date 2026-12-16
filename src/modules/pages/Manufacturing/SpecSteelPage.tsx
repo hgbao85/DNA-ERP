@@ -80,7 +80,7 @@ const GROUP_LABELS: Record<ManhChildGroup, string> = {
   // tính" (tỷ lệ cắt cố định, vd tấm sắt lá -> Pat), 'vatTuThanhPham' là nhóm con MỚI (vd chân
   // nhôm) - cả 3 đều thuộc CÙNG 1 MaterialGroup "Sắt", phân biệt qua Material.steelSubGroup.
   vatTuTP: 'Tự tính', vatTuThanhPham: 'Vật tư thành phẩm',
-  // Hàng gỗ/sofa (12/12/2026, Nhân câu 11b): gỗ / vải / mút khai theo từng mảnh gỗ.
+  // Hàng gỗ/sofa (12/12/2026, quản lý câu 11b): gỗ / vải / mút khai theo từng mảnh gỗ.
   go: 'Gỗ / vải / mút',
 }
 // Nhóm con Sắt tương ứng từng tab - dùng để lọc MaterialPicker (steelSubGroup prop) và catalog.

@@ -66,7 +66,7 @@ export interface KcsGrade {
   passed: number
   rework: number
   scrap: number
-  /** Lượt 5 (Nhân chốt 30/11/2026): trong phần làm lại, bao nhiêu lỗi khung / lỗi đan / lỗi cả hai (chỉ mảnh có đan phải nhập). */
+  /** Lượt 5 (Quản lý chốt 30/11/2026): trong phần làm lại, bao nhiêu lỗi khung / lỗi đan / lỗi cả hai (chỉ mảnh có đan phải nhập). */
   frame: number
   weave: number
   both: number

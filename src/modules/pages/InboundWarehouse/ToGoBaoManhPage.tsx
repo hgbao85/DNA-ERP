@@ -1,6 +1,6 @@
 'use client'
 /**
- * Tổ gỗ báo mảnh (12/12/2026, anh Nhân trả lời 11-12/12): THỦ KHO GỖ nhập số mảnh gỗ (mặt bàn gỗ, chân gỗ, nệm...) tổ gỗ ở xưởng
+ * Tổ gỗ báo mảnh (12/12/2026, quản lý trả lời 11-12/12): THỦ KHO GỖ nhập số mảnh gỗ (mặt bàn gỗ, chân gỗ, nệm...) tổ gỗ ở xưởng
  * Phú An làm xong, theo từng lệnh + mảnh. Mỗi lần báo là 1 lô gửi KCS ngay. KCS chấm lấy mẫu: đạt thì mảnh vào kho Gỗ (rồi chuyển
  * sang kho Thành phẩm ở "Xuất theo đơn hàng"); không đạt / thiếu thì bị trừ khỏi số đã báo - tổ gỗ làm bù, thủ kho báo lại ở đây.
  */

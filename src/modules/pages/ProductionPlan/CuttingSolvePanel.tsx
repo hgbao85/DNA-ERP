@@ -554,7 +554,7 @@ interface Props {
   /** 01/12/2026: Giám đốc chỉ xem kết quả - ẩn nút tính lại / xoá / huỷ / tạo lệnh sản xuất. */
   readOnly?: boolean
   /**
-   * Gói 1 đổi cách làm (anh Nhân 08/12/2026): 'qlsx' = người tính (tính lại / xoá / huỷ lượt, KHÔNG tạo lệnh); 'khsx' = tạo lệnh
+   * Gói 1 đổi cách làm (Quản lý 08/12/2026): 'qlsx' = người tính (tính lại / xoá / huỷ lượt, KHÔNG tạo lệnh); 'khsx' = tạo lệnh
    * sản xuất + "Trả lại" kèm lý do; 'view' = chỉ xem. Thiếu = suy từ readOnly như cũ.
    */
   mode?: 'qlsx' | 'khsx' | 'view'
