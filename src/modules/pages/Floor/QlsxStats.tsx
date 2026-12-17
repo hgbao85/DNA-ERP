@@ -26,7 +26,7 @@ import {
 } from './floorStats'
 import { buildStatsWorkbook } from './floorStatsExport'
 import { card, input, Notice, STAGE_LABEL, td, th } from './qlsxUi'
-import { Segmented } from '../Boss/bossUi'
+import { NoteList, Segmented } from '../Boss/bossUi'
 import { buttonStyle } from '../../../components/ui/Button'
 
 const MODES: { id: PeriodMode; label: string }[] = [
@@ -279,7 +279,10 @@ export default function QlsxStats() {
         <h2 style={{ fontSize: 16, fontWeight: 700 }}>Báo cáo sản lượng đạt KCS</h2>
         <details style={{ fontSize: 13, color: 'var(--text2)' }}>
           <summary style={{ cursor: 'pointer', fontWeight: 600, minHeight: 28 }}>Cách làm</summary>
-          Số KCS đã duyệt, tính theo ngày KCS duyệt (giờ Việt Nam). Số công nhân đã báo mà KCS chưa duyệt nằm ở mục “đang chờ KCS”.
+          <NoteList items={[
+            'Số KCS đã duyệt, tính theo ngày KCS duyệt (giờ Việt Nam).',
+            'Số công nhân đã báo mà KCS chưa duyệt nằm ở mục “đang chờ KCS”.',
+          ]} />
         </details>
       </div>
 

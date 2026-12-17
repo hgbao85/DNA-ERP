@@ -523,7 +523,8 @@ export function SKUDetail({
       ) : (
       <>
       {/* Sub-tabs */}
-      <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid var(--border)', marginBottom: 20, overflowX: 'auto' }}>
+      {/* 17/12: kẻ đáy bằng bóng inset, tab không lấn -1 px (lấn làm khung cuộn dư 1 px: thanh cuộn dọc thừa, vuốt dọc bị nhích) - như UnderlineTabs. */}
+      <div style={{ display: 'flex', gap: 0, boxShadow: 'inset 0 -1px 0 var(--border)', marginBottom: 20, overflowX: 'auto' }}>
         {([
           ['manh', 'Định mức mảnh'],
           ...(showDetailTab ? [['chitiet', 'Định mức chi tiết']] : []),
@@ -537,7 +538,6 @@ export function SKUDetail({
               background: 'transparent', border: 'none', cursor: 'pointer',
               color: detailTab === id ? 'var(--module-accent, var(--blue))' : 'var(--text2)',
               borderBottom: detailTab === id ? '2px solid var(--module-accent, var(--blue))' : '2px solid transparent',
-              marginBottom: -1,
             }}
           >
             {label}

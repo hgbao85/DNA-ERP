@@ -24,7 +24,7 @@ import { backBtn } from '../../../styles/buttons'
 import { errMsg } from '../../../utils/errors'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import MobileListCards from '../../../components/MobileListCards'
-import { Chip } from '../Boss/bossUi'
+import { Chip, NoteList, splitSentences } from '../Boss/bossUi'
 import { focusAttr } from '../../../utils/notificationLink'
 import {
   OVERRIDE_NOTE, OVERRIDE_STAGE_LABEL, boardSummaryRows, canOverridePiece, overrideTargetText, overrideUnit, overrideValid,
@@ -74,7 +74,11 @@ export default function QlsxHandoverBoard({ list, refetchList }: { list: Handove
       <OpeningCard onDone={refetchList} />
       <details style={{ fontSize: 13, color: 'var(--text2)' }}>
         <summary style={{ cursor: 'pointer', fontWeight: 600, minHeight: 28 }}>Cách làm</summary>
-        Hàn / Sơn chỉ báo trong số hàng đã nhận qua phiếu giao của kho; Phôi báo cắt không vượt 102% sắt đã nhận. Bấm lệnh để xem từng mảnh và mở chặn.
+        <NoteList items={[
+          'Hàn / Sơn chỉ báo trong số hàng đã nhận qua phiếu giao của kho.',
+          'Phôi báo cắt không vượt 102% sắt đã nhận.',
+          'Bấm lệnh để xem từng mảnh và mở chặn.',
+        ]} />
       </details>
       {isMobile ? (
         <MobileListCards
@@ -435,13 +439,22 @@ function OpeningCard({ onDone }: { onDone: () => void }) {
       <div style={{ flex: 1, minWidth: 240, fontSize: 13 }}>
         <div style={{ fontWeight: 700, marginBottom: 2 }}>Đầu kỳ ngày bật giao nhận</div>
         {data.done ? (
-          <span style={{ color: 'var(--text2)' }}>
-            Đã ghi {data.doneAt ? format(new Date(data.doneAt), 'dd/MM/yyyy HH:mm') : ''}{data.doneByName ? ` (${data.doneByName})` : ''}: {fmt(data.doneCount)} dòng đã báo trước ngày bật · thủ kho Hàn đã nhập {fmt(data.waitingCount)} dòng khung chờ Sơn.
-          </span>
+          <div style={{ color: 'var(--text2)' }}>
+            <NoteList items={[
+              <>Đã ghi {data.doneAt ? format(new Date(data.doneAt), 'dd/MM/yyyy HH:mm') : ''}{data.doneByName ? ` (${data.doneByName})` : ''}.</>,
+              <>{fmt(data.doneCount)} dòng đã báo trước ngày bật.</>,
+              <>Thủ kho Hàn đã nhập {fmt(data.waitingCount)} dòng khung chờ Sơn.</>,
+            ]} />
+          </div>
         ) : (
-          <span style={{ color: 'var(--text2)' }}>
-            Chưa ghi. Bấm 1 lần NGAY sau khi bật: số đã báo Hàn / Sơn trước ngày bật của mọi lệnh đang chạy được tính là đã nhận, công nhân không bị chặn oan. Thanh phôi còn ở tổ Hàn vẫn lập phiếu giao đoạn; khung Hàn đạt đang chờ Sơn do thủ kho Hàn nhập.
-          </span>
+          <div style={{ color: 'var(--text2)' }}>
+            <NoteList items={[
+              <><b>Chưa ghi.</b> Bấm 1 lần NGAY sau khi bật.</>,
+              'Số đã báo Hàn / Sơn trước ngày bật của mọi lệnh đang chạy được tính là đã nhận, công nhân không bị chặn oan.',
+              'Thanh phôi còn ở tổ Hàn vẫn lập phiếu giao đoạn.',
+              'Khung Hàn đạt đang chờ Sơn do thủ kho Hàn nhập.',
+            ]} />
+          </div>
         )}
         {result && <div style={{ color: 'var(--green)', marginTop: 4 }}>{result}</div>}
       </div>
@@ -554,7 +567,7 @@ function OverrideDialog({ target, productionInvoiceId, onClose, onDone }: {
             placeholder="Vd: kho vắng người, số tồn sai đang kiểm lại" style={{ ...field, marginTop: 4, resize: 'vertical', fontFamily: 'inherit' }} />
           {touched && errors.reason && <div role="alert" style={errStyle}>{errors.reason}</div>}
         </label>
-        <div style={{ fontSize: 12, color: 'var(--amber)', background: 'var(--amber-bg)', borderRadius: 8, padding: '8px 10px' }}>{OVERRIDE_NOTE}</div>
+        <div style={{ fontSize: 12, color: 'var(--amber)', background: 'var(--amber-bg)', borderRadius: 8, padding: '8px 10px' }}><NoteList items={splitSentences(OVERRIDE_NOTE)} /></div>
         {err && <div role="alert" style={{ fontSize: 13, color: 'var(--red)' }}>{err}</div>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" onClick={onClose} disabled={busy} style={{ ...smallBtn, padding: '7px 14px', fontSize: 13 }}>Huỷ</button>

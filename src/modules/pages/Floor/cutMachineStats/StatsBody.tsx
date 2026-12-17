@@ -1,4 +1,5 @@
 import type { BeCutMachineStats } from '../../../../services/floor-api'
+import { NoteList } from '../../Boss/bossUi'
 import { methodLines, statsSummaryParts } from '../cutMachineStats'
 import { card, muted, stack } from '../qlsxUi'
 import DayTable from './DayTable'
@@ -19,7 +20,7 @@ function MethodNotes({ method }: { method: BeCutMachineStats['method'] }) {
   return (
     <div style={stack(2)}>
       <b style={{ ...muted, color: 'var(--text)' }}>Cách tính</b>
-      {methodLines(method).map((l) => <span key={l} style={muted}>{l}</span>)}
+      <div style={muted}><NoteList items={methodLines(method)} /></div>
     </div>
   )
 }

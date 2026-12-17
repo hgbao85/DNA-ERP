@@ -10,7 +10,8 @@ import { HelpCircle, Settings } from 'lucide-react'
 import type { MachineMode, SolverMachine } from '../../../../types/admin'
 import type { Workshop } from '../../../../types/workshop'
 import { LASER_TU_DONG_NOTE, MACHINE_LABEL, MACHINE_MODE_LABEL } from '../../../../utils/cutMachine'
-import { cutModesHelp } from '../gomDotCatUi'
+import { CUT_MODES } from '../gomDotCatUi'
+import { NoteList, splitSentences } from '../../Boss/bossUi'
 import { mutedBox, panelBox, statusLine, textBtn } from './gomDotCatStyles'
 import { HELP_LENGTH, HELP_MACHINE, HELP_WASTE, TU_DONG_NOTE } from './settingsHelp'
 import {
@@ -100,18 +101,26 @@ function StatusLines({ p }: { p: Props }) {
   )
 }
 
+// Mỗi câu giải thích thành 1 ý (splitSentences ở bossUi - không dùng regex lookbehind).
 function HelpBox() {
-  const rows: [string, string][] = [
-    ['Hao hụt tối đa.', HELP_WASTE],
-    ['Máy cắt.', HELP_MACHINE],
-    ['Chế độ cắt.', cutModesHelp(' ')],
-    ['Chiều dài cây sắt.', HELP_LENGTH],
+  const rows: [string, ReactNode][] = [
+    ['Hao hụt tối đa', <NoteList key="w" items={splitSentences(HELP_WASTE)} />],
+    ['Máy cắt', <NoteList key="m" items={splitSentences(HELP_MACHINE)} />],
+    ['Chế độ cắt', (
+      <NoteList key="c" items={CUT_MODES.map((m) => (
+        <>
+          <b>{m.label.replace(/ \(.*\)$/, '')}</b>
+          <NoteList items={splitSentences(m.desc)} />
+        </>
+      ))} />
+    )],
+    ['Chiều dài cây sắt', <NoteList key="l" items={splitSentences(HELP_LENGTH)} />],
   ]
   return (
     <div style={{
       ...mutedBox, marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: 'var(--text2)', lineHeight: 1.5,
     }}>
-      {rows.map(([title, text]) => <div key={title}><b>{title}</b> {text}</div>)}
+      {rows.map(([title, body]) => <div key={title}><b>{title}</b>:{body}</div>)}
     </div>
   )
 }

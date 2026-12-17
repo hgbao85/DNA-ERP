@@ -44,7 +44,8 @@ const FIELD_ERROR_SUMMARY = 'Có ô chưa hợp lệ — xem thông báo màu đ
 function TabBar({ tab, errTabs, onTab }: { tab: TabId; errTabs: Set<TabId>; onTab: (t: TabId) => void }) {
   const { ref, fadeStyle } = useHScrollActive<HTMLDivElement>([tab])
   return (
-    <div ref={ref} role="tablist" aria-label="Nhóm cấu hình" style={{ ...fadeStyle, display: 'flex', gap: 4, overflowX: 'auto', borderBottom: '1px solid var(--border)', marginBottom: 'var(--space-4)', maxWidth: 720 }}>
+    // 17/12: kẻ đáy bằng bóng inset, tab không lấn -1 px (lấn làm khung cuộn dư 1 px: thanh cuộn dọc thừa) - như UnderlineTabs.
+    <div ref={ref} role="tablist" aria-label="Nhóm cấu hình" style={{ ...fadeStyle, display: 'flex', gap: 4, overflowX: 'auto', boxShadow: 'inset 0 -1px 0 var(--border)', marginBottom: 'var(--space-4)', maxWidth: 720 }}>
       {TABS.map((t) => {
         const active = t.id === tab
         return (
@@ -59,7 +60,7 @@ function TabBar({ tab, errTabs, onTab }: { tab: TabId; errTabs: Set<TabId>; onTa
             style={{
               position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 14px', fontSize: 13,
               fontWeight: 600, flexShrink: 0, whiteSpace: 'nowrap', minHeight: 40,
-              border: 'none', borderBottom: `2px solid ${active ? 'var(--module-accent, var(--blue))' : 'transparent'}`, marginBottom: -1,
+              border: 'none', borderBottom: `2px solid ${active ? 'var(--module-accent, var(--blue))' : 'transparent'}`,
               borderRadius: 0, cursor: 'pointer', background: 'transparent',
               color: active ? 'var(--module-accent, var(--blue))' : 'var(--text2)',
             }}

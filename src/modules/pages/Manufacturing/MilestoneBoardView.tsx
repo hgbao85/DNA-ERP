@@ -6,7 +6,7 @@ import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { focusAttr } from '../../../utils/notificationLink'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { BossPageHeader } from '../Boss/bossUi'
+import { BossPageHeader, NoteList } from '../Boss/bossUi'
 import { buttonStyle } from '../../../components/ui/Button'
 import FilterPills from '../../../components/FilterPills'
 import { tableWrap, tableScrollBox, stickyHeaderRow, emptyBox } from '../../../styles/table'
@@ -306,10 +306,15 @@ export default function MilestoneBoardView({ viewSwitch }: { viewSwitch: ReactNo
             {STATUS_META[s].label}
           </span>
         ))}
-        <span>
-          · Sắp tới hạn = còn ≤ 2 ngày. Hạn theo ngày đã lưu (&quot;Sửa thời hạn&quot;); 2 mốc mua vật tư chưa lưu thì theo hạn Khung / Đóng gói rồi hạn PI, Hạn giao chưa lưu thì theo hạn PI.
-          {isMobile ? '' : ' Bấm vào ô để xem chi tiết.'}
-        </span>
+      </div>
+      <div style={{ marginBottom: 12, fontSize: 12, color: 'var(--text3)' }}>
+        <NoteList items={[
+          <><b>Sắp tới hạn</b>: còn ≤ 2 ngày.</>,
+          <><b>Hạn</b>: theo ngày đã lưu (&quot;Sửa thời hạn&quot;).</>,
+          '2 mốc mua vật tư chưa lưu thì theo hạn Khung / Đóng gói rồi hạn PI.',
+          'Hạn giao chưa lưu thì theo hạn PI.',
+          ...(isMobile ? [] : ['Bấm vào ô để xem chi tiết.']),
+        ]} />
       </div>
 
       {rows.length === 0 ? (

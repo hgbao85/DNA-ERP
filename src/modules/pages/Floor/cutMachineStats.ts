@@ -78,16 +78,20 @@ export function topMaterialLabel(materials: { label: string; bars: number }[]): 
 /** Các dòng chữ "Cách tính", mọi số lấy từ `method`. */
 export function methodLines(m: Method): string[] {
   return [
-    'Số liệu đo từ giờ công nhân báo qua mã QR tại máy cắt; lần báo đã hoàn tác không tính.',
-    'Cây quy đổi = tổng (số đoạn × (cỡ đoạn + lưỡi cắt)) ÷ (chiều dài cây − tề đầu). ' +
-      `Lưỡi cắt: MC Laser ${fmtInt(m.blade.laser)} mm, MC Tự động ${fmtInt(m.blade.tu_dong)} mm. ` +
-      `Tề đầu: MC Laser ${fmtInt(m.trim.laser)} mm, MC Tự động ${fmtInt(m.trim.tu_dong)} mm.`,
-    'Chiều dài cây lấy theo phương án cắt đã duyệt của lệnh; ' +
-      `lệnh chưa có thì tính ${fmtInt(m.defaultBarLengthMm)} mm.`,
-    'Cây/giờ chỉ tính khoảng thời gian giữa hai lần báo liên tiếp trong ngày: bỏ lần báo đầu ngày, ' +
-      `bỏ lần báo sau khoảng nghỉ quá ${fmtInt(m.maxGapMinutes)} phút, trừ nghỉ trưa ${m.lunchBreak.from}–${m.lunchBreak.to}.`,
+    'Số liệu đo từ giờ công nhân báo qua mã QR tại máy cắt.',
+    'Lần báo đã hoàn tác không tính.',
+    'Cây quy đổi = tổng (số đoạn × (cỡ đoạn + lưỡi cắt)) ÷ (chiều dài cây − tề đầu).',
+    `Lưỡi cắt: MC Laser ${fmtInt(m.blade.laser)} mm, MC Tự động ${fmtInt(m.blade.tu_dong)} mm.`,
+    `Tề đầu: MC Laser ${fmtInt(m.trim.laser)} mm, MC Tự động ${fmtInt(m.trim.tu_dong)} mm.`,
+    'Chiều dài cây lấy theo phương án cắt đã duyệt của lệnh.',
+    `Lệnh chưa có phương án thì tính ${fmtInt(m.defaultBarLengthMm)} mm.`,
+    'Cây/giờ chỉ tính khoảng thời gian giữa hai lần báo liên tiếp trong ngày.',
+    'Bỏ lần báo đầu ngày.',
+    `Bỏ lần báo sau khoảng nghỉ quá ${fmtInt(m.maxGapMinutes)} phút.`,
+    `Trừ nghỉ trưa ${m.lunchBreak.from}–${m.lunchBreak.to}.`,
     `Tổng thời gian tính dưới ${fmtInt(m.minRateMinutes)} phút thì không có cây/giờ (hiện "${EMPTY}").`,
-    'Ngày tính theo giờ Việt Nam. Máy chưa gắn xưởng không có trong báo cáo.',
+    'Ngày tính theo giờ Việt Nam.',
+    'Máy chưa gắn xưởng không có trong báo cáo.',
   ]
 }
 

@@ -5,7 +5,7 @@ import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
-import { BossPageHeader, InfoNote } from '../Boss/bossUi'
+import { BossPageHeader, InfoNote, NoteList } from '../Boss/bossUi'
 import { buttonStyle } from '../../../components/ui/Button'
 import { tableWrap, tableScrollBox, stickyHeaderRow, emptyBox } from '../../../styles/table'
 import { getCapacityBoard, type CapacityBoard, type CapacityDayCell, type CapacityRow } from '../../../services/production-capacity-api'
@@ -103,8 +103,11 @@ export default function CapacityView({ viewSwitch }: { viewSwitch: ReactNode }) 
       </div>
 
       <InfoNote>
-        Trần {fmtCap(data.capacityContPerDay)} cont/ngày mỗi xưởng (Phú An) và mỗi kho đóng gói · Phước An: {data.daysPerContPhuocAn.toLocaleString('vi-VN')} ngày/cont,
-        báo khi 2 lệnh cùng chiếm 1 ngày · Chỉ để cảnh báo, không khoá. Sửa ở Cấu hình hệ thống.
+        <NoteList items={[
+          <><b>Trần</b>: {fmtCap(data.capacityContPerDay)} cont/ngày mỗi xưởng (Phú An) và mỗi kho đóng gói.</>,
+          <><b>Phước An</b>: {data.daysPerContPhuocAn.toLocaleString('vi-VN')} ngày/cont, báo khi 2 lệnh cùng chiếm 1 ngày.</>,
+          'Chỉ để cảnh báo, không khoá. Sửa ở Cấu hình hệ thống.',
+        ]} />
       </InfoNote>
 
       {warn.shown.length > 0 && (

@@ -213,7 +213,10 @@ export function UnderlineTabs<K extends string>({ items, value, onChange, ariaLa
   return (
     // Luôn 1 hàng (xuống 2 hàng thì vạch tab đang chọn lơ lửng giữa 2 hàng - người dùng chê 11/12). Điện thoại: tab chia đều
     // bề ngang + nhãn ngắn (lớp boss-tabs / boss-tab ở globals.css); nhãn vẫn quá dài thì cuộn ngang được, không ẩn.
-    <div ref={listRef} role="tablist" aria-label={ariaLabel} className={fillTabs(items) ? 'boss-tabs boss-tabs-fill' : 'boss-tabs'} style={{ display: 'flex', columnGap: 4, borderBottom: '1px solid var(--border)', marginBottom: 20, overflowX: 'auto', ...fadeStyle }}>
+    // 17/12 (Q4 review QLSX): đường kẻ đáy vẽ bằng bóng inset, tab KHÔNG dùng marginBottom -1 nữa. Trước đây tab lấn 1 px xuống viền
+    // khung cuộn → khung dư 1 px theo chiều dọc: Windows hiện thanh cuộn dọc thừa, điện thoại vuốt dọc thì thanh tab nhích 1 px.
+    // Bóng inset nằm dưới nội dung nên vạch 2 px của tab đang chọn vẫn đè lên đường kẻ như cũ.
+    <div ref={listRef} role="tablist" aria-label={ariaLabel} className={fillTabs(items) ? 'boss-tabs boss-tabs-fill' : 'boss-tabs'} style={{ display: 'flex', columnGap: 4, boxShadow: 'inset 0 -1px 0 var(--border)', marginBottom: 20, overflowX: 'auto', ...fadeStyle }}>
       {items.map(it => {
         const active = it.key === value
         return (
@@ -222,7 +225,7 @@ export function UnderlineTabs<K extends string>({ items, value, onChange, ariaLa
               display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 14px', flexShrink: 0,
               fontSize: 14, fontWeight: active ? 650 : 500, color: active ? 'var(--text)' : 'var(--text2)',
               background: 'transparent', border: 'none', borderBottom: `2px solid ${active ? BOSS_ACCENT : 'transparent'}`,
-              marginBottom: -1, cursor: 'pointer', whiteSpace: 'nowrap',
+              cursor: 'pointer', whiteSpace: 'nowrap',
             }}>
             <span className={it.shortLabel ? 'boss-tab-long has-short' : 'boss-tab-long'}>{it.label}</span>
             {it.shortLabel && <span className="boss-tab-short" aria-hidden>{it.shortLabel}</span>}
@@ -272,6 +275,38 @@ export function InfoNote({ children, tone = 'info' }: { children: ReactNode; ton
       <Info size={16} style={{ flexShrink: 0, marginTop: 2 }} />
       <div style={{ minWidth: 0, ...wrapText }}>{children}</div>
     </div>
+  )
+}
+
+/**
+ * Danh sách ý chính cho khối hướng dẫn / cách đọc số (17/12, người dùng: "làm ra từng gạch đầu dòng những ý chính cho dễ đọc").
+ * Mỗi phần tử 1 ý ngắn; từ khoá đầu ý nên in đậm (vd <b>Chưa có phôi</b>: …). Dùng trong InfoNote, khối "Cách làm" v.v.
+ */
+/**
+ * Tách đoạn chữ thành từng câu cho NoteList: ngắt ở "." hoặc ";" + khoảng trắng (giữ dấu câu, ";" cuối câu đổi thành ".",
+ * viết hoa chữ đầu). "6.000 mm" không bị ngắt (sau dấu chấm không có khoảng trắng). KHÔNG dùng regex lookbehind `(?<=…)`:
+ * Safari iOS < 16.4 không hiểu, lỗi cú pháp làm hỏng cả gói JS của trang.
+ */
+export function splitSentences(text: string): string[] {
+  const out: string[] = []
+  const re = /[.;]\s+/g
+  let start = 0
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    out.push(text.slice(start, m.index + 1))
+    start = m.index + m[0].length
+  }
+  out.push(text.slice(start))
+  return out
+    .map((s) => s.trim().replace(/;$/, '.'))
+    .filter(Boolean)
+    .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
+}
+
+export function NoteList({ items }: { items: ReactNode[] }) {
+  return (
+    <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      {items.map((it, i) => <li key={i} style={wrapText}>{it}</li>)}
+    </ul>
   )
 }
 

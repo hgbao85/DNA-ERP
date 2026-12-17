@@ -10,7 +10,7 @@
 
 import { useState } from 'react'
 import { useUrlState } from '../../../hooks/useUrlState'
-import { BossPageHeader, LinkButton, Segmented, UnderlineTabs } from '../Boss/bossUi'
+import { BossPageHeader, LinkButton, NoteList, Segmented, UnderlineTabs, splitSentences } from '../Boss/bossUi'
 import QlsxCutAllocation from './QlsxCutAllocation'
 import QlsxSetup from './QlsxSetup'
 import QlsxStats from './QlsxStats'
@@ -33,8 +33,6 @@ export const FLOOR_TABS: { id: Tab; label: string }[] = [
 /** Câu mô tả đầu màn (không còn "hủy lần báo sai" / "xếp lệnh"). */
 export const FLOOR_PAGE_NOTE =
   'Người thống kê nhập sản lượng ở mục Nhập sản lượng, KCS chấm theo đợt cả tổ. Bạn chia sắt cho máy cắt, xem báo cáo, quản lý máy và công nhân; sản lượng theo lệnh xem ở Xem các tổ.'
-/** Phần chữ của câu mô tả trước chữ "Xem các tổ" (chữ này là liên kết mở trang xem-cac-to). */
-export const FLOOR_PAGE_NOTE_HEAD = FLOOR_PAGE_NOTE.slice(0, FLOOR_PAGE_NOTE.indexOf('Xem các tổ'))
 
 type ReportKey = 'kcs' | 'cut' | 'loi'
 const REPORT_ITEMS: { key: ReportKey; label: string }[] = [
@@ -60,7 +58,7 @@ export default function QlsxFloorPage({ initialTab }: { initialTab?: 'handover' 
       <details style={{ marginTop: -8, fontSize: 13, color: 'var(--text2)' }}>
         <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách làm</summary>
         <div style={{ paddingTop: 4, lineHeight: 1.5 }}>
-          {FLOOR_PAGE_NOTE_HEAD}
+          <NoteList items={splitSentences(FLOOR_PAGE_NOTE)} />
         </div>
       </details>
 

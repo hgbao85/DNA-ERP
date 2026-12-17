@@ -8,7 +8,8 @@
  *   tốn request cho tab người dùng bỏ không dùng, resume + refetch ngay khi quay lại tab.
  * - Toast: chỉ khi unread TĂNG so với lần poll trước mới tải thêm vài dòng mới nhất (status=unread,
  *   limit=5) để lấy tiêu đề/mức độ - tránh phải tải danh sách mỗi 30s chỉ để biết có gì mới.
- *   Chỉ toast cho severity WARNING/CRITICAL (mục 6.1: "không toast cho INFO").
+ *   Chỉ toast cho severity WARNING/CRITICAL (mục 6.1: "không toast cho INFO"), và (17/12) chỉ tin còn mới - xem
+ *   notificationToast.ts; lần đếm do sự kiện realtime gọi thì không toast (sự kiện tự toast tin của nó).
  * - Danh sách: chỉ tải khi panel MỞ (không tải ngầm khi đóng) - `tab` quyết định lọc
  *   view=action ("Cần xử lý") hay tất cả.
  *
@@ -27,6 +28,7 @@ import type { Notification } from '../types/admin'
 import { REALTIME_EVENTS } from '../realtime/contract'
 import { useAuth } from '../context/AuthContext'
 import { useRealtimeEvent, useRealtimeStatus } from '../realtime/hooks'
+import { pickToast } from './notificationToast'
 
 const POLL_INTERVAL_MS = 30_000
 // Khi realtime đang kết nối, sự kiện đã đẩy badge/toast tức thì - polling chỉ còn là lưới an toàn.
@@ -65,19 +67,20 @@ export function useNotificationsState() {
     toastTimerRef.current = setTimeout(() => setToast(null), 6000)
   }, [])
 
-  const pollUnread = useCallback(async () => {
+  // `toast: false` = lần đếm do sự kiện realtime gọi: sự kiện "có tin mới" tự bật ô cho CHÍNH tin đó nếu là cảnh báo, nên lần
+  // đếm này không bật thêm - trước 17/12 nó bật nhầm tin cảnh báo CŨ chưa đọc (Q2 review QLSX). Đường poll định kỳ / quay lại tab
+  // (dự phòng khi mất realtime) vẫn bật, nhưng chỉ tin còn mới (pickToast).
+  const pollUnread = useCallback(async (opts?: { toast?: boolean }) => {
     if (!token) return
     lastPollRef.current = { token, at: Date.now() }
     try {
       const next = await getUnreadCount()
       if (!baselineDoneRef.current) {
         baselineDoneRef.current = true
-      } else if (next.total > prevTotalRef.current) {
+      } else if (opts?.toast !== false && next.total > prevTotalRef.current) {
         // Có gì đó mới - tải vài dòng chưa đọc gần nhất để biết có đáng toast không.
         const res = await getNotifications({ status: 'unread', limit: 5 })
-        const worthy = res.data.find(
-          n => (n.severity === 'WARNING' || n.severity === 'CRITICAL') && !toastedIdsRef.current.has(n.id),
-        )
+        const worthy = pickToast(res.data, toastedIdsRef.current, Date.now())
         if (worthy) {
           toastedIdsRef.current.add(worthy.id)
           showToast(worthy)
@@ -128,7 +131,7 @@ export function useNotificationsState() {
   // Realtime: BE đẩy NGAY khi có thông báo mới cho người này - cập nhật badge, toast (WARNING/CRITICAL)
   // và danh sách đang mở, không chờ chu kỳ poll.
   useRealtimeEvent(REALTIME_EVENTS.NOTIFICATION_CREATED, (payload) => {
-    void pollUnread()
+    void pollUnread({ toast: false })
     if ((payload.severity === 'WARNING' || payload.severity === 'CRITICAL') && !toastedIdsRef.current.has(payload.notificationId)) {
       toastedIdsRef.current.add(payload.notificationId)
       showToast({
@@ -152,7 +155,7 @@ export function useNotificationsState() {
   // Đồng bộ giữa các tab/thiết bị của cùng người dùng và khi thông báo được đóng (resolve): badge và
   // danh sách đang mở tự cập nhật, không hiện toast.
   useRealtimeEvent(REALTIME_EVENTS.NOTIFICATION_CHANGED, () => {
-    void pollUnread()
+    void pollUnread({ toast: false })
     if (listLoadedRef.current) void refreshListSilently(tabRef.current)
   })
 

@@ -13,6 +13,7 @@ import { useScopedWorkshop } from '../../../hooks/useScopedWorkshop'
 import { useFetch } from '../../../hooks/useFetch'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
+import { NoteList } from '../Boss/bossUi'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { emptyBox, input, Pill, stack } from './qlsxUi'
 import { workshopLabel as fmtWorkshopName } from './cutAllocationModel'
@@ -59,7 +60,10 @@ export default function QlsxCutAllocation() {
   return (
     <section style={stack(12)} aria-label="Chia máy cắt">
       <div style={{ fontSize: 12, color: 'var(--text2)' }}>
-        Bảng kế hoạch cắt của từng máy. Hệ thống chia sẵn, bấm “Sửa” ở thẻ máy khi cần chỉnh.
+        <NoteList items={[
+          'Bảng kế hoạch cắt của từng máy.',
+          'Hệ thống chia sẵn, bấm “Sửa” ở thẻ máy khi cần chỉnh.',
+        ]} />
       </div>
       <div>
         <WorkshopSelect scoped={!listing} scopedName={scopedWorkshopName} value={effective} list={list} onChoose={choose} />

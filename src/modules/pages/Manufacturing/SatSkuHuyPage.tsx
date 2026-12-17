@@ -22,7 +22,7 @@ import LoadErrorState from '../../../components/LoadErrorState'
 import LoadingState from '../../../components/LoadingState'
 import Modal from '../../../components/Modal'
 import RefreshButton from '../../../components/RefreshButton'
-import { AllClear, BossPageHeader } from '../Boss/bossUi'
+import { AllClear, BossPageHeader, NoteList } from '../Boss/bossUi'
 import { compactTh as th, compactTd as td, tableWrap } from '../../../styles/table'
 import { errMsg } from '../../../utils/errors'
 
@@ -147,7 +147,11 @@ function ShortReturns({ items, onDone }: { items: ShortSteelReturn[]; onDone: (m
     <div style={{ marginTop: 10, padding: 12, borderRadius: 8, border: '1px solid var(--fg-e65100, #e65100)', background: 'var(--surface)' }}>
       <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>Thủ kho Phôi đếm thiếu cây trả về</div>
       <div style={{ fontSize: 12.5, color: 'var(--text2)', marginBottom: 8 }}>
-        Cây thiếu vẫn tính còn ở tổ cắt. Tìm thấy thì ghi trả thêm (thủ kho Phôi đếm và xác nhận lại); không tìm thấy thì xác nhận mất.
+        <NoteList items={[
+          'Cây thiếu vẫn tính còn ở tổ cắt.',
+          'Tìm thấy thì ghi trả thêm (thủ kho Phôi đếm và xác nhận lại).',
+          'Không tìm thấy thì xác nhận mất.',
+        ]} />
       </div>
       <div style={{ display: 'grid', gap: 8 }}>
         {items.map(s => <ShortReturnLine key={s.id} s={s} onDone={onDone} />)}
@@ -260,10 +264,16 @@ function StopModal({ row, onClose, onDone }: { row: CutSteelRow; onClose: () => 
   return (
     <Modal open onClose={busy ? undefined : onClose} maxWidth={620}>
       <h3 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700 }}>Ngưng cắt - lệnh {row.request.lenhCode} · {row.request.factoryCode}</h3>
-      <p style={{ margin: '0 0 12px', fontSize: 12.5, color: 'var(--text2)' }}>
-        Ghi số cây tổ cắt trả về kho Phôi: cây nguyên ghi đúng chiều dài cây xuất, cây cắt dở ghi chiều dài phần còn lại (cây lẻ). Thủ kho Phôi đếm và xác nhận thì cây mới vào tồn kho.
-        Để trống nếu không có cây trả. Ngưng rồi thì không cho cắt tiếp lại được.
-      </p>
+      <div style={{ margin: '0 0 12px', fontSize: 12.5, color: 'var(--text2)' }}>
+        <NoteList items={[
+          'Ghi số cây tổ cắt trả về kho Phôi.',
+          <><b>Cây nguyên</b>: ghi đúng chiều dài cây xuất.</>,
+          <><b>Cây cắt dở</b>: ghi chiều dài phần còn lại (cây lẻ).</>,
+          'Thủ kho Phôi đếm và xác nhận thì cây mới vào tồn kho.',
+          'Để trống nếu không có cây trả.',
+          'Ngưng rồi thì không cho cắt tiếp lại được.',
+        ]} />
+      </div>
       <div style={{ display: 'grid', gap: 8 }}>
         {lines.map((l, i) => {
           const m = row.materials.find(x => x.materialId === l.materialId) ?? first

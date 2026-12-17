@@ -74,7 +74,7 @@ import { MachineParamsBody, MachineParamsButton } from './gomDotCat/MachineParam
 import RecheckBanner from './gomDotCat/RecheckBanner'
 import SettingsPanel from './gomDotCat/SettingsPanel'
 import { tabBtn } from '../../../styles/buttons'
-import { BOSS_ACCENT, BossPageHeader } from '../Boss/bossUi'
+import { BOSS_ACCENT, BossPageHeader, NoteList } from '../Boss/bossUi'
 
 /**
  * 2 tình huống cắt KHSX chọn cho đợt sắp tạo. Đặt tên theo NGHIỆP VỤ chứ không theo tham số kỹ
@@ -969,14 +969,22 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
       <details style={{ marginTop: -8, fontSize: 13, color: 'var(--text2)' }}>
         <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách làm</summary>
         <div style={{ marginTop: 6 }}>
-            {readOnly
-              ? 'Giám đốc chỉ xem. Xem kết quả đã tính ở tab "Kết quả đã tính"; không tính lại được.'
+            <NoteList items={readOnly
+              ? [
+                'Giám đốc chỉ xem.',
+                'Xem kết quả đã tính ở tab "Kết quả đã tính"; không tính lại được.',
+              ]
               : mode === 'khsx'
-              ? 'Phương án QLSX tính xong hiện ở đây. Phương án MC Tự động: chọn xưởng, phần mềm tính lại theo xưởng đó rồi tạo lệnh. Phương án MC Laser: làm ở Xưởng Phú An, tạo lệnh luôn. Chưa ổn thì trả lại QLSX.'
-              : <>
-                Chọn các SKU muốn cắt chung một đợt để bớt số cây sắt phải mua. Chỉ gồm SKU{' '}
-                <b title="Sếp duyệt rồi thì đã chốt phương án cắt riêng, không gộp được nữa.">Sếp chưa duyệt</b>.
-              </>}
+              ? [
+                'Phương án QLSX tính xong hiện ở đây.',
+                <><b>Phương án MC Tự động</b>: chọn xưởng, phần mềm tính lại theo xưởng đó rồi tạo lệnh.</>,
+                <><b>Phương án MC Laser</b>: làm ở Xưởng Phú An, tạo lệnh luôn.</>,
+                'Chưa ổn thì trả lại QLSX.',
+              ]
+              : [
+                'Chọn các SKU muốn cắt chung một đợt để bớt số cây sắt phải mua.',
+                <>Chỉ gồm SKU <b title="Sếp duyệt rồi thì đã chốt phương án cắt riêng, không gộp được nữa.">Sếp chưa duyệt</b>.</>,
+              ]} />
         </div>
       </details>
 
@@ -1022,11 +1030,20 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
       {tab === 'choose' && (
         <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', background: 'var(--bg-eff6ff)', border: '1px solid var(--fg-bfdbfe)', borderRadius: 'var(--radius)', padding: '8px 12px', marginBottom: 12, fontSize: 12, color: 'var(--fg-1e40af)' }}>
           <Info size={15} style={{ flexShrink: 0, marginTop: 1 }} />
-          <span>
-            Chip loại sắt = <b>hao hụt khi SKU cắt riêng ở cây chuẩn {stdLenLabel}</b>: <b style={{ color: 'var(--fg-166534)' }}>xanh</b> = đạt,{' '}
-            <b style={{ color: 'var(--fg-b91c1c)' }}>đỏ</b> = vượt ngưỡng, <b>xám</b> = chưa kiểm. Số trên chip: <b>0,30%</b> = bộ giải đã kiểm ·{' '}
-            <b>≥10,00%</b> = ước tính tối thiểu, chưa kiểm · <b>&gt;1%</b> = chắc chắn vượt. Số thật có sau khi bấm <b>Tính phương án cắt</b>.
-          </span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <NoteList items={[
+              <>Chip loại sắt = <b>hao hụt khi SKU cắt riêng ở cây chuẩn {stdLenLabel}</b>.</>,
+              <><b style={{ color: 'var(--fg-166534)' }}>Xanh</b> = đạt, <b style={{ color: 'var(--fg-b91c1c)' }}>đỏ</b> = vượt ngưỡng, <b>xám</b> = chưa kiểm.</>,
+              <>Số trên chip:
+                <NoteList items={[
+                  <><b>0,30%</b> = bộ giải đã kiểm.</>,
+                  <><b>≥10,00%</b> = ước tính tối thiểu, chưa kiểm.</>,
+                  <><b>&gt;1%</b> = chắc chắn vượt.</>,
+                ]} />
+              </>,
+              <>Số thật có sau khi bấm <b>Tính phương án cắt</b>.</>,
+            ]} />
+          </div>
         </div>
       )}
 
