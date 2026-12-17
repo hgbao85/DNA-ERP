@@ -10,7 +10,7 @@ import { getPieceSyncBoard, type PieceSyncBoard, type PieceSyncRow } from '../..
 import { useUrlState } from '../../../hooks/useUrlState'
 import { buttonStyle } from '../../../components/ui/Button'
 import FilterPills from '../../../components/FilterPills'
-import { BossPageHeader, InfoNote } from '../Boss/bossUi'
+import { BossPageHeader, InfoNote, NoteList, splitSentences } from '../Boss/bossUi'
 import { bottleneckLine, buildGroups, filterFromLoc, limitingText, pendingQcValue, stepsText, syncExplainText, type SyncFilter, type SyncGroup } from './pieceSyncModel'
 
 // "Đồng bộ Phôi – Hàn" (2026-11-04, changelog BE 2026-10-08 mục 59): mỗi dòng = lệnh × mảnh, so số mảnh Phôi đã đồng bộ (ước tính)
@@ -57,6 +57,12 @@ function AheadTag() {
 
 // Để ở hằng chuỗi: viết thẳng trong đoạn chữ JSX có &quot; thì bản dịch nuốt dấu cách đầu " Đoạn dùng chung" (02/12).
 const WAITING_EXPLAIN = '"Chưa có phôi" = Hàn không còn phôi đồng bộ để hàn mà mảnh vẫn thiếu - Phôi nên làm trước. "Chờ KCS" = như vậy nhưng Phôi đã báo thêm, đang chờ KCS chấm - giục KCS, không cần giục Phôi.'
+// Mỗi câu "Nhãn = nội dung" (đã tách bằng splitSentences) → nhãn in đậm.
+const explainItem = (s: string): ReactNode => {
+  const i = s.indexOf(' = ')
+  if (i < 0) return s
+  return <><b>{s.slice(0, i).replace(/"/g, '')}</b>: {s.slice(i + 3)}</>
+}
 const WAITING_TIP = 'Hàn không còn phôi đồng bộ để hàn mà mảnh vẫn thiếu - Phôi nên làm mảnh này trước'
 const KCS_WAITING_TIP = 'Hàn không còn phôi đồng bộ để hàn, Phôi đã báo thêm nhưng KCS chưa chấm - giục KCS chấm phần đã báo'
 
@@ -271,7 +277,13 @@ export default function PieceSyncView({ viewSwitch = null }: { viewSwitch?: Reac
       )}
 
       <ExplainNote isMobile={isMobile}>
-        Số &quot;Phôi đã đồng bộ&quot; là ước tính. {syncExplainText()} Đoạn dùng chung nhiều mảnh thì hệ thống tự chia (đủ bộ trước). {WAITING_EXPLAIN} Chỉ để theo dõi, không chặn Hàn.
+        <NoteList items={[
+          <><b>Phôi đã đồng bộ</b> là số ước tính.</>,
+          ...splitSentences(syncExplainText()).map(explainItem),
+          'Đoạn dùng chung nhiều mảnh thì hệ thống tự chia (đủ bộ trước).',
+          ...splitSentences(WAITING_EXPLAIN).map(explainItem),
+          'Chỉ để theo dõi, không chặn Hàn.',
+        ]} />
       </ExplainNote>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>

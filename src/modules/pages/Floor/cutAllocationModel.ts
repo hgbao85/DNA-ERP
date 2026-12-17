@@ -145,16 +145,20 @@ export function workshopHasLaser(laserAllowed: boolean, machines: Pick<BeCutAllo
 export function explainLines(hasLaser: boolean): string[] {
   return [
     'Lệnh có N1 sớm, booking gần thì chia trước.',
-    'Chỉ chia loại sắt đã đủ sắt; chưa đủ nằm ở “Chờ sắt”.',
-    hasLaser
-      ? 'Cây có đoạn dập cắt máy laze; cây không lỗ hoặc chỉ khoan, tán cắt máy tự động.'
-      : 'Mọi cây vào máy tự động; cây có đoạn dập thì làm lỗ tay.',
+    'Chỉ chia loại sắt đã đủ sắt.',
+    'Loại chưa đủ sắt nằm ở “Chờ sắt”.',
+    ...(hasLaser
+      ? ['Cây có đoạn dập cắt máy laze.', 'Cây không lỗ hoặc chỉ khoan, tán cắt máy tự động.']
+      : ['Mọi cây vào máy tự động.', 'Cây có đoạn dập thì làm lỗ tay.']),
     'Lệnh ít quy cách thì chia đều cây cho các máy.',
     'Lệnh nhiều quy cách thì chia theo tỉ lệ, tối đa 3 máy cho quy cách lớn nhất.',
     'Mỗi máy tính theo số cây còn phải cắt, nên máy sắp rảnh nhận phần lớn.',
     'Trên mỗi máy, kiểu cắt có đoạn uốn được cắt trước để chuyển uốn sớm.',
-    'Máy cắt hết việc được chia thì hệ thống tự kéo lệnh kế tiếp đủ sắt mà máy cắt được, thêm vào cuối việc của máy.',
-    'Chỉ kéo lệnh đã Bắt đầu và không chờ KHSX kiểm lại phương án cắt; lệnh gần nhất trước. Sau đó báo QLSX và KHSX.',
+    'Máy cắt hết việc được chia thì hệ thống tự kéo lệnh kế tiếp đủ sắt mà máy cắt được.',
+    'Lệnh kéo thêm vào cuối việc của máy.',
+    'Chỉ kéo lệnh đã Bắt đầu và không chờ KHSX kiểm lại phương án cắt.',
+    'Lệnh gần nhất kéo trước.',
+    'Sau khi kéo, báo QLSX và KHSX.',
     'Sắt còn trong kho thì báo thủ kho xuất ngay.',
   ]
 }

@@ -26,6 +26,7 @@ import Modal from '../../../components/Modal'
 import { buttonStyle } from '../../../components/ui/Button'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
+import { NoteList } from '../Boss/bossUi'
 import { btn, card, countNonCutUnassigned, input, isCutUnassigned, isWorkshopUnassigned, KIND_LABEL, kindWithMachine, Notice, Pill, STAGE_LABEL, STEP_LABEL, summarizeCutMachines, td, th, UNASSIGNED_DEFAULT_WORKSHOP_TITLE, UNASSIGNED_WORKSHOP_TITLE } from './qlsxUi'
 import { isLocalOrigin, kindCaption, printTems, qrDataUrl, workstationLink } from './qrPrint'
 import { codeValue, cutTypeChangeMessage, offMessage, workshopChangeMessage } from './workstationConfirm'
@@ -129,7 +130,13 @@ function CodeModal({ ws, onSave, onClose }: {
           <input value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={32} autoFocus aria-label={`Mã mới của ${ws.code}`}
             placeholder="vd DAP-PA" style={{ ...input, marginTop: 4, width: '100%', boxSizing: 'border-box' }} />
         </label>
-        <div style={{ fontSize: 12, color: 'var(--text3)' }}>Chỉ gồm chữ không dấu, số, dấu chấm, gạch dưới, gạch ngang (2-32 ký tự). Mã QR giữ nguyên nên tem đã dán vẫn quét được; nếu đã in tem thì in lại để chữ trên tem đúng mã mới.</div>
+        <div style={{ fontSize: 12, color: 'var(--text3)' }}>
+          <NoteList items={[
+            'Chỉ gồm chữ không dấu, số, dấu chấm, gạch dưới, gạch ngang (2-32 ký tự).',
+            'Mã QR giữ nguyên nên tem đã dán vẫn quét được.',
+            'Nếu đã in tem thì in lại để chữ trên tem đúng mã mới.',
+          ]} />
+        </div>
         {err && <Notice tone="warn">{err}</Notice>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" style={btn('secondary')} disabled={busy} onClick={onClose}>Hủy</button>
@@ -378,7 +385,12 @@ function Workstations() {
           <div style={{ fontSize: 15, fontWeight: 700 }}>Máy &amp; điểm làm việc</div>
           <details style={{ fontSize: 12, color: 'var(--text2)' }}>
             <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách làm</summary>
-            Mỗi máy 1 mã QR dán cố định. Mã không chứa lệnh - Hàn / Sơn tự chọn lệnh trên màn quét, Phôi theo bảng chia máy cắt.
+            <NoteList items={[
+              'Mỗi máy 1 mã QR dán cố định.',
+              'Mã không chứa lệnh.',
+              'Hàn / Sơn tự chọn lệnh trên màn quét.',
+              'Phôi theo bảng chia máy cắt.',
+            ]} />
           </details>
         </div>
         <button type="button" disabled={printing || !list.some((w) => w.isActive)} onClick={() => void printAll()} style={{ ...btn('secondary', printing), ...(isMobile ? { flex: '1 1 auto', minHeight: 44 } : null) }}>
@@ -389,12 +401,20 @@ function Workstations() {
       {cutSummary && (
         <div style={{ ...card, fontSize: 13 }} aria-label="Tóm tắt máy cắt theo xưởng">
           <b>Máy cắt đang dùng:</b> {cutSummary}
-          <div style={{ fontSize: 12, color: 'var(--text3)' }}>Hệ thống dùng danh sách này để chia sắt cho máy laze / máy tự động - máy nào chưa gán xưởng thì khai thêm ở bảng dưới.</div>
+          <div style={{ fontSize: 12, color: 'var(--text3)' }}>
+            <NoteList items={[
+              'Hệ thống dùng danh sách này để chia sắt cho máy laze / máy tự động.',
+              'Máy nào chưa gán xưởng thì khai thêm ở bảng dưới.',
+            ]} />
+          </div>
         </div>
       )}
       {otherUnassigned > 0 && (
         <Notice tone="warn">
-          {otherUnassigned} máy / điểm làm việc chưa gán xưởng - đang được tính theo xưởng mặc định. Máy đặt ở xưởng khác phải gán đúng xưởng, nếu không công nhân quét tem sẽ thấy lệnh của xưởng mặc định.
+          <NoteList items={[
+            `${otherUnassigned} máy / điểm làm việc chưa gán xưởng - đang được tính theo xưởng mặc định.`,
+            'Máy đặt ở xưởng khác phải gán đúng xưởng, nếu không công nhân quét tem sẽ thấy lệnh của xưởng mặc định.',
+          ]} />
         </Notice>
       )}
       {adding && <AddWorkstation workshops={workshops} defaultWorkshopId={scopedWorkshopId} ckDg={ckDg} fgWarehouses={fgWh.data ?? []} onCancel={() => setAdding(false)} onDone={() => { setAdding(false); void refetch() }} />}
