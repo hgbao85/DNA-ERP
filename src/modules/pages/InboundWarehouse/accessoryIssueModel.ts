@@ -15,6 +15,8 @@ export interface AccessoryOrderLine {
   availableQty: number
   confirmedQty: number
   inputQty: string
+  /** Rà soát 18/12/2026: số đang trên phiếu XK chờ ký (đã trừ khỏi availableQty). */
+  pendingSlipQty?: number
 }
 
 export interface AccessoryOrder {
@@ -74,6 +76,7 @@ export function accessoryItemsToOrders(
           availableQty: accessoryIssuableQty(it),
           confirmedQty: it.issuedQty,
           inputQty: '',
+          pendingSlipQty: it.pendingSlipQty ?? 0,
         })),
       }
     })

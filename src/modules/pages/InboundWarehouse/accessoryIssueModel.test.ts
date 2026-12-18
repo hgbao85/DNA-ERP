@@ -37,8 +37,8 @@ describe('accessoryItemsToOrders', () => {
     expect(orders.map(o => o.id)).toEqual(['pk:1', 'pk:3'])
     expect(orders[0]).toMatchObject({ kind: 'accessory', productionOrderId: '1', poNumber: 'DH-01', piCode: 'PI-1', skuName: 'Bàn gỗ', date: 'T' })
     expect(orders[0].lines).toEqual([
-      { id: '30', materialName: 'OC-01 — Ốc vít M6', unit: 'con', plannedQty: 40, availableQty: 28, confirmedQty: 12, inputQty: '' },
-      { id: '50', materialName: 'GO-01 — Gỗ thông (mảnh gỗ)', unit: 'm3', plannedQty: 10, availableQty: 4, confirmedQty: 0, inputQty: '' },
+      { id: '30', materialName: 'OC-01 — Ốc vít M6', unit: 'con', plannedQty: 40, availableQty: 28, confirmedQty: 12, inputQty: '', pendingSlipQty: 0 },
+      { id: '50', materialName: 'GO-01 — Gỗ thông (mảnh gỗ)', unit: 'm3', plannedQty: 10, availableQty: 4, confirmedQty: 0, inputQty: '', pendingSlipQty: 0 },
     ])
   })
 
