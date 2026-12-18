@@ -54,9 +54,9 @@ export const manufacturingGroup: GuideGroup = {
       ],
       result: 'PI ở đúng trạng thái phản ánh việc xưởng có đang được phép làm việc hay không.',
       warnings: [
-        'Quy tắc mở khoá tính theo CẢ PI: chỉ cần ít nhất 1 SKU bất kỳ trong PI đang "Đang chạy" là mọi thao tác thuộc PI đó đều được phép — không cần đúng SKU đang thao tác phải ở trạng thái đó riêng.',
+        'Quy tắc mở khoá có 2 lớp: PI phải có ít nhất 1 SKU "Đang chạy" (không thì mọi thao tác của PI bị chặn), và việc ghi mới của SKU nào chỉ làm được khi chính SKU đó "Đang chạy" (chưa Bắt đầu, Tạm dừng, đã Kết thúc đều bị chặn riêng SKU đó).',
         '"Kết thúc" KHÔNG kiểm tra tiến độ — bấm được cả khi chưa đóng gói đủ. Đơn hàng bên Kinh doanh chỉ lên mốc "Hoàn thành" khi vừa đã Kết thúc vừa đóng gói đủ số lượng.',
-        '"Kết thúc" không thể hoàn tác. "Tạm dừng" sẽ khoá lại TOÀN BỘ PI (không riêng SKU đang tạm dừng) nếu đó là SKU cuối cùng đang chạy.',
+        '"Kết thúc" không thể hoàn tác. "Tạm dừng" chặn theo từng SKU: xưởng không báo sản lượng, xuất vật tư, xuất đan, chuyền kiểm, đóng gói cho SKU đó tới khi bấm "Tiếp tục" (SKU khác của PI vẫn làm). Việc đã phát sinh trước lúc dừng vẫn hoàn tất được: KCS chấm phần đã báo, ký nhận / xác nhận phiếu vật tư đã lập, trả / nhận lại vật tư, nhập đan về, Phú Tài nhập khung. Người thống kê muốn nhập bù phần làm trước lúc dừng thì QLSX bấm "Tiếp tục" tạm. Nếu đó là SKU cuối cùng đang chạy thì cả PI dừng.',
         'Nếu PI có định mức mới hơn bản đang áp dụng, nút "Nạp lại định mức" chỉ dùng được khi PI còn ở trạng thái "Chưa bắt đầu" (chưa bấm Bắt đầu lần nào) và chưa có phương án cắt nào đã duyệt.',
         '"Bắt đầu" là điều kiện để công nhân báo được. Người thống kê Hàn / Sơn chọn lệnh khi nhập sản lượng; lệnh hiện cho tổ khi SKU đã Bắt đầu và đã có mảnh Phôi (Hàn) / khung Hàn (Sơn) đạt KCS — xem bài "QLSX — luồng điều hành".',
       ],
@@ -115,7 +115,7 @@ export const manufacturingGroup: GuideGroup = {
         'QLSX không còn hủy lần báo của công nhân. Số báo sai thì KCS sửa bằng ô "Thực có" lúc chấm.',
       ],
       commonErrors: [
-        { issue: 'Khi nhập sản lượng báo: "Sản phẩm này quản lý chưa cho làm (hoặc đang tạm dừng)"', cause: 'Chưa qua cổng 1 — SKU chưa "Bắt đầu" hoặc đang "Tạm dừng".', fix: 'Tổng hợp lệnh SX → PI → bấm "Bắt đầu" / "Tiếp tục" cho SKU.' },
+        { issue: 'Màn Nhập sản lượng: nút Lưu bị khoá, cạnh nút ghi "QLSX bấm Tiếp tục rồi mới nhập được" / "QLSX chưa bấm Bắt đầu" / "SKU đã Kết thúc"', cause: 'Chưa qua cổng 1 — chính SKU đang chọn chưa "Bắt đầu", đang "Tạm dừng" hoặc đã "Kết thúc" (SKU khác của PI đang chạy cũng không làm thay được).', fix: 'Tổng hợp lệnh SX → PI → bấm "Bắt đầu" / "Tiếp tục" cho SKU.' },
         { issue: 'Khi nhập sản lượng Hàn / Sơn báo: "Tổ … chưa có lệnh nào làm được"', cause: 'Chưa có mảnh Phôi (Hàn) / khung Hàn (Sơn) đạt KCS ở xưởng của máy, hoặc SKU chưa Bắt đầu / đang Tạm dừng, hoặc tổ đã báo đủ số.', fix: 'Xem "Xem các tổ" để biết lệnh đang ở đâu; bấm "Bắt đầu" SKU ở Tổng hợp lệnh SX nếu chưa.' },
       ],
       tags: ['luồng qlsx', 'thứ tự thao tác', 'sản lượng xưởng', 'tổng hợp lệnh sx', 'cổng bắt đầu', 'nhập sản lượng', 'nên làm gì trước'],
@@ -367,7 +367,7 @@ export const manufacturingGroup: GuideGroup = {
       commonErrors: [
         { issue: '"Tổ Hàn chưa có lệnh nào làm được: chưa có mảnh Phôi đạt KCS, hoặc quản lý chưa cho làm sản phẩm." (Sơn: "chưa có khung Hàn đạt KCS")', cause: 'Chưa có mảnh Phôi / khung Hàn đạt KCS ở xưởng của máy, hoặc SKU chưa Bắt đầu, hoặc tổ đã báo đủ số mọi lệnh.', fix: 'Chờ KCS chấm đạt phần trước, hoặc báo quản lý bấm "Bắt đầu" sản phẩm.' },
         { issue: '"Lệnh này chưa làm được ở tổ … của xưởng này (…). Tải lại màn để xem lệnh làm được."', cause: 'Lệnh vừa hết điều kiện (đã đủ số, SKU tạm dừng / kết thúc) trong lúc bạn đang nhập.', fix: 'Tải lại màn, chọn lệnh khác trong danh sách.' },
-        { issue: '"Sản phẩm này quản lý chưa cho làm (hoặc đang tạm dừng). Chưa báo được."', cause: 'Quản lý chưa bấm "Bắt đầu" cho sản phẩm này ở "Tổng hợp lệnh SX", hoặc đang tạm dừng.', fix: 'Báo quản lý.' },
+        { issue: 'Nút Lưu bị khoá, cạnh nút ghi "QLSX bấm Tiếp tục rồi mới nhập được" / "QLSX chưa bấm Bắt đầu" / "SKU đã Kết thúc"', cause: 'Quản lý chưa bấm "Bắt đầu" cho sản phẩm này ở "Tổng hợp lệnh SX", hoặc đang tạm dừng, hoặc đã kết thúc.', fix: 'Báo quản lý.' },
         { issue: '"Không nhận được cây nào thì báo thủ kho, đừng xác nhận 0."', cause: 'Ô "Đếm được" đang là 0.', fix: 'Đếm lại; thật sự không có cây nào thì báo thủ kho, không xác nhận.' },
         { issue: '"Hệ thống đang lỗi, chưa lưu được…"', cause: 'Máy chủ đang lỗi.', fix: 'Đợi một lát rồi bấm Lưu lại; vẫn lỗi thì báo quản lý.' },
       ],

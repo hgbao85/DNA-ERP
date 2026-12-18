@@ -157,6 +157,23 @@ export interface ManhRow {
   children: ManhChildRow[];
 }
 
+/** 18/12/2026: 1 dòng khác nhau giữa bản định mức đang dùng và bản sửa (SKU "Mở lại để sửa"). oldQty null = dòng mới thêm;
+ *  newQty null = dòng bị bỏ. Chỉ có ở chi tiết SKU (GET /skus/:id), không có ở danh sách. */
+export interface ReopenDiffLine {
+  branch: 'MANH' | 'DETAIL';
+  group: string;
+  item: string;
+  unit: string | null;
+  oldQty: number | null;
+  newQty: number | null;
+}
+
+export interface ReopenDiff {
+  activeRevisionId: string | null;
+  draftRevisionId: string | null;
+  lines: ReopenDiffLine[];
+}
+
 export interface Sku {
   /** bigint-as-string thật từ BE — KHÔNG ép Number(). Khác id lồng trong manhData/quotaManagement
    *  (ManhRow.id, DaySonItem.id...) — BE tự ép Number() cho các id đó (an toàn, không phải PK cần
@@ -173,6 +190,8 @@ export interface Sku {
   /** 15/12/2026: đang sửa lại mã đã duyệt ("Mở lại để sửa") - bản định mức cũ vẫn dùng cho lệnh / bán hàng tới khi Sếp
    *  duyệt bản mới. Nhánh đang mở có review REJECTED với lý do mở lại. */
   reopened?: boolean;
+  /** Bảng thay đổi so với bản đang dùng - chỉ có ở getSku (chi tiết); null khi không sửa lại. */
+  reopenDiff?: ReopenDiff | null;
   /** Lý do Sếp từ chối ở lần gần nhất — null nếu chưa từng bị từ chối hoặc đã duyệt xong sau đó. */
   bossRejectReason?: string | null;
   note?: string | null;

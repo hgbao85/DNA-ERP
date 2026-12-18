@@ -16,7 +16,7 @@ import {
 } from '../../../services/floor-entry-api'
 import { describeError, hhmm } from '../Floor/floorUi'
 import {
-  hasPickablePi, noPiText, orderReportable, pickablePis, soleStagePi, STAGE_LABEL, STEP_LABEL,
+  hasPickablePi, noPiText, pickablePis, soleStagePi, STAGE_LABEL, STEP_LABEL,
 } from '../Floor/scan/scanModel'
 import { isRowDone } from '../Floor/cutAllocationModel'
 import { Banner } from '../Floor/scan/ScanParts'
@@ -26,7 +26,7 @@ import { EntryPiPicker, EntrySkuPicker } from './EntryPickers'
 import EntryPieceForm from './EntryPieceForm'
 import EntrySegmentForm from './EntrySegmentForm'
 import {
-  isPiPaused, nextPisToTry, pickDefaultOrder, PAUSED_LABEL, piBlockedLabel, pisCoveredByRows, type PausedSet,
+  entryBlockReason, isPiPaused, nextPisToTry, pickDefaultOrder, PAUSED_LABEL, piBlockedLabel, pisCoveredByRows, type PausedSet,
 } from './entryFlowModel'
 import { usePausedPis } from './usePausedPis'
 import { buildConfirmation, savedText, type EntrySelection } from './statsEntryModel'
@@ -110,20 +110,19 @@ function EntryForms({ ctx, pi, orderId, worker, onSend, onPickOrder, pickedMater
     <>
       {showLenh && <div style={hint}>Lệnh <b style={{ color: 'var(--text)' }}>{lenhOf(pi.code)}</b></div>}
       <EntrySkuPicker orders={pi.orders} value={order?.productionOrderId ?? null} onChange={onPickOrder} />
-      {order && !orderReportable(order) && (
-        <Banner tone="warn">Sản phẩm này quản lý chưa cho làm (hoặc đang tạm dừng). Chưa nhập được.</Banner>
-      )}
       {order?.cutContinued && (
         <Banner tone="info">Sản phẩm này đã huỷ - quản lý cho cắt tiếp phần sắt đã nhận. Chỉ nhập trong số &quot;còn báo được&quot; bên dưới.</Banner>
       )}
       {order && (w.kind === 'PIECE' ? (
         <EntryPieceForm key={order.productionOrderId} items={pi.piecePlans?.[order.productionOrderId]?.items ?? []}
           context={context} stageLabel={STAGE_LABEL[w.stage].toLowerCase()} workerName={worker.fullName}
+          blockReason={entryBlockReason(order)}
           onSubmit={(pieceId, qty, summary) => onSend({ ...base(order), pieceId, qty }, summary)} />
       ) : (
         <EntrySegmentForm key={`${order.productionOrderId}:${pickedMaterialId ?? ''}`}
           materials={(pi.materials ?? []) as BeEntryScanMaterial[]}
           orderId={order.productionOrderId} initialMaterialId={pickedMaterialId} workerName={worker.fullName}
+          blockReason={entryBlockReason(order)}
           kindLabel={w.kind === 'CUT' ? 'Cắt' : STEP_LABEL[w.processStep ?? ''] ?? 'Làm'} context={context}
           onReceiveNow={onReceiveNow}
           onSubmit={(materialId, segments, summary) => onSend({ ...base(order), materialId, segments }, summary)} />

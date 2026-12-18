@@ -530,7 +530,12 @@ const FLOOR_ACTION_CONFIRM: Record<FloorAction, { title: string; message: string
   },
   pause: {
     title: 'Tạm dừng lệnh?', confirmLabel: 'Tạm dừng', danger: true, error: 'Lỗi tạm dừng lệnh',
-    message: 'Xưởng sẽ KHÔNG báo sản lượng, xuất vật tư, KCS được cho cả lệnh (nếu lệnh không còn SKU nào khác đang chạy) cho tới khi bấm "Tiếp tục".',
+    message: [
+      '• Xưởng không báo sản lượng, xuất vật tư, xuất đan, chuyền kiểm, đóng gói cho SKU này tới khi bấm "Tiếp tục".',
+      '• KCS vẫn chấm phần đã báo.',
+      '• Các SKU khác của lệnh vẫn làm bình thường.',
+      '• Nếu đây là SKU cuối cùng đang chạy thì cả lệnh dừng.',
+    ].join('\n'),
   },
   finish: {
     title: 'Kết thúc lệnh?', confirmLabel: 'Kết thúc lệnh', danger: true, error: 'Lỗi kết thúc lệnh',
@@ -1810,8 +1815,9 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
   // ProductionOrdersService.startFloor) - tách 2 action riêng ở FE chỉ để hiện đúng nội dung xác nhận.
   const { ask, confirmModal } = useConfirm()
   const { refresh: refreshWorkQueue } = useWorkQueue()
-  const handleFloorAction = async (orderId: string, label: string, action: FloorAction) => {
-    const c = FLOOR_ACTION_CONFIRM[action]
+  const handleFloorAction = async (orderId: string, label: string, action: FloorAction, skuCode?: string) => {
+    const c = { ...FLOOR_ACTION_CONFIRM[action] }
+    if (action === 'pause' && skuCode) c.title = `Tạm dừng SKU ${skuCode}?`
     // Lỗi C (07/12/2026): "Bắt đầu" (không phải "Tiếp tục") hỏi BE trước - bắt đầu sớm >= 4 ngày so với kế hoạch Phôi thì hiện hộp
     // nhắc "Vẫn bắt đầu" / "Huỷ". Gọi kiểm tra lỗi (mạng...) hoặc không cảnh báo -> hộp xác nhận cũ, KHÔNG chặn bắt đầu.
     let prompt: StartPrompt | null = null
@@ -1881,7 +1887,7 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
         pending={!!o.orderId && floorPending.has(o.orderId)}
         onStart={() => o.orderId && handleFloorAction(o.orderId, label, 'start')}
         onResume={() => o.orderId && handleFloorAction(o.orderId, label, 'resume')}
-        onPause={() => o.orderId && handleFloorAction(o.orderId, label, 'pause')}
+        onPause={() => o.orderId && handleFloorAction(o.orderId, label, 'pause', o.sku)}
         onFinish={() => o.orderId && handleFloorAction(o.orderId, label, 'finish')}
         onResync={() => { if (o.orderId) { setResyncTarget({ orderId: o.orderId, label }); setResyncReason(''); setResyncError(null) } }}
       />

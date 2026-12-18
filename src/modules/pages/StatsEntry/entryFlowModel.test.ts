@@ -3,7 +3,7 @@ import {
   isOrderWorkable, isPiWorkable, keepWorkshop, nextPisToTry, nextRecentCount, noWorkersText, NO_WORKERS_TEXT, openStep,
   orderStateLabel, pickDefaultOrder, piBlockedLabel, pisCoveredByRows, selectedWorkRowId, sliceRecent, sortOrders, sortPis,
   steelBlock, steelWaitingLine, STEEL_OLD_TEXT, summaryParts, visibleSteps, withSaveName, RECENT_FIRST,
-  pausedPiSet, isPiPaused, pausedLast, workRowsToShow,
+  pausedPiSet, isPiPaused, pausedLast, workRowsToShow, entryBlockReason, withBlockReason,
 } from './entryFlowModel'
 import { EMPTY_SELECTION } from './statsEntryModel'
 
@@ -35,6 +35,22 @@ describe('sản phẩm: thứ tự và chọn mặc định', () => {
     expect(orderStateLabel(o('b', 'ACTIVE'))).toBeNull()
     expect(orderStateLabel(o('e', 'FINISHED', true))).toBeNull()
     expect(isOrderWorkable(o('e', 'FINISHED', true))).toBe(true)
+  })
+})
+
+describe('khoá nút lưu khi sản phẩm không chạy', () => {
+  it('mỗi trạng thái một câu lý do; đang chạy hoặc huỷ-cắt-tiếp thì không khoá', () => {
+    expect(entryBlockReason(o('a', 'PAUSED'))).toBe('QLSX bấm Tiếp tục rồi mới nhập được')
+    expect(entryBlockReason(o('c', 'PENDING'))).toBe('QLSX chưa bấm Bắt đầu')
+    expect(entryBlockReason(o('f', 'FINISHED'))).toBe('SKU đã Kết thúc')
+    expect(entryBlockReason(o('b', 'ACTIVE'))).toBeNull()
+    expect(entryBlockReason(o('e', 'FINISHED', true))).toBeNull()
+  })
+
+  it('có lý do thì nút khoá kèm câu lý do; không có thì giữ nguyên nút', () => {
+    const act = { label: 'Lưu 3 đoạn', disabled: false, reason: null as string | null }
+    expect(withBlockReason(act, 'SKU đã Kết thúc')).toEqual({ label: 'Lưu 3 đoạn', disabled: true, reason: 'SKU đã Kết thúc' })
+    expect(withBlockReason(act, null)).toBe(act)
   })
 })
 

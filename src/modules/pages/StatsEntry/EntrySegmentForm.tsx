@@ -14,7 +14,7 @@ import {
 } from '../Floor/scan/scanModel'
 import { ActionBar, Banner, ConfirmSheet } from '../Floor/scan/ScanParts'
 import { btn, cardFlush, chip, chipRow, divider, hint, label, numInput } from '../Floor/scan/scanUi'
-import { steelBlock, steelWaitingLine, withSaveName } from './entryFlowModel'
+import { steelBlock, steelWaitingLine, withBlockReason, withSaveName } from './entryFlowModel'
 
 function LeftText({ s, kind }: { s: ScanMaterial['segments'][number]; kind: string }) {
   const left = segmentLeft(s)
@@ -96,8 +96,10 @@ function MaterialChooser({ usable, waiting, current, onPick }: {
   )
 }
 
-export default function EntrySegmentForm({ materials, orderId, kindLabel, context, workerName, onSubmit, onReceiveNow, initialMaterialId }: {
+export default function EntrySegmentForm({ materials, orderId, kindLabel, context, workerName, onSubmit, onReceiveNow, initialMaterialId, blockReason = null }: {
   materials: BeEntryScanMaterial[]; orderId: string; kindLabel: string
+  /** Sản phẩm không chạy (tạm dừng / chưa Bắt đầu / đã Kết thúc): khoá ô nhập và nút lưu, ghi lý do cạnh nút. */
+  blockReason?: string | null
   /** Loại sắt chọn sẵn (bấm 1 dòng "Việc của máy"); không có trong sản phẩm này thì bỏ qua. */
   initialMaterialId?: string | null
   context: string
@@ -124,9 +126,10 @@ export default function EntrySegmentForm({ materials, orderId, kindLabel, contex
   const block = blocked ? steelBlock(extra(current)) : null
   const confirmRows = segmentConfirmRows(lines)
   const over = anySegmentOverMax(lines)
+  const skuBlocked = !!blockReason
 
   const submit = async () => {
-    if (!lines.length || blocked || over) return
+    if (!lines.length || blocked || over || skuBlocked) return
     setBusy(true)
     const segments = lines.map((x) => ({ segmentSpecId: x.s.segmentSpecId, qty: x.n }))
     const ok = await onSubmit(current.materialId, segments, segmentSummary(lines))
@@ -143,10 +146,10 @@ export default function EntrySegmentForm({ materials, orderId, kindLabel, contex
       {block?.receiveIssueId && (
         <button type="button" onClick={() => onReceiveNow(block.receiveIssueId as string)} style={btn(true)}>Nhận ngay</button>
       )}
-      <SegmentRows segments={current.segments} kind={kindLabel} qty={qty} blocked={blocked}
+      <SegmentRows segments={current.segments} kind={kindLabel} qty={qty} blocked={blocked || skuBlocked}
         onQty={(id, v) => setQty((q) => ({ ...q, [id]: v }))} />
-      <ActionBar action={withSaveName(segmentAction({ busy, total, blocked, over }), workerName)}
-        onClick={() => { if (lines.length && !blocked && !over) setConfirming(true) }} />
+      <ActionBar action={withBlockReason(withSaveName(segmentAction({ busy, total, blocked, over }), workerName), blockReason)}
+        onClick={() => { if (lines.length && !blocked && !over && !skuBlocked) setConfirming(true) }} />
       {confirming && (
         <ConfirmSheet
           title={`Xác nhận báo ${kindLabel.toLowerCase()}`}

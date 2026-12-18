@@ -154,6 +154,8 @@ interface BeSku {
   detailForwardedAt: string | null;
   /** 15/12/2026: đang sửa lại mã đã duyệt (bản định mức cũ vẫn chạy tới khi Sếp duyệt bản mới). BE cũ chưa có -> undefined. */
   reopened?: boolean;
+  /** Chỉ có ở chi tiết (GET /skus/:id). BE cũ chưa có -> undefined. */
+  reopenDiff?: Sku['reopenDiff'];
   bossRejectReason: string | null;
   createdById: string;
   createdAt: string;
@@ -292,6 +294,7 @@ function toSku(pf: BeSku): Sku {
     manhForwardedAt: pf.manhForwardedAt,
     detailForwardedAt: pf.detailForwardedAt,
     reopened: pf.reopened ?? false,
+    reopenDiff: pf.reopenDiff ?? null,
     bossRejectReason: pf.bossRejectReason,
     customerName: pf.customerName,
     imageUrl: pf.imageUrl,

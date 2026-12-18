@@ -21,6 +21,7 @@ import { useIsCompact } from '../../../hooks/useMediaQuery'
 import { fmtQty } from '../../../utils/numberFormat'
 import { buttonStyle } from '../../../components/ui/Button'
 import { num, Segmented } from '../Boss/bossUi'
+import { ReopenDiffTable } from './ReopenDiffTable'
 
 /** Số trong bảng định mức: kiểu Việt (1,1978 · 1.318,2); không phải số thì giữ nguyên chữ. */
 function showQty(v: string | number | null | undefined, unit?: string): string {
@@ -70,6 +71,10 @@ export function SkuStatusBadge({ pf }: { pf: Sku }) {
     if (isManhRejected(pf) || isDetailRejected(pf)) {
       return <GenericStatusBadge label="Bị từ chối – chờ sửa" color="var(--fg-b45309)" bg="var(--bg-fef3c7)" />
     }
+  }
+  // 18/12/2026: SKU sửa lại mã đã duyệt đang chờ Sếp duyệt bản sửa - phân biệt với SKU mới chờ Sếp.
+  if (pf.status === 'WAITING_BOSS_APPROVAL' && pf.reopened) {
+    return <GenericStatusBadge label="Chờ Sếp duyệt (sửa lại)" color="var(--fg-e65100)" bg="var(--bg-fff3e0)" />
   }
   return <StatusBadge status={pf.status} />
 }
@@ -446,6 +451,10 @@ export function SKUDetail({
           <strong>Sửa lại mã đã duyệt.</strong>{' '}Định mức cũ vẫn chạy cho lệnh sản xuất và bán hàng tới khi Sếp duyệt bản này. Duyệt xong, lệnh duyệt sau dùng định mức mới; lệnh đang chạy giữ số cũ (QLSX bấm &quot;Nạp lại định mức&quot; nếu muốn đổi).
         </div>
       )}
+
+      {/* 18/12/2026: bảng dòng đổi so với bản đang dùng - cho KHSX (Duyệt SKU) và Sếp (Tổng hợp chờ duyệt) cùng thấy. */}
+      <ReopenDiffTable skuId={pf.id} reopened={pf.reopened}
+        refreshKey={`${pf.status}|${pf.manhEntryMeta?.enteredAt ?? ''}|${pf.quotaManagement?.entryMeta?.enteredAt ?? ''}`} />
 
       {/* Dải nhắc đầu trang (test tay 09/11 điểm 7): nhánh đã duyệt đủ nhóm thì nút "Xác nhận hoàn tất"
           bấm được - nhắc ngay ở đầu để KHSX không phải kéo xuống cuối. Dùng cùng hàm xử lý với nút cũ

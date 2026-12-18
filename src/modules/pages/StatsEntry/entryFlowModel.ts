@@ -6,6 +6,7 @@
 
 import type { BeScanMaterial, BeScanOrder, FloorStage } from '../../../services/floor-api'
 import type { BeEntryReceiveState } from '../../../services/floor-entry-api'
+import { orderReportable } from '../Floor/scan/scanModel'
 import { ENTRY_STAGE_NAME, type EntrySelection } from './statsEntryModel'
 
 // ─── Sản phẩm (SKU) ──────────────────────────────────────────────────────────
@@ -21,6 +22,23 @@ export function isOrderWorkable(o: Pick<BeScanOrder, 'floorStage' | 'cutContinue
 export function orderStateLabel(o: Pick<BeScanOrder, 'floorStage' | 'cutContinued'>): string | null {
   if (isOrderWorkable(o)) return null
   return o.floorStage === 'PAUSED' ? 'Tạm dừng' : 'Chưa cho làm'
+}
+
+/**
+ * Câu lý do nút Lưu bị khoá khi sản phẩm không chạy (cùng luật `orderReportable` của màn quét); chạy được thì null.
+ * Tạm dừng / chưa Bắt đầu / đã Kết thúc mỗi trạng thái 1 câu.
+ */
+export function entryBlockReason(o: Pick<BeScanOrder, 'floorStage' | 'cutContinued'>): string | null {
+  if (orderReportable(o)) return null
+  if (o.floorStage === 'PAUSED') return 'QLSX bấm Tiếp tục rồi mới nhập được'
+  if (o.floorStage === 'FINISHED') return 'SKU đã Kết thúc'
+  return 'QLSX chưa bấm Bắt đầu'
+}
+
+/** Khoá nút lưu kèm câu lý do khi sản phẩm không chạy; không có lý do thì giữ nguyên nút. */
+export function withBlockReason<A extends { disabled: boolean; reason: string | null }>(action: A, blockReason: string | null): A {
+  if (!blockReason) return action
+  return { ...action, disabled: true, reason: blockReason }
 }
 
 /** Sản phẩm làm được lên trước, tạm dừng / chưa cho làm xuống cuối; trong mỗi nhóm giữ thứ tự cũ. */

@@ -10,6 +10,8 @@ import { useFetch } from '../../../hooks/useFetch'
 import { useConfirm } from '../../../hooks/useConfirm'
 import { buttonStyle } from '../../../components/ui/Button'
 import FilterPills from '../../../components/FilterPills'
+import { ReopenDiffTable } from '../ProductionPlan/ReopenDiffTable'
+import { reopenPhase, phaseRowStatus, pendingChipLabel, isWaitingBoss, type ReopenPhase } from './reopenPhase'
 import { QUOTA_LIST_FILTERS, matchQuotaFilter, type QuotaListFilter } from './quotaListFilter'
 import { useMaterialGroupIds } from '../../../hooks/useMaterialGroupIds'
 import * as api from '../../../services/api'
@@ -183,6 +185,18 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
     catch (e) { setReopenError(e instanceof Error ? e.message : 'Không mở lại được') }
     finally { setReopenBusy(false) }
   })
+  // Đang chờ Sếp duyệt bản sửa mà muốn sửa tiếp: gọi lại đúng API mở lại nhánh (BE cho phép khi chờ Sếp + đang sửa lại).
+  const withdrawDetail = (id: string) => ask({
+    title: 'Rút bản sửa về để sửa tiếp?',
+    message: 'Bản sửa sẽ không còn chờ Sếp duyệt. Sửa xong bấm "Gửi phê duyệt" để KHSX và Sếp duyệt lại. Định mức đang dùng vẫn chạy cho lệnh và bán hàng.',
+    confirmLabel: 'Rút về sửa tiếp',
+    cancelLabel: 'Không',
+  }, async () => {
+    setReopenBusy(true); setReopenError(null)
+    try { patchSku(await api.reopenSkuQuota(id, 'detail')) }
+    catch (e) { setReopenError(e instanceof Error ? e.message : 'Không rút về được') }
+    finally { setReopenBusy(false) }
+  })
   const cancelReopen = (id: string) => ask({
     title: 'Huỷ sửa lại?',
     message: 'Bỏ toàn bộ phần đang sửa (cả mảnh lẫn chi tiết nếu đã mở), mã trở về đã duyệt với định mức đang dùng.',
@@ -213,13 +227,17 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
     const pf = findPf(bomId)
     return pf?.status === 'APPROVED' && isLoadContMissing(pf.containerLoad)
   }
-  const bomStatus = (bomId: string): 'approved' | 'pending' | 'rejected' | 'canInput' => {
+  // Giai đoạn tính chung ở reopenPhase.ts: xét cả status của SKU + cờ reopened (SKU sửa lại đang chờ Sếp KHÔNG phải "đã duyệt").
+  const phaseOf = (bomId: string): ReopenPhase => {
     const pf = findPf(bomId)
-    const review = pf?.quotaManagement?.reviewStatus
-    if (review?.status === 'APPROVED') return 'approved'
-    if (review?.status === 'REJECTED') return 'rejected'
-    return totalItemsOf(pf) > 0 ? 'pending' : 'canInput'
+    return reopenPhase({
+      status: pf?.status,
+      reopened: pf?.reopened,
+      review: pf?.quotaManagement?.reviewStatus?.status,
+      hasItems: totalItemsOf(pf) > 0,
+    })
   }
+  const bomStatus = (bomId: string): 'approved' | 'pending' | 'rejected' | 'canInput' => phaseRowStatus(phaseOf(bomId))
 
   const [selectedBom, setSelectedBom] = useState<BomItem | null>(null)
   // SKU mới/đổi từ phòng khác: tự tải lại NGẦM, không cần banner/bấm tay (2026-10-17, cùng đổi với
@@ -521,6 +539,7 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
   const setLineSpec = (id: number, value: string) => setLines(ls => ls.map(l => l.id === id ? { ...l, specs: value } : l))
 
   const bomSt = selectedBom ? bomStatus(selectedBom.id) : 'canInput'
+  const bomPhase: ReopenPhase = selectedBom ? phaseOf(selectedBom.id) : 'canInput'
   // Admin không bị khoá ở đây - vẫn sửa/nộp lại được dù KHSX/Sếp đã duyệt xong (xem isAdmin).
   const isSubmitted = (bomSt === 'pending' || bomSt === 'approved') && !isAdmin
 
@@ -596,7 +615,7 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
                     {rejectReason && <div style={{ color: 'var(--fg-c62828)', fontStyle: 'italic' }}>{rejectReason}</div>}
                   </>,
                   badge: st === 'approved' ? <Chip tone="ok">{isAdmin ? '✓ Đã duyệt (Admin ghi đè)' : '✓ Đã duyệt'}</Chip>
-                    : st === 'pending' ? <Chip tone="warn">{reopenedOf(item.id) ? '⏳ Chờ duyệt (sửa lại)' : '⏳ Chờ duyệt'}</Chip>
+                    : st === 'pending' ? <Chip tone="warn">{pendingChipLabel(phaseOf(item.id))}</Chip>
                     : st === 'rejected' && reopenedOf(item.id) ? <Chip tone="info">Đang sửa lại</Chip>
                     : st === 'rejected' ? <Chip tone="danger">✕ Bị từ chối</Chip>
                     : <Chip tone="info">{draft ? 'Đang nhập (nháp)' : 'Chờ nhập'}</Chip>,
@@ -640,7 +659,7 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
                       {st === 'approved'
                         ? <span style={{ background: 'var(--bg-e8f5e9)', color: 'var(--fg-2e7d32)', padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600 }}>{isAdmin ? '✓ Đã duyệt (Admin ghi đè)' : '✓ Đã duyệt'}</span>
                         : st === 'pending'
-                        ? <span style={{ background: 'var(--bg-fff3e0)', color: 'var(--fg-e65100)', padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600 }}>{reopenedOf(item.id) ? '⏳ Chờ duyệt (sửa lại)' : '⏳ Chờ duyệt'}</span>
+                        ? <span style={{ background: 'var(--bg-fff3e0)', color: 'var(--fg-e65100)', padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600 }}>{pendingChipLabel(phaseOf(item.id))}</span>
                         : st === 'rejected' && reopenedOf(item.id)
                         ? <span style={{ background: 'var(--bg-eef2ff)', color: 'var(--fg-3949ab)', padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600 }}>Đang sửa lại</span>
                         : st === 'rejected'
@@ -988,6 +1007,10 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
             </div>
           )}
 
+          <div style={{ marginTop: 16 }}>
+            <ReopenDiffTable skuId={selectedBom.id} reopened={findPf(selectedBom.id)?.reopened} branch="DETAIL" refreshKey={`${findPf(selectedBom.id)?.status}|${findPf(selectedBom.id)?.quotaManagement?.entryMeta?.enteredAt ?? ''}`} />
+          </div>
+
           {/* Submit bar */}
           {lines.length > 0 && (
             <div style={{
@@ -1001,7 +1024,45 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
               }`,
               borderRadius: 'var(--radius-lg)',
             }}>
-              {bomSt === 'approved' && !isAdmin ? (
+              {bomPhase === 'approvedInRevision' && !isAdmin ? (
+                <>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: '1 1 220px', minWidth: 0 }}>
+                    <span style={{ fontSize: 13, color: 'var(--fg-2e7d32)', fontWeight: 600 }}>✓ Nhánh này đã duyệt — mã đang sửa lại nhánh khác, chưa gửi Sếp</span>
+                    <span style={{ fontSize: 12, color: 'var(--text2)' }}>Lệnh và bán hàng vẫn dùng định mức đang chạy tới khi Sếp duyệt.</span>
+                  </div>
+                  {reopenError && <span style={{ fontSize: 12, color: 'var(--fg-c62828)', flex: '1 1 100%' }}>{reopenError}</span>}
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button onClick={() => setSelectedBom(null)} style={buttonStyle('secondary', 'md')}>Quay lại danh sách</button>
+                    <button onClick={() => reopenDetail(selectedBom.id)} disabled={reopenBusy}
+                      style={buttonStyle('primary', 'md', reopenBusy)}>{reopenBusy ? 'Đang mở...' : 'Mở lại để sửa'}</button>
+                    <button onClick={() => cancelReopen(selectedBom.id)} disabled={reopenBusy}
+                      style={{ ...buttonStyle('ghost', 'md', reopenBusy), color: 'var(--fg-c62828)' }}>Huỷ sửa lại</button>
+                  </div>
+                </>
+              ) : isWaitingBoss(bomPhase) && !isAdmin ? (
+                <>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: '1 1 220px', minWidth: 0 }}>
+                    <span style={{ fontSize: 13, color: 'var(--fg-e65100)', fontWeight: 600 }}>
+                      {bomPhase === 'waitingBossRevision' ? '⏳ Chờ Sếp duyệt bản sửa' : '⏳ Chờ Sếp duyệt'}
+                    </span>
+                    {bomPhase === 'waitingBossRevision' && (
+                      <span style={{ fontSize: 12, color: 'var(--text2)' }}>Lệnh và bán hàng vẫn dùng định mức đang chạy tới khi Sếp duyệt.</span>
+                    )}
+                  </div>
+                  {reopenError && <span style={{ fontSize: 12, color: 'var(--fg-c62828)', flex: '1 1 100%' }}>{reopenError}</span>}
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button onClick={() => setSelectedBom(null)} style={buttonStyle('secondary', 'md')}>Quay lại danh sách</button>
+                    {bomPhase === 'waitingBossRevision' && (
+                      <>
+                        <button onClick={() => withdrawDetail(selectedBom.id)} disabled={reopenBusy}
+                          style={buttonStyle('secondary', 'md', reopenBusy)}>Rút về sửa tiếp</button>
+                        <button onClick={() => cancelReopen(selectedBom.id)} disabled={reopenBusy}
+                          style={{ ...buttonStyle('ghost', 'md', reopenBusy), color: 'var(--fg-c62828)' }}>Huỷ sửa lại</button>
+                      </>
+                    )}
+                  </div>
+                </>
+              ) : bomPhase === 'approved' && !isAdmin ? (
                 <>
                   <span style={{ fontSize: 13, color: 'var(--fg-2e7d32)', fontWeight: 600 }}>✓ Đã được duyệt</span>
                   {reopenError && <span style={{ fontSize: 12, color: 'var(--fg-c62828)', flex: '1 1 100%' }}>{reopenError}</span>}

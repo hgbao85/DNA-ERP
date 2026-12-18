@@ -9,7 +9,7 @@ import {
 } from '../Floor/scan/scanModel'
 import { ActionBar, Banner, ConfirmSheet } from '../Floor/scan/ScanParts'
 import { card, cardFlush, divider, hint, numInput } from '../Floor/scan/scanUi'
-import { withSaveName } from './entryFlowModel'
+import { withBlockReason, withSaveName } from './entryFlowModel'
 
 function HandoverTilesBox({ t }: { t: HandoverTiles }) {
   const tiles: [string, number, string | undefined][] = [
@@ -60,8 +60,10 @@ function PieceList({ items, pieceId, onPick }: { items: BeScanPieceItem[]; piece
   )
 }
 
-export default function EntryPieceForm({ items, context, stageLabel, workerName, onSubmit }: {
+export default function EntryPieceForm({ items, context, stageLabel, workerName, onSubmit, blockReason = null }: {
   items: BeScanPieceItem[]
+  /** Sản phẩm không chạy (tạm dừng / chưa Bắt đầu / đã Kết thúc): khoá ô nhập và nút lưu, ghi lý do cạnh nút. */
+  blockReason?: string | null
   context: string
   stageLabel: string
   workerName: string
@@ -76,7 +78,7 @@ export default function EntryPieceForm({ items, context, stageLabel, workerName,
 
   if (!items.length) return <Banner tone="info">Sản phẩm này không có mảnh nào làm ở đây.</Banner>
   const submit = async () => {
-    if (!piece || !n || over || palletOnly) return
+    if (!piece || !n || over || palletOnly || blockReason) return
     setBusy(true)
     const ok = await onSubmit(piece.pieceId, n, `${n} ${piece.pieceName}`)
     setBusy(false)
@@ -94,10 +96,10 @@ export default function EntryPieceForm({ items, context, stageLabel, workerName,
       {tiles && <HandoverTilesBox t={tiles} />}
       {receivedOver && <Banner tone="err">{receivedOver}</Banner>}
       <ActionBar
-        action={withSaveName(pieceAction({ busy, pieceName: piece?.pieceName ?? null, n, over, palletOnly }), workerName)}
-        onClick={() => { if (piece && n && !over && !palletOnly) setConfirming(true) }}
+        action={withBlockReason(withSaveName(pieceAction({ busy, pieceName: piece?.pieceName ?? null, n, over, palletOnly }), workerName), blockReason)}
+        onClick={() => { if (piece && n && !over && !palletOnly && !blockReason) setConfirming(true) }}
         leading={piece && !palletOnly && (
-          <input aria-label={`Số mảnh ${piece.pieceName}`} inputMode="numeric" value={qty} placeholder="0"
+          <input aria-label={`Số mảnh ${piece.pieceName}`} inputMode="numeric" value={qty} placeholder="0" disabled={!!blockReason}
             autoFocus style={{ ...numInput, width: 96 }} onChange={(e) => setQty(digits(e.target.value))} />
         )}
       />
