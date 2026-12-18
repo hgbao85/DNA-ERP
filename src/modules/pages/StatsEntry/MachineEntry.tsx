@@ -23,6 +23,7 @@ import { Banner } from '../Floor/scan/ScanParts'
 import { column, hint, hintFaint, loadingText } from '../Floor/scan/scanUi'
 import EntryMachineWork from './EntryMachineWork'
 import { EntryPiPicker, EntrySkuPicker } from './EntryPickers'
+import EntryPalletPanel from './EntryPalletPanel'
 import EntryPieceForm from './EntryPieceForm'
 import EntrySegmentForm from './EntrySegmentForm'
 import {
@@ -89,7 +90,9 @@ async function loadContext(
  * Form nhập số của lệnh + SKU đang chọn. Mỗi SKU 1 form (key theo SKU + loại sắt chọn sẵn) nên đổi SKU / bấm dòng khác của
  * "Việc của máy" thì số nhập về trống.
  */
-function EntryForms({ ctx, pi, orderId, worker, onSend, onPickOrder, pickedMaterialId, onReceiveNow, showLenh }: {
+function EntryForms({ ctx, pi, orderId, worker, onSend, onPalletSaved, onPickOrder, pickedMaterialId, onReceiveNow, showLenh }: {
+  /** Lưu Sơn xong pallet (mảnh có đan) xong: dòng thông báo + tải lại. */
+  onPalletSaved: (text: string, tone: 'ok' | 'warn') => void
   /** Chỉ có 1 lệnh (không có ô chọn lệnh): ghi tên lệnh ngay trên sản phẩm. */
   showLenh: boolean
   ctx: BeScanContext; pi: BeScanPi; orderId: string | null; worker: BeEntryWorker
@@ -117,6 +120,11 @@ function EntryForms({ ctx, pi, orderId, worker, onSend, onPickOrder, pickedMater
         <EntryPieceForm key={order.productionOrderId} items={pi.piecePlans?.[order.productionOrderId]?.items ?? []}
           context={context} stageLabel={STAGE_LABEL[w.stage].toLowerCase()} workerName={worker.fullName}
           blockReason={entryBlockReason(order)}
+          palletSlot={w.stage === 'SON' ? (p) => (
+            <EntryPalletPanel key={`${order.productionOrderId}:${p.pieceId}`} workstationId={w.id} orderId={order.productionOrderId}
+              pieceId={p.pieceId} pieceName={p.pieceName} workerId={worker.id} workerName={worker.fullName} context={context}
+              onSaved={onPalletSaved} />
+          ) : undefined}
           onSubmit={(pieceId, qty, summary) => onSend({ ...base(order), pieceId, qty }, summary)} />
       ) : (
         <EntrySegmentForm key={`${order.productionOrderId}:${pickedMaterialId ?? ''}`}
@@ -189,6 +197,12 @@ export default function MachineEntry({ workstation, worker, sel, onPickPi, onPic
     }
   }
 
+  const palletSaved = (text: string, tone: 'ok' | 'warn') => {
+    setFlash({ tone, text: `${text} · ${hhmm()}` })
+    onSaved()
+    void reload(true)
+  }
+
   if (loadErr) return <Banner tone="err">{loadErr}</Banner>
   if (loading || !data || !ctx) return <div style={loadingText}>Đang tải…</div>
   const w = ctx.workstation
@@ -213,7 +227,7 @@ export default function MachineEntry({ workstation, worker, sel, onPickPi, onPic
         <EntryPiPicker ctx={ctx} selectedPi={ctx.pi?.productionInvoiceId ?? null} blocked={blockedAll} onSelect={pickPi} />
       )}
       {ctx.pi
-        ? <EntryForms ctx={ctx} pi={ctx.pi} orderId={sel.productionOrderId} worker={worker} onSend={send}
+        ? <EntryForms ctx={ctx} pi={ctx.pi} orderId={sel.productionOrderId} worker={worker} onSend={send} onPalletSaved={palletSaved}
             onPickOrder={onPickOrder} pickedMaterialId={pickedMaterialId} onReceiveNow={onReceiveNow}
             showLenh={covered || pickable.length <= 1} />
         : hasPickablePi(ctx)
