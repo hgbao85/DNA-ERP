@@ -17,6 +17,7 @@ import {
 } from '../../../../services/ck-dg-api'
 import { uploadImage } from '../../../../services/uploads-api'
 import KcsGhiLoiPanel from './KcsGhiLoiPanel'
+import { LoadError } from './KcsLoadError'
 import { describeError, hhmm } from '../floorUi'
 import { errText, fmtQty } from '../scan/scanModel'
 import { Banner, ConfirmSheet } from '../scan/ScanParts'
@@ -230,11 +231,14 @@ export default function KcsChuyenKiemPanel() {
   // Tải danh sách khi mở / đổi tab - setState chỉ xảy ra sau khi request trả về.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load(status) }, [load, status])
-  // Màn treo ở xưởng: tự tải lại mỗi phút để thấy đợt mới.
+  // Màn treo ở xưởng: tự tải lại mỗi phút để thấy đợt mới. Công tắc quét tắt (màn ghi lỗi tự tải) thì không tự tải ở đây nữa
+  // (rà soát 18/12/2026: trước đây 1 lần tải lỗi là băng đỏ thay cả màn, mất lệnh / mảnh / số lỗi / ảnh đang nhập ở màn ghi lỗi).
+  const enabled = data?.enabled
   useEffect(() => {
+    if (enabled === false) return
     const t = setInterval(() => { if (!grading) void load(status) }, 60_000)
     return () => clearInterval(t)
-  }, [load, status, grading])
+  }, [load, status, grading, enabled])
 
   // Realtime: có đợt mới chuyển sang KCS thì tải lại ngay. Đang mở form chấm thì không nhảy màn:
   // chỉ đánh dấu, quay lại danh sách mới tải (effect bên dưới).
@@ -254,15 +258,17 @@ export default function KcsChuyenKiemPanel() {
     if (!grading && pendingReload.current) { pendingReload.current = false; void load(status) }
   }, [grading, load, status])
 
-  if (err) return <div style={{ marginTop: 16 }}><Banner tone="err">{err}</Banner></div>
+  // Rà soát 18/12/2026: lỗi khi đã có dữ liệu chỉ hiện băng nhỏ, giữ nguyên màn / form đang nhập; chưa có dữ liệu thì cho thử lại.
+  if (err && !data) return <LoadError err={err} onRetry={() => void load(status)} />
   if (!data) return <div style={{ marginTop: 24, ...loadingText }}>Đang tải…</div>
+  const errBanner = err ? <Banner tone="err">{err} - đang hiện số lần tải trước.</Banner> : null
   // Gói 1 đổi cách làm (08/12/2026): công tắc quét tắt -> KCS ghi mảnh lỗi ở màn riêng, thủ kho thành phẩm nhập số đạt.
-  if (!data.enabled) return <KcsGhiLoiPanel />
+  if (!data.enabled) return <>{errBanner}<KcsGhiLoiPanel /></>
   if (grading) {
     return (
-      <GradeForm b={grading} reasons={data.defectReasons} onCancel={() => setGrading(null)}
+      <>{errBanner}<GradeForm b={grading} reasons={data.defectReasons} onCancel={() => setGrading(null)}
         onReasons={(all) => setData((d) => (d ? { ...d, defectReasons: all } : d))}
-        onDone={(text) => { setGrading(null); setFlash(text); void load(status) }} />
+        onDone={(text) => { setGrading(null); setFlash(text); void load(status) }} /></>
     )
   }
   return (
@@ -271,6 +277,7 @@ export default function KcsChuyenKiemPanel() {
         <h2 className="boss-page-title" style={{ fontSize: 22, fontWeight: 700 }}>KCS chuyền kiểm</h2>
         <div style={hint}>Chấm các đợt công nhân chuyền kiểm vừa báo. Số đạt chỉ tính “đã qua chuyền kiểm” sau khi chấm.</div>
       </div>
+      {errBanner}
       {flash && <Banner tone="ok">{flash}</Banner>}
       {newBatch && <Banner tone="info">Có đợt mới: {newBatch}</Banner>}
       <div style={chipRow} role="tablist">

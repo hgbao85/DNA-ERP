@@ -20,6 +20,7 @@ import EmptyState from '../../../../components/EmptyState'
 import { Banner, ConfirmSheet } from '../scan/ScanParts'
 import { btn, card, chipRow, column, fieldInput, hint, label, loadingText, numInput, pickChip, tabColumn } from '../scan/scanUi'
 import { toQty } from './ckDgModel'
+import { LoadError } from './KcsLoadError'
 
 const HANDLING: [KcsCkHandling, string][] = [
   ['FIX_IN_PLACE', 'Sửa tại chỗ'],
@@ -259,17 +260,19 @@ export default function KcsGhiLoiPanel() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void loadDefects(itemId) }, [loadDefects, itemId])
 
-  if (err) return <div style={{ marginTop: 16 }}><Banner tone="err">{err}</Banner></div>
+  // Rà soát 18/12/2026: lỗi khi đã có dữ liệu chỉ hiện băng nhỏ, giữ form đang nhập; lần đầu lỗi thì có nút thử lại.
+  if (err && !data) return <LoadError err={err} onRetry={() => { setErr(null); void load(); void loadDefects(itemId) }} />
   if (!data) return <div style={{ marginTop: 24, ...loadingText }}>Đang tải…</div>
+  const errBanner = err ? <Banner tone="err">{err}</Banner> : null
   const item = data.items.find((i) => i.productionInvoiceItemId === itemId) ?? null
   const piece = item?.pieces.find((p) => p.pieceId === pieceId) ?? null
 
   if (item && piece) {
     return (
-      <DefectForm item={item} piece={piece} reasons={data.defectReasons}
+      <>{errBanner}<DefectForm item={item} piece={piece} reasons={data.defectReasons}
         onReasons={(all) => setData((d) => (d ? { ...d, defectReasons: all } : d))}
         onBack={() => setPieceId(null)}
-        onDone={(text) => { setPieceId(null); setFlash(text); void load(); void loadDefects(itemId) }} />
+        onDone={(text) => { setPieceId(null); setFlash(text); void load(); void loadDefects(itemId) }} /></>
     )
   }
   return (
@@ -278,6 +281,7 @@ export default function KcsGhiLoiPanel() {
         <h2 style={{ fontSize: 18, fontWeight: 700 }}>KCS chuyền kiểm - ghi lỗi</h2>
         <div style={hint}>Chọn lệnh, rồi chọn mảnh để ghi mảnh lỗi. Số đạt do thủ kho thành phẩm nhập; lỗi bạn ghi tách riêng, không trừ số đạt.</div>
       </div>
+      {errBanner}
       {flash && <Banner tone="ok">{flash}</Banner>}
       {item ? (
         <>
