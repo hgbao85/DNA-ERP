@@ -26,3 +26,10 @@ còn ghi "đã xuất đủ" trong khi hàng mới nằm trên phiếu chờ ký
 - tsc, eslint, toàn bộ vitest đều qua.
 - Thử trên giao diện với thủ kho Hàn: lập phiếu 6 cuộn dây hàn. Quay lại màn thì hiện "Còn phải xuất 0 · 10 chờ ký" và "đã lập phiếu,
   chờ ký".
+
+## Sửa sau QA (cùng ngày)
+
+- **Huỷ (hoặc xác nhận) phiếu chờ ký ở bảng "Phiếu chờ ký" của màn xuất đóng gói / phụ kiện thì "Còn xuất" không trả lại cho tới khi F5.**
+  - Sửa: `WarehouseXuatPage` nghe realtime `issue-slips` và tải lại danh sách đóng gói / phụ kiện.
+  - Thử trên giao diện: huỷ phiếu 8 thùng, "Thực có" về 8 ngay.
+- Phần BE (khoá chết, phiếu theo công thức) xem changelog BE.

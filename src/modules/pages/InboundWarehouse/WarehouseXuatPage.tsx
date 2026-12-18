@@ -329,6 +329,9 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
   // đã gộp giữ số lượng đang gõ dở (xem comment phía trên), nên an toàn khi dữ liệu remote đổi.
   useRealtimeRefetch(['packaging-issues'], () => { void refetchPackagingOrders() })
   useRealtimeRefetch(['accessory-issues'], () => { void refetchAccessoryOrders() })
+  // Rà soát 18/12/2026 (sau QA): lập / huỷ / xác nhận phiếu XK đổi số chờ ký - "Còn xuất" đóng gói / phụ kiện phải đọc lại (trước chỉ
+  // cập nhật sau F5 khi huỷ phiếu chờ ký ở bảng bên dưới).
+  useRealtimeRefetch(['issue-slips'], () => { void refetchPackagingOrders(); void refetchAccessoryOrders() })
   useRealtimeRefetch(['stock'], () => { void refetchPieceOrders() })
   // useFetch nuốt lỗi vào state `error` riêng, không throw ra ngoài — trước đây không màn nào đọc
   // field này nên 1 lỗi BE (vd ConflictException của getPieceTransferPlan) khiến danh sách chỉ
