@@ -47,6 +47,10 @@ interface OrderLine {
   availableQty: number
   confirmedQty: number
   inputQty: string
+  /** Rà soát 18/12/2026: đóng gói / phụ kiện - số đang trên phiếu XK chờ ký (đã trừ khỏi availableQty). */
+  pendingSlipQty?: number
+  /** Rà soát 18/12/2026: phiếu chờ ký vượt định mức còn lại bao nhiêu (định mức giảm sau khi lập phiếu, hoặc phiếu lập trước bản sửa). */
+  pendingOverQty?: number
 }
 
 // 2026-09-04: phân biệt theo TỪNG ĐƠN (không còn theo scope trang) - từ khi packaging-issue
@@ -185,9 +189,12 @@ function packagingItemsToOrders(summaries: { id: string; poNumber: string; sales
           materialName: `${it.materialCode} — ${it.materialName}`,
           unit: it.materialUnit,
           plannedQty: it.requiredQty,
-          availableQty: it.remainingToIssue,
+          // BE trả số thật (có thể âm khi đã xuất / chờ ký vượt trần) - hiển thị và giới hạn ô nhập từ 0.
+          availableQty: Math.max(0, it.remainingToIssue),
           confirmedQty: it.issuedQty,
           inputQty: '',
+          pendingSlipQty: it.pendingSlipQty ?? 0,
+          pendingOverQty: (it.pendingSlipQty ?? 0) > 0 && it.remainingToIssue < 0 ? Math.min(it.pendingSlipQty ?? 0, -it.remainingToIssue) : 0,
         })),
       }
     })
@@ -437,6 +444,9 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
       })
       const issued = new Set(lines.map(x => x.l.id))
       setOrders(prev => prev.map(o => o.id !== order.id ? o : { ...o, lines: o.lines.map(l => issued.has(l.id) ? { ...l, inputQty: '' } : l) }))
+      // Rà soát 18/12/2026: tải lại số - cột "Còn xuất" đã trừ phần vừa lập phiếu (trước giữ số cũ, lập được phiếu thứ 2 cho cùng số).
+      if (accessory) void refetchAccessoryOrders()
+      else void refetchPackagingOrders()
       setSlipMsg({ ok: true, text: `Đã lập phiếu ${slip.code} (${lines.length} dòng). In phiếu → người nhận ký → tải ảnh ở "Phiếu chờ ký" bên dưới rồi xác nhận xuất.`, slip })
     } catch (e) {
       setSlipMsg({ ok: false, text: errMsg(e, 'Không lập được phiếu xuất') })
@@ -569,6 +579,16 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
                     <td style={{ ...td, textAlign: 'right' }}>{l.plannedQty.toLocaleString('vi-VN')}</td>
                     <td style={{ ...td, textAlign: 'right', fontWeight: 700, color: l.availableQty > 0 ? 'var(--fg-2563eb)' : 'var(--fg-dc2626)' }}>
                       {l.availableQty.toLocaleString('vi-VN')}
+                      {(l.pendingSlipQty ?? 0) > 0 && (
+                        <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--fg-d97706)' }}>
+                          {l.pendingSlipQty!.toLocaleString('vi-VN')} chờ ký
+                        </div>
+                      )}
+                      {(l.pendingOverQty ?? 0) > 0 && (
+                        <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--fg-dc2626)' }}>
+                          Phiếu chờ ký vượt {l.pendingOverQty!.toLocaleString('vi-VN')} - huỷ bớt phiếu
+                        </div>
+                      )}
                     </td>
                     <td style={{ ...td, textAlign: 'right', fontWeight: 700, color: done ? 'var(--fg-16a34a)' : partial ? 'var(--fg-d97706)' : 'var(--text)' }}>
                       {done && <span style={{ marginRight: 4, fontSize: 11 }}>✓</span>}
@@ -581,7 +601,9 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
                       {done ? (
                         <span style={{ fontSize: 12, color: 'var(--fg-16a34a)', fontWeight: 600 }}>Đã xong</span>
                       ) : noStock ? (
-                        <span style={{ fontSize: 12, color: 'var(--fg-dc2626)', fontWeight: 600 }}>{selected.kind === 'piece' ? 'Chưa có hàng' : 'Hết hàng'}</span>
+                        (l.pendingSlipQty ?? 0) > 0
+                        ? <span style={{ fontSize: 12, color: 'var(--fg-d97706)', fontWeight: 600 }}>Đã lập phiếu, chờ ký</span>
+                        : <span style={{ fontSize: 12, color: 'var(--fg-dc2626)', fontWeight: 600 }}>{selected.kind === 'piece' ? 'Chưa có hàng' : 'Hết hàng'}</span>
                       ) : (
                         <div>
                           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>

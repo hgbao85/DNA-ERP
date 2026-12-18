@@ -22,6 +22,8 @@ export interface BePackagingIssuePlanItem {
   requiredQty: number;
   issuedQty: number;
   remainingToIssue: number;
+  /** Rà soát 18/12/2026: số đang trên phiếu XK chờ ký - BE đã trừ khỏi remainingToIssue. BE cũ chưa trả -> undefined. */
+  pendingSlipQty?: number;
 }
 
 /** Gộp nhiều PO 1 lần - cùng mẫu getPieceTransferPlan() (warehouse-transfers-api.ts), dùng cho

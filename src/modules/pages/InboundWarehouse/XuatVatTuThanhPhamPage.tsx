@@ -168,6 +168,8 @@ export default function XuatVatTuThanhPhamPage() {
               <tbody>
                 {plan.map(d => {
                   const du = d.remainingToIssue <= 0
+                  // Rà soát 18/12/2026: phần còn lại có thể đang nằm trên phiếu chờ ký (BE đã trừ) - chưa phải "đã xuất đủ".
+                  const pending = d.pendingSlipQty ?? 0
                   return (
                     <tr key={d.materialId} style={{ borderTop: '1px solid var(--border)' }}>
                       <td style={{ ...td, fontWeight: 600 }}>
@@ -175,9 +177,21 @@ export default function XuatVatTuThanhPhamPage() {
                       </td>
                       <td style={tdR}>{d.requiredQty.toLocaleString('vi-VN')}</td>
                       <td style={{ ...tdR, color: 'var(--text3)' }}>{d.issuedQty.toLocaleString('vi-VN')}</td>
-                      <td style={{ ...tdR, fontWeight: 700, color: du ? 'var(--green)' : 'var(--fg-dc2626)' }}>{d.remainingToIssue.toLocaleString('vi-VN')}</td>
+                      <td style={{ ...tdR, fontWeight: 700, color: du ? 'var(--green)' : 'var(--fg-dc2626)' }}>
+                        {Math.max(0, d.remainingToIssue).toLocaleString('vi-VN')}
+                        {pending > 0 && <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--fg-d97706)' }}>{pending.toLocaleString('vi-VN')} chờ ký</div>}
+                        {d.remainingToIssue < 0 && pending > 0 && (
+                          <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--fg-dc2626)' }}>
+                            Phiếu chờ ký vượt {(-d.remainingToIssue).toLocaleString('vi-VN')} so với định mức - huỷ bớt phiếu
+                          </div>
+                        )}
+                      </td>
                       <td style={{ ...td, textAlign: 'center' }}>
-                        {du ? (
+                        {du && pending > 0 ? (
+                          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--fg-d97706)' }}>
+                            đã lập phiếu, chờ ký
+                          </span>
+                        ) : du ? (
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 700, color: 'var(--fg-16a34a)' }}>
                             <Check size={14} /> đã xuất đủ
                           </span>
