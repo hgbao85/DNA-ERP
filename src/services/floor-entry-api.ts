@@ -151,3 +151,31 @@ export interface BeEntryTag {
 export function getEntryByToken(token: string) {
   return http.get<BeEntryTag>(`/floor/entry/by-token/${enc(token)}`)
 }
+
+/** Pallet Chờ sơn của 1 lệnh + mảnh có đan ở kho Sơn của xưởng điểm sơn (rà soát 18/12/2026, C1). */
+export interface BeEntryPallet {
+  palletId: string
+  code: string
+  qty: number
+  loadedAt: string
+}
+
+export function listEntryPallets(workstationId: string, productionOrderId: string, pieceId: string) {
+  const q = new URLSearchParams({ productionOrderId, pieceId })
+  return http.get<BeEntryPallet[]>(`/floor/entry/workstations/${enc(workstationId)}/pallets?${q.toString()}`)
+}
+
+export interface EntryPalletPaintInput {
+  workerId: string
+  /** Bỏ trống = đủ số trên pallet. */
+  qty?: number
+  /** Bắt buộc khi qty nhỏ hơn số trên pallet ("Báo thiếu"). */
+  shortReason?: string
+}
+
+/** "Sơn xong" / "Báo thiếu" 1 pallet thay công nhân Sơn (mảnh có đan chỉ báo Sơn qua pallet). */
+export function postEntryPalletPaint(workstationId: string, palletId: string, data: EntryPalletPaintInput, idempotencyKey: string) {
+  return http.post<{ short: boolean } & BeEntryReportResult>(
+    `/floor/entry/workstations/${enc(workstationId)}/pallets/${enc(palletId)}/paint`, data, key(idempotencyKey),
+  )
+}

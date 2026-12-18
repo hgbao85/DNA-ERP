@@ -2,7 +2,7 @@
 
 /** Tổ Hàn / Sơn: chọn mảnh rồi nhập số mảnh - bản của màn Nhập sản lượng (nút lưu ghi "Lưu cho <công nhân>"). */
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { BeScanPieceItem } from '../../../services/floor-api'
 import {
   digits, fmtQty, handoverTiles, pieceAction, pieceConfirmRow, pieceMaxNow, receivedOverText, type HandoverTiles,
@@ -60,8 +60,10 @@ function PieceList({ items, pieceId, onPick }: { items: BeScanPieceItem[]; piece
   )
 }
 
-export default function EntryPieceForm({ items, context, stageLabel, workerName, onSubmit, blockReason = null }: {
+export default function EntryPieceForm({ items, context, stageLabel, workerName, onSubmit, blockReason = null, palletSlot }: {
   items: BeScanPieceItem[]
+  /** Mảnh có đan ở Sơn (palletOnly): thay ô nhập số bằng danh sách pallet Chờ sơn (rà soát 18/12, C1). */
+  palletSlot?: (piece: BeScanPieceItem) => ReactNode
   /** Sản phẩm không chạy (tạm dừng / chưa Bắt đầu / đã Kết thúc): khoá ô nhập và nút lưu, ghi lý do cạnh nút. */
   blockReason?: string | null
   context: string
@@ -95,14 +97,14 @@ export default function EntryPieceForm({ items, context, stageLabel, workerName,
       <PieceList items={items} pieceId={pieceId} onPick={(id) => { setPieceId(id); setQty('') }} />
       {tiles && <HandoverTilesBox t={tiles} />}
       {receivedOver && <Banner tone="err">{receivedOver}</Banner>}
-      <ActionBar
+      {piece && palletOnly && palletSlot && !blockReason ? palletSlot(piece) : <ActionBar
         action={withBlockReason(withSaveName(pieceAction({ busy, pieceName: piece?.pieceName ?? null, n, over, palletOnly }), workerName), blockReason)}
         onClick={() => { if (piece && n && !over && !palletOnly && !blockReason) setConfirming(true) }}
         leading={piece && !palletOnly && (
           <input aria-label={`Số mảnh ${piece.pieceName}`} inputMode="numeric" value={qty} placeholder="0" disabled={!!blockReason}
             autoFocus style={{ ...numInput, width: 96 }} onChange={(e) => setQty(digits(e.target.value))} />
         )}
-      />
+      />}
       {confirming && piece && (
         <ConfirmSheet
           title={`Xác nhận báo ${stageLabel}`}
