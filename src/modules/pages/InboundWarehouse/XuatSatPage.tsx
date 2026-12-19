@@ -127,6 +127,9 @@ export default function XuatSatPage({ embedded = false }: { embedded?: boolean }
   const [msgs, setMsgs] = useState<Record<string, string>>({})
   // Đổi lệnh: bỏ chiều dài / số cây / thông báo đã nhập ở lệnh trước (khoá theo vật tư nên sẽ dính sang lệnh khác).
   useEffect(() => { setBarLen({}); setBarCount({}); setMsgs({}) }, [selPiId])
+  // Sang review 19/12 (L4): số liệu tự cập nhật (phiếu chờ ký đổi, hàng về...) thì câu đỏ cũ dưới ô nhập không còn đúng - xoá, giữ câu "Đã thêm".
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setMsgs(p => Object.fromEntries(Object.entries(p).filter(([, v]) => v.startsWith('Đã thêm')))) }, [planData])
   const cart = useIssueSlipCart()
 
   // CS2 (nghiệp vụ 20/11/2026): phương án có thể dùng cây lẻ đang có ở kho Phôi (dùng trước) cùng cây chiều dài mua — mỗi
