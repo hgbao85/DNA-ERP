@@ -108,7 +108,8 @@ export default function XuatSatPage({ embedded = false }: { embedded?: boolean }
   // productionInvoiceId (xem steel-issues.service.ts publishRealtime()), so trực tiếp. STOCK không
   // có PI để so (tồn kho dùng chung mọi PI cùng vật tư) - coi như luôn liên quan, chỉ khi ĐANG mở 1
   // PI (màn danh sách không có kế hoạch nào để tải lại).
-  useRealtimeRefetch(['steel-issues', 'stock'], () => { void refetch() }, {
+  // Rà soát 19/12/2026: thêm 'issue-slips' - lập / huỷ / xác nhận phiếu XK đổi số cây chờ ký.
+  useRealtimeRefetch(['steel-issues', 'stock', 'issue-slips'], () => { void refetch() }, {
     filter: payload => {
       if (!selectedPi) return false
       if (payload.entity === 'STEEL_ISSUE') return payload.parentId === selectedPi.productionInvoiceId
@@ -139,12 +140,13 @@ export default function XuatSatPage({ embedded = false }: { embedded?: boolean }
       .reduce((s, l) => s + l.qty, 0)
   const leftAtLen = (item: BeSteelIssuePlanItem, len: number) => {
     const e = item.lengths?.find(x => x.lengthMm === len)
-    return e ? e.requiredBars - e.issuedBars : 0
+    // Rà soát 19/12/2026: trừ cả cây đang trên phiếu chờ ký.
+    return e ? e.requiredBars - e.issuedBars - (e.pendingBars ?? 0) : 0
   }
   // Gợi ý: chiều dài còn phải xuất, cây lẻ trước (khác chiều dài mua), rồi tới cây mua.
   const suggestedBarLen = (item: BeSteelIssuePlanItem) => {
     if (multiLen(item)) {
-      const open = (item.lengths ?? []).filter(e => e.requiredBars - e.issuedBars - cartQtyAtLen(item.materialId, e.lengthMm) > 0)
+      const open = (item.lengths ?? []).filter(e => e.requiredBars - e.issuedBars - (e.pendingBars ?? 0) - cartQtyAtLen(item.materialId, e.lengthMm) > 0)
       const pick = open.find(e => e.lengthMm !== item.bestStockLengthMm) ?? open[0]
       if (pick) return pick.lengthMm
       // Đã xuất đủ: vẫn gợi ý 1 chiều dài CÓ trong phương án (loại chỉ cắt cây lẻ không có chiều dài mua để gợi ý).
@@ -189,7 +191,7 @@ export default function XuatSatPage({ embedded = false }: { embedded?: boolean }
       }
     }
     if (item.remainingToIssue != null && n + inCart > item.remainingToIssue) {
-      setMsgs(p => ({ ...p, [key]: `Vượt số còn được xuất (${item.remainingToIssue} cây)${inCart > 0 ? ` - trong phiếu đang lập đã có ${inCart} cây` : ''}` }))
+      setMsgs(p => ({ ...p, [key]: `Vượt số còn được xuất (${Math.max(0, item.remainingToIssue ?? 0)} cây)${inCart > 0 ? ` - trong phiếu đang lập đã có ${inCart} cây` : ''}${(item.pendingSlipBars ?? 0) > 0 ? ` - đang có ${item.pendingSlipBars} cây trên phiếu chờ ký (xác nhận hoặc huỷ phiếu đó trước)` : ''}` }))
       return
     }
     // Đợt 6 (YC4): không xuất thẳng nữa - thêm vào "Phiếu đang lập", sang tab "Phiếu xuất" tạo phiếu XK, in, ký, tải ảnh rồi
@@ -259,6 +261,7 @@ export default function XuatSatPage({ embedded = false }: { embedded?: boolean }
                             <div key={e.lengthMm} style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 400, whiteSpace: 'nowrap' }}>
                               {e.requiredBars} cây {e.lengthMm}mm{e.lengthMm !== item.bestStockLengthMm ? ' (cây lẻ)' : ''}
                               {e.issuedBars > 0 && ` · đã xuất ${e.issuedBars}`}
+                              {(e.pendingBars ?? 0) > 0 && <span style={{ color: 'var(--fg-d97706)' }}> · {e.pendingBars} chờ ký</span>}
                             </div>
                           ))
                         ) : item.bestStockLengthMm != null && (
@@ -271,7 +274,10 @@ export default function XuatSatPage({ embedded = false }: { embedded?: boolean }
                         {issuedForMaterial(item.materialId)}
                       </td>
                       <td style={{ ...tdStyle, textAlign: 'right', color: item.remainingToIssue != null && item.remainingToIssue <= 0 ? 'var(--fg-dc2626)' : 'var(--text2)' }}>
-                        {item.remainingToIssue ?? '—'}
+                        {item.remainingToIssue != null ? Math.max(0, item.remainingToIssue) : '—'}
+                        {(item.pendingSlipBars ?? 0) > 0 && (
+                          <div style={{ fontSize: 11, color: 'var(--fg-d97706)', fontWeight: 400 }}>{item.pendingSlipBars} chờ ký</div>
+                        )}
                         {item.remainingToIssue != null && cartQtyOther(item.materialId) > 0 && (
                           <div style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 400 }}>
                             còn {item.remainingToIssue - cartQtyOther(item.materialId)} sau phiếu đang lập

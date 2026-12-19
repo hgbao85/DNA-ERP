@@ -146,6 +146,8 @@ export interface BeSteelIssuePlanItem {
   /** Còn được xuất theo giữ chỗ (B4 Đợt 3c) — null = phương án duyệt trước mốc đảo cơ chế trừ
    *  tồn (không giữ chỗ) hoặc chưa có phương án cắt nào đã duyệt, KHÔNG phải "không được xuất". */
   remainingToIssue: number | null;
+  /** Rà soát 19/12/2026: số cây đang trên phiếu XK chờ ký - BE đã trừ khỏi remainingToIssue. BE cũ chưa trả -> undefined. */
+  pendingSlipBars?: number;
   /** Tồn vật lý thật trong kho lúc xem màn hình — null nếu vật tư chưa gán Kho. */
   physicalStockQty: number | null;
   /** CS2 (20/11/2026): số cây theo TỪNG chiều dài cây của phương án — cây lẻ có sẵn ở kho Phôi (dùng trước) và cây chiều
@@ -155,6 +157,8 @@ export interface BeSteelIssuePlanItem {
     lengthMm: number;
     requiredBars: number;
     issuedBars: number;
+    /** Rà soát 19/12/2026: cây chiều dài này đang trên phiếu XK chờ ký. */
+    pendingBars?: number;
     physicalStockQty: number | null;
   }>;
   /** 01/12/2026: tồn kho Phôi ở các chiều dài KHÁC phương án (qty > 0, tăng dần). Chỉ để thủ kho biết; không dùng cho lệnh này.
