@@ -19,7 +19,7 @@ import LoadErrorState from '../../../components/LoadErrorState'
 import { useLenhCodeLookup } from '../../../components/LenhCode'
 import { QueueWorkshopPicker, useQueueWorkshop } from './queueWorkshop'
 import { phoiMaterialsOf, piecesOf } from './piDetailModel'
-import { buildDailyBoard, dayLabel, type DailyBoardView, type DailyRowView } from './stageDailyModel'
+import { buildDailyBoard, dayLabel, pickStageRow, type DailyBoardView, type DailyRowView } from './stageDailyModel'
 import { buildDailyWorkbook, dailyFileName } from './stageDailyExport'
 import { todayVn } from './floorStats'
 import { deadlineText } from './stageOutputModel'
@@ -56,7 +56,7 @@ export default function StageDailyPage({ fixedStage }: { fixedStage: FloorStage 
   )
   const listFresh = ready && !!list.data && list.data.key === listKey
   const rows = useMemo(() => (listFresh && list.data ? list.data.rows : []), [listFresh, list.data])
-  const selected = rows.find((r) => r.productionInvoiceId === pickedPi) ?? rows[0] ?? null
+  const selected = pickStageRow(rows, pickedPi)
   const piId = selected?.productionInvoiceId ?? null
 
   const detail = useFetch<BeStageDetail | null>(() => (piId ? floorAdmin.stageDetail(stage, piId) : Promise.resolve(null)), [stage, piId])

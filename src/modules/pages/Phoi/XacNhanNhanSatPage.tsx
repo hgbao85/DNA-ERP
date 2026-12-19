@@ -353,7 +353,7 @@ function LichSuTab({ lines }: { lines: BeSteelIssue[] }) {
       const nhan = items.map(i => i.issuedAt).sort()[0] ?? ''
       const allDone = items.every(i => i.status === 'QC_PASSED')
       const hoanThanh = allDone ? (items.map(i => i.completedAt ?? '').sort().at(-1) || null) : null
-      return { productionInvoiceId, po: items[0].salesOrderCode ?? items[0].piCode, items, thoiGianNhan: nhan, hoanThanh }
+      return { productionInvoiceId, po: items[0].piCode, items, thoiGianNhan: nhan, hoanThanh }
     })
   }, [lines])
 

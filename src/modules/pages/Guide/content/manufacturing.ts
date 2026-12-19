@@ -22,7 +22,7 @@ export const manufacturingGroup: GuideGroup = {
       roles: ['qlsx', 'phoi', 'han', 'son', 'kcs', 'spec_steel', 'spec_detail'],
       purpose: 'Phân hệ Sản xuất dùng chung cho nhiều vai trò; mỗi tài khoản chỉ thấy đúng bộ tab của công việc mình.',
       steps: [
-        'QLSX: Tổng hợp lệnh SX, Xử lý lệnh sản xuất, Sản lượng xưởng (4 tab: Chia máy cắt · Báo cáo · Máy & tem QR · Công nhân), Sổ báo vượt đoạn, Xem các tổ (Hướng dẫn cắt · Kho phôi · Khung hàn · Mảnh chờ đan, chỉ xem; sản lượng theo lệnh của từng tổ nằm ở đây), Tiến độ theo ngày (số từng tổ báo mỗi ngày, tách sáng / chiều), Danh sách SKU (chỉ xem), Tổng hợp vật tư, Tổng hợp kho.',
+        'QLSX: Tổng hợp lệnh SX, Xử lý lệnh sản xuất (chỉ hiện khi còn lệnh gửi theo cách cũ chờ xử lý), Sản lượng xưởng (4 tab: Chia máy cắt · Báo cáo · Máy & tem QR · Công nhân), Sổ báo vượt đoạn, Xem các tổ (Hướng dẫn cắt · Kho phôi · Khung hàn · Mảnh chờ đan, chỉ xem; sản lượng theo lệnh của từng tổ nằm ở đây), Tiến độ theo ngày (số từng tổ báo mỗi ngày, tách sáng / chiều), Danh sách SKU (chỉ xem), Tổng hợp vật tư, Tổng hợp kho.',
         'Công nhân Phôi / Hàn / Sơn có tài khoản riêng, đăng nhập ở trang đăng nhập chính và chỉ xem "Sản lượng của tôi". Công nhân không quét mã và không tự báo: người thống kê của tổ nhập số thay công nhân (xem bài "Công nhân — đăng nhập web và xem Sản lượng của tôi" và bài "Người thống kê — nhập sản lượng thay công nhân"). Chuyền kiểm / đóng gói không ghi tên công nhân, không cần tài khoản công nhân: thủ kho thành phẩm nhập số cho cả tổ.',
         'Tài khoản thống kê Phôi: Lệnh sản xuất (còn báo Vật tư TP / chân nhôm và gán SKU cho đợt cũ), Tiến độ theo ngày, Đồng bộ Phôi – Hàn (mảnh nào Hàn đang chờ phôi; xem bài "Đồng bộ Phôi – Hàn" ở nhóm Kế hoạch sản xuất), Hướng dẫn cắt, Xác nhận nhận sắt (chỉ còn đợt Sắt La / thanh nhôm xuất trước 07/12/2026), Danh sách định mức mảnh, Kho phôi. Báo cắt, công đoạn phụ và nhận sắt do người thống kê nhập ở mục "Nhập sản lượng".',
         'Tài khoản thống kê Hàn: Lệnh sản xuất (chỉ xem), Tiến độ theo ngày, Đồng bộ Phôi – Hàn (chỉ xem), Danh sách định mức mảnh, Khung hàn.',
@@ -78,7 +78,7 @@ export const manufacturingGroup: GuideGroup = {
       title: 'QLSX — luồng điều hành 5 bước (Xử lý lệnh → Tổng hợp lệnh SX → Xem sản lượng các tổ)',
       roles: ['qlsx'],
       purpose:
-        'Ba màn của QLSX làm 3 việc khác nhau trên cùng một PI: "Xử lý lệnh sản xuất" để duyệt PI vào sản xuất, "Tổng hợp lệnh SX" để mở/khoá quyền làm cho từng SKU và theo dõi cả PI, "Xem các tổ" để xem sản lượng từng tổ theo lệnh. QLSX không còn xếp lệnh cho tổ: người thống kê Hàn / Sơn tự chọn lệnh khi nhập sản lượng. Bài này nói thứ tự làm.',
+        'Ba màn của QLSX làm 3 việc khác nhau trên cùng một PI: "Tối ưu cắt sắt" để tính phương án cắt (từ 08/12/2026 KHSX gửi thẳng Sếp duyệt, "Xử lý lệnh sản xuất" chỉ còn lệnh cũ), "Tổng hợp lệnh SX" để mở/khoá quyền làm cho từng SKU và theo dõi cả PI, "Xem các tổ" để xem sản lượng từng tổ theo lệnh. QLSX không còn xếp lệnh cho tổ: người thống kê Hàn / Sơn tự chọn lệnh khi nhập sản lượng. Bài này nói thứ tự làm.',
       highlight: {
         label: 'Việc của QLSX để xưởng nhập được số: bấm "Bắt đầu" SKU',
         text: '"Tổng hợp lệnh SX" → PI → SKU → bấm "Bắt đầu" (cho phép xưởng làm SKU đó). Sau đó tổ Hàn thấy lệnh khi đã có mảnh Phôi đạt KCS, tổ Sơn thấy lệnh khi đã có khung Hàn đạt KCS; người thống kê tự chọn lệnh khi nhập số, QLSX không phải xếp.',
@@ -97,8 +97,10 @@ export const manufacturingGroup: GuideGroup = {
         title: 'Việc nào làm ở màn nào',
         columns: ['Việc', 'Màn', 'Ghi chú'],
         rows: [
-          ['Chọn kho, gửi Sếp duyệt PI', 'Xử lý lệnh sản xuất', 'PI quá hạn hiện đỏ'],
+          ['Xử lý lệnh cũ còn chờ QLSX (gửi trước 08/12/2026)', 'Xử lý lệnh sản xuất (mục menu chỉ hiện khi còn lệnh chờ)', 'Lệnh mới: KHSX gửi thẳng Sếp, không qua QLSX'],
           ['Bắt đầu / Tạm dừng / Tiếp tục / Kết thúc từng SKU', 'Tổng hợp lệnh SX → PI → bảng SKU', 'Có hộp xác nhận; "Kết thúc" không hoàn tác'],
+          ['Tìm lệnh còn SKU chưa Bắt đầu, đang chạy hoặc đang Tạm dừng', 'Tổng hợp lệnh SX → ô lọc "Chưa bắt đầu" / "Đang chạy" / "Tạm dừng"', 'Theo trạng thái xưởng của từng SKU: lệnh gộp có SKU đang chạy và SKU chưa bắt đầu nằm ở cả 2 ô'],
+          ['Xem lệnh quá hạn giao', 'Tổng hợp lệnh SX → bấm chữ đỏ "⚠ Quá hạn N" ở đầu trang (hoặc ô lọc "Quá hạn")', 'Hạn giao cũ nhất lên đầu'],
           ['Tìm SKU đã đóng gói đủ, chờ Kết thúc', 'Tổng hợp lệnh SX → ô lọc "Chờ kết thúc" (hoặc bấm thông báo)', 'Menu "Tổng hợp lệnh SX" có số đỏ'],
           ['Xem sản lượng Phôi theo lệnh', 'Xem các tổ → Hướng dẫn cắt', 'Có % và nhãn "Xong Phôi dd/mm" ở danh sách lệnh'],
           ['Xem sản lượng Hàn / Sơn theo lệnh', 'Xem các tổ → Khung hàn / Mảnh chờ đan → "Sản lượng theo lệnh"', 'Người thống kê tự chọn lệnh, QLSX không xếp'],

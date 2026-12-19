@@ -73,7 +73,7 @@ export default function QlsxHandoverBoard({ list, refetchList }: { list: Handove
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <OpeningCard onDone={refetchList} />
       <details style={{ fontSize: 13, color: 'var(--text2)' }}>
-        <summary style={{ cursor: 'pointer', fontWeight: 600, minHeight: 28 }}>Cách làm</summary>
+        <summary style={{ cursor: 'pointer', fontWeight: 600, minHeight: 28 }}>Lưu ý giao nhận</summary>
         <NoteList items={[
           'Hàn / Sơn chỉ báo trong số hàng đã nhận qua phiếu giao của kho.',
           'Phôi báo cắt không vượt 102% sắt đã nhận.',

@@ -11,6 +11,7 @@ import { useUrlState } from '../../../hooks/useUrlState'
 import { buttonStyle } from '../../../components/ui/Button'
 import FilterPills from '../../../components/FilterPills'
 import { BossPageHeader, InfoNote, NoteList, splitSentences } from '../Boss/bossUi'
+import { distinctSkuName } from './skuLabel'
 import { bottleneckLine, buildGroups, filterFromLoc, limitingText, pendingQcValue, stepsText, syncExplainText, type SyncFilter, type SyncGroup } from './pieceSyncModel'
 
 // "Đồng bộ Phôi – Hàn" (2026-11-04, changelog BE 2026-10-08 mục 59): mỗi dòng = lệnh × mảnh, so số mảnh Phôi đã đồng bộ (ước tính)
@@ -143,7 +144,7 @@ function GroupHead({ g }: { g: SyncGroup }) {
     <div style={{ lineHeight: 1.45 }}>
       {/* 03/12: số LSX làm mã chính (tin sáng tổ Phôi + Tổng hợp lệnh SX gọi lệnh bằng LSX), mã PI để nhỏ bên cạnh. */}
       <span style={{ fontWeight: 600, color: 'var(--module-accent, var(--fg-1d4ed8))' }}>{g.lsxCode ?? g.piCode}</span>
-      <span style={{ fontWeight: 600 }}> · {g.skuCode}{g.skuName ? ` ${g.skuName}` : ''}</span>
+      <span style={{ fontWeight: 600 }}> · {g.skuCode}{distinctSkuName(g.skuCode, g.skuName) ? ` ${distinctSkuName(g.skuCode, g.skuName)}` : ''}</span>
       <span style={{ color: 'var(--text3)' }}> · {fmt(g.orderQuantity)} bộ{g.lsxCode ? ` · ${g.piCode}` : ''}</span>
       <div style={{ fontSize: 12, color: 'var(--text2)' }}>
         Phôi đủ bộ: <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>{s.phoiSets === null ? '—' : `${fmt(s.phoiSets)} bộ`}</span>

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { menuQuery } from '../../../utils/menuQuery'
 import FloorStoppedBanner from '../../../components/FloorStoppedBanner'
 import { QrCode, ClipboardList, Settings, Grid, Package, Boxes, Warehouse, ClipboardCheck, Box, CalendarClock, Wrench, Flame, SprayCan, Check, Frame, Layers, Play, Ruler, AlertTriangle, Eye, Scissors, CalendarDays, ArrowLeftRight, PencilLine, Factory, Axe, BarChart3 } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
@@ -180,6 +182,14 @@ export default function MfgApp({ onBack }: MfgAppProps) {
   const urlEffectRan = useRef(false)
   // Đổi tab (kể cả nhảy tab từ trang con, vd "Xem hướng dẫn cắt"); AppShell tự đóng ngăn kéo menu khi chọn mục.
   const setTab = (id: TabId) => { setTabState(id); setUrlTab(id) }
+  // Bấm mục MENU: bỏ tham số của màn trước (view, pi...), chỉ giữ `m` + `p` trong một lần đổi URL (như Giám đốc).
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const selectMenuTab = (id: TabId) => {
+    setTabState(id)
+    router.replace(`${pathname}?${menuQuery(searchParams.toString(), id)}`, { scroll: false })
+  }
   // Điều hướng TỪ BÊN NGOÀI (NotificationCenter gọi router.push('/?m=production&p=...') từ sâu
   // trong cây) - đổi tab theo urlTab khi nó đổi và khác tab hiện tại.
   useEffect(() => {
@@ -279,7 +289,9 @@ export default function MfgApp({ onBack }: MfgAppProps) {
   // Menu: mục con của "Quản lý định mức" (state, không có URL riêng) thành các mục menu riêng trong 1 nhóm (id 'setup:<mục>').
   const specSetupItems = user?.mfgRole ? SPEC_SETUP_ITEMS[user.mfgRole] : undefined
   type NavEntry = { id: string; label: string; icon: React.ReactNode; badge?: number; title?: string; group: { key: string; label: string } }
-  const navEntries: NavEntry[] = TABS.flatMap((t): NavEntry[] => {
+  // Q10: QLSX hết lệnh chờ xử lý thì ẩn mục khỏi MENU (tab vẫn hợp lệ, mở được qua link thông báo cũ); đang đứng ở tab đó thì vẫn hiện.
+  const hideLenhSxInMenu = isProdMgr && workQueue.qlsxProductionQueue === 0 && tab !== 'lenh-sx'
+  const navEntries: NavEntry[] = TABS.filter((t) => !(t.id === 'lenh-sx' && hideLenhSxInMenu)).flatMap((t): NavEntry[] => {
     if (t.id === 'setup' && specSetupItems) {
       return specSetupItems.map((sItem) => {
         const badge = sItem.id === 'dinh-muc' ? specQuotaBadge : undefined
@@ -302,7 +314,7 @@ export default function MfgApp({ onBack }: MfgAppProps) {
   }
   const activeId = tab === 'setup' ? `setup:${setupSubTab}` : tab
   const onSelect = (id: string) => {
-    if (id.startsWith('setup:')) { setTab('setup'); setSetupSubTab(id.slice('setup:'.length) as SetupSubTab) } else setTab(id as TabId)
+    if (id.startsWith('setup:')) { selectMenuTab('setup'); setSetupSubTab(id.slice('setup:'.length) as SetupSubTab) } else selectMenuTab(id as TabId)
   }
 
   // ── Main content ───────────────────────────────────────────────────────

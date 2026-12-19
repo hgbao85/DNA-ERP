@@ -214,7 +214,7 @@ export const bossGroup: GuideGroup = {
       purpose: 'Các màn CHỈ XEM giúp Giám đốc theo dõi toàn cảnh hoạt động mà không cần thao tác trực tiếp.',
       screenshot: '/guide-screens/boss-tra-cuu.png',
       steps: [
-        '"Tổng hợp lệnh SX": bảng theo dõi tiến độ từng SKU trong từng PI qua mọi công đoạn (Mua hàng, Khung cơ khí, Đan, Chuyền kiểm, Đóng gói).',
+        '"Tổng hợp lệnh SX": bảng theo dõi tiến độ từng SKU trong từng PI qua mọi công đoạn (Mua hàng, Khung cơ khí, Đan, Chuyền kiểm, Đóng gói). Ô lọc "Chưa bắt đầu" / "Đang chạy" / "Tạm dừng" theo trạng thái xưởng của SKU; bấm chữ đỏ "⚠ Quá hạn N" để xem các lệnh quá hạn giao.',
         '"Danh sách SKU": tra cứu toàn bộ SKU mọi trạng thái, xem lại chi tiết định mức đã duyệt.',
         '"Tổng hợp vật tư": tra Tồn kho và Khả dụng (đã trừ phần đang giữ chỗ) của mọi vật tư trên toàn hệ thống, mỗi dòng ghi rõ thuộc kho nào.',
         '"Thiếu theo ngày": vật tư nào sẽ thiếu cho cả xưởng trong những ngày tới (cùng màn Kế hoạch SX và Mua hàng đang xem), chỉ xem.',

@@ -62,12 +62,12 @@ const card: React.CSSProperties = { background: 'var(--surface)', border: '1px s
 const stickyName: React.CSSProperties = { position: 'sticky', left: 0, zIndex: 1, background: 'var(--surface)', minWidth: 110, maxWidth: 140, whiteSpace: 'normal' }
 const stickyMm: React.CSSProperties = { position: 'sticky', left: 110, zIndex: 1, background: 'var(--surface)', minWidth: 64, borderRight: '1px solid var(--border)' }
 
-interface PiOption { productionInvoiceId: string; poNumber: string; piCode?: string }
+interface PiOption { productionInvoiceId: string; poNumber: string; piCode?: string; salesOrderCode?: string | null }
 
 function buildPiOptions(issues: BeSteelIssue[]): PiOption[] {
   const seen = new Map<string, PiOption>()
   for (const i of issues) {
-    if (!seen.has(i.productionInvoiceId)) seen.set(i.productionInvoiceId, { productionInvoiceId: i.productionInvoiceId, poNumber: i.salesOrderCode ?? i.piCode, piCode: i.piCode })
+    if (!seen.has(i.productionInvoiceId)) seen.set(i.productionInvoiceId, { productionInvoiceId: i.productionInvoiceId, poNumber: i.piCode, piCode: i.piCode, salesOrderCode: i.salesOrderCode })
   }
   return [...seen.values()]
 }
@@ -142,7 +142,7 @@ export default function HuongDanCatPage({ initialPiId, onConsumeInitialPi, embed
               const done = row ? phoiDoneLabel(row.phoiDoneAt) : null
               return (
                 <li key={p.productionInvoiceId}>
-                  <PiProgressCard title={<span style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.poNumber}</span>}
+                  <PiProgressCard title={<span style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.poNumber}{p.salesOrderCode && <span style={{ display: 'block', fontSize: 11, fontWeight: 400, color: 'var(--text3)' }}>PO {p.salesOrderCode}</span>}</span>}
                     status={done ?? (row && !row.complete ? stageMissingText(row, 'đoạn / mảnh') : null)} statusTone={done ? 'green' : 'amber'}
                     deadline={row?.deadline} percent={row ? row.percent : null} onClick={() => setSelPiId(p.productionInvoiceId)} />
                 </li>

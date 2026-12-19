@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BeStageDailyBoard, BeStageDailyRow, BeStageDetail } from '../../../services/floor-api'
 import { phoiMaterialsOf, piecesOf } from './piDetailModel'
-import { buildDailyBoard, dayLabel, segmentKey, segmentName } from './stageDailyModel'
+import { buildDailyBoard, dayLabel, pickStageRow, segmentKey, segmentName } from './stageDailyModel'
 
 const seg = (cutLengthMm: number, s: { required: number; done: number; failed?: number }, id = String(cutLengthMm)) => ({
   segmentSpecId: id, cutLengthMm, failed: 0, openQty: 0, awaitingQcQty: 0, ...s, byOrder: [],
@@ -216,5 +216,35 @@ describe('stageDailyModel - mảnh Phôi có công đoạn', () => {
     expect(r.required).toBe(30)
     expect(r.counted).toBe(15)
     expect(r.remaining).toBe(15)
+  })
+})
+
+describe('pickStageRow', () => {
+  const r = (productionInvoiceId: string, complete: boolean) => ({ productionInvoiceId, complete })
+
+  it('pickedPi khớp thì trả dòng đó, kể cả dòng đã xong', () => {
+    const rows = [r('1', true), r('2', false)]
+    expect(pickStageRow(rows, '1')).toBe(rows[0])
+  })
+
+  it('R5: dòng đầu xong 100%, dòng 2 chưa xong, pickedPi null thì chọn dòng 2', () => {
+    const rows = [r('1', true), r('2', false), r('3', false)]
+    expect(pickStageRow(rows, null)).toBe(rows[1])
+    expect(pickStageRow(rows, undefined)).toBe(rows[1])
+  })
+
+  it('pickedPi không còn trong danh sách thì rơi về dòng chưa xong đầu tiên', () => {
+    const rows = [r('1', true), r('2', false)]
+    expect(pickStageRow(rows, '999')).toBe(rows[1])
+  })
+
+  it('mọi dòng đã xong thì trả rows[0]', () => {
+    const rows = [r('1', true), r('2', true)]
+    expect(pickStageRow(rows, null)).toBe(rows[0])
+  })
+
+  it('mảng rỗng thì null', () => {
+    expect(pickStageRow([], null)).toBeNull()
+    expect(pickStageRow([], '1')).toBeNull()
   })
 })

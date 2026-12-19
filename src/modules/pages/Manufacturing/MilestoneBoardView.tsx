@@ -38,6 +38,18 @@ const ATTENTION = new Set<MilestoneStatus>(['LATE', 'DUE_SOON'])
 const ddmm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`
 const ddmmyyyy = (day: string) => `${ddmm(day)}/${day.slice(0, 4)}`
 
+// "N SKU · a đang chạy · b chưa bắt đầu · c tạm dừng" (19/12/2026): bảng gồm cả SKU chưa bắt đầu / tạm dừng nên không ghi chung "đang chạy".
+function skuSummaryText(rows: MilestoneRow[]): string {
+  const active = rows.filter(r => r.floorStage === 'ACTIVE').length
+  const pending = rows.filter(r => r.floorStage === 'PENDING').length
+  const paused = rows.filter(r => r.floorStage === 'PAUSED').length
+  const parts = [`${rows.length} SKU`]
+  if (active > 0) parts.push(`${active} đang chạy`)
+  if (pending > 0) parts.push(`${pending} chưa bắt đầu`)
+  if (paused > 0) parts.push(`${paused} tạm dừng`)
+  return parts.join(' · ')
+}
+
 function cellText(c: MilestoneCell): string {
   switch (c.status) {
     case 'LATE': return `Trễ ${-(c.daysLeft ?? 0)} ngày`
@@ -243,7 +255,7 @@ export default function MilestoneBoardView({ viewSwitch }: { viewSwitch: ReactNo
   ) : null
   const subtitleNode = (<>
         {/* Chưa có bảng (đang tải / tải lỗi) thì chưa biết số SKU - không ghi "0 SKU" (test thật 32.27). */}
-        {data ? `${rows.length} SKU đang chạy` : isLoading ? 'Đang tải bảng mốc…' : 'Chưa tải được bảng mốc'}
+        {data ? skuSummaryText(rows) : isLoading ? 'Đang tải bảng mốc…' : 'Chưa tải được bảng mốc'}
         {counts.late > 0 && <span style={{ color: 'var(--red)', fontWeight: 700 }}> · {counts.late} mốc trễ</span>}
         {counts.dueSoon > 0 && <span style={{ color: 'var(--amber)', fontWeight: 700 }}> · {counts.dueSoon} mốc sắp tới hạn</span>}
         {data && <> · cập nhật lúc {new Date(data.generatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</>}

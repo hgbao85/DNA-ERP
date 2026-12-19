@@ -50,6 +50,8 @@ import { useLsxPrefixes } from '../../../hooks/useLsxPrefixes'
 import LsxCodeInput from '../../../components/LsxCodeInput'
 import ChangeWorkshopDialog from '../../../components/ChangeWorkshopDialog'
 import { canChangeWorkshop, WORKSHOP_LOCKED_TEXT } from '../../../components/changeWorkshopRules'
+import { matchesPlanFilter, countPlanFilters, sortForPlanFilter, planFilterOptions, type PlanListFilter } from './planListFilter'
+import { distinctSkuName } from './skuLabel'
 import { isAwaitingFinish, pickCurrentStage, type ParallelStageInput } from './currentStagePick'
 import { earliestOpenDeadline, isDeliveryOverdue } from './orderDeadline'
 
@@ -626,7 +628,6 @@ const th: React.CSSProperties = { padding: '10px 14px', fontSize: 12, fontWeight
 const td: React.CSSProperties = { padding: '11px 14px', fontSize: 13, borderTop: '1px solid var(--border)', verticalAlign: 'middle' }
 const cellPi: React.CSSProperties = { ...td, padding: '8px 14px' }
 
-type FilterStatus = 'all' | OrderStatus | 'WAIT_END'
 const PAGE_SIZE = 20
 
 // ─── Stage detail sub-components ──────────────────────────────────────────────
@@ -1773,7 +1774,7 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
     [approvedRows, proposals, batchData, rowsByPi],
   )
 
-  const [filter, setFilter]         = useState<FilterStatus>('all')
+  const [filter, setFilter]         = useState<PlanListFilter>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selectedPiId, setSelectedPiId] = useState<string | null>(null)
   // Tin "đã đóng gói đủ - bấm Kết thúc" trỏ ?pi=<id lệnh>&focus=PRODUCTION_INVOICE_ITEM:<id SKU>: mở thẳng bảng SKU của lệnh.
@@ -1873,7 +1874,8 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
 
   // Bảng SKU (lớp 2) - giữ nguyên các cột cũ của bảng thống kê theo SKU, nút Bắt đầu/Kết thúc (QLSX) nằm ở đây.
   const renderFloorCell = (o: MfgOrder) => {
-    const label = `${o.productName || o.sku} (${o.sku}) · PO ${o.code}`
+    const skuName = distinctSkuName(o.sku, o.productName)
+    const label = `${skuName ? `${skuName} (${o.sku})` : o.sku} · PO ${o.code}`
     return (
       <>
       {canManageFloor && !o.canManage && (
@@ -2046,17 +2048,14 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
     isOrderAwaitingFinish(r.order, r.details) && (!canManageFloor || r.order.canManage)
 
   const q = search.trim().toLowerCase()
-  const filtered = piRows
-    .filter(p => filter === 'all' || (filter === 'WAIT_END' ? p.rows.some(rowAwaitingFinish) : p.order.status === filter))
-    .filter(p => !q || matchesLenhSearch({ code: p.piCode, displayCode: p.displayCode, items: p.rows.map(r => ({ lsxCode: r.order.lsxCode })) }, q) || [...p.rows.flatMap(({ order }) => [order.code, order.sku, order.productName, order.customer])].some(v => v.toLowerCase().includes(q)))
+  const filtered = sortForPlanFilter(
+    piRows
+      .filter(p => matchesPlanFilter(p, filter, p.rows.some(rowAwaitingFinish)))
+      .filter(p => !q || matchesLenhSearch({ code: p.piCode, displayCode: p.displayCode, items: p.rows.map(r => ({ lsxCode: r.order.lsxCode })) }, q) || [...p.rows.flatMap(({ order }) => [order.code, order.sku, order.productName, order.customer])].some(v => v.toLowerCase().includes(q))),
+    filter,
+  )
 
-  const counts = {
-    all:       piRows.length,
-    PRODUCING: piRows.filter(p => p.order.status === 'PRODUCING').length,
-    DONE:      piRows.filter(p => p.order.status === 'DONE').length,
-    OVERDUE:   piRows.filter(p => p.overdue).length,
-    WAIT_END:  piRows.filter(p => p.rows.some(rowAwaitingFinish)).length,
-  }
+  const counts = countPlanFilters(piRows, p => p.rows.some(rowAwaitingFinish))
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const pageSafe  = Math.min(page, pageCount)
@@ -2175,7 +2174,12 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
       {failedBanner}
       <BossPageHeader
         title="Tổng hợp lệnh SX"
-        subtitle={counts.OVERDUE > 0 ? <span style={{ color: 'var(--fg-dc2626)', fontWeight: 700 }}>⚠ Quá hạn {counts.OVERDUE}</span> : undefined}
+        subtitle={counts.OVERDUE > 0 ? (
+          <button type="button" aria-label={`Lọc ${counts.OVERDUE} lệnh quá hạn`} onClick={() => { setFilter('OVERDUE'); setPage(1) }}
+            style={{ color: 'var(--fg-dc2626)', fontWeight: 700, fontSize: 'inherit', fontFamily: 'inherit', padding: 0, border: 'none', background: 'none', cursor: 'pointer' }}>
+            ⚠ Quá hạn {counts.OVERDUE}
+          </button>
+        ) : undefined}
         actions={<>
           {scopedWorkshopName && <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', background: 'var(--surface2)', padding: '2px 10px', borderRadius: 10 }}>{scopedWorkshopName}</span>}
         </>}
@@ -2185,8 +2189,8 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
       {/* Filter + Search */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
         <div style={{ minWidth: 0, flex: isMobile ? '1 1 100%' : undefined }}>
-          <FilterPills<FilterStatus>
-            options={[{ key: 'all', label: 'Tất cả' }, { key: 'PRODUCING', label: 'Đang sản xuất' }, { key: 'DONE', label: 'Hoàn thành' }, { key: 'WAIT_END', label: 'Chờ kết thúc' }]}
+          <FilterPills<PlanListFilter>
+            options={planFilterOptions(counts, filter)}
             active={filter}
             onChange={key => { setFilter(key); setPage(1) }}
             countFor={key => counts[key]}
@@ -2294,7 +2298,10 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
                     {p.deadline ? format(new Date(p.deadline), 'dd/MM/yyyy') : '—'}
                     {p.overdue && !isDone && <div style={{ fontSize: 11, color: 'var(--fg-dc2626)' }}>Có SKU quá hạn</div>}
                   </td>
-                  <td style={cellPi}><PiFloorSummary counts={p.floorCounts} /></td>
+                  <td style={cellPi}>
+                    {!scopedWorkshopId && <div style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 2 }}>{p.workshop?.name ?? 'Chưa chọn xưởng'}</div>}
+                    <PiFloorSummary counts={p.floorCounts} />
+                  </td>
                 </tr>
               )
             })}

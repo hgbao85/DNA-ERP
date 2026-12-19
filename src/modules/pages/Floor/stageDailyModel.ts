@@ -50,6 +50,15 @@ export interface DailyBoardView {
   hasReports: boolean
 }
 
+/** Chọn lệnh mở sẵn: lệnh đang chọn (kể cả đã xong) -> lệnh đầu tiên chưa xong -> lệnh đầu danh sách -> null. */
+export function pickStageRow<T extends { productionInvoiceId: string; complete: boolean }>(rows: T[], pickedPi: string | null | undefined): T | null {
+  if (pickedPi) {
+    const hit = rows.find((r) => r.productionInvoiceId === pickedPi)
+    if (hit) return hit
+  }
+  return rows.find((r) => !r.complete) ?? rows[0] ?? null
+}
+
 /** 'YYYY-MM-DD' -> 'dd/MM' (xử lý chuỗi, không qua múi giờ). */
 export function dayLabel(day: string): string {
   const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(day)
