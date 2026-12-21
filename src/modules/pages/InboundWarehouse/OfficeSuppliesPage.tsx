@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Plus, Pencil, Trash2, ArrowDownToLine, ArrowUpFromLine, History, X, Package } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
 import { useFetch } from '../../../hooks/useFetch'
+import { useRetrySafeKey } from '../../../hooks/useRetrySafeKey'
 import * as api from '../../../services/api'
 import type { BeOfficeSupply, BeOfficeSupplyLedgerEntry, OfficeSupplyLedgerReason } from '../../../services/office-supplies-api'
 import Modal from '../../../components/Modal'
@@ -75,6 +76,8 @@ export default function OfficeSuppliesPage({ warehouseCode, readOnly = false }: 
   const [adjustNote, setAdjustNote] = useState('')
   const [adjustError, setAdjustError] = useState<string | null>(null)
   const [adjusting, setAdjusting] = useState(false)
+  // Chống gửi trùng: mất mạng rồi bấm lại cùng nội dung thì dùng lại khoá cũ, BE không cộng / trừ lần 2.
+  const adjustKey = useRetrySafeKey()
 
   const [deleteTarget, setDeleteTarget] = useState<BeOfficeSupply | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -150,15 +153,22 @@ export default function OfficeSuppliesPage({ warehouseCode, readOnly = false }: 
     }
     setAdjusting(true)
     setAdjustError(null)
+    const payload = {
+      changeQty: adjustDirection === 'IMPORT' ? qty : -qty,
+      reason: adjustDirection as OfficeSupplyLedgerReason,
+      note: adjustNote.trim() || undefined,
+    }
     try {
-      await api.adjustOfficeSupplyQuantity(adjustTarget.id, {
-        changeQty: adjustDirection === 'IMPORT' ? qty : -qty,
-        reason: adjustDirection as OfficeSupplyLedgerReason,
-        note: adjustNote.trim() || undefined,
-      })
+      await api.adjustOfficeSupplyQuantity(
+        adjustTarget.id,
+        payload,
+        adjustKey.take({ id: adjustTarget.id, ...payload }),
+      )
+      adjustKey.settle()
       setAdjustTarget(null)
       refetch()
     } catch (e) {
+      adjustKey.settle(e)
       setAdjustError(e instanceof Error ? e.message : 'Không thể cập nhật số lượng')
     } finally {
       setAdjusting(false)

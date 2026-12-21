@@ -74,11 +74,17 @@ export async function updateOfficeSupply(
   return http.patch<BeOfficeSupply>(`/office-supplies/${id}`, data);
 }
 
+/** `idempotencyKey` giữ nguyên giữa các lần bấm lại của CÙNG 1 lần nhập/xuất (21/12/2026) - mất mạng gửi lại không cộng 2 lần. */
 export async function adjustOfficeSupplyQuantity(
   id: number | string,
   data: { changeQty: number; reason: OfficeSupplyLedgerReason; note?: string },
+  idempotencyKey?: string,
 ): Promise<BeOfficeSupply> {
-  return http.post<BeOfficeSupply>(`/office-supplies/${id}/adjust`, data);
+  return http.post<BeOfficeSupply>(
+    `/office-supplies/${id}/adjust`,
+    data,
+    idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined,
+  );
 }
 
 export async function deleteOfficeSupply(id: number | string): Promise<{ id: number | string }> {
