@@ -301,6 +301,12 @@ function CalculatingBadge({ requestedAt }: { requestedAt: string }) {
 }
 
 /** `embedded`: nhúng trong Tổng hợp chờ duyệt của Giám đốc - không vẽ tiêu đề trang thứ hai / dòng đếm trùng, rỗng dùng khối chung. */
+/** Gửi Sếp theo nhiều nhóm kho bị lỗi giữa chừng: nói rõ nhóm nào đã gửi, lỗi ở kho nào (bấm gửi lại chỉ gửi phần còn lại). */
+function partialSendMessage(sent: { name: string; count: number }[], failedWarehouse: string | undefined, error: string): string {
+  if (sent.length === 0) return error
+  const done = sent.map((g) => `${g.count} SKU về ${g.name}`).join(', ')
+  return `Đã gửi Sếp: ${done}.\nLỗi${failedWarehouse ? ` ở nhóm kho ${failedWarehouse}` : ''}: ${error}\nCác SKU đã gửi giữ nguyên; sửa xong bấm gửi lại để gửi phần còn lại.`
+}
 export default function LenhSXPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { user, isBoss } = useAuth()
   const isQlsx = user?.mfgRole === 'PRODUCTION_MANAGER'
@@ -600,15 +606,19 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
   // kho (route nhận itemIds), cùng cách QLSX gửi trước đây.
   const handleSendForApproval = async (id: number, workshopId: string, groups: { warehouse: { code: string; name: string }; itemIds: string[] }[]) => {
     setConfirmingProdId(id)
+    // Rà soát 18/12 (21/12/2026): gửi tuần tự từng nhóm kho - nhóm sau lỗi thì nhóm trước ĐÃ sang "chờ Sếp". Báo rõ phần đã gửi.
+    const sent: { name: string; count: number }[] = []
     try {
       for (const g of groups) {
         await api.sendPiToBossByPlanner(id, g.warehouse, workshopId || undefined, groups.length > 1 ? g.itemIds : undefined)
+        sent.push({ name: g.warehouse.name, count: g.itemIds.length })
       }
       setConfirmProdTarget(null)
       setKhsxWorkshopId('')
       setKhsxWarehouseByItemId({})
     } catch (e: any) {
-      alert(errMsg(e, 'Lỗi gửi Sếp duyệt'))
+      const failed = groups[sent.length]?.warehouse.name
+      alert(partialSendMessage(sent, failed, errMsg(e, 'Lỗi gửi Sếp duyệt')))
     } finally {
       refetch()
       setConfirmingProdId(null)
@@ -621,7 +631,9 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
   // 1 phần phiếu - tận dụng lại thay vì phải thêm route mới), thay vì luôn 1 lần cho cả phiếu.
   const handleQlsxSendToBoss = async () => {
     if (!qlsxTarget) return
-    const items: any[] = (qlsxTarget.items ?? []).filter((it: any) => it.prodApproval?.status === 'WAITING_QLSX')
+    // Đọc PI mới nhất (lần gửi trước lỗi giữa chừng thì nhóm đã gửi không còn WAITING_QLSX - gửi lại chỉ gửi phần còn lại).
+    const latest: any = (Array.isArray(pis) ? pis : []).find((p: any) => p.id === qlsxTarget.id) ?? qlsxTarget
+    const items: any[] = (latest.items ?? []).filter((it: any) => it.prodApproval?.status === 'WAITING_QLSX')
     if (items.length === 0 || !qlsxWorkshopId) return
     const groups = new Map<string, string[]>()
     for (const it of items) {
@@ -631,18 +643,22 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
       groups.get(code)!.push(String(it.id))
     }
     setSendingToBoss(true)
+    const sent: { name: string; count: number }[] = []
+    let current: string | undefined
     try {
       for (const [code, itemIds] of groups) {
         const wh = finishedGoodsWarehouses.find((w: any) => w.code === code)
         if (!wh) continue
+        current = wh.name
         await api.sendPiToBoss(qlsxTarget.id, { code: wh.code, name: wh.name }, qlsxWorkshopId, itemIds)
+        sent.push({ name: wh.name, count: itemIds.length })
       }
       setQlsxTarget(null)
       setQlsxWarehouseByItemId({})
       setQlsxWorkshopId('')
       setViewingApprovalPiId(null)
     } catch (e: any) {
-      alert(errMsg(e, 'Lỗi gửi sếp duyệt'))
+      alert(partialSendMessage(sent, current, errMsg(e, 'Lỗi gửi sếp duyệt')))
     } finally {
       refetch()
       setSendingToBoss(false)
@@ -1985,7 +2001,8 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
 
       {/* QLSX chọn kho thành phẩm & gửi sếp duyệt */}
       {qlsxTarget && (() => {
-        const pi = qlsxTarget
+        // Gửi lỗi giữa chừng rồi tải lại: vẽ theo PI mới nhất (nhóm đã gửi không còn WAITING_QLSX), cùng nguồn với handleQlsxSendToBoss.
+        const pi: any = (Array.isArray(pis) ? pis : []).find((p: any) => p.id === qlsxTarget.id) ?? qlsxTarget
         const items: any[] = (pi.items ?? []).filter((it: any) => it.prodApproval?.status === 'WAITING_QLSX')
         // Phần A – Đợt 2: cần đủ kho từng SKU + xưởng cơ khí (một xưởng cho cả lệnh).
         const chosenWorkshop = workshops.find((w) => w.id === qlsxWorkshopId) ?? null
