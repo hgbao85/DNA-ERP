@@ -139,6 +139,53 @@ export function confirmWovenReceived(id: string, signedSlipUrls: string[], recei
   return http.post<WovenInTransit[]>(`/production-order-cancellations/woven-transfers/${id}/receive`, { signedSlipUrls, receivedQty });
 }
 
+/** Phiếu chuyển hàng đã đóng gói giữa 2 kho thành phẩm (22/12/2026, chép PackedTransferDto bên BE). */
+export type PackedTransferStatus = 'PENDING' | 'RECEIVED' | 'CANCELLED';
+
+export interface PackedTransfer {
+  id: string;
+  slipCode: string;
+  status: PackedTransferStatus;
+  sentQty: number;
+  /** Chờ = số gửi, đã nhận = số thực nhận, huỷ = 0. */
+  qty: number;
+  factoryCode: string;
+  productName: string;
+  wireName: string | null;
+  cushionName: string | null;
+  sourceLenhCode: string;
+  targetLenhCode: string;
+  fromWarehouseCode: string;
+  fromWarehouseName: string;
+  toWarehouseCode: string;
+  toWarehouseName: string;
+  note: string | null;
+  createdByName: string;
+  createdAt: string;
+  targetCancelled: boolean;
+}
+
+export function getPackedTransfersPending(): Promise<PackedTransfer[]> {
+  return http.get<PackedTransfer[]>('/production-order-cancellations/packed-transfers/pending');
+}
+
+export function getPackedTransfer(id: string): Promise<PackedTransfer> {
+  return http.get<PackedTransfer>(`/production-order-cancellations/packed-transfers/${id}`);
+}
+
+/** Kho nhận xác nhận. receivedQty 0..số gửi; nhận thiếu bắt buộc lý do; nhận 0 thì không cần ảnh. */
+export function receivePackedTransfer(
+  id: string,
+  input: { signedSlipUrls: string[]; receivedQty: number; reason?: string },
+): Promise<PackedTransfer[]> {
+  return http.post<PackedTransfer[]>(`/production-order-cancellations/packed-transfers/${id}/receive`, input);
+}
+
+/** KHSX huỷ phiếu kho nhận chưa xác nhận. */
+export function cancelPackedTransfer(id: string, reason: string): Promise<PackedTransfer> {
+  return http.post<PackedTransfer>(`/production-order-cancellations/packed-transfers/${id}/cancel`, { reason });
+}
+
 export async function getCutSteel(): Promise<CutSteelRow[]> {
   return http.get<CutSteelRow[]>('/production-order-cancellations/cut-steel');
 }
@@ -168,8 +215,24 @@ export interface CancelledGoodsRow {
     packedQty: number;
     sameWire: boolean;
     sameCushion: boolean;
+    warehouseName?: string;
+    /** false = dòng nhận ở kho thành phẩm khác - phần mềm lập phiếu chuyển kho, tính cho dòng nhận khi kho đó xác nhận (22/12/2026). */
+    sameWarehouse?: boolean;
+    floorStage?: string | null;
   }[];
-  transfers: { id: string; kind: CancelledGoodsKind; qty: number; pieceName: string | null; targetLenhCode: string; createdAt: string }[];
+  transfers: {
+    id: string;
+    kind: CancelledGoodsKind;
+    qty: number;
+    pieceName: string | null;
+    targetLenhCode: string;
+    createdAt: string;
+    /** Chỉ hàng đã đóng gói sang kho thành phẩm khác (22/12/2026). */
+    slipCode?: string | null;
+    receiveStatus?: PackedTransferStatus | null;
+    sentQty?: number | null;
+    closeReason?: string | null;
+  }[];
 }
 
 export async function getCancelledGoods(): Promise<CancelledGoodsRow[]> {

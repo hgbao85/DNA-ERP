@@ -185,6 +185,7 @@ export const warehouseGroup: GuideGroup = {
         'Cột "Thực nhận" điền sẵn bằng số gửi — nhận thiếu thì sửa đúng số đếm được.',
         'Ký phiếu giấy (kho giao đã in; cần thì bấm "In phiếu" in lại), chụp và bấm "Ảnh phiếu đã ký" để tải lên.',
         { text: 'Bấm "Xác nhận nhận hàng". Nếu có dòng nhận thiếu, hộp thoại nhắc lại số thiếu trước khi ghi.', critical: true },
+        'Khối "Hàng đã đóng gói chuyển giữa 2 kho thành phẩm" ở đầu trang (kho Thành phẩm, chỉ hiện khi có phiếu): hàng của SKU đã huỷ Kế hoạch SX chuyển sang lệnh ở kho khác. Kho giao bấm "In phiếu" rồi xuất hàng kèm phiếu. Kho nhận nhập số bộ thực nhận, tải ảnh phiếu đã ký, bấm "Nhận"; nhận thiếu thì ghi lý do, nhập 0 là không nhận bộ nào.',
         { text: 'Không nhận gì (sai hàng, hàng hỏng hết): bấm "Từ chối" → bắt buộc nhập lý do → tồn kho 2 kho KHÔNG đổi.', critical: false },
       ],
       result: 'Xác nhận: tồn kho của bạn chỉ cộng số thực nhận, kho gửi chỉ trừ số đó. Phần thiếu vẫn ở kho gửi — kho gửi lập phiếu chuyển mới để giao bù (với mảnh, phần thiếu tự hiện lại ở "Có thể chuyển").',
@@ -192,6 +193,7 @@ export const warehouseGroup: GuideGroup = {
         'Không có ảnh phiếu đã ký thì không xác nhận được (khoá cứng).',
         'Không được nhập thực nhận lớn hơn số gửi. Thực nhận 0 cả phiếu thì dùng "Từ chối".',
         'Trước khi bạn xác nhận, phiếu chờ không ảnh hưởng tồn kho — hàng "trên đường đi" chưa trừ/cộng sổ sách bên nào.',
+        'Riêng phiếu hàng đã đóng gói: kho giao trừ ngay lúc lập phiếu, kho nhận cộng lúc bấm "Nhận", phần nhận thiếu tính về lại kho giao.',
       ],
       commonErrors: [
         { issue: '"Cần ảnh phiếu chuyển kho đã có chữ ký"', cause: 'Chưa tải ảnh phiếu đã ký.', fix: 'Chụp phiếu đã ký, bấm "Ảnh phiếu đã ký" để tải lên rồi xác nhận lại.' },

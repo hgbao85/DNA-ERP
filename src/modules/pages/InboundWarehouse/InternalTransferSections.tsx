@@ -2,6 +2,7 @@
 import { focusAttr } from '../../../utils/notificationLink'
 import { useRef, useState } from 'react'
 import { useFetch } from '../../../hooks/useFetch'
+import PhieuHangDongGoi from './PhieuHangDongGoi'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { useConfirm } from '../../../hooks/useConfirm'
 import * as api from '../../../services/api'
@@ -53,6 +54,7 @@ export function NhapNoiBoSection({ warehouseCode }: { warehouseCode: string }) {
 
   return (
     <>
+      <PhieuHangDongGoi warehouseCode={warehouseCode} />
       <IncomingInbox pending={pending} onChanged={refetchPending} />
       <DoneTransfersPanel warehouseId={myWarehouse.id} />
     </>

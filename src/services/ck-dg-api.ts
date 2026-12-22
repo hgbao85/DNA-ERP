@@ -278,6 +278,8 @@ export interface RecordKcsCkDefectInput {
   defectReasonId: string
   photoUrls: string[]
   note?: string
+  /** KCS xác nhận ghi tiếp dù tổng lỗi đã ghi + lần này vượt số mảnh đang chờ nhập đạt. */
+  confirmOver?: boolean
 }
 
 export function getKcsCkItems() {

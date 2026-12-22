@@ -260,6 +260,8 @@ export interface HandoverBoardDetail {
   phoi: { warehouseCode: string; segments: BoardPhoiSegment[]; steel: BoardSteel[] }
   stages: BoardStage[]
   overrides: HandoverOverride[]
+  /** false = lệnh của xưởng khác, chỉ xem (câu 6, 21/12/2026). */
+  canOverride?: boolean
 }
 
 export function getHandoverBoard(): Promise<HandoverBoardList> {
