@@ -28,6 +28,21 @@ describe('splitSentences - tách khối hướng dẫn thành từng ý (17/12)'
     ])
   })
 
+  it('dấu "." / ";" trong ngoặc tròn không ngắt ý (21/12, gợi ý Kiểm tra dữ liệu)', () => {
+    expect(
+      splitSentences(
+        'Nhờ QLSX bấm Tạm dừng (Admin không có nút này; tạm dừng không làm dòng này hết). Báo kỹ thuật (vd. lệnh cũ).',
+      ),
+    ).toEqual([
+      'Nhờ QLSX bấm Tạm dừng (Admin không có nút này; tạm dừng không làm dòng này hết).',
+      'Báo kỹ thuật (vd. lệnh cũ).',
+    ])
+  })
+
+  it('ngoặc đóng thừa không làm hỏng cách ngắt các câu sau', () => {
+    expect(splitSentences('1) Bấm Lưu. 2) Bấm Gửi.')).toEqual(['1) Bấm Lưu.', '2) Bấm Gửi.'])
+  })
+
   it('1 câu → 1 ý; chuỗi rỗng → không có ý nào', () => {
     expect(splitSentences('Chỉ để theo dõi.')).toEqual(['Chỉ để theo dõi.'])
     expect(splitSentences('')).toEqual([])

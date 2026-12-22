@@ -1,5 +1,5 @@
 'use client'
-import { useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { ChevronDown, ChevronRight, Play, ShieldCheck } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import {
@@ -12,10 +12,13 @@ import {
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { buttonStyle } from '../../../components/ui/Button'
-import { Chip, wrapText, type Tone } from '../Boss/bossUi'
+import { Chip, NoteList, splitSentences, wrapText, type Tone } from '../Boss/bossUi'
+import DataHealthMetroPanel from './DataHealthMetroPanel'
+import { countText, filterChecksByArea, isFilterable } from './dataHealthMap'
 
-// "Kiểm tra dữ liệu" (2026-10-28, changelog BE 2026-09-25 mục 32.19-32.20): kết quả các phép kiểm CHỈ ĐỌC mà BE tự chạy mỗi
-// ngày 1 lần (hẹn giờ trong app - lần đầu máy chủ chạy trong ngày, từ 32.24 thay lịch GitHub Actions) hoặc khi Admin bấm "Kiểm ngay". Bảng chi tiết dựng theo `columns` BE trả về - thêm phép kiểm mới ở BE
+// "Kiểm tra dữ liệu" (2026-10-28, changelog BE 2026-09-25 mục 32.19-32.20): kết quả các phép kiểm CHỈ ĐỌC mà BE tự chạy 2 lần
+// mỗi ngày (hẹn giờ trong app, lượt 0h và lượt 12h giờ VN từ 21/12/2026; trước đó 1 lần/ngày, từ 32.24 thay lịch GitHub Actions)
+// hoặc khi Admin bấm "Kiểm ngay". Bảng chi tiết dựng theo `columns` BE trả về - thêm phép kiểm mới ở BE
 // không phải sửa FE.
 
 // H-07 (11/12/2026): chip mức chỉ tô màu khi phép kiểm CÓ vấn đề; phép kiểm Ổn / Chưa kiểm thì chip mức trung tính.
@@ -23,6 +26,13 @@ const SEVERITY_META: Record<DataHealthSeverity, { label: string; tone: Tone }> =
   HIGH: { label: 'Cao', tone: 'danger' },
   MEDIUM: { label: 'Trung bình', tone: 'warn' },
   LOW: { label: 'Thấp', tone: 'neutral' },
+}
+
+/** Đoạn chữ BE trả (mô tả / cách xử lý): 1 câu thì in thẳng, từ 2 câu thì gạch đầu dòng mỗi câu (`inline`: câu đơn nối sau nhãn). */
+function TextOrList({ text, inline, style }: { text: string; inline?: boolean; style?: CSSProperties }) {
+  const items = splitSentences(text)
+  if (items.length < 2) return inline ? <> {text}</> : <div style={style}>{text}</div>
+  return <div style={{ marginTop: inline ? 2 : 0, ...style }}><NoteList items={items} /></div>
 }
 
 /** Thứ tự hiện: có vấn đề / lỗi trước (nhiều dòng mới lên đầu), rồi Chưa kiểm, cuối cùng Ổn. */
@@ -89,15 +99,19 @@ function CheckCard({ check, open, onToggle }: { check: DataHealthCheck; open: bo
           ) : (
             <>
               {newCount > 0 && <Chip tone="danger">{newCount} mới</Chip>}
-              <Chip tone="warn">{count} dòng</Chip>
+              <Chip tone="warn">{countText(check)}</Chip>
             </>
           )}
         </span>
       </button>
       {open && (
         <div style={{ padding: '0 14px 12px 36px', fontSize: 12, color: 'var(--text2)' }}>
-          <div style={{ marginBottom: 4 }}>{check.description}</div>
-          <div style={{ marginBottom: count > 0 ? 10 : 0 }}><b>Cách xử lý:</b> {check.hint}</div>
+          {/* Giải thích / cách xử lý từ 2 ý trở lên thì tách gạch đầu dòng (chuẩn C9, 17/12) - vd cách xử lý theo từng loại lượt. */}
+          <TextOrList text={check.description} style={{ marginBottom: 6 }} />
+          <div style={{ marginBottom: count > 0 ? 10 : 0 }}>
+            <b>Cách xử lý:</b>
+            <TextOrList text={check.hint} inline />
+          </div>
           {count > 0 && (
             <div style={{ overflowX: 'auto', maxHeight: 360, overflowY: 'auto', border: '1px solid var(--border)', borderRadius: 8 }}>
               <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 12 }}>
@@ -125,7 +139,7 @@ function CheckCard({ check, open, onToggle }: { check: DataHealthCheck; open: bo
             </div>
           )}
           {check.truncated && (
-            <div style={{ marginTop: 6, color: 'var(--amber)' }}>Lần kiểm gần nhất chạm trần số dòng - chỉ hiện phần đầu.</div>
+            <div style={{ marginTop: 6, color: 'var(--amber)' }}>Lần kiểm gần nhất chạm trần 500 dòng nên số thật còn nhiều hơn. Xử lý bớt rồi bấm Kiểm ngay để thấy tiếp.</div>
           )}
         </div>
       )}
@@ -140,8 +154,46 @@ export default function DataHealthSection() {
   const [runError, setRunError] = useState<string | null>(null)
   // Mặc định mở các phép kiểm có dòng MỚI - người xem thấy ngay cái vừa phát sinh, phần cũ gọn lại.
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
+  // Bước đang lọc trên sơ đồ (null = xem đủ) và ghi chú khi bấm bước chưa có phép kiểm.
+  const [areaFilter, setAreaFilter] = useState<string | null>(null)
+  const [noCheckNote, setNoCheckNote] = useState(false)
+  const listRef = useRef<HTMLDivElement>(null)
+
+  const noteRef = useRef<HTMLDivElement>(null)
 
   const current = report ?? data
+  // Chỉ lọc khi bước đang chọn còn trên sơ đồ của báo cáo hiện tại (QA 22/12: BE lùi bản giữa phiên thì báo cáo mới không có
+  // `areas` - trước đây vẫn lọc theo mã cũ, danh sách rỗng và lộ mã bước).
+  const activeArea = areaFilter ? current?.areas?.find(a => a.code === areaFilter) ?? null : null
+  const activeFilter = activeArea ? activeArea.code : null
+  // Có bản đồ luồng thì nút "Kiểm ngay" và dòng "Lần kiểm gần nhất … N dòng bất thường" đã nằm trên thanh bản đồ - ẩn bản ở đây
+  // cho khỏi trùng (QA 22/12, L4). BE cũ (không `areas`) thì giữ như trước.
+  const hasMap = !!current?.areas?.length
+
+  /** Phần tử nằm dưới màn hình thì cuộn tới (danh sách sau khi lọc, ghi chú bước chưa có phép kiểm). */
+  const revealIfBelow = (el: HTMLElement | null) => {
+    requestAnimationFrame(() => {
+      if (el && el.getBoundingClientRect().top > window.innerHeight * 0.85) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+  }
+
+  // Bấm ga chỉ mở bảng chi tiết (trong DataHealthMetroPanel); nút "Lọc" trong bảng mới gọi hàm này.
+  const handleFilterArea = (code: string) => {
+    const a = current?.areas?.find(x => x.code === code)
+    if (!a || !isFilterable(a)) {
+      setAreaFilter(null)
+      setNoCheckNote(true)
+      revealIfBelow(noteRef.current)
+      return
+    }
+    setNoCheckNote(false)
+    setAreaFilter(a.code)
+    revealIfBelow(listRef.current)
+  }
+  const clearFilter = () => {
+    setAreaFilter(null)
+    setNoCheckNote(false)
+  }
 
   const handleRun = async () => {
     setRunning(true)
@@ -161,18 +213,20 @@ export default function DataHealthSection() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
         <ShieldCheck size={16} color="var(--module-accent, var(--blue))" />
         <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', flex: 1 }}>Kiểm tra dữ liệu</span>
-        <button
+        {!hasMap && <button
           type="button"
           onClick={handleRun}
           disabled={running}
           style={{ ...buttonStyle('primary', 'md'), cursor: running ? 'default' : 'pointer', opacity: running ? 0.7 : 1 }}
         >
           <Play size={12} /> {running ? 'Đang kiểm...' : 'Kiểm ngay'}
-        </button>
+        </button>}
       </div>
-      <div style={{ fontSize: 12, color: 'var(--text2)', marginBottom: 10 }}>
-        Hệ thống tự kiểm tồn kho, hàng đang giữ, mốc thời gian, người mua phụ trách vật tư, công nhân và máy chưa gắn xưởng mỗi ngày 1 lần (chỉ đọc, không sửa gì). Có dòng bất thường mới hoặc phép kiểm bị lỗi thì Admin nhận thông báo.
-      </div>
+      <ul style={{ fontSize: 12, color: 'var(--text2)', margin: '0 0 10px', paddingLeft: 18, lineHeight: 1.5 }}>
+        <li>Hệ thống tự kiểm 2 lần mỗi ngày, khoảng 0 giờ và 12 giờ (chỉ đọc, không sửa gì): tồn kho, hàng đang giữ, mốc thời gian, người mua phụ trách vật tư, công nhân và máy chưa gắn xưởng.</li>
+        <li>Kiểm thêm việc bị treo quá lâu (phiếu chờ ký, phiếu chuyển chờ nhận, đợt chờ KCS, lệnh chờ Sếp duyệt, lượt tính cắt, việc chạy nền bị lỗi) và trạng thái lệch giữa lệnh, SKU, phiếu xuất, dòng mua.</li>
+        <li>Có dòng bất thường mới hoặc phép kiểm bị lỗi thì Admin nhận thông báo.</li>
+      </ul>
 
       {isLoading && !current ? (
         <LoadingState />
@@ -180,7 +234,7 @@ export default function DataHealthSection() {
         <LoadErrorState error={error} onRetry={refetch} />
       ) : current ? (
         <>
-          <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 10 }}>
+          {!hasMap && <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 10 }}>
             {current.lastRun ? (
               <>
                 Lần kiểm gần nhất: <b>{formatDateTime(current.lastRun.startedAt)}</b>{' '}
@@ -190,7 +244,7 @@ export default function DataHealthSection() {
                   <span style={{ color: 'var(--green)', fontWeight: 600 }}>không có bất thường</span>
                 ) : (
                   <>
-                    <b>{current.totalOpen}</b> dòng bất thường
+                    <b>{current.totalOpen}{current.anyTruncated ? '+' : ''}</b> dòng bất thường
                     {current.newCount > 0 && <>, trong đó <b style={{ color: 'var(--red)' }}>{current.newCount} mới</b></>}
                   </>
                 )}
@@ -198,7 +252,7 @@ export default function DataHealthSection() {
             ) : (
               'Chưa kiểm lần nào - bấm "Kiểm ngay".'
             )}
-          </div>
+          </div>}
           {runError && (
             <div style={{ fontSize: 12, color: 'var(--red)', background: 'var(--red-bg)', borderRadius: 8, padding: '8px 12px', marginBottom: 10 }}>{runError}</div>
           )}
@@ -220,8 +274,43 @@ export default function DataHealthSection() {
               Có phép kiểm bị lỗi ở lần kiểm gần nhất (báo kỹ thuật):{'\n'}{current.lastRun.error}
             </div>
           )}
+          {current.areas && current.areas.length > 0 && (
+            <DataHealthMetroPanel
+              areas={current.areas}
+              checks={current.checks}
+              lastRunAt={current.lastRun?.startedAt ?? null}
+              stale={current.lastRunStale === true}
+              nextRunAt={current.nextRunAt}
+              totalOpen={current.totalOpen}
+              anyTruncated={current.anyTruncated === true}
+              newCount={current.newCount}
+              running={running}
+              onRun={handleRun}
+              onFilter={handleFilterArea}
+            />
+          )}
+          <div ref={noteRef} />
+          {noCheckNote && (
+            <div style={{ fontSize: 12, color: 'var(--text2)', background: 'var(--surface2)', borderRadius: 8, padding: '8px 12px', marginBottom: 10 }}>
+              Bước này chưa có phép kiểm tự động. Màu xám không có nghĩa là ổn hay lỗi.
+            </div>
+          )}
+          <div ref={listRef} />
+          {activeArea && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 13, color: 'var(--text2)', marginBottom: 8 }}>
+              <span>Đang xem: <b style={{ color: 'var(--text)' }}>{activeArea.label}</b></span>
+              <span aria-hidden>·</span>
+              <button
+                type="button"
+                onClick={clearFilter}
+                style={{ background: 'none', border: 'none', padding: '4px 0', minHeight: 32, cursor: 'pointer', color: 'var(--blue)', fontSize: 13, fontWeight: 600 }}
+              >
+                Bỏ lọc
+              </button>
+            </div>
+          )}
           <div style={{ border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface)', overflow: 'hidden' }}>
-            {sortChecks(current.checks).map(c => {
+            {sortChecks(filterChecksByArea(current.checks, activeFilter)).map(c => {
               const open = toggled[c.code] ?? c.findings.some(f => f.isNew)
               return (
                 <CheckCard key={c.code} check={c} open={open} onToggle={() => setToggled(t => ({ ...t, [c.code]: !open }))} />

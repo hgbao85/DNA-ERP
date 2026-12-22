@@ -284,16 +284,26 @@ export function InfoNote({ children, tone = 'info' }: { children: ReactNode; ton
  */
 /**
  * Tách đoạn chữ thành từng câu cho NoteList: ngắt ở "." hoặc ";" + khoảng trắng (giữ dấu câu, ";" cuối câu đổi thành ".",
- * viết hoa chữ đầu). "6.000 mm" không bị ngắt (sau dấu chấm không có khoảng trắng). KHÔNG dùng regex lookbehind `(?<=…)`:
+ * viết hoa chữ đầu). "6.000 mm" không bị ngắt (sau dấu chấm không có khoảng trắng). Dấu nằm TRONG ngoặc tròn không ngắt
+ * (21/12: "(Admin không có nút này; tạm dừng …)" từng bị cắt đôi thành 2 ý hở ngoặc). KHÔNG dùng regex lookbehind `(?<=…)`:
  * Safari iOS < 16.4 không hiểu, lỗi cú pháp làm hỏng cả gói JS của trang.
  */
 export function splitSentences(text: string): string[] {
   const out: string[] = []
-  const re = /[.;]\s+/g
+  const isSpace = (ch: string | undefined) => ch !== undefined && /\s/.test(ch)
   let start = 0
-  for (let m = re.exec(text); m; m = re.exec(text)) {
-    out.push(text.slice(start, m.index + 1))
-    start = m.index + m[0].length
+  let depth = 0
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (ch === '(') depth++
+    else if (ch === ')') depth = Math.max(0, depth - 1)
+    else if ((ch === '.' || ch === ';') && depth === 0 && isSpace(text[i + 1])) {
+      out.push(text.slice(start, i + 1))
+      let j = i + 1
+      while (isSpace(text[j])) j++
+      start = j
+      i = j - 1
+    }
   }
   out.push(text.slice(start))
   return out
