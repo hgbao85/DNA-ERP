@@ -139,6 +139,8 @@ function BoardDetail({ piId, onBack }: { piId: string; onBack: () => void }) {
   const { data, isLoading, error, refetch } = useFetch(() => getHandoverBoardDetail(piId), [piId])
   useRealtimeRefetch(['issue-slips', 'production-batches', 'qc-reviews', 'steel-issues'], refetch)
   const [target, setTarget] = useState<OverrideTarget | null>(null)
+  // Câu 6 (21/12/2026): QLSX chỉ mở chặn cho lệnh xưởng mình. BE cũ chưa trả cờ thì coi như mở được, BE vẫn chặn lúc lưu.
+  const canOverride = data?.canOverride !== false
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -148,8 +150,11 @@ function BoardDetail({ piId, onBack }: { piId: string; onBack: () => void }) {
       </div>
       {isLoading ? <LoadingState /> : error || !data ? <LoadErrorState error={error ?? 'Không có dữ liệu'} onRetry={refetch} /> : (
         <>
-          <PhoiSection data={data} onOverride={setTarget} />
-          {data.stages.map((s) => <StageSection key={s.stage} stage={s} onOverride={setTarget} />)}
+          {!canOverride && (
+            <div style={{ fontSize: 13, color: 'var(--text2)' }}>Lệnh của xưởng khác: chỉ xem. QLSX của xưởng đó hoặc Admin mới mở chặn được.</div>
+          )}
+          <PhoiSection data={data} onOverride={canOverride ? setTarget : undefined} />
+          {data.stages.map((s) => <StageSection key={s.stage} stage={s} onOverride={canOverride ? setTarget : undefined} />)}
           <OverridesSection data={data} />
         </>
       )}
@@ -161,7 +166,7 @@ function BoardDetail({ piId, onBack }: { piId: string; onBack: () => void }) {
   )
 }
 
-function PhoiSection({ data, onOverride }: { data: HandoverBoardDetail; onOverride: (t: OverrideTarget) => void }) {
+function PhoiSection({ data, onOverride }: { data: HandoverBoardDetail; onOverride?: (t: OverrideTarget) => void }) {
   const { segments, steel } = data.phoi
   const isMobile = useIsMobile()
   if (isMobile) {
@@ -184,7 +189,7 @@ function PhoiSection({ data, onOverride }: { data: HandoverBoardDetail; onOverri
                 { label: 'Mở chặn (mm)', value: s.overrideMm > 0 ? fmt(s.overrideMm) : dash },
                 { label: 'Giới hạn (mm)', value: fmt(s.limitMm) },
               ],
-              footer: s.receivedBarCount > 0 ? (
+              footer: onOverride && s.receivedBarCount > 0 ? (
                 <button type="button" style={mobileBtn}
                   onClick={() => onOverride({ stage: 'PHOI', materialId: s.materialId, label: `Sắt ${s.materialCode}`, room: null })}>
                   Mở chặn
@@ -240,7 +245,7 @@ function PhoiSection({ data, onOverride }: { data: HandoverBoardDetail; onOverri
                   <td style={tdR}>{fmt(s.limitMm)}</td>
                   <td style={td}><StatusBadge status={steelStatus(s)} /></td>
                   <td style={td}>
-                    {s.receivedBarCount > 0 && (
+                    {onOverride && s.receivedBarCount > 0 && (
                       <button type="button" style={smallBtn}
                         onClick={() => onOverride({ stage: 'PHOI', materialId: s.materialId, label: `Sắt ${s.materialCode}`, room: null })}>
                         Mở chặn
@@ -282,7 +287,7 @@ function PhoiSection({ data, onOverride }: { data: HandoverBoardDetail; onOverri
   )
 }
 
-function StageSection({ stage, onOverride }: { stage: BoardStage; onOverride: (t: OverrideTarget) => void }) {
+function StageSection({ stage, onOverride }: { stage: BoardStage; onOverride?: (t: OverrideTarget) => void }) {
   const label = OVERRIDE_STAGE_LABEL[stage.stage]
   const showSku = new Set(stage.pieces.map((p) => p.productionOrderId)).size > 1
   const isMobile = useIsMobile()
@@ -306,7 +311,7 @@ function StageSection({ stage, onOverride }: { stage: BoardStage; onOverride: (t
               { label: 'Mở chặn', value: p.overrideQty > 0 ? fmt(p.overrideQty) : dash },
               { label: 'Còn báo được', value: <b>{fmt(p.effectiveMaxNow)}</b> },
             ],
-            footer: canOverridePiece(p) ? (
+            footer: onOverride && canOverridePiece(p) ? (
               <button type="button" style={mobileBtn}
                 onClick={() => onOverride({
                   stage: stage.stage, productionOrderId: p.productionOrderId, pieceId: p.pieceId,
@@ -367,7 +372,7 @@ function StageSection({ stage, onOverride }: { stage: BoardStage; onOverride: (t
                 <td style={{ ...tdR, fontWeight: 700 }}>{fmt(p.effectiveMaxNow)}</td>
                 <td style={td}><StatusBadge status={pieceStatus(p)} /></td>
                 <td style={td}>
-                  {canOverridePiece(p) && (
+                  {onOverride && canOverridePiece(p) && (
                     <button type="button" style={smallBtn}
                       onClick={() => onOverride({
                         stage: stage.stage, productionOrderId: p.productionOrderId, pieceId: p.pieceId,

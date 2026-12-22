@@ -652,6 +652,7 @@ export const manufacturingGroup: GuideGroup = {
         'Mỗi lần ghi không quá số mảnh đã về chuyền kiểm mà chưa qua kiểm (Hiện có − số đạt thủ kho đã nhập).',
         'Số lỗi không giữ chỗ: mảnh sửa tại chỗ hoặc làm lại xong quay về chuyền kiểm thì thủ kho nhập đạt như mảnh thường.',
         'Ghi lỗi lúc nào cũng được, trước hay sau khi thủ kho nhập số đạt.',
+        'Mảnh sửa xong lại lỗi thì ghi thêm bình thường. Khi tổng lỗi đã ghi nhiều hơn số mảnh đang chờ nhập đạt, màn hình hiện cảnh báo và bạn phải bấm "Vẫn ghi thêm lỗi"; nếu là ghi trùng thì bỏ.',
       ],
       commonErrors: [
         { issue: '"... chỉ còn N mảnh đã về chuyền kiểm mà chưa qua kiểm"', cause: 'Số lỗi vượt số mảnh còn chưa qua kiểm.', fix: 'Kiểm lại số; nếu thủ kho nhập đạt nhầm thì báo thủ kho.' },
@@ -816,7 +817,7 @@ export const manufacturingGroup: GuideGroup = {
         'Sau khi tick: mảnh nào đã có dây hoặc đinh tự có thêm một dòng cho mỗi màu vừa tick (số lượng để trống); mảnh khác (ví dụ mảnh sắt thuần) có nút "Thêm dây đã tick" để thêm tay. Nhập Số lượng (kg) của từng màu ngay trên dòng — cùng một mảnh, mỗi màu dùng một lượng khác nhau. Dòng để trống nghĩa là mảnh đó không dùng màu ấy.',
         'Có thể bấm "Tạm lưu" bất cứ lúc nào (hệ thống cũng tự tạm lưu sau mỗi lần sửa) — dữ liệu chưa gửi phê duyệt vẫn được giữ an toàn trên hệ thống, mở lại ở máy khác/trình duyệt khác vẫn thấy lại đúng dữ liệu đang nhập dở. Danh sách màu đã tick cũng được tạm lưu cùng.',
         { text: 'Bấm "Gửi phê duyệt" khi đã nhập xong.', critical: true },
-        'Sửa SKU ĐÃ DUYỆT (ví dụ thêm màu dây): danh sách hiện cả SKU "✓ Đã duyệt". Mở SKU đó, bấm "Mở lại để sửa" ở cuối trang, xác nhận. SKU chuyển "Đang sửa lại": sửa như bình thường rồi "Gửi phê duyệt" - KHSX duyệt lại phần mảnh, rồi Sếp duyệt. Trong lúc chờ, định mức cũ vẫn chạy cho lệnh sản xuất và bán hàng; Sếp duyệt xong thì lệnh duyệt sau dùng định mức mới, lệnh đang chạy giữ số cũ. Đổi ý thì bấm "Huỷ sửa lại" - mã trở về đã duyệt như trước.',
+        'Sửa SKU ĐÃ DUYỆT (ví dụ thêm màu dây): danh sách hiện cả SKU "✓ Đã duyệt". Mở SKU đó, bấm "Mở lại để sửa" ở cuối trang, xác nhận. SKU chuyển "Đang sửa lại": sửa như bình thường rồi "Gửi phê duyệt" - KHSX duyệt lại phần mảnh, rồi Sếp duyệt. Trong lúc chờ, định mức cũ vẫn chạy cho lệnh sản xuất và bán hàng; Sếp duyệt xong thì lệnh duyệt sau dùng định mức mới, lệnh đang chạy giữ số cũ. Đổi ý thì bấm "Huỷ sửa lại": bạn chỉ huỷ được phần mảnh của mình. Phần chi tiết nếu đang có người sửa thì vẫn giữ, không ai sửa thì mã trở về đã duyệt như trước. Muốn huỷ cả hai phần thì nhờ Admin.',
       ],
       result: 'Dữ liệu định mức mảnh chuyển sang chờ KHSX duyệt.',
       warnings: [
@@ -921,7 +922,7 @@ export const manufacturingGroup: GuideGroup = {
         'Với dòng nệm, ô "Quy cách" là ô nhập tay, tuỳ chọn (ví dụ "Đôi 870x450x50"). Một SKU có nệm đôi và nệm đơn cùng một màu thì thêm hai dòng cùng màu vải nệm với hai quy cách khác nhau.',
         'Có thể bấm "Tạm lưu" bất cứ lúc nào (hệ thống cũng tự tạm lưu sau mỗi lần sửa) — dữ liệu chưa gửi phê duyệt vẫn được giữ an toàn trên hệ thống, mở lại ở máy khác/trình duyệt khác vẫn thấy lại đúng dữ liệu đang nhập dở. Danh sách màu vải nệm đã tick cũng được tạm lưu cùng.',
         { text: 'Bấm "Gửi phê duyệt".', critical: true },
-        'Sửa SKU ĐÃ DUYỆT (ví dụ thêm màu vải nệm): mở SKU "✓ Đã duyệt", bấm "Mở lại để sửa" ở cuối trang. Sửa rồi "Gửi phê duyệt" - KHSX duyệt lại phần chi tiết, rồi Sếp duyệt. Trong lúc chờ, định mức cũ vẫn chạy cho lệnh và bán hàng. Đổi ý thì bấm "Huỷ sửa lại".',
+        'Sửa SKU ĐÃ DUYỆT (ví dụ thêm màu vải nệm): mở SKU "✓ Đã duyệt", bấm "Mở lại để sửa" ở cuối trang. Sửa rồi "Gửi phê duyệt" - KHSX duyệt lại phần chi tiết, rồi Sếp duyệt. Trong lúc chờ, định mức cũ vẫn chạy cho lệnh và bán hàng. Đổi ý thì bấm "Huỷ sửa lại": bạn chỉ huỷ được phần chi tiết của mình. Phần mảnh nếu đang có người sửa thì vẫn giữ, không ai sửa thì mã trở về đã duyệt như trước. Muốn huỷ cả hai phần thì nhờ Admin.',
       ],
       result: 'Dữ liệu định mức chi tiết chuyển sang chờ KHSX duyệt, độc lập với nhánh định mức mảnh.',
       warnings: [

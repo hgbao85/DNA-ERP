@@ -276,7 +276,10 @@ export default function SpecSteelPage({ subTab }: {
   })
   const cancelReopen = (id: string) => ask({
     title: 'Huỷ sửa lại?',
-    message: 'Bỏ toàn bộ phần đang sửa (cả mảnh lẫn chi tiết nếu đã mở), mã trở về đã duyệt với định mức đang dùng.',
+    // Quản lý chốt 21/12/2026 (câu 7): mỗi người chỉ huỷ được bản sửa của phần mình, Admin huỷ cả mã.
+    message: isAdmin
+      ? 'Bỏ toàn bộ phần đang sửa (cả mảnh lẫn chi tiết nếu đã mở), mã trở về đã duyệt với định mức đang dùng.'
+      : 'Bỏ phần đang sửa của định mức mảnh, trở về như đang dùng. Định mức chi tiết nếu đang có người sửa thì vẫn giữ nguyên.',
     confirmLabel: 'Huỷ sửa lại',
     cancelLabel: 'Không',
     danger: true,

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { CkBatch, DgReport } from '../../../../services/ck-dg-api'
 import {
   batchKcsText, batchReportText, cancelReasonOk, ckReportCheck, isCkBatch, isCkDgRole, kcsDefaults, kcsExtraDefect,
-  kcsGradeCheck, kcsSetPassed, matchesQuery, monitorTotals, packingCheck, reconcileTotals, toQty,
+  kcsDefectOverText, kcsGradeCheck, kcsSetPassed, matchesQuery, monitorTotals, packingCheck, reconcileTotals, toQty,
 } from './ckDgModel'
 
 const batch = (over: Partial<CkBatch> = {}): CkBatch => ({
@@ -127,5 +127,16 @@ describe('ckDgModel', () => {
     expect(matchesQuery(batch(), 'lsx-1')).toBe(true)
     expect(matchesQuery(report(), 'zzz')).toBe(false)
     expect(matchesQuery(report(), ' ')).toBe(true)
+  })
+})
+
+describe('kcsDefectOverText (câu 2, 21/12/2026)', () => {
+  it('chưa vượt hoặc vừa đủ thì không cảnh báo', () => {
+    expect(kcsDefectOverText(0, 4, 4)).toBeNull()
+    expect(kcsDefectOverText(2, 2, 4)).toBeNull()
+    expect(kcsDefectOverText(9, 0, 4)).toBeNull()
+  })
+  it('đã ghi 10, ghi thêm 10 trên 10 mảnh đang chờ -> cảnh báo có đủ số', () => {
+    expect(kcsDefectOverText(10, 10, 10)).toContain('đã ghi 10 lỗi, thêm 10 là 20, nhiều hơn 10 mảnh')
   })
 })

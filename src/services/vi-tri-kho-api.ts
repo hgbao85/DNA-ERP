@@ -53,7 +53,7 @@ export interface VtkStockRow extends VtkTriple {
 
 export interface VtkStockTotal { inStockQty: number; loadingQty: number; unplacedQty: number; toPackQty: number }
 
-export type VtkMovementKind = 'PUTAWAY' | 'PUTAWAY_CANCEL' | 'MOVE' | 'PICK' | 'UNPICK' | 'OPENING' | 'ASSIGN' | 'UNASSIGN'
+export type VtkMovementKind = 'PUTAWAY' | 'PUTAWAY_CANCEL' | 'MOVE' | 'PICK' | 'UNPICK' | 'OPENING' | 'ASSIGN' | 'UNASSIGN' | 'TRANSFER'
 
 export interface VtkMovement extends VtkTriple {
   id: string

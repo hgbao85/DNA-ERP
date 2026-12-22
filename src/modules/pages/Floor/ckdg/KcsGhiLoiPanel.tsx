@@ -13,13 +13,14 @@ import {
   addKcsCkDefectReason, cancelKcsCkDefect, getKcsCkDefects, getKcsCkItems, recordKcsCkDefect,
   type CkDefectReason, type KcsCkDefect, type KcsCkHandling, type KcsCkItem, type KcsCkPiece,
 } from '../../../../services/ck-dg-api'
+import { ApiError } from '../../../../services/core/apiError'
 import { uploadImage } from '../../../../services/uploads-api'
 import { describeError, hhmm } from '../floorUi'
 import { errText, fmtQty } from '../scan/scanModel'
 import EmptyState from '../../../../components/EmptyState'
 import { Banner, ConfirmSheet } from '../scan/ScanParts'
 import { btn, card, chipRow, column, fieldInput, hint, label, loadingText, numInput, pickChip, tabColumn } from '../scan/scanUi'
-import { toQty } from './ckDgModel'
+import { kcsDefectOverText, toQty } from './ckDgModel'
 import { LoadError } from './KcsLoadError'
 
 const HANDLING: [KcsCkHandling, string][] = [
@@ -130,6 +131,9 @@ function DefectForm({ item, piece, reasons, onReasons, onDone, onBack }: {
   const [err, setErr] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const qty = piece.isWoven ? frame + weave + both : frame
+  // Câu 2 (Quản lý 21/12/2026): ghi lỗi nhiều lần vẫn được, nhưng tổng đã ghi + lần này vượt số chờ nhập đạt thì phải xác nhận lại.
+  const [overFromServer, setOverFromServer] = useState<{ qty: number; text: string } | null>(null)
+  const over = (overFromServer?.qty === qty ? overFromServer.text : null) ?? kcsDefectOverText(piece.kcsDefectQty ?? 0, qty, piece.uncheckedQty)
   const block =
     qty <= 0 ? 'Nhập số mảnh lỗi.'
       : qty > piece.uncheckedQty ? `Chỉ còn ${fmtQty(piece.uncheckedQty)} mảnh đã về mà chưa qua kiểm.`
@@ -149,10 +153,17 @@ function DefectForm({ item, piece, reasons, onReasons, onDone, onBack }: {
         productionInvoiceItemId: item.productionInvoiceItemId, pieceId: piece.pieceId,
         frameQty: frame, weaveQty: piece.isWoven ? weave : 0, bothQty: piece.isWoven ? both : 0,
         handling, defectReasonId: reasonId, photoUrls: photos, ...(note.trim() ? { note: note.trim() } : {}),
+        ...(over ? { confirmOver: true } : {}),
       })
       onDone(`Đã ghi ${fmtQty(qty)} lỗi ${piece.pieceName} · ${item.lenhCode} · ${handlingText(handling)} · ${hhmm()}`)
     } catch (e) {
-      setErr(describeError(e).text); setBusy(false); setConfirming(false)
+      setBusy(false)
+      // Người khác vừa ghi lỗi mảnh này: số trên màn đã cũ, BE đòi xác nhận - giữ hộp xác nhận, hiện câu cảnh báo của BE.
+      if (!over && e instanceof ApiError && e.statusCode === 409 && e.message.includes('chờ nhập đạt')) {
+        setOverFromServer({ qty, text: e.message })
+        return
+      }
+      setErr(describeError(e).text); setConfirming(false)
     }
   }
   const qtyInput = (aria: string, v: number, set: (n: number) => void) => (
@@ -219,6 +230,7 @@ function DefectForm({ item, piece, reasons, onReasons, onDone, onBack }: {
           <input aria-label="Ghi chú" value={note} maxLength={500} style={fieldInput} onChange={(e) => setNote(e.target.value)} /></label>
         {err && <Banner tone="err">{err}</Banner>}
         {block && <div style={{ ...hint, fontWeight: 600 }}>{block}</div>}
+        {!block && over && <Banner tone="warn">{over}</Banner>}
         <button type="button" disabled={!!block || busy || uploading} style={btn(true, !!block || busy || uploading)} onClick={() => setConfirming(true)}>Lưu lỗi</button>
         <button type="button" style={btn(false)} onClick={onBack}>Quay lại</button>
       </div>
@@ -234,7 +246,8 @@ function DefectForm({ item, piece, reasons, onReasons, onDone, onBack }: {
               : [{ label: 'Số mảnh lỗi', value: fmtQty(qty) }]),
             { label: 'Xử lý', value: handlingText(handling) },
           ]}
-          confirmLabel="Đúng, lưu" busy={busy} onConfirm={() => void save()} onCancel={() => setConfirming(false)} />
+          notes={over ? [over] : undefined}
+          confirmLabel={over ? 'Vẫn ghi thêm lỗi' : 'Đúng, lưu'} busy={busy} onConfirm={() => void save()} onCancel={() => setConfirming(false)} />
       )}
     </div>
   )

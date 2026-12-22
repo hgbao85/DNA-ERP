@@ -170,3 +170,10 @@ export function matchesQuery(r: { lenhCode: string; sku: string; productName: st
   if (!s) return true
   return [r.lenhCode, r.sku, r.productName, r.reportedByName ?? '', r.pieceName ?? ''].some((x) => x.toLowerCase().includes(s))
 }
+
+/** Câu 2 (Quản lý 21/12/2026): tổng lỗi đã ghi + lần này vượt số mảnh đang chờ nhập đạt -> câu cảnh báo (KCS xác nhận mới ghi), không vượt
+ *  -> null. Cùng luật và cùng câu với BE (kcsDefectOverMessage, kcs-ck-defects.service.ts). */
+export function kcsDefectOverText(recorded: number, qty: number, unchecked: number): string | null {
+  if (qty <= 0 || recorded + qty <= unchecked) return null
+  return `Mảnh này đã ghi ${recorded} lỗi, thêm ${qty} là ${recorded + qty}, nhiều hơn ${unchecked} mảnh đang chờ nhập đạt. Mảnh sửa xong lại lỗi thì xác nhận để ghi tiếp; ghi trùng thì bỏ.`
+}
