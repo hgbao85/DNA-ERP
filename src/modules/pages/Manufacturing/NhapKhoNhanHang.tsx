@@ -11,6 +11,7 @@ import { uploadDocument } from '../../../services/uploads-api'
 import { newUuid } from '../../../services/core/uuid'
 import { previewPurchaseReceipt, reserveReceiptSlipCode, type ReceiptAllocationLine } from '../../../services/purchase-receipts-api'
 import { printReceiptSlip } from './printReceiptSlip'
+import { receiveQtyIssue } from './nhapKhoNhanHangModel'
 import { focusAttrAny, focusKey } from '../../../utils/notificationLink'
 
 /**
@@ -261,6 +262,8 @@ function ReceiveDetail({ group, onBack, readOnly = false }: { group: Group; onBa
   const [manual, setManual] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<string | null>(null)
+  // Cảnh báo BE trả sau khi nhận (vd số nhận quy ra lẻ) - hiện ngay dưới dòng "Đã nhập".
+  const [doneWarnings, setDoneWarnings] = useState<string[]>([])
   const [rejecting, setRejecting] = useState(false)
   const [rejectReason, setRejectReason] = useState('')
   const [rejectFiles, setRejectFiles] = useState<File[]>([])
@@ -283,6 +286,10 @@ function ReceiveDetail({ group, onBack, readOnly = false }: { group: Group; onBa
   const checkedQty = hasConversion ? Number(supplierUnit) : rate
   const deliveredNum = Number(delivered)
   const deliveredMismatch = delivered !== '' && total > 0 && round4(deliveredNum) !== round4(checkedQty)
+  // 22/12/2026: hàng đếm (cờ BE trả): không quy đổi mà lẻ -> đỏ + khoá nút; có quy đổi mà lẻ -> chỉ nhắc kiểm đếm.
+  const countable = !!it.countable
+  const qtyIssue = receiveQtyIssue({ countable, hasConversion, total, unit: it.unit, rate, supplierUnit: Number(supplierUnit) })
+  const qtyBlocked = qtyIssue?.level === 'error'
 
   // Bảng chia: hỏi BE (cùng 1 luật với lúc ghi), trễ 300ms khi đang gõ.
   useEffect(() => {
@@ -317,7 +324,7 @@ function ReceiveDetail({ group, onBack, readOnly = false }: { group: Group; onBa
   const overQty = round4(Math.max(0, total - remaining))
   const overReasonMissing = overQty > 0 && overReason.trim() === ''
   const slipStale = !!slipCode && printedTotal !== total
-  const canPrint = total > 0 && delivered !== '' && !deliveredMismatch && allocOk && !!preview && !busy
+  const canPrint = total > 0 && delivered !== '' && !deliveredMismatch && !qtyBlocked && allocOk && !!preview && !busy
   const canConfirm = canPrint && missingDocs.length === 0 && !overReasonMissing && !!slipCode && !slipStale
 
   const uploadAll = async (files: File[]) => {
@@ -350,6 +357,7 @@ function ReceiveDetail({ group, onBack, readOnly = false }: { group: Group; onBa
         overFileUrls: overUrls.length > 0 ? overUrls : undefined,
       }, receiveKey, proposalIds)
       setDone(`Đã nhập ${fmtQty(result.receivedQty)} ${it.unit}: ` + result.allocation.filter(a => a.qty > 0).map(a => `${a.lenhCode} ${fmtQty(a.qty)}`).join(', ') + (result.allocationAdjusted ? ' (đã chỉnh phân bổ)' : '') + (result.overQty > 0 ? ` · nhận vượt ${fmtQty(result.overQty)} ${it.unit} vào tồn chưa giữ, đã báo người mua` : ''))
+      setDoneWarnings(result.warnings ?? [])
       setUnitRate(''); setSupplierUnit(''); setDelivered('')
       setSupplierSlips([]); setApprovalFiles([]); setReceiptSlips([]); setWeighSlips([])
       setOverReason(''); setOverFiles([])
@@ -397,6 +405,7 @@ function ReceiveDetail({ group, onBack, readOnly = false }: { group: Group; onBa
       const fileUrls = await uploadAll(rejectFiles)
       await rejectPurchase({ itemIds, deliveredQty: deliveredNum || 0, reason: rejectReason.trim(), fileUrls }, rejectKey, proposalIds)
       setDone('Đã ghi "Từ chối nhận" và báo người mua phụ trách. Không cộng tồn kho.')
+      setDoneWarnings([])
       setRejecting(false); setRejectReason(''); setRejectFiles([])
       setRejectKey(newUuid())
     } catch {
@@ -430,6 +439,11 @@ function ReceiveDetail({ group, onBack, readOnly = false }: { group: Group; onBa
       {done && (
         <div style={{ marginBottom: 14, padding: '8px 12px', borderRadius: 8, background: 'var(--bg-f0fdf4, #f0fdf4)', color: 'var(--fg-16a34a)', fontSize: 13 }}>✓ {done}</div>
       )}
+      {doneWarnings.length > 0 && (
+        <ul style={{ margin: '0 0 14px', paddingLeft: 20, fontSize: 13, color: 'var(--fg-d97706)' }}>
+          {doneWarnings.map(w => <li key={w}>{w}</li>)}
+        </ul>
+      )}
 
       {readOnly ? (
         <div style={{ marginBottom: 16, fontSize: 13, color: 'var(--text3)' }}>Giám đốc chỉ xem — không nhận hàng ở đây.</div>
@@ -442,7 +456,7 @@ function ReceiveDetail({ group, onBack, readOnly = false }: { group: Group; onBa
             <span title="Không quy đổi: nhập số lượng ở ô đầu, để trống ô sau. Có quy đổi (vd bì zip 1kg = 130 cái, nhận 50kg): ô đầu 130, ô sau 50." style={{ display: 'inline-flex', cursor: 'help' }}><HelpCircle size={13} /></span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <input type="number" min={0} step="any" value={unitRate} onChange={e => setUnitRate(e.target.value)} placeholder="Số lượng" style={{ ...inputStyle, width: 100 }} />
+            <input type="number" min={0} step={countable && !hasConversion ? 1 : 'any'} inputMode={countable && !hasConversion ? 'numeric' : 'decimal'} value={unitRate} onChange={e => setUnitRate(e.target.value)} placeholder="Số lượng" style={{ ...inputStyle, width: 100, borderColor: qtyBlocked ? 'var(--fg-dc2626, #dc2626)' : 'var(--border)' }} />
             <span style={{ color: 'var(--text3)' }}>×</span>
             <input type="number" min={0} step="any" value={supplierUnit} onChange={e => setSupplierUnit(e.target.value)} placeholder="1" title="Chỉ khi có quy đổi: số lượng theo đơn vị bên bán" style={{ ...inputStyle, width: 64 }} />
             {total > 0 && <span style={{ fontSize: 12, color: 'var(--text3)' }}>= <b style={{ color: 'var(--text)' }}>{fmtQty(total)}</b> {it.unit}</span>}
@@ -452,9 +466,14 @@ function ReceiveDetail({ group, onBack, readOnly = false }: { group: Group; onBa
           <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 4 }}>
             SL trên phiếu giao {hasConversion ? '(đơn vị bên bán)' : `(${it.unit})`}
           </div>
-          <input type="number" min={0} step="any" value={delivered} onChange={e => setDelivered(e.target.value)} style={{ ...inputStyle, width: 110, borderColor: deliveredMismatch ? 'var(--fg-dc2626, #dc2626)' : 'var(--border)' }} />
+          <input type="number" min={0} step={countable && !hasConversion ? 1 : 'any'} inputMode={countable && !hasConversion ? 'numeric' : 'decimal'} value={delivered} onChange={e => setDelivered(e.target.value)} style={{ ...inputStyle, width: 110, borderColor: deliveredMismatch ? 'var(--fg-dc2626, #dc2626)' : 'var(--border)' }} />
         </div>
       </div>
+      {qtyIssue && (
+        <div style={{ marginBottom: 14, fontSize: 12, color: qtyIssue.level === 'error' ? 'var(--fg-dc2626, #dc2626)' : 'var(--fg-d97706)' }}>
+          {qtyIssue.message}
+        </div>
+      )}
       {deliveredMismatch && (
         <div style={{ marginBottom: 14, fontSize: 12, color: 'var(--fg-dc2626, #dc2626)' }}>
           Số thực nhận ({fmtQty(checkedQty)}) khác số trên phiếu giao ({fmtQty(deliveredNum)}) - không nhận được. NCC sửa phiếu giao rồi mới nhận, hoặc bấm “Từ chối nhận”.

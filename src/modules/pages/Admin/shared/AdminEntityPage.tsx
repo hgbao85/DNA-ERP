@@ -37,6 +37,8 @@ export interface AdminFormField<T> {
   options?: { value: string; label: string }[]
   required?: boolean
   placeholder?: string
+  /** Nhãn lựa chọn trống của ô select (mặc định "— Không —"). */
+  emptyOptionLabel?: string
   /** Giá trị khởi tạo khi mở form "Thêm mới" (vd isActive mặc định true). */
   defaultValue?: unknown
   /** Trả về thông báo lỗi, hoặc undefined nếu hợp lệ. */
@@ -747,7 +749,7 @@ export default function AdminEntityPage<T extends { id: number | string }>({
                   )}
                   style={{ width: '100%', padding: '7px 10px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text)' }}
                 >
-                  <option value="">— Không —</option>
+                  <option value="">{f.emptyOptionLabel ?? '— Không —'}</option>
                   {f.options?.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               ) : f.type === 'image' ? (

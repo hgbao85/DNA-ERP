@@ -130,6 +130,8 @@ export interface WeavingMaterialDemandLine {
   coveredQty: number;
   remainingQty: number;
   onHandQty: number;
+  /** Vật tư tính theo đơn vị đếm (22/12/2026) - ô cấp chỉ nhận số nguyên. Thiếu (BE cũ) coi như không. */
+  countable?: boolean;
 }
 
 /** 1 phiếu mảnh xuất đan còn thiếu vật tư kèm. */

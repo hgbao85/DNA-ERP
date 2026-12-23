@@ -11,6 +11,8 @@ export interface SharedLineMaterial {
   isActive: boolean
   steelSubGroup: string | null
   warehouseCode?: string | null
+  /** Vật tư tính theo đơn vị đếm (22/12/2026) - BE trả cờ thì ô số lượng chỉ nhận số nguyên. Thiếu (BE cũ) coi như không. */
+  countable?: boolean
 }
 
 export interface SharedLineRecipe {

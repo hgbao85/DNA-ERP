@@ -37,6 +37,8 @@ export interface AppShellProps {
   onSelect: (id: string) => void
   /** Có = ô đầu menu là nút "Về màn Giám đốc" (chỉ Giám đốc thuần có - 11/12/2026 bỏ trang chọn phân hệ). */
   onBack?: () => void
+  /** Chữ của nút quay lại (title / aria-label); mặc định "Về màn Giám đốc" (Admin làm thay: "Về Quản trị"). */
+  backLabel?: string
   /** Vai trò hiện dưới tên người dùng ở chân menu (chữ đầy đủ, không cắt). */
   roleLabel: string
   /** Khối riêng của phân hệ đặt trên hàng người dùng ở chân menu (vd ô chọn "Kho đang làm"). */
@@ -61,7 +63,7 @@ const GUIDE_HIDDEN_MODULES = ['admin', 'materials_manager']
  * Chữ e2e đang tìm: "Mở menu", "Đóng menu", "Đăng xuất" (nay nằm trong menu tài khoản - bấm nút tài khoản trước), "Về màn Giám đốc".
  */
 export default function AppShell({
-  module, titleOverride, subtitle, moduleIcon, groups, activeId, onSelect, onBack, roleLabel, footerExtra, topSlot,
+  module, titleOverride, subtitle, moduleIcon, groups, activeId, onSelect, onBack, backLabel = 'Về màn Giám đốc', roleLabel, footerExtra, topSlot,
   maxWidth = 1360, children,
 }: AppShellProps) {
   const { user, logout } = useAuth()
@@ -186,7 +188,7 @@ export default function AppShell({
     <div style={{ width: 236, flexShrink: 0, height: '100%', background: 'var(--surface)', borderRight: '1px solid var(--border)', display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: '18px 16px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
         {onBack ? (
-          <button onClick={onBack} style={{ ...iconBox, cursor: 'pointer' }} title="Về màn Giám đốc" aria-label="Về màn Giám đốc">
+          <button onClick={onBack} style={{ ...iconBox, cursor: 'pointer' }} title={backLabel} aria-label={backLabel}>
             <Grid size={18} color={accent} />
           </button>
         ) : (

@@ -23,6 +23,8 @@ export interface BeAccessoryIssuePlanItem {
   remainingToIssue: number;
   /** Rà soát 18/12/2026: số đang trên phiếu XK chờ ký - BE đã trừ khỏi remainingToIssue. BE cũ chưa trả -> undefined. */
   pendingSlipQty?: number;
+  /** Vật tư tính theo đơn vị đếm (22/12/2026) - BE tính sẵn; remainingToIssue của hàng đếm đã làm tròn lên, ô xuất chỉ nhận số nguyên. */
+  countable?: boolean;
   /** Tồn khả dụng ở kho xuất (đã trừ giữ chỗ của lệnh khác). null = vật tư chưa gán kho. */
   availableQty: number | null;
 }

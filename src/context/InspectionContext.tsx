@@ -83,6 +83,8 @@ export interface PurchaseProposalItem {
   sharedPool?: boolean
   /** Vật tư nhóm Sắt - nhận hàng bắt buộc thêm ảnh phiếu cân xe (Đợt 5d, bản v8 4.6). */
   isSteel?: boolean
+  /** Vật tư tính theo đơn vị đếm (cái, tấm, gói...) - BE tính sẵn (22/12/2026): số nhận phải nguyên. Thiếu (BE cũ) coi như không. */
+  countable?: boolean
   /** File phiếu đề xuất Giám đốc ký của đơn đặt hàng chứa dòng này - Nhập kho tự dùng làm chứng từ (Đợt 5d). */
   supplierOrderApprovalFileUrl?: string | null
   required: number

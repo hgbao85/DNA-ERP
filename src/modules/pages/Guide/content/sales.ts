@@ -9,7 +9,7 @@ export const salesGroup: GuideGroup = {
   icon: 'Users',
   color: 'var(--fg-047857)',
   bg: 'var(--bg-d1fae5)',
-  roles: ['sales'],
+  roles: ['sales', 'admin'],
   description: 'Tạo và theo dõi đơn hàng (PO) của khách, quản lý danh mục khách hàng, tra cứu lịch sử mua hàng.',
   articles: [
     {
@@ -246,6 +246,28 @@ export const salesGroup: GuideGroup = {
         'src/modules/pages/Sales/booking/BookingFormModal.tsx',
         'src/modules/pages/Sales/booking/BookingLinePicker.tsx',
         'DNA-ERP-BE/src/modules/bookings',
+      ],
+    },
+    {
+      id: 'sales-admin-lam-thay',
+      title: 'Admin làm thay Bán hàng (Kinh doanh)',
+      roles: ['admin'],
+      purpose: 'Quản trị viên tạo hoặc sửa đơn hàng thay Kinh doanh khi cần, bằng đúng màn của Kinh doanh.',
+      steps: [
+        'Ở menu Quản trị, mở nhóm "Làm thay nghiệp vụ" rồi chọn "Bán hàng".',
+        'Thao tác như người Kinh doanh: tạo đơn, sửa đơn, huỷ đơn ở tab Quản lý đơn hàng.',
+        'Xong việc, bấm "Về Quản trị" ở thanh trên (hoặc nút ở đầu menu).',
+      ],
+      stepsStyle: 'bullets',
+      result: 'Đơn hàng được tạo / sửa như khi Kinh doanh làm. Nhật ký hoạt động ghi rõ là tài khoản Quản trị làm; hệ thống không gửi thêm tin vì Admin làm thay.',
+      warnings: [
+        'Việc duyệt vẫn do Giám đốc, Admin không duyệt được.',
+        'Chỉ có hai phân hệ này mở được từ Quản trị; các phân hệ khác Admin không vào.',
+      ],
+      tags: ['admin', 'quản trị', 'làm thay', 'tạo đơn hộ', 'về quản trị'],
+      sourceRefs: [
+        'src/modules/pages/Admin/AdminApp.tsx',
+        'src/components/shell/AdminActingChip.tsx',
       ],
     },
   ],

@@ -88,6 +88,8 @@ interface BeItem {
   sharedPool?: boolean;
   /** Vật tư nhóm Sắt - nhận hàng bắt buộc ảnh phiếu cân xe (Đợt 5d). Thiếu (BE cũ) coi như không. */
   isSteel?: boolean;
+  /** Vật tư tính theo đơn vị đếm (22/12/2026) - BE tính sẵn. Thiếu (BE cũ) coi như không. */
+  countable?: boolean;
   supplierOrderApprovalFileUrl?: string | null;
   // Kho nhận hàng THẬT của riêng vật tư này (Material.warehouseId, xem BE
   // PurchaseProposalItemResponseDto) - Sếp chốt 2026-08-15: 1 đề xuất có thể gồm nhiều vật tư
@@ -195,6 +197,7 @@ function toItem(item: BeItem): PurchaseProposalItem {
     purchaseWastePercentage: item.purchaseWastePercentage,
     sharedPool: item.sharedPool ?? false,
     isSteel: item.isSteel ?? false,
+    countable: item.countable ?? false,
     supplierOrderApprovalFileUrl: item.supplierOrderApprovalFileUrl ?? null,
     required: item.actualStock + item.buyQty,
     actualStock: item.actualStock,

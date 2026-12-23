@@ -157,7 +157,7 @@ export default function ChanNhomXuatSection() {
                         ) : (
                           <div>
                             <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-                              <input type="number" min={1} max={remaining}
+                              <input type="number" min={1} step={1} inputMode="numeric" max={remaining}
                                 value={qty[d.recipeId] ?? String(remaining)}
                                 onChange={e => {
                                   const raw = e.target.value

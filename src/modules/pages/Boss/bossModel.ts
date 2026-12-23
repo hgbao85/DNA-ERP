@@ -11,6 +11,7 @@ import type {
   BossRejectionSku,
   BossRejectionsQuery,
 } from '../../../services/boss-api'
+import { remainTotalNote } from '../../../utils/numberFormat'
 import { fmtDay } from './duyetDoiMoc'
 
 // ── Menu ────────────────────────────────────────────────────────────────────────
@@ -181,8 +182,12 @@ export function materialsHeadline(m: BossMaterialsDue): string {
 
 const fmtQty = (n: number): string => (Number.isFinite(n) ? n.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : '')
 
-/** "Còn thiếu 12,5 m". */
-export const materialRemainText = (r: BossMaterialDueRow): string => `Còn thiếu ${fmtQty(r.remainingQty)} ${r.unit}`.trim()
+/** "Còn thiếu 12,5 m". Vật tư đếm (cái, tấm, cuộn...): số của dòng giữ lẻ, thêm "(cả vật tư còn thiếu 4 cuộn)" - tổng đã làm tròn lên. */
+export function materialRemainText(r: BossMaterialDueRow): string {
+  const base = `Còn thiếu ${fmtQty(r.remainingQty)} ${r.unit}`.trim()
+  const total = remainTotalNote(r)
+  return total ? `${base} (${total})` : base
+}
 
 export const materialOrderedText = (r: BossMaterialDueRow): string => (r.ordered ? 'Đã đặt NCC' : 'Chưa đặt')
 

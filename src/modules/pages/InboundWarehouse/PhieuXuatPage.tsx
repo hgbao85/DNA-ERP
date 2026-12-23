@@ -28,7 +28,8 @@ import { printIssueSlip } from './printIssueSlip'
 import EmptyState from '../../../components/EmptyState'
 import LenhCode from '../../../components/LenhCode'
 import { getMaterialYieldRecipes } from '../../../services/material-yield-recipes-api'
-import { sharedLineOptions, sharedPoolInputIds } from './sharedLineOptions'
+import { sharedLineOptions, sharedPoolInputIds, type SharedLineMaterial } from './sharedLineOptions'
+import { normalizeIssueInput } from './issueQtyModel'
 import { handoverStagesOf, recipientPlaceholder, slipKindLabel } from './handoverModel'
 import { getShippedBookings } from '../../../services/booking-shipments-api'
 import { BOOKING_SHIPPED_EVENT, gopPhieuDaXuat } from './chonKhoModel'
@@ -129,6 +130,8 @@ export default function PhieuXuatPage({ listOnly = false }: { listOnly?: boolean
     sharedPoolInputIds: sharedPoolInputIds(recipes),
   }), [materials, scope, myQuants, recipes])
 
+  // 22/12/2026: vật tư dùng chung tính theo đơn vị đếm thì ô SL chỉ nhận số nguyên (BE chặn số lẻ khi lập phiếu).
+  const sharedCountable = !!(sharedOptions.find(x => String(x.id) === sharedMaterialId) as SharedLineMaterial | undefined)?.countable
   const addShared = () => {
     const m = sharedOptions.find(x => String(x.id) === sharedMaterialId)
     const q = Number(sharedQty)
@@ -212,7 +215,7 @@ export default function PhieuXuatPage({ listOnly = false }: { listOnly?: boolean
           </label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12, fontWeight: 600, color: 'var(--text2)', ...(isMobile ? { flex: '1 1 0', minWidth: 0 } : { width: 80 }) }}>
             SL
-            <input type="number" min={0} step="any" value={sharedQty} onChange={e => setSharedQty(e.target.value)} placeholder="SL" style={{ ...input, ...fieldH, textAlign: 'right', minWidth: 0 }} aria-label="Số lượng dùng chung" />
+            <input type="number" min={0} step={sharedCountable ? 1 : 'any'} inputMode={sharedCountable ? 'numeric' : 'decimal'} value={sharedQty} onChange={e => setSharedQty(sharedCountable ? (normalizeIssueInput(e.target.value, { countable: true }) ?? sharedQty) : e.target.value)} placeholder="SL" style={{ ...input, ...fieldH, textAlign: 'right', minWidth: 0 }} aria-label="Số lượng dùng chung" />
           </label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12, fontWeight: 600, color: 'var(--text2)', ...(isMobile ? { flex: '2 1 0', minWidth: 0 } : { width: 180 }) }}>
             Dùng cho việc gì

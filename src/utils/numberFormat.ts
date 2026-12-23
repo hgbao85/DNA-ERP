@@ -42,6 +42,32 @@ export function fmtQty(n: number | string | null | undefined, maxDigits = 4, uni
   return unit ? `${out} ${unit}` : out;
 }
 
+/**
+ * Số lượng để HIỆN (không đổi số lưu): vật tư đếm (`roundUp`) làm tròn LÊN số nguyên (round4 trước để 3,00000001 không thành 4),
+ * vật tư khác giữ như `fmtQty`. fmtQtyDisplay(1053.57, true) -> "1.054"; (1053.57, false) -> "1.053,57".
+ */
+export function fmtQtyDisplay(n: number | string | null | undefined, roundUp: boolean | null | undefined, maxDigits = 4, unit?: string): string {
+  const v = toNumber(n);
+  if (v == null) return DASH;
+  if (!roundUp) return fmtQty(v, maxDigits, unit);
+  return fmtQty(Math.ceil(Math.round(v * 10000) / 10000), maxDigits, unit);
+}
+
+/**
+ * Nhãn "tổng theo vật tư" cho màn theo từng lệnh (Vật tư cần về, Xem nhanh Giám đốc): số từng dòng giữ lẻ, thêm
+ * "cả vật tư còn thiếu 4 Cuộn" (đã làm tròn lên). Chỉ khi vật tư đếm (`roundUp`) và có từ 2 dòng (tổng khác số của dòng này) hoặc tổng lẻ.
+ * BE cũ (thiếu `roundUp` / `materialRemainingTotal`) -> null.
+ */
+export function remainTotalNote(row: { roundUp?: boolean | null; remainingQty: number; materialRemainingTotal?: number | null; unit: string }): string | null {
+  const total = row.materialRemainingTotal
+  if (!row.roundUp || total == null || !Number.isFinite(total)) return null
+  const t = Math.round(total * 10000) / 10000
+  const isWhole = Math.abs(t - Math.round(t)) < 1e-9
+  const sameAsRow = Math.abs(t - Math.round(row.remainingQty * 10000) / 10000) < 1e-9
+  if (sameAsRow && isWhole) return null
+  return `cả vật tư còn thiếu ${fmtQtyDisplay(t, true, 4, row.unit)}`
+}
+
 /** 5030 -> "5.030 mm"; 2.5 -> "2,5 mm". */
 export function fmtMm(n: number | string | null | undefined): string {
   const v = toNumber(n);

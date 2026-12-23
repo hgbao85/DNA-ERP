@@ -15,7 +15,7 @@ import { BossPageHeader } from '../Boss/bossUi'
 import { th, td, tableWrap } from '../../../styles/table'
 import { fmtDayMonth, fmtQty } from './vatTuCanVe'
 import {
-  DEFAULT_HORIZON, HORIZON_OPTIONS, filterRows, isFreshFor, materialSubline, negativeStockNote, overdueText, poolSubline, qtyWithUnit, shortTone, summaryText, type ShortTone,
+  DEFAULT_HORIZON, HORIZON_OPTIONS, filterRows, isFreshFor, materialSubline, negativeStockNote, overdueText, poolSubline, qtyWithUnit, shortQtyText, shortTone, summaryText, type ShortTone,
 } from './thieuVatTuModel'
 
 const TONE_COLOR: Record<ShortTone, string> = { urgent: 'var(--fg-c62828)', soon: 'var(--amber)', none: 'var(--text3)' }
@@ -30,7 +30,7 @@ function ShortDay({ row, today }: { row: MaterialShortageRow; today: string }) {
 function ShortQty({ row, today }: { row: MaterialShortageRow; today: string }) {
   const tone = shortTone(row.firstShortDay, today)
   if (tone === 'none') return <span style={{ color: 'var(--text3)' }}>—</span>
-  return <span style={{ color: 'var(--fg-c62828)', fontWeight: 700, whiteSpace: 'nowrap' }}>{qtyWithUnit(row.shortQty, row.unit)}</span>
+  return <span style={{ color: 'var(--fg-c62828)', fontWeight: 700, whiteSpace: 'nowrap' }}>{shortQtyText(row)}</span>
 }
 
 /** Dòng phụ đỏ "X quá hạn nhập" dưới số đã đặt chưa về (không hiện khi không có hàng quá hạn). */

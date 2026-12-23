@@ -11,7 +11,7 @@ import { useFetch } from '../../../hooks/useFetch'
 import * as api from '../../../services/api'
 import type { BePieceTransferPlanItem } from '../../../services/warehouse-transfers-api'
 import type { BePackagingIssuePlanItem } from '../../../services/packaging-issues-api'
-import { accessoryItemsToOrders } from './accessoryIssueModel'
+import { accessoryItemsToOrders, lineRemainingQty } from './accessoryIssueModel'
 import { isFamilyScope, warehouseFamilyOf } from '../../../utils/warehouseFamily'
 import { safeArr } from '../../../utils/array'
 import { errMsg } from '../../../utils/errors'
@@ -32,6 +32,7 @@ import { useAuth } from '../../../context/AuthContext'
 import { switchWarehouse } from '../../../services/auth-api'
 import Button from '../../../components/ui/Button'
 import { xuatKhoLinkHint } from './xuatKhoLinkHint'
+import { normalizeIssueInput } from './issueQtyModel'
 
 interface Wh { id: string; name: string; code: string; kind?: string | null; workshopId?: string | null }
 
@@ -47,6 +48,8 @@ interface OrderLine {
   availableQty: number
   confirmedQty: number
   inputQty: string
+  /** Vật tư tính theo đơn vị đếm (22/12/2026, BE trả cờ): ô xuất chỉ nhận số nguyên. */
+  countable?: boolean
   /** Rà soát 18/12/2026: đóng gói / phụ kiện - số đang trên phiếu XK chờ ký (đã trừ khỏi availableQty). */
   pendingSlipQty?: number
   /** Rà soát 18/12/2026: phiếu chờ ký vượt định mức còn lại bao nhiêu (định mức giảm sau khi lập phiếu, hoặc phiếu lập trước bản sửa). */
@@ -193,6 +196,7 @@ function packagingItemsToOrders(summaries: { id: string; poNumber: string; sales
           availableQty: Math.max(0, it.remainingToIssue),
           confirmedQty: it.issuedQty,
           inputQty: '',
+          countable: it.countable ?? false,
           pendingSlipQty: it.pendingSlipQty ?? 0,
           pendingOverQty: (it.pendingSlipQty ?? 0) > 0 && it.remainingToIssue < 0 ? Math.min(it.pendingSlipQty ?? 0, -it.remainingToIssue) : 0,
         })),
@@ -460,7 +464,7 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
 
   const updateInput = (orderId: string, lineId: string, val: string) =>
     setOrders(prev => prev.map(o =>
-      o.id !== orderId ? o : { ...o, lines: o.lines.map(l => l.id !== lineId ? l : { ...l, inputQty: val }) }
+      o.id !== orderId ? o : { ...o, lines: o.lines.map(l => l.id !== lineId ? l : { ...l, inputQty: l.countable ? (normalizeIssueInput(val, { countable: true, max: l.availableQty }) ?? l.inputQty) : val }) }
     ))
 
   // 2026-09-03: any-family thay vì đúng 3 literal - kho phụ (thanh-pham-2, phoi-son-han-2...)
@@ -570,7 +574,7 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
                 // tính "đủ" do 0 >= 0).
                 const done      = l.plannedQty > 0 && l.confirmedQty >= l.plannedQty
                 const partial   = l.confirmedQty > 0 && !done
-                const conLai    = l.plannedQty - l.confirmedQty
+                const conLai    = lineRemainingQty(l)
                 const noStock   = l.availableQty <= 0
                 const inputNum  = Number(l.inputQty)
                 const overAvail = !!l.inputQty && inputNum > l.availableQty
@@ -611,7 +615,7 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
                         <div>
                           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                             <input
-                              type="number" min={1} max={l.availableQty} value={l.inputQty}
+                              type="number" min={1} step={l.countable ? 1 : 'any'} inputMode={l.countable ? 'numeric' : 'decimal'} max={l.availableQty} value={l.inputQty}
                               onChange={e => updateInput(selected.id, l.id, e.target.value)}
                               placeholder="SL"
                               disabled={transferBusyLine === l.id}

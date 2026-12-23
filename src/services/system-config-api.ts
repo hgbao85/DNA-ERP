@@ -21,6 +21,8 @@ export async function updateSystemConfig(data: Partial<SystemConfig>): Promise<S
     floorAllowedIps: data.floorAllowedIps?.map((l) => l.trim()).filter(Boolean),
     // Phần A – Đợt 2: tiền tố số LSX (in hoa, bỏ trùng ở BE). Không có trong draft -> undefined thì BE giữ nguyên; [] = mọi tiền tố.
     lsxPrefixes: data.lsxPrefixes,
+    // Đơn vị đếm (22/12): BE chuẩn hoá (bỏ trùng, bỏ rỗng). Không có trong draft -> undefined thì BE giữ nguyên.
+    countableUnits: data.countableUnits,
     // Nhóm "Máy cắt" (Tối ưu cắt sắt). Không có trong draft -> undefined thì BE giữ nguyên.
     solverMachine: data.solverMachine,
     // Thông số MC Laser (11/11): BE có từ trước nhưng màn Cấu hình chưa có ô sửa - phải liệt kê ở đây thì BE mới nhận.

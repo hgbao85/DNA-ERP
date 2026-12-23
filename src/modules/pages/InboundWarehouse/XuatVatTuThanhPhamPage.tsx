@@ -198,7 +198,7 @@ export default function XuatVatTuThanhPhamPage() {
                         ) : (
                           <div>
                             <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-                              <input type="number" min={1} max={d.remainingToIssue}
+                              <input type="number" min={1} step={1} inputMode="numeric" max={d.remainingToIssue}
                                 value={qty[d.materialId] ?? String(d.remainingToIssue)}
                                 onChange={e => {
                                   const raw = e.target.value

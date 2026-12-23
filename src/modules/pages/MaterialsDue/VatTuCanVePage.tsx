@@ -19,6 +19,7 @@ import ThieuVatTuView from './ThieuVatTuView'
 import { buttonStyle } from '../../../components/ui/Button'
 import { BossPageHeader, Segmented, TONE, UnderlineTabs } from '../Boss/bossUi'
 import { th, td, tableWrap } from '../../../styles/table'
+import { remainTotalNote } from '../../../utils/numberFormat'
 import {
   canReceiveRow, emptyMessage, groupLabel, receiveUrl, isDayKey, isRedState, overdueHint, parseView, pillCount, qtyNeedText, skuChip, stateInfo, supplierText, vnToday, windowText, fmtQty,
   type DueTone,
@@ -71,6 +72,13 @@ function SkuList({ row }: { row: MaterialsDueRow }) {
 }
 
 /** Lệnh gộp: 1 dòng chữ nhỏ cho biết SKU/lệnh nào được chia hàng trước (BE tính theo thứ tự ưu tiên khi xuất). */
+/** Số từng dòng giữ lẻ; vật tư đếm có thêm dòng nhỏ "cả vật tư còn thiếu 4 Cuộn" (tổng đã làm tròn lên). */
+function TotalNote({ row }: { row: MaterialsDueRow }) {
+  const note = remainTotalNote(row)
+  if (!note) return null
+  return <div style={{ fontSize: 11, fontWeight: 400, color: 'var(--text2)' }}>{note}</div>
+}
+
 function PriorityNote({ row }: { row: MaterialsDueRow }) {
   if (!row.priorityNote) return null
   return <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 6, lineHeight: 1.4 }}>{row.priorityNote}</div>
@@ -230,7 +238,7 @@ function DonVeView({ tabs }: { tabs?: React.ReactNode }) {
                   </td>
                   <td style={{ ...td, whiteSpace: 'nowrap' }}>{qtyNeedText(r)}</td>
                   <td style={{ ...td, textAlign: 'right' }}>{fmtQty(r.receivedQty)}</td>
-                  <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 700, color: red ? 'var(--fg-c62828)' : 'var(--text)' }}>{fmtQty(r.remainingQty)} {r.unit}</td>
+                  <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 700, color: red ? 'var(--fg-c62828)' : 'var(--text)' }}>{fmtQty(r.remainingQty)} {r.unit}<TotalNote row={r} /></td>
                   <td style={td}><SkuList row={r} /><PriorityNote row={r} /></td>
                   <td style={{ ...td, whiteSpace: 'nowrap' }}><SupplierCell row={r} /></td>
                   <td style={{ ...td, fontSize: 12 }}>{r.buyerName ?? <span style={{ color: 'var(--text3)' }}>—</span>}</td>
@@ -309,6 +317,7 @@ function MaterialCard({ row, onReceive }: { row: MaterialsDueRow; onReceive?: (r
         <div style={{ textAlign: 'right' }}>
           <div style={label}>Còn thiếu</div>
           <div style={{ fontWeight: 700, fontSize: 16, color: red ? 'var(--fg-c62828)' : 'var(--text)' }}>{fmtQty(row.remainingQty)} {row.unit}</div>
+          <TotalNote row={row} />
         </div>
       </div>
       <div>

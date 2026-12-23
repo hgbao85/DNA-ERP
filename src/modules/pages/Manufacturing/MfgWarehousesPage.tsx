@@ -11,8 +11,10 @@ import {
 import { Plus, Trash2, X, ArrowLeft, Warehouse, Search, Copy, ChevronRight } from 'lucide-react'
 import {
   quyenTrenKho, tachDongTheoO, thongKeTheKho, laSatCay, lyDoKhoaSuaTon, type TrangThaiNhomVatTu, cachGhiChieuDai, docChieuDaiCay, CAU_CHIEU_DAI_SAI,
+  khoaOTon, tonLeCuaKho, dongTonKhopTonLe, cauTonMoiLe,
   type CachGhiChieuDai, type QuantRow, type StockItem,
 } from './mfgWarehousesModel'
+import { getFractionalStockQuants } from '../../../services/stock-api'
 import AdjustReasonModal from '../../../components/AdjustReasonModal'
 import WarehouseLedgerHistory from '../../../components/WarehouseLedgerHistory'
 import WarehouseStatsEntryToggle from './WarehouseStatsEntryToggle'
@@ -21,6 +23,7 @@ import LoadErrorState from '../../../components/LoadErrorState'
 import { buttonStyle } from '../../../components/ui/Button'
 import { warehouseFamilyOf, type WarehouseFamily } from '../../../utils/warehouseFamily'
 import { inWarehouseCatalog } from '../../../utils/warehouseKinds'
+import { fmtQty } from '../../../utils/numberFormat'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { BossPageHeader, UnderlineTabs, num } from '../Boss/bossUi'
@@ -484,6 +487,13 @@ function WarehouseDetail({ wh, items, canWrite, isDeletable, groups, groupsStatu
   const [chieuDaiText, setChieuDaiText] = useState('')
   const [adjustBusy, setAdjustBusy] = useState(false)
   const [adjustError, setAdjustError] = useState<string | null>(null)
+  // 22/12/2026: tồn lẻ của hàng tính theo đơn vị đếm (cái, tấm, gói...) - thủ kho kiểm đếm rồi chỉnh về số nguyên.
+  const { data: fracAll, refetch: refetchFrac } = useFetch(() => getFractionalStockQuants().catch(() => []), [wh.id])
+  useRealtimeRefetch(['stock'], () => { void refetchFrac() })
+  const fracRows = tonLeCuaKho(fracAll, wh.id)
+  const fracKeys = new Set(fracRows.map(r => khoaOTon(r.materialId, r.stockLengthMm, r.spec)))
+  const [showFrac, setShowFrac] = useState(false)
+  const [editError, setEditError] = useState<string | null>(null)
   // Điện thoại: bảng tồn 7-8 cột đổi thành thẻ (ô Tồn vẫn bấm sửa được như trên bảng).
   const isMobile = useIsMobile()
   const { ask, confirmModal } = useConfirm()
@@ -494,20 +504,33 @@ function WarehouseDetail({ wh, items, canWrite, isDeletable, groups, groupsStatu
 
   const rowKey = (it: StockItem) => `${it.materialId}:${it.stockLengthMm ?? 'none'}:${it.bucketSpec ?? ''}`
 
+  // Hàng tính theo đơn vị đếm: cờ do BE trả (nếu có) hoặc dòng đang nằm trong danh sách tồn lẻ. Chưa biết thì BE vẫn chặn khi ghi.
+  const isCountableItem = (it: StockItem) =>
+    fracKeys.has(khoaOTon(it.materialId, it.stockLengthMm, it.bucketSpec))
+    || (allMaterials.find(m => m.id === it.materialId) as { countable?: boolean } | undefined)?.countable === true
+
   const startEdit = (it: StockItem) => {
     setEditingKey(rowKey(it))
     setEditValue(String(it.qty))
+    setEditError(null)
   }
 
-  const cancelEdit = () => { setEditingKey(null); setEditValue('') }
+  const cancelEdit = () => { setEditingKey(null); setEditValue(''); setEditError(null) }
 
   const commitEdit = (it: StockItem) => {
     const newQty = Number(editValue)
     if (editValue === '' || Number.isNaN(newQty) || newQty < 0) { cancelEdit(); return }
+    // 22/12/2026: tồn mới của hàng đếm phải nguyên - báo ngay tại ô, giữ ô đang sửa (BE cũng chặn).
+    const lyDoLe = cauTonMoiLe(isCountableItem(it), newQty, it.unit)
+    if (lyDoLe) { setEditError(lyDoLe); return }
+    cancelEdit()
+    openAdjust(it, newQty)
+  }
+
+  const openAdjust = (it: StockItem, newQty: number) => {
     // FE1 rà soát 18/11: làm tròn 4 số lẻ - trừ số thực ra đuôi kiểu 0.20000000000000107 (12,3 → 12,1), BE chỉ nhận tối đa
     // 4 chữ số thập phân (CK10) nên trước đây báo 400 với mọi vật tư kg/m.
     const delta = Math.round((newQty - it.qty) * 1e4) / 1e4
-    cancelEdit()
     if (delta === 0) return
     if (!openingBalanceWarehouseId) {
       alert('Chưa xác định được kho đối ứng để điều chỉnh tồn kho')
@@ -546,6 +569,7 @@ function WarehouseDetail({ wh, items, canWrite, isDeletable, groups, groupsStatu
       })
       setPendingAdjust(null)
       onQtyAdjusted()
+      void refetchFrac()
       // K3 17/11: tồn mới thấp hơn phần đang giữ cho lệnh - BE vẫn ghi (số đếm thực tế là đúng), báo để thủ kho báo người mua / KHSX.
       if (entry.reservationWarning) {
         ask({ title: 'Đã sửa tồn - thiếu hàng cho lệnh', message: entry.reservationWarning, confirmLabel: 'Đã hiểu', cancelLabel: 'Đóng' }, () => {})
@@ -578,28 +602,31 @@ function WarehouseDetail({ wh, items, canWrite, isDeletable, groups, groupsStatu
 
   // Ô Tồn: Admin bấm để sửa nhanh (ô nhập tại chỗ), người khác chỉ xem - dùng chung bảng và thẻ.
   const qtyCell = (it: StockItem) => editingKey === rowKey(it) ? (
+    <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, verticalAlign: 'top' }}>
     <input
-      type="number" min={0} step="any" autoFocus
+      type="number" min={0} step={isCountableItem(it) ? 1 : 'any'} autoFocus
       value={editValue}
-      onChange={e => setEditValue(e.target.value)}
+      onChange={e => { setEditValue(e.target.value); setEditError(null) }}
       onBlur={() => void commitEdit(it)}
       onKeyDown={e => {
         if (e.key === 'Enter') void commitEdit(it)
         else if (e.key === 'Escape') cancelEdit()
       }}
-      style={{ width: 84, padding: '3px 6px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)' }}
+      style={{ width: 84, padding: '3px 6px', border: `1px solid ${editError ? 'var(--fg-dc2626)' : 'var(--border)'}`, borderRadius: 6, fontSize: 13, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)' }}
     />
+    {editError && <span style={{ maxWidth: 220, fontSize: 11, fontWeight: 400, textAlign: 'right', color: 'var(--fg-dc2626)' }}>{editError}</span>}
+    </span>
   ) : canWrite && lyDoKhoaSuaTon(allMaterials.find(m => m.id === it.materialId), groupsStatus) ? (
     // Chưa có danh sách nhóm vật tư: không cho sửa (sắt cây sẽ bị ghi nhầm vào ô chiều dài 0).
     <span title={lyDoKhoaSuaTon(allMaterials.find(m => m.id === it.materialId), groupsStatus) ?? undefined} style={{ opacity: 0.6 }}>
-      {it.qty.toLocaleString('vi-VN')}
+      {fmtQty(it.qty)}
     </span>
   ) : canWrite ? (
     <span onClick={() => startEdit(it)} style={{ cursor: 'pointer', borderBottom: '1px dashed var(--text3)' }} title="Bấm để sửa">
-      {it.qty.toLocaleString('vi-VN')}
+      {fmtQty(it.qty)}
     </span>
   ) : (
-    it.qty.toLocaleString('vi-VN')
+    fmtQty(it.qty)
   )
 
   return (
@@ -632,6 +659,38 @@ function WarehouseDetail({ wh, items, canWrite, isDeletable, groups, groupsStatu
         <div style={{ marginBottom: 12, padding: '10px 14px', borderRadius: 10, background: 'var(--bg-fffbeb)', color: 'var(--fg-d97706)', fontSize: 13, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
           <span>{groupsStatus === 'dang-tai' ? 'Đang tải nhóm vật tư… Tạm thời chưa sửa được tồn.' : 'Chưa tải được nhóm vật tư nên chưa sửa được tồn.'}</span>
           {groupsStatus === 'loi' && <button onClick={onRetryGroups} style={btnGhost}>Thử lại</button>}
+        </div>
+      )}
+
+      {/* Tồn lẻ của hàng tính theo đơn vị đếm (22/12/2026): xem được mọi người có quyền xem kho, chỉ người sửa được tồn mới có nút Chỉnh. */}
+      {tab === 'stock' && fracRows.length > 0 && (
+        <div style={{ marginBottom: 12, padding: '10px 14px', borderRadius: 10, background: 'var(--bg-fffbeb)', color: 'var(--fg-d97706)', fontSize: 13 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+            <b>{fracRows.length} dòng tồn lẻ cần kiểm đếm</b>
+            <span style={{ flex: '1 1 220px', minWidth: 0 }}>Hàng tính theo cái, tấm, gói… mà tồn đang có số lẻ. Đếm lại hàng thật rồi chỉnh về số nguyên.</span>
+            <button onClick={() => setShowFrac(s => !s)} style={btnGhost}>{showFrac ? 'Thu gọn' : 'Xem danh sách'}</button>
+          </div>
+          {showFrac && (
+            <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column' }}>
+              {fracRows.map(r => {
+                const match = dongTonKhopTonLe(items, r)
+                const khoa = match ? lyDoKhoaSuaTon(allMaterials.find(m => m.id === match.materialId), groupsStatus) : null
+                return (
+                  <div key={khoaOTon(r.materialId, r.stockLengthMm, r.spec)} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '6px 0', borderTop: '1px solid var(--border)', color: 'var(--text)' }}>
+                    <div style={{ flex: '1 1 200px', minWidth: 0, wordBreak: 'break-word' }}>
+                      <b>{r.materialName}</b> <span style={{ color: 'var(--text3)', fontSize: 12 }}>{r.materialCode}{r.spec ? ` · ${r.spec}` : ''}</span>
+                    </div>
+                    <div style={{ fontSize: 12 }}>
+                      Tồn <b>{fmtQty(r.qty)}</b> {r.unit} · gợi ý <b>{r.suggestedQty.toLocaleString('vi-VN')}</b>
+                    </div>
+                    {canWrite && match && !khoa && (
+                      <button onClick={() => openAdjust(match, r.suggestedQty)} style={btnGhost}>Chỉnh về {r.suggestedQty.toLocaleString('vi-VN')}</button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
         </div>
       )}
 

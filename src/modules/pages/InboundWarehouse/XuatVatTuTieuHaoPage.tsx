@@ -33,6 +33,7 @@ import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
 import { resolveProductionOrderId } from '../../../services/production-invoice-item'
 import { useIssueSlipCart } from './IssueSlipCart'
+import { issueInputMax, issueQtyFromInput, normalizeIssueInput } from './issueQtyModel'
 
 const th: React.CSSProperties = { padding: '10px 14px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', textAlign: 'left', whiteSpace: 'nowrap' }
 const thR: React.CSSProperties = { ...th, textAlign: 'right' }
@@ -69,11 +70,9 @@ export default function XuatVatTuTieuHaoPage({ stage, desc }: { stage: MaterialI
   const [msgs, setMsgs] = useState<Record<string, string>>({})
   const cart = useIssueSlipCart()
 
-  // FE2 rà soát 18/11: vật tư tiêu hao (que hàn, sơn...) tính theo kg / lon có số lẻ (vd 0,05 kg × 30 ghế = 1,5 kg) - làm tròn
-  // 4 số lẻ như BE, KHÔNG làm tròn xuống số nguyên (trước đây Math.floor: 1,5 chỉ thêm được 1, phần 0,5 không bao giờ xuất được).
-  const round4 = (v: number) => Math.round(v * 1e4) / 1e4
-  const clampN = (d: BeMaterialIssuePlanItem) =>
-    Math.max(0, Math.min(d.remainingToIssue, round4(Number(qty[d.materialId] ?? d.remainingToIssue) || 0)))
+  // FE2 rà soát 18/11: vật tư tiêu hao theo kg / lít có số lẻ (vd 0,05 kg × 30 ghế = 1,5 kg) - làm tròn 4 số lẻ như BE.
+  // 22/12/2026: hàng tính theo đơn vị đếm (cờ countable BE trả: cái, lon, gói...) chỉ nhận số nguyên; BE đã làm tròn lên số còn lại.
+  const clampN = (d: BeMaterialIssuePlanItem) => issueQtyFromInput(qty[d.materialId], d.remainingToIssue, !!d.countable)
 
   const xuat = async (d: BeMaterialIssuePlanItem) => {
     const n = clampN(d)
@@ -177,15 +176,15 @@ export default function XuatVatTuTieuHaoPage({ stage, desc }: { stage: MaterialI
                         ) : (
                           <div>
                             <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-                              <input type="number" min={0} step="any" max={d.remainingToIssue}
+                              <input type="number" min={0} step={d.countable ? 1 : 'any'} inputMode={d.countable ? 'numeric' : 'decimal'} max={issueInputMax(d.remainingToIssue, !!d.countable)}
                                 value={qty[d.materialId] ?? String(d.remainingToIssue)}
                                 onChange={e => {
                                   const raw = e.target.value
                                   if (raw === '') { setQty(q => ({ ...q, [d.materialId]: '' })); return }
-                                  // FE2: giữ nguyên chuỗi đang gõ (vd "0." / "0,5") - chỉ chặn quá 4 số lẻ và kẹp trần còn lại.
-                                  if (!/^\d*\.?\d{0,4}$/.test(raw)) return
-                                  const v = Number(raw)
-                                  setQty(q => ({ ...q, [d.materialId]: v > d.remainingToIssue ? String(d.remainingToIssue) : raw }))
+                                  // FE2: giữ nguyên chuỗi đang gõ (vd "0." / "0,5") - chặn quá 4 số lẻ và kẹp trần còn lại; hàng đếm chỉ nhận số nguyên.
+                                  const next = normalizeIssueInput(raw, { countable: !!d.countable, max: d.remainingToIssue })
+                                  if (next === null) return
+                                  setQty(q => ({ ...q, [d.materialId]: next }))
                                 }}
                                 style={{ width: 70, padding: '4px 8px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)' }} />
                               <button onClick={() => xuat(d)} disabled={busy === d.materialId}

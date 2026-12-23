@@ -108,6 +108,47 @@ export const CAU_CHIEU_DAI_SAI = 'Chiều dài cây phải là số mm chia hế
 
 export type TrangThaiNhomVatTu = 'ok' | 'dang-tai' | 'loi'
 
+// ── Tồn lẻ của hàng tính theo đơn vị đếm (22/12/2026) ─────────────────────────
+
+/** Dòng tồn lẻ BE trả (GET /stock-quant/fractional) - chỉ phần FE cần để ghép với dòng bảng tồn. */
+export interface FractionalRow {
+  warehouseId: string
+  materialId: string
+  materialCode: string
+  materialName: string
+  unit: string
+  stockLengthMm: number
+  spec: string
+  qty: number
+  suggestedQty: number
+}
+
+/** Khoá ô tồn: vật tư + chiều dài + quy cách (khớp unique index của stock_quant). */
+export function khoaOTon(materialId: string | number, stockLengthMm: number | null | undefined, spec: string | null | undefined): string {
+  return `${materialId}:${stockLengthMm ?? 0}:${spec ?? ''}`
+}
+
+/** Dòng tồn lẻ của đúng kho đang xem. */
+export function tonLeCuaKho<T extends Pick<FractionalRow, 'warehouseId'>>(rows: readonly T[] | null | undefined, warehouseId: string | number): T[] {
+  return (rows ?? []).filter(r => String(r.warehouseId) === String(warehouseId))
+}
+
+/** Dòng bảng tồn tương ứng với 1 dòng tồn lẻ (null nếu bảng chưa có / đã đổi). */
+export function dongTonKhopTonLe(items: readonly StockItem[], row: Pick<FractionalRow, 'materialId' | 'stockLengthMm' | 'spec'>): StockItem | null {
+  const k = khoaOTon(row.materialId, row.stockLengthMm, row.spec)
+  return items.find(it => khoaOTon(it.materialId, it.stockLengthMm, it.bucketSpec) === k) ?? null
+}
+
+/**
+ * Tồn mới nhập tay của hàng đếm phải là số nguyên (BE chặn tồn SAU chỉnh lẻ). Trả câu báo, hoặc null nếu hợp lệ.
+ * `countable` chỉ biết khi BE trả cờ (hoặc dòng đang nằm trong danh sách tồn lẻ); không biết thì để BE chặn.
+ */
+export function cauTonMoiLe(countable: boolean, newQty: number, unit: string): string | null {
+  if (!countable || !Number.isFinite(newQty)) return null
+  if (Math.abs(newQty - Math.round(newQty)) < 1e-9) return null
+  return `Hàng tính theo ${unit}: tồn sau khi chỉnh phải là số nguyên (đang nhập ${newQty.toLocaleString('vi-VN')}). Kiểm đếm lại rồi nhập số nguyên.`
+}
+
 /**
  * Chưa có danh sách nhóm vật tư thì chưa biết vật tư có phải sắt cây không (laSatCay trả false) -> sửa tồn sẽ ghi nhầm vào ô chiều dài 0.
  * Vật tư có nhóm mà nhóm chưa tải được: khoá nút sửa, trả câu giải thích. Vật tư không có nhóm thì không cần danh sách nhóm.

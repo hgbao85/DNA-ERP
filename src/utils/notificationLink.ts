@@ -1,6 +1,7 @@
 import type { Notification, NotificationLink } from '../types/admin'
 import type { User } from '../context/AuthContext'
-import { isDirector, resolveDefaultModule } from './resolveDefaultModule'
+import { isDirector, isSystemAdmin, resolveDefaultModule } from './resolveDefaultModule'
+import { ADMIN_DELEGATE_MODULES } from '../components/moduleSelectorAccess'
 
 /**
  * Dựng URL `/?m=...&p=...&<params thêm>` từ `Notification.link` - dùng chung cho
@@ -53,7 +54,9 @@ export function focusAttrAny(keys: ReadonlyArray<string | null | undefined>) {
  *  điều kiện `app/page.tsx` dùng để chấp nhận `?m=`. */
 export function canOpenModule(user: User | null, module: string): boolean {
   if (!user) return false
-  return isDirector(user) || module === resolveDefaultModule(user)
+  if (isDirector(user) || module === resolveDefaultModule(user)) return true
+  // 22/12/2026: Admin mở thêm Kinh doanh + Kế hoạch SX (làm thay) - khớp canOpenModule ở moduleSelectorAccess.
+  return isSystemAdmin(user) && (ADMIN_DELEGATE_MODULES as readonly string[]).includes(module)
 }
 
 /**

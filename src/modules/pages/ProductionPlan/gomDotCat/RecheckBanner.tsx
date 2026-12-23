@@ -65,7 +65,8 @@ export default function RecheckBanner({ items, isMobile, ask, onChanged }: {
       {
         title: 'Đã kiểm phương án cắt',
         message: `Xác nhận đã kiểm phương án cắt của lệnh ${r.displayCode} cho ${ws}? `
-          + 'Sau khi bấm, Sếp duyệt được lệnh này (lệnh đã duyệt thì kho được chuyển sắt và xuất sắt).',
+          + 'Lệnh chưa duyệt: phần mềm kiểm tồn kho Phôi xưởng mới trước, không đủ thì báo lỗi và chưa lưu. '
+          + 'Sau khi bấm, Giám đốc duyệt được lệnh này (lệnh đã duyệt thì kho được chuyển sắt và xuất sắt).',
         confirmLabel: 'Đã kiểm',
       },
       async () => {
@@ -88,10 +89,27 @@ export default function RecheckBanner({ items, isMobile, ask, onChanged }: {
       <div style={titleRow}>
         <AlertTriangle size={16} /> Lệnh vừa đổi xưởng – cần kiểm lại phương án cắt ({items.length})
       </div>
-      <div style={{ fontSize: 12.5, color: 'var(--text2)', marginTop: 4 }}>
-        Xưởng mới có thể có luật cắt riêng (máy cắt, số cỡ đoạn/cây). Kiểm tra, cần tính lại cho xưởng mới thì nhờ Admin,
-        rồi bấm Đã kiểm — Sếp chưa duyệt được lệnh tới khi đó.
-      </div>
+      <ul style={{ fontSize: 12.5, color: 'var(--text2)', margin: '4px 0 0', paddingLeft: 18 }}>
+        <li>
+          Bấm Đã kiểm thì phần mềm kiểm cây lẻ / đoạn tồn mà phương án cắt dùng còn đủ ở kho Phôi xưởng mới
+          (lệnh đã duyệt thì không kiểm: sắt đã giữ đi theo phiếu chuyển kho).
+        </li>
+        <li>
+          Không đủ thì chưa bấm được: đổi lệnh về lại xưởng cũ, hoặc nhờ Giám đốc Từ chối lệnh để QLSX tính lại
+          theo xưởng mới.
+        </li>
+        <li>
+          Phần mềm không kiểm luật cắt riêng của xưởng mới (máy cắt, số cỡ đoạn/cây). Cần cắt khác thì:
+        </li>
+        <li style={{ marginLeft: 16 }}>
+          Lệnh chưa duyệt: đổi lệnh về xưởng cũ, hoặc nhờ Giám đốc Từ chối lệnh (lệnh luồng cũ còn SKU Chờ QLSX thì
+          bấm Trả lệnh về) để tính lại theo xưởng mới.
+        </li>
+        <li style={{ marginLeft: 16 }}>
+          Lệnh đã duyệt: chỉ đổi được về xưởng cũ, hiện chưa có cách tính lại theo xưởng mới.
+        </li>
+        <li>Giám đốc chưa duyệt được lệnh tới khi bấm Đã kiểm.</li>
+      </ul>
       <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {items.map((r) => (
           <RecheckRow key={r.productionInvoiceId} item={r} isMobile={isMobile} busy={busyId === r.productionInvoiceId}

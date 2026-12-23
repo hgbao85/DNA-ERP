@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import type { BeAccessoryIssuePlanItem } from '../../../services/accessory-issues-api'
-import { accessoryIssuableQty, accessoryItemsToOrders } from './accessoryIssueModel'
+import { accessoryIssuableQty, accessoryItemsToOrders, lineRemainingQty } from './accessoryIssueModel'
+
+describe('lineRemainingQty', () => {
+  it('hàng đếm xuất 1 cuộn cho định mức 0,24: còn lại 0, không âm', () => {
+    expect(lineRemainingQty({ plannedQty: 0.24, confirmedQty: 1, countable: true })).toBe(0)
+  })
+  it('hàng đếm chưa xuất đủ: còn lại đúng hiệu', () => {
+    expect(lineRemainingQty({ plannedQty: 5, confirmedQty: 2, countable: true })).toBe(3)
+  })
+  it('hàng không đếm xuất vượt: giữ như cũ (số âm)', () => {
+    expect(lineRemainingQty({ plannedQty: 2, confirmedQty: 3, countable: false })).toBe(-1)
+    expect(lineRemainingQty({ plannedQty: 2, confirmedQty: 3 })).toBe(-1)
+  })
+})
 
 const item = (over: Partial<BeAccessoryIssuePlanItem>): BeAccessoryIssuePlanItem => ({
   productionOrderId: '1', poNumber: 'PO-1-1', salesOrderCode: 'DH-01', productName: 'Bàn gỗ',
@@ -13,6 +26,11 @@ describe('accessoryIssuableQty', () => {
   it('lấy số nhỏ hơn giữa định mức còn lại và tồn khả dụng', () => {
     expect(accessoryIssuableQty({ remainingToIssue: 28, availableQty: 100 })).toBe(28)
     expect(accessoryIssuableQty({ remainingToIssue: 28, availableQty: 5 })).toBe(5)
+  })
+  it('hàng đếm: khả dụng lẻ 0,84 vẫn cho xuất 1 (so với khả dụng làm tròn lên); hàng khác thì không', () => {
+    expect(accessoryIssuableQty({ remainingToIssue: 1, availableQty: 0.84, countable: true })).toBe(1)
+    expect(accessoryIssuableQty({ remainingToIssue: 1, availableQty: 0.84, countable: false })).toBe(0.84)
+    expect(accessoryIssuableQty({ remainingToIssue: 5, availableQty: 2.16, countable: true })).toBe(3)
   })
   it('chưa gán kho (null) hoặc âm -> 0', () => {
     expect(accessoryIssuableQty({ remainingToIssue: 28, availableQty: null })).toBe(0)

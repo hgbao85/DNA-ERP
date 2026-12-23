@@ -119,6 +119,8 @@ export const purchasingGroup: GuideGroup = {
         'Màn "Lệnh mua vật tư" vẫn tạo được đơn trong phạm vi 1 lệnh; màn này dùng khi cần gộp nhiều lệnh.',
         'Vật tư đã nhận hàng (kể cả một phần) thì không gỡ khỏi đơn được, và đơn có vật tư đã nhận thì không huỷ được cả đơn.',
         'Thay phiếu không đổi số đơn. Số mua sửa ở màn "Lệnh mua vật tư" (bút chì cột Số mua) khi đơn đang chờ duyệt.',
+        'Vật tư tính theo đơn vị đếm (cái, tấm, gói, cuộn...): trong đơn chờ ký, các dòng cùng vật tư có thêm dòng "Tổng ...: 1.054 Cái (làm tròn lên +0,43)". Phần làm tròn nằm ở 1 dòng (nhãn "làm tròn lên +0,43"), các dòng còn lại giữ số lẻ; phiếu in ghi số tổng đã tròn. Hệ thống ghi phần làm tròn vào đơn khi bấm "Sếp đã duyệt".',
+        'Làm tròn riêng từng đơn: cùng vật tư nằm ở 2 đơn thì mỗi đơn tròn một lần. Vật tư tính theo kg, lít, mét giữ nguyên số lẻ. Muốn giữ lẻ một vật tư đếm: ô "Làm tròn khi mua" của vật tư chọn "Ép GIỮ số thập phân".',
       ],
       commonErrors: [
         { issue: 'Không thấy nút "Thay phiếu"', cause: 'Đơn chưa có phiếu ký (đang "Chờ phiếu Sếp ký").', fix: 'Đơn chưa ký thì gỡ dòng hoặc huỷ đơn trực tiếp, không cần thay phiếu.' },
@@ -204,6 +206,7 @@ export const purchasingGroup: GuideGroup = {
         'Mỗi sáng 7 giờ, người mua và thủ kho nhận một tin tóm tắt vật tư cần về của mình; bấm vào tin sẽ mở đúng bộ lọc trong màn này.',
         'Tab "Thiếu theo ngày": dòng chốt, pat, sắt phi, la tấm theo tồn chung ghi tên xưởng và đơn vị (kg / cái / tấm). Dòng đỏ "Tồn chung âm — kho đếm lại" là tồn của xưởng đang âm, báo thủ kho đếm lại; dòng này luôn hiện kể cả khi chọn "Chỉ vật tư thiếu".',
         'Nút "Vật tư cần về" trên menu có số đỏ là số dòng đang đến hạn hoặc quá hạn của bạn.',
+        'Vật tư tính theo đơn vị đếm (cái, tấm, gói, cuộn...): số từng dòng giữ lẻ (mỗi lệnh cần bao nhiêu), bên dưới có thêm dòng nhỏ "cả vật tư còn thiếu 4 Cuộn" là tổng đã làm tròn lên. Ở tab "Thiếu theo ngày", dòng tổng theo vật tư hiện số nguyên, dòng theo từng lệnh bên trong giữ số lẻ. Số tròn chỉ để xem, số hệ thống theo dõi vẫn là số lẻ.',
       ],
       commonErrors: [
         { issue: 'Thấy ít vật tư hơn đồng nghiệp', cause: 'Màn chỉ hiện vật tư thuộc phạm vi của bạn (người mua: vật tư mình phụ trách; thủ kho: kho của mình).', fix: 'Người mua bấm "Mọi người mua" ở ô Phạm vi để xem vật tư của mọi người; thủ kho nhờ quản lý hoặc Admin nếu cần xem kho khác.' },

@@ -162,6 +162,7 @@ export const warehouseGroup: GuideGroup = {
       warnings: [
         'Ngày nhập kho là lúc bấm nhập trên hệ thống, không sửa được — hàng về ngày nào nhập ngày đó, chứng từ tải ngay lúc nhập, không có kiểu nhập số trước bổ sung phiếu sau.',
         'Tỷ lệ quy đổi (nếu có) phải nhập theo phiếu giấy của đúng lô đang nhận, không dùng lại số của lần trước.',
+        'Hàng tính theo cái, tấm, gói, cuộn… (đếm được): số nhận phải là số nguyên. Không có quy đổi mà gõ số lẻ thì dòng đỏ hiện "phải là số nguyên" và nút In phiếu / Xác nhận bị khoá - đếm lại hàng rồi nhập lại. Có quy đổi (ô sau có số) mà quy ra số lẻ thì chỉ hiện dòng vàng nhắc kiểm đếm, vẫn nhận được; sau khi nhận hệ thống nhắc lại ngay dưới dòng "Đã nhập". Hàng cân đo (kg, lít, m) vẫn nhập số lẻ như cũ.',
         'Có thể nhận thành nhiều đợt; mỗi đợt số thực nhận phải bằng phiếu giao của đợt đó. Phần còn thiếu tiếp tục chờ ở màn này tới khi nhận đủ, hoặc tới khi Mua hàng bấm "Đóng phần thiếu" (NCC không giao nốt) thì dòng đó rời khỏi màn này.',
         'Mỗi sáng từ 7 giờ thủ kho nhận 1 thông báo "Vật tư cần về" gồm hàng về đúng kho mình mà hôm nay phải về hoặc đã trễ chưa về đủ; bấm vào mở màn Nhập kho. Không có gì cần về thì không có tin.',
       ],
@@ -543,6 +544,7 @@ export const warehouseGroup: GuideGroup = {
       },
       steps: [
         'Ở các tab Xuất sắt / Xuất vật tư hàn / Xuất vật tư sơn, nhập số lượng rồi bấm "Thêm vào phiếu" — dòng vào "Phiếu đang lập" (số trên nút tab "Phiếu xuất" là số dòng đang chờ).',
+        'Hàng tính theo cái, tấm, gói, cuộn… (đếm được): ô số lượng chỉ nhận số nguyên; định mức còn lẻ (vd 0,24 cuộn) vẫn xuất được tròn 1. Hàng kg, lít, m vẫn nhập số lẻ như cũ.',
         'Cần xuất vật tư không theo lệnh nào (đá cắt, khí...): ở tab "Phiếu xuất" chọn vật tư ở dòng "Dùng chung", nhập số lượng, ghi việc dùng, bấm "Thêm dòng". Dòng dùng chung chỉ lấy từ tồn chưa giữ cho lệnh nào.',
         'Sắt phi và la tấm của chốt, pat đã chuyển sang tồn chung của xưởng: xuất cho Phôi cũng bằng dòng "Dùng chung" (không theo lệnh). Danh sách "Dùng chung" tự có thêm các loại sắt này; sắt cây vẫn xuất theo lệnh.',
         'Ghi người nhận (tuỳ chọn) rồi bấm "Tạo phiếu xuất" — hệ thống cấp số XK-yymmdd-NNN, phiếu nằm ở "Phiếu chờ ký". Lúc này CHƯA trừ tồn kho.',
@@ -555,6 +557,7 @@ export const warehouseGroup: GuideGroup = {
         'Một dòng không xuất được (thiếu tồn, vượt định mức, lệnh chưa Bắt đầu...) thì cả phiếu không xuất; phiếu vẫn chờ ký để sửa (huỷ, lập lại).',
         'Phiếu đang lập chỉ giữ trong trình duyệt — tải lại trang trước khi bấm "Tạo phiếu xuất" là mất các dòng chưa tạo.',
         'Chốt, pat thành phẩm của công thức đã bật tồn chung KHÔNG cần lấy phiếu xuất: Phôi báo cắt vào tồn chung, Hàn báo mảnh thì phần mềm tự trừ.',
+        'Hàng đếm dùng ít cho nhiều lệnh (vd mỗi lệnh 0,24 cuộn dây hàn): mỗi lệnh xuất tròn 1, còn hàng mua chỉ làm tròn 1 lần cho cả đơn, nên kho có thể hết trước khi các lệnh sau xuất được. Phần dư của lệnh trước để dưới xưởng dùng cho lệnh sau; dòng còn số lẻ chưa xuất của lệnh sau là lệch sổ, không phải thiếu hàng - chỉ báo Mua hàng khi xưởng hết hàng thật.',
         'Phiếu in theo mẫu Phiếu xuất kho 02-VT (bổ sung IEA), khổ A4 ngang: mỗi dòng ghi LSX và mã hàng, dòng dùng chung ghi "DÙNG CHUNG".',
       ],
       commonErrors: [

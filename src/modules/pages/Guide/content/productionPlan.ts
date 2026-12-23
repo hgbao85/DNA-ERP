@@ -10,7 +10,7 @@ export const productionPlanGroup: GuideGroup = {
   icon: 'LayoutDashboard',
   color: 'var(--fg-0e7490)',
   bg: 'var(--bg-cffafe)',
-  roles: ['khsx', 'qlsx', 'boss'],
+  roles: ['khsx', 'qlsx', 'boss', 'admin'],
   description: 'Tạo sản phẩm mới, duyệt định mức, tính phương án cắt sắt, lập và trình duyệt lệnh sản xuất.',
   articles: [
     // ─── Bảng mốc + tin sáng (2026-10-29, changelog BE 2026-09-25 mục 32.24-32.27; chuyển từ nhóm Sản xuất sang đây) ────
@@ -264,13 +264,13 @@ export const productionPlanGroup: GuideGroup = {
         'Tuỳ chọn (từ 08/12/2026): SKU đang tick có ô số bộ ở cột Số lượng, dạng "[ ] / 10". Bỏ trống = làm đủ số bộ của dòng; gõ ít hơn (vd 6) để lần này chỉ tính 6 bộ. Khi tạo lệnh, 6 bộ vào lệnh, 4 bộ còn lại thành một dòng mới chờ lên lệnh sau. Một dòng đơn chỉ có một phần chờ duyệt: phần trước chưa được Giám đốc duyệt thì chưa tính phần sau được. Các phần chưa lên lệnh của cùng một dòng đơn (vd phần bị Giám đốc từ chối trả về + phần còn lại) tính chung một đợt được và chỉ đếm là 1 SKU trong luật gộp tối đa.',
         { text: 'Bấm "Tính phương án cắt (N SKU)" — màn hình tự chuyển sang tab "Kết quả đã tính", lượt tính chạy nền (từ vài giây tới vài phút). Có thể rời màn này, kết quả vẫn được giữ và có thông báo khi xong.', critical: true },
         'Ở thẻ kết quả: xem bảng Loại sắt ("Tên · Quy cách", mã xám bên dưới) / Số cây mua / Chiều dài cây / Hao hụt / Kết quả (Đạt, Cao hơn mức mặc định, Vượt ngưỡng, Không cắt được, Hết giờ chưa kết luận). Bấm vào một loại sắt để xem "Các đoạn cần cắt" và "Cách cắt từng cây". Thẻ lượt tính khi gập lại ghi cả xưởng (nếu có) và giờ tính để phân biệt các lượt cùng SKU. Trên điện thoại mỗi loại sắt hiện thành 1 thẻ.',
-        { text: 'Kết quả dùng được thì thẻ ghi "Chờ KHSX chọn xưởng ... rồi tạo lệnh" (MC Tự động) hoặc "Chờ KHSX tạo lệnh sản xuất" (MC Laser), và KHSX nhận thông báo "Phương án cắt chờ tạo lệnh". QLSX không tạo lệnh, không duyệt lệnh. KHSX thấy chưa ổn thì bấm "Trả lại" kèm lý do: lượt tính tự huỷ, QLSX nhận thông báo "KHSX trả lại phương án cắt" để tính lại.', critical: true },
+        { text: 'Kết quả dùng được thì thẻ ghi "Chờ KHSX chọn xưởng ... rồi tạo lệnh" (MC Tự động) hoặc "Chờ KHSX tạo lệnh sản xuất" (MC Laser), và KHSX nhận thông báo "Phương án cắt chờ tạo lệnh". QLSX không tạo lệnh, không duyệt lệnh. KHSX thấy chưa ổn thì bấm "Trả lại" kèm lý do: lượt tính tự huỷ, QLSX nhận thông báo "Phương án cắt bị trả lại" để tính lại.', critical: true },
         'Chưa ưng: bấm "Tính lại với chế độ khác" (quay về tab chọn, giữ sẵn SKU, số bộ và cài đặt của lượt đó) hoặc "Xóa lượt tính này" để thả SKU ra tính lại.',
         'Lượt tính chưa tạo lệnh KHÔNG giữ sắt trong kho (từ 08/12/2026): đoạn dư, cây lẻ, cây mua mới chỉ được giữ một lần lúc Giám đốc duyệt lệnh. Kinh doanh huỷ dòng đơn hoặc đổi số bộ làm lượt tính không còn khớp thì lượt đó tự huỷ, người bấm Tính nhận thông báo "Nháp tính cắt đã huỷ" để tính lại.',
       ],
       result: 'Phương án dùng được nằm ở tab "Kết quả đã tính" chờ KHSX tạo lệnh sản xuất (KHSX được báo).',
       warnings: [
-        'Lệnh đổi xưởng sau khi đã có phương án cắt: KHSX kiểm lại phương án và bấm "Đã kiểm" (không phải QLSX). Cần tính lại theo xưởng mới thì nhờ Admin.',
+        'Lệnh đổi xưởng sau khi đã có phương án cắt: KHSX kiểm lại phương án và bấm "Đã kiểm" (không phải QLSX). Lệnh chưa duyệt thì phần mềm kiểm cây lẻ / đoạn tồn của phương án còn đủ ở kho Phôi xưởng mới; không đủ thì chưa bấm được - đổi lệnh về lại xưởng cũ, hoặc nhờ Giám đốc Từ chối lệnh để QLSX tính lại theo xưởng mới.',
         'Số có dấu "≥" ở tab "Chọn và tính" chỉ là ƯỚC TÍNH NHANH để chọn SKU nào nên cắt chung — số thật chỉ có sau khi bấm "Tính phương án cắt".',
         'Hao hụt chỉ tính khúc thừa cuối cây (cùi): tề đầu, lưỡi cắt và đoạn dư không tính; % hao hụt của một loại sắt = tổng cùi ÷ tổng chiều dài các cây mua.',
         'Cây mua cuối (có từ 25/11/2026 nhưng chỉ chạy khi IT đã bật quản đoạn theo lệnh - hiện chưa bật; chưa bật thì phương án chỉ cho dư tối đa theo cấu hình): khi bật, nếu cắt bình thường không đạt (mọi cây trong ngưỡng hao hụt, dư tối đa 10 đoạn mỗi cỡ), hệ thống cho 1 cây mua cuối cắt hết khúc thừa thành đoạn dư - không giới hạn số đoạn dư, tự chọn cỡ cho cùi nhỏ nhất, vẫn giữ luật nhát cắt cuối của máy laze. Đoạn dư tổ cắt báo, làm đủ công đoạn (Uốn, Dập...) như đoạn của lệnh, KCS chấm rồi vào phần dư kho Phôi.',
@@ -325,7 +325,7 @@ export const productionPlanGroup: GuideGroup = {
       result: 'Lệnh sản xuất mới được tạo kèm sẵn phương án QLSX đã tính và xưởng của phương án; hoặc phương án được trả lại cho QLSX tính lại.',
       warnings: [
         'KHSX không tính từ đầu, không xoá lượt tính — đó là việc của QLSX (phân hệ "Sản xuất MES" > "Tối ưu cắt sắt"). KHSX chỉ "Tính lại theo xưởng" cho phương án MC Tự động.',
-        'Lệnh đổi xưởng sau khi đã có phương án cắt: khung "Lệnh đổi xưởng" hiện ở đầu màn này - KHSX kiểm lại phương án rồi bấm "Đã kiểm" (số đỏ ở "Tối ưu cắt sắt" có tính cả lệnh này). Cần tính lại theo xưởng mới thì nhờ Admin.',
+        'Lệnh đổi xưởng sau khi đã có phương án cắt: khung "Lệnh đổi xưởng" hiện ở đầu màn này - KHSX kiểm lại phương án rồi bấm "Đã kiểm" (số đỏ ở "Tối ưu cắt sắt" có tính cả lệnh này). Lệnh chưa duyệt: bấm "Đã kiểm" thì phần mềm kiểm cây lẻ / đoạn tồn còn đủ ở kho Phôi xưởng mới, không đủ thì báo lỗi ngay dưới dòng lệnh và chưa lưu - đổi lệnh về lại xưởng cũ, hoặc nhờ Giám đốc Từ chối lệnh để QLSX tính lại theo xưởng mới. Phần mềm không kiểm luật cắt riêng của xưởng mới (máy cắt, số cỡ đoạn/cây) - cần cắt khác thì cũng làm như trên.',
       ],
       commonErrors: [
         { issue: '"Phương án cắt này chưa có xưởng - chọn xưởng rồi bấm "Tính lại theo xưởng", sau đó mới tạo lệnh"', cause: 'Tạo lệnh từ phương án MC Tự động chưa chọn xưởng (thường do trang cũ chưa tải lại).', fix: 'Tải lại trang, chọn xưởng trên thẻ rồi bấm "Tính lại theo xưởng".' },
@@ -432,7 +432,7 @@ export const productionPlanGroup: GuideGroup = {
       warnings: [
         'Chỉ đổi xưởng được khi mọi SKU của lệnh đang chờ QLSX / chờ Sếp / đã duyệt và lệnh CHƯA xuất sắt / vật tư. Đã xuất sắt / vật tư thì nút "Đổi xưởng" ẩn và hiện chữ "Đã xuất sắt / vật tư — không đổi xưởng được".',
         'Xưởng Phước An làm phần Sơn ở Xưởng Phú An.',
-        'Lệnh đã giữ sắt / đang mua sắt vẫn đổi xưởng được: dòng mua chưa về tự đổi nơi nhận sang kho Phôi/Hàn xưởng mới (người mua được báo để báo nhà cung cấp); hàng đã giữ ở kho xưởng cũ do thủ kho của kho cũ lập phiếu chuyển sang (bài "Chuyển hàng của lệnh đổi xưởng"). KHSX kiểm lại phương án cắt cho xưởng mới (xưởng mới có thể có luật cắt riêng; cần tính lại thì nhờ Admin) rồi bấm "Đã kiểm" - trước đó Sếp chưa duyệt được lệnh này, kho chưa chuyển / xuất sắt được (vật tư khác vẫn chuyển được). Cờ này bật cả khi lệnh CHƯA duyệt. Lệnh đang có cờ mang nhãn viền cam "Cần kiểm lại phương án cắt" cạnh mã lệnh (danh sách và chi tiết); ở chi tiết lệnh của KHSX có nút "Mở Tối ưu cắt sắt" đi thẳng tới chỗ bấm "Đã kiểm".',
+        'Lệnh đã giữ sắt / đang mua sắt vẫn đổi xưởng được: dòng mua chưa về tự đổi nơi nhận sang kho Phôi/Hàn xưởng mới (người mua được báo để báo nhà cung cấp); hàng đã giữ ở kho xưởng cũ do thủ kho của kho cũ lập phiếu chuyển sang (bài "Chuyển hàng của lệnh đổi xưởng"). KHSX kiểm lại phương án cắt cho xưởng mới (xưởng mới có thể có luật cắt riêng; lệnh chưa duyệt thì lúc bấm phần mềm kiểm tồn kho Phôi xưởng mới, không đủ thì đổi về xưởng cũ hoặc nhờ Giám đốc Từ chối để QLSX tính lại) rồi bấm "Đã kiểm" - trước đó Sếp chưa duyệt được lệnh này, kho chưa chuyển / xuất sắt được (vật tư khác vẫn chuyển được). Cờ này bật cả khi lệnh CHƯA duyệt. Lệnh đang có cờ mang nhãn viền cam "Cần kiểm lại phương án cắt" cạnh mã lệnh (danh sách và chi tiết); ở chi tiết lệnh của KHSX có nút "Mở Tối ưu cắt sắt" đi thẳng tới chỗ bấm "Đã kiểm".',
         'Hộp KHSX "Gửi Sếp": ô xưởng chọn sẵn theo phương án cắt và khoá (ô xám). Cần xưởng khác: gửi Sếp rồi bấm "Đổi xưởng" (sau đó "Đã kiểm" phương án cắt). Lệnh cũ chưa có xưởng thì chọn như trước.',
         'Màn theo lệnh (danh sách lệnh, đầu trang chi tiết lệnh) hiện mã lệnh gộp; màn theo dòng SKU (Bảng mốc, dòng SKU trong lệnh) hiện số LSX của chính dòng đó, kèm mã PI chữ nhạt.',
       ],
@@ -729,5 +729,33 @@ export const productionPlanGroup: GuideGroup = {
       ],
     },
 
+    {
+      id: 'khsx-admin-lam-thay',
+      title: 'Admin làm thay Kế hoạch sản xuất (tạo lệnh sản xuất)',
+      roles: ['admin'],
+      purpose: 'Quản trị viên tạo lệnh sản xuất thay Kế hoạch sản xuất khi cần, bằng đúng màn của Kế hoạch sản xuất.',
+      steps: [
+        'Ở menu Quản trị, mở nhóm "Làm thay nghiệp vụ" rồi chọn "Kế hoạch sản xuất".',
+        'Vào "Tối ưu cắt sắt": màn này chỉ có tab "Phương án chờ tạo lệnh". Việc tính cắt sắt vẫn do Quản lý sản xuất làm, Admin không có nút Tính. Phương án chưa có xưởng (MC Tự động): chọn xưởng rồi bấm "Tính lại theo xưởng"; phương án đã có xưởng thì tạo lệnh luôn (gộp nhiều SKU hoặc cắt riêng 1 SKU).',
+        'Bấm "Tính lại theo xưởng" thì tin "tính xong" của lượt mới gửi về tài khoản Admin. Tạo lệnh xong thì mở "Lệnh sản xuất mới", điền số LSX, chọn kho thành phẩm cho từng SKU.',
+        'Bấm "Gửi Sếp" để Giám đốc duyệt.',
+        'Phương án chưa ổn: bấm "Trả lại" kèm lý do, Quản lý sản xuất nhận tin để tính lại. Lệnh chưa tới Sếp muốn làm lại: bấm "Trả lệnh về", các SKU quay về danh sách chờ tính.',
+        'Đổi xưởng một lệnh đã có phương án cắt thì "Tối ưu cắt sắt" hiện khung "Lệnh vừa đổi xưởng - cần kiểm lại": xem lại phương án rồi bấm "Đã kiểm", chưa bấm thì Giám đốc chưa duyệt được.',
+        'Xong việc, bấm "Về Quản trị" ở thanh trên (hoặc nút ở đầu menu).',
+      ],
+      stepsStyle: 'bullets',
+      result: 'Lệnh được gửi Sếp như khi Kế hoạch sản xuất làm. Nhật ký hoạt động ghi rõ là tài khoản Quản trị làm.',
+      warnings: [
+        'Giám đốc vẫn là người duyệt, Admin không có nút duyệt.',
+        'Sếp duyệt hoặc trả lại thì Kế hoạch sản xuất vẫn nhận tin như cũ.',
+        'Menu khi Admin làm thay không hiện số đỏ việc chờ, vì Admin không phải người nhận việc.',
+      ],
+      tags: ['admin', 'quản trị', 'làm thay', 'tạo lệnh hộ', 'tính lại theo xưởng', 'về quản trị'],
+      sourceRefs: [
+        'src/modules/pages/Admin/AdminApp.tsx',
+        'src/modules/pages/ProductionPlan/ProductionPlanApp.tsx',
+        'src/components/shell/AdminActingChip.tsx',
+      ],
+    },
   ],
 };

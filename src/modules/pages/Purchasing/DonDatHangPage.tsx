@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { ClipboardList, FileCheck2, Printer, RotateCcw, X } from 'lucide-react'
 import { useInspection, type PurchaseProposalItem } from '../../../context/InspectionContext'
 import { useAuth } from '../../../context/AuthContext'
@@ -16,6 +16,7 @@ import { BossPageHeader, UnderlineTabs, num } from '../Boss/bossUi'
 import { PurchaseTag } from './mobileCards'
 import { purchaseLineLabel } from './purchaseLineLabel'
 import { fmtDay } from './deadlineTone'
+import { groupOrderItems, groupTotalText, roundUpNoteText } from './orderGroupTotals'
 import { buttonStyle } from '../../../components/ui/Button'
 import {
   BossApproveModal,
@@ -184,9 +185,19 @@ export default function DonDatHangPage() {
       đã đóng thiếu {fmtQty(it.shortClosedQty)}{it.shortCloseReason ? `: ${it.shortCloseReason}` : ''}
     </span>
   )
-  const extraNote = (it: SupplierOrderItem) => it.purchaseQty > it.buyQty && (
-    <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--fg-2563eb)' }}>mua dư +{fmtQty(it.purchaseQty - it.buyQty)}</span>
-  )
+  // Dòng mang phần làm tròn lên (đơn nháp, vật tư đếm): nhãn "làm tròn lên +x"; phần mua dư thật (người mua gõ) vẫn hiện riêng.
+  const extraOf = (it: SupplierOrderItem) => Math.round((it.purchaseQty - it.buyQty - (it.roundUpQty ?? 0)) * 10000) / 10000
+  const extraNote = (it: SupplierOrderItem) => {
+    const roundNote = roundUpNoteText(it)
+    const extra = extraOf(it)
+    if (!roundNote && extra <= 0) return null
+    return (
+      <>
+        {extra > 0 && <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--fg-2563eb)' }}>mua dư +{fmtQty(extra)}</span>}
+        {roundNote && <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--fg-2563eb)' }}>{roundNote}</span>}
+      </>
+    )
+  }
 
   return (
     <div>
@@ -329,6 +340,8 @@ export default function DonDatHangPage() {
             <EmptyState icon={<ClipboardList size={28} />} message="Chưa có đơn đặt hàng nào" />
           ) : activeOrders.map(o => {
             const draft = o.status === 'DRAFT'
+            // Dòng cùng vật tư đứng cạnh nhau; nhóm từ 2 dòng (hoặc có làm tròn) có thêm dòng "Tổng ..." (số nguyên với vật tư đếm).
+            const { ordered, totalAfter } = groupOrderItems(o.items)
             return (
               <div key={o.id} style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', overflow: 'hidden', marginBottom: 'var(--space-4)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '10px 14px', background: draft ? 'var(--bg-fffbeb)' : 'var(--surface2)' }}>
@@ -342,7 +355,7 @@ export default function DonDatHangPage() {
                   <div style={{ padding: 10 }}>
                     <MobileListCards
                       emptyText="Đơn chưa có dòng nào."
-                      items={o.items.map(it => ({
+                      items={ordered.flatMap(it => [{
                         key: it.id,
                         title: <span style={{ fontWeight: 600 }}>{it.materialName}</span>,
                         subtitle: it.orderCode ? <span style={{ fontWeight: 600, ...num }}>{it.orderCode}</span> : undefined,
@@ -350,7 +363,8 @@ export default function DonDatHangPage() {
                         meta: [
                           { label: 'Cần mua', value: fmtQty(it.buyQty) },
                           { label: 'Đã nhận', value: <>{fmtQty(it.receivedQty)}{closedNote(it)}</> },
-                          ...(it.purchaseQty > it.buyQty ? [{ label: 'Mua dư', value: `+${fmtQty(it.purchaseQty - it.buyQty)}` }] : []),
+                          ...(extraOf(it) > 0 ? [{ label: 'Mua dư', value: `+${fmtQty(extraOf(it))}` }] : []),
+                          ...(roundUpNoteText(it) ? [{ label: 'Làm tròn lên', value: `+${fmtQty(it.roundUpQty)}` }] : []),
                         ],
                         footer: canWrite && draft && it.receivedQty === 0 ? (
                           <button
@@ -361,7 +375,11 @@ export default function DonDatHangPage() {
                             <X size={13} /> Gỡ khỏi đơn
                           </button>
                         ) : undefined,
-                      }))}
+                      },
+                      ...(totalAfter.has(it.id) ? [{
+                        key: `total-${it.id}`,
+                        title: <span style={{ fontWeight: 700, color: 'var(--text2)' }}>{groupTotalText(totalAfter.get(it.id)!)}</span>,
+                      }] : [])])}
                     />
                   </div>
                 ) : (
@@ -379,8 +397,9 @@ export default function DonDatHangPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {o.items.map(it => (
-                          <tr key={it.id} style={{ borderTop: '1px solid var(--border)' }}>
+                        {ordered.map(it => (
+                          <Fragment key={it.id}>
+                          <tr style={{ borderTop: '1px solid var(--border)' }}>
                             <td style={{ ...td, fontWeight: 600 }}>{it.materialName}</td>
                             <td style={{ ...td, fontWeight: 600, fontSize: 12, ...num }}>{it.orderCode ?? '—'}</td>
                             <td style={{ ...td, textAlign: 'right', ...num }}>{fmtQty(it.buyQty)}</td>
@@ -408,6 +427,14 @@ export default function DonDatHangPage() {
                               </td>
                             )}
                           </tr>
+                          {totalAfter.has(it.id) && (
+                            <tr style={{ background: 'var(--surface2)' }}>
+                              <td colSpan={canWrite && draft ? 7 : 6} style={{ ...td, fontWeight: 700, fontSize: 12, color: 'var(--text2)', textAlign: 'right' }}>
+                                {groupTotalText(totalAfter.get(it.id)!)}
+                              </td>
+                            </tr>
+                          )}
+                          </Fragment>
                         ))}
                       </tbody>
                     </table>

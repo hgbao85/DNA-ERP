@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { Building2, CheckCircle2, ClipboardList, QrCode, Scissors } from 'lucide-react'
+import { Building2, CheckCircle2, ClipboardList, QrCode, Scissors, ShoppingCart } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import { getSystemConfig, updateSystemConfig } from '../../../services/api'
 import { getWorkshops } from '../../../services/workshops-api'
@@ -13,12 +13,13 @@ import { BossPageHeader } from '../Boss/bossUi'
 import { parseLsxPrefixes } from '../../../utils/lenhCode'
 import { invalidateLsxPrefixes } from '../../../hooks/useLsxPrefixes'
 import { invalidatePlanningParams } from '../../../hooks/usePlanningParams'
+import { countableUnitsError, invalidateCountableUnits, parseCountableUnits } from '../../../hooks/useCountableUnits'
 import { FIELDS, fieldTab, type TabId } from './systemConfig/configFields'
 import type { ConfigForm } from './systemConfig/fieldParts'
 import IpAllowlist from './systemConfig/IpAllowlist'
 import MachineTab from './systemConfig/MachineTab'
 import { machineOfKey, tabOfKey, type McKey, type SpecRow } from './systemConfig/mcFields'
-import { CapacityBlock, ContainerVolumeBlock, LsxPrefixBlock } from './systemConfig/PlanningBlocks'
+import { CapacityBlock, ContainerVolumeBlock, CountableUnitsBlock, LsxPrefixBlock } from './systemConfig/PlanningBlocks'
 import { helpStyle, inputStyle, labelStyle } from './systemConfig/systemConfigStyles'
 import { lsxPrefixError, requiredFieldError, validateConfig, type McErrors, type McText } from './systemConfig/validate'
 import { buttonStyle } from '../../../components/ui/Button'
@@ -36,9 +37,14 @@ const TABS: { id: TabId; label: string; icon: React.ReactNode; desc: string }[] 
     id: 'ke-hoach', label: 'Kế hoạch sản xuất', icon: <ClipboardList size={15} />,
     desc: 'Tiền tố số LSX, thể tích cont và năng lực sản xuất.',
   },
+  {
+    id: 'mua-kho', label: 'Mua hàng & kho', icon: <ShoppingCart size={15} />,
+    desc: 'Đơn vị đếm: vật tư tính theo cái, tấm, gói... được làm tròn lên số nguyên khi mua, nhận và xuất.',
+  },
 ]
 
 const LSX_ERROR_SUMMARY = 'Ô “Tiền tố số LSX” chưa hợp lệ — xem thông báo màu đỏ dưới ô.'
+const UNITS_ERROR_SUMMARY = 'Ô “Danh sách đơn vị đếm” chưa hợp lệ — xem thông báo màu đỏ dưới ô.'
 const FIELD_ERROR_SUMMARY = 'Có ô chưa hợp lệ — xem thông báo màu đỏ dưới từng ô (tab có chấm đỏ).'
 
 function TabBar({ tab, errTabs, onTab }: { tab: TabId; errTabs: Set<TabId>; onTab: (t: TabId) => void }) {
@@ -154,6 +160,8 @@ export default function SystemConfigPage() {
   const specKeySeq = useRef(1000)
   // Chữ đang gõ ở ô "Tiền tố số LSX" (undefined = chưa sửa).
   const [lsxText, setLsxText] = useState<string | undefined>(undefined)
+  // Chữ đang gõ ở ô "Danh sách đơn vị đếm" (undefined = chưa sửa).
+  const [unitsText, setUnitsText] = useState<string | undefined>(undefined)
   useEffect(() => {
     getWorkshops()
       .then(setWorkshops)
@@ -171,7 +179,9 @@ export default function SystemConfigPage() {
     setSpecRows(null)
     setSpecRowErrors({})
     setLsxText(undefined)
+    setUnitsText(undefined)
     invalidateLsxPrefixes()
+    invalidateCountableUnits()
     invalidatePlanningParams()
   }
 
@@ -193,6 +203,10 @@ export default function SystemConfigPage() {
     if (lsxText !== undefined) {
       if (lsxPrefixError(lsxText)) { setTab('ke-hoach'); setError(LSX_ERROR_SUMMARY); return }
       next.lsxPrefixes = parseLsxPrefixes(lsxText)
+    }
+    if (unitsText !== undefined) {
+      if (countableUnitsError(unitsText)) { setTab('mua-kho'); setError(UNITS_ERROR_SUMMARY); return }
+      next.countableUnits = parseCountableUnits(unitsText)
     }
     setMcErrors(errs)
     const errKeys = Object.keys(errs) as McKey[]
@@ -223,12 +237,15 @@ export default function SystemConfigPage() {
     },
     patch: (p) => setDraft((d) => ({ ...d, ...p })),
   }
-  const hasChanges = Object.keys(draft).length > 0 || Object.keys(mcText).length > 0 || specRows !== null || lsxText !== undefined
+  const hasChanges = Object.keys(draft).length > 0 || Object.keys(mcText).length > 0 || specRows !== null || lsxText !== undefined || unitsText !== undefined
   // Tab đang có ô sai (chấm đỏ trên nút tab) - để thấy ngay lỗi nằm ở nhóm nào khi đang đứng ở tab khác.
   const errTabs = new Set<TabId>((Object.keys(mcErrors) as McKey[]).filter((k) => mcErrors[k]).map(tabOfKey))
   const lsxShown = lsxText ?? (values.lsxPrefixes ?? []).join(', ')
   const lsxError = lsxPrefixError(lsxShown)
   if (lsxText !== undefined && lsxError) errTabs.add('ke-hoach')
+  const unitsShown = unitsText ?? (values.countableUnits ?? []).join(', ')
+  const unitsError = countableUnitsError(unitsShown)
+  if (unitsText !== undefined && unitsError) errTabs.add('mua-kho')
   const activeTab = TABS.find((t) => t.id === tab) ?? TABS[0]
   // Bảng quy cách đang hiện: bản đang soạn, chưa sửa thì dựng từ dữ liệu đã lưu (sắp theo mã).
   const savedSpecRows: SpecRow[] = Object.entries(values.solverBundleFactorsBySpec ?? {})
@@ -268,6 +285,7 @@ export default function SystemConfigPage() {
         )}
         {tab === 'ke-hoach' && <ContainerVolumeBlock form={form} />}
         {tab === 'ke-hoach' && <CapacityBlock form={form} />}
+        {tab === 'mua-kho' && <CountableUnitsBlock text={unitsShown} error={unitsError} onChange={setUnitsText} />}
 
         {error && <div style={{ color: 'var(--fg-c62828)', fontSize: 12 }}>{error}</div>}
         <SaveBar saving={saving} hasChanges={hasChanges} savedAt={savedAt} onSave={handleSave} />

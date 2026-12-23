@@ -15,7 +15,9 @@ import InboundWarehouseApp from '../modules/pages/InboundWarehouse/InboundWareho
 import ProductionPlanApp from '../modules/pages/ProductionPlan/ProductionPlanApp';
 import BossApp from '../modules/pages/Boss/BossApp';
 import AdminApp from '../modules/pages/Admin/AdminApp';
-import { resolveDefaultModule, isDirector as checkIsDirector } from '../utils/resolveDefaultModule';
+import AdminActingChip from '../components/shell/AdminActingChip';
+import { resolveDefaultModule, isDirector as checkIsDirector, isSystemAdmin } from '../utils/resolveDefaultModule';
+import { moduleToOpenForUser } from '../utils/moduleOnUserChange';
 import { canOpenModule } from '../components/moduleSelectorAccess';
 import { moduleToAdoptFromUrl } from '../utils/urlModuleSync';
 import { useAuth } from '../context/AuthContext';
@@ -70,10 +72,29 @@ function MainERP() {
     setActiveModuleState(mod);
     setUrlModule(mod);
   };
+  // 22/12/2026: Admin chuyển giữa Quản trị <-> Kinh doanh / Kế hoạch SX: bỏ hết tham số của màn trước (p, tab, filter, focus...)
+  // chỉ giữ `m` - tên trang con của phân hệ này (vd p=warehouses) có thể trùng tên trang của phân hệ kia.
+  const router = useRouter();
+  const switchModuleClean = (mod: string) => {
+    setActiveModuleState(mod);
+    lastUrlModule.current = mod;
+    router.replace(`/?m=${encodeURIComponent(mod)}`, { scroll: false });
+  };
 
+  // 22/12/2026: cùng tài khoản mà phân hệ đang mở vẫn mở được thì GIỮ (Admin F5 ở Kế hoạch SX vẫn ở đó); đổi sang tài khoản
+  // khác thì về phân hệ mặc định. Đăng xuất làm MainERP gỡ ra, đăng nhập lại là lần nạp mới (URL /login không còn ?m=) nên vào Quản trị.
+  const lastUserId = useRef<number | null>(null);
   useEffect(() => {
     if (!user || isDirector) return;
-    setActiveModule(resolveDefaultModule(user));
+    const sameUser = lastUserId.current === null || lastUserId.current === user.id;
+    lastUserId.current = user.id;
+    const next = moduleToOpenForUser({
+      activeModule,
+      sameUser,
+      canOpenActive: !!activeModule && canOpenModule(activeModule, user),
+      defaultModule: resolveDefaultModule(user),
+    });
+    if (next !== activeModule || next !== urlModule) setActiveModule(next);
   }, [user?.id, user?.isProductPlanner, user?.isPurchaser, user?.isSale, user?.isMaterialsManager, user?.isWeavingCoordinator, user?.mfgRole, user?.role, isDirector]);
 
   // Điều hướng TỪ BÊN NGOÀI (NotificationCenter gọi router.push('/?m=...') từ sâu trong cây, không
@@ -101,6 +122,11 @@ function MainERP() {
   // 11/12/2026 (IT chốt bỏ trang chọn phân hệ): Giám đốc thuần không còn trang này - không mở được / chưa chọn thì vào màn Giám đốc.
   const allowedModule = activeModule && canOpenModule(activeModule, user) ? activeModule : (isDirector ? 'boss' : null);
   const backToBoss = isDirector ? () => setActiveModule('boss') : undefined;
+  // 22/12/2026: Admin đang làm thay ở Kinh doanh / Kế hoạch SX: nút quay lại + chip trên thanh trên đều về Quản trị.
+  const backToAdmin = () => switchModuleClean('admin');
+  const adminProps = isSystemAdmin(user)
+    ? { onBack: backToAdmin, backLabel: 'Về Quản trị', topSlot: <AdminActingChip onBack={backToAdmin} /> }
+    : { onBack: backToBoss };
 
   if (!allowedModule) {
     content = (
@@ -113,9 +139,9 @@ function MainERP() {
   } else if (allowedModule === 'boss') {
     content = <BossApp onOpenModule={isDirector ? (mod: string) => setActiveModule(mod) : undefined} />;
   } else if (allowedModule === 'admin') {
-    content = <AdminApp />;
+    content = <AdminApp onOpenModule={switchModuleClean} />;
   } else if (allowedModule === 'sales') {
-    content = <SalesApp onBack={backToBoss} />;
+    content = <SalesApp {...adminProps} />;
   } else if (allowedModule === 'production') {
     content = <MfgApp onBack={backToBoss} />;
   } else if (allowedModule === 'purchasing') {
@@ -127,7 +153,7 @@ function MainERP() {
   } else if (allowedModule === 'inbound_warehouse') {
     content = <InboundWarehouseApp onBack={backToBoss} />;
   } else if (allowedModule === 'production_plan') {
-    content = <ProductionPlanApp onBack={backToBoss} />;
+    content = <ProductionPlanApp {...adminProps} />;
   } else {
     content = (
       <ModuleSelector

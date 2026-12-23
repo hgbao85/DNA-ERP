@@ -60,6 +60,8 @@ export interface SystemConfig {
   floorAllowedIps?: string[];
   /** Phần A – Đợt 2: tiền tố số LSX được phép (vd ["MY","GP"]), in hoa. Rỗng = mọi tiền tố đúng dạng (1–6 chữ cái). */
   lsxPrefixes?: string[];
+  /** Đơn vị đếm (cái, tấm, gói...): vật tư có đơn vị trong danh sách được làm tròn lên khi mua / nhận / xuất. Ô "Làm tròn khi mua" của vật tư ghi đè. */
+  countableUnits?: string[];
   /** Mặc định toàn hệ thống: có cho solver đặt cây sắt ngoài các chiều dài chuẩn không. Từng đợt
    *  cắt đè lại được — KHSX đề nghị ở "Tối ưu cắt sắt", Sếp duyệt cùng lệnh sản xuất. */
   solverAllowCustomLength: boolean;

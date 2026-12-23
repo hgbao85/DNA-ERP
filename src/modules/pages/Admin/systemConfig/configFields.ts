@@ -3,7 +3,7 @@ import type { SystemConfig } from '../../../../types/admin'
 
 /** Màn chia thành các nhóm (tab). Nút "Lưu thay đổi" vẫn lưu MỌI nhóm cùng lúc; ô sai nằm ở tab khác thì màn tự chuyển
  *  sang tab đó và tab có lỗi được đánh dấu. */
-export type TabId = 'cong-ty' | 'xuong' | 'may-cat' | 'ke-hoach'
+export type TabId = 'cong-ty' | 'xuong' | 'may-cat' | 'ke-hoach' | 'mua-kho'
 
 /** Card này là form nhập chữ - chỉ nhận các field chữ của SystemConfig, không nhận field boolean
  *  (vd solverAllowCustomLength, thuộc nghiệp vụ cắt sắt chứ không phải thông tin công ty). */

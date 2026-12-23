@@ -77,3 +77,36 @@ describe('canOpenModule (01/12/2026)', () => {
     expect(canOpenModule('inbound_warehouse', { role: 'WAREHOUSE_STAFF' })).toBe(true)
   })
 })
+
+describe('canOpenModule - Admin tạo đơn / lệnh SX hộ (22/12/2026)', () => {
+  const admin = { role: 'ADMIN' }
+
+  it('MỚI: Admin mở được sales (Kinh doanh) và production_plan (Kế hoạch SX)', () => {
+    expect(canOpenModule('sales', admin)).toBe(true)
+    expect(canOpenModule('production_plan', admin)).toBe(true)
+  })
+
+  it('KHÔNG ĐỔI: Admin vẫn mở admin, vẫn không mở các phân hệ khác', () => {
+    expect(canOpenModule('admin', admin)).toBe(true)
+    for (const id of ['production', 'purchasing', 'inbound_warehouse', 'boss', 'materials_manager', 'weaving_coordination']) {
+      expect(canOpenModule(id, admin)).toBe(false)
+    }
+  })
+
+  it('KHÔNG ĐỔI: Giám đốc thuần không mở admin nhưng mở sales', () => {
+    const director = { role: 'BOSS', mfgRole: null }
+    expect(canOpenModule('admin', director)).toBe(false)
+    expect(canOpenModule('sales', director)).toBe(true)
+  })
+
+  it('KHÔNG ĐỔI: KHSX không mở sales; Kinh doanh không mở production_plan', () => {
+    expect(canOpenModule('sales', { role: 'EMPLOYEE', isProductPlanner: true })).toBe(false)
+    expect(canOpenModule('production_plan', { role: 'EMPLOYEE', isSale: true })).toBe(false)
+  })
+
+  it('KHÔNG ĐỔI: isModuleAccessible với Admin vẫn false ở mọi phân hệ (trang chọn thẻ cũ)', () => {
+    for (const id of ['boss', 'sales', 'production', 'purchasing', 'inbound_warehouse', 'production_plan', 'admin']) {
+      expect(isModuleAccessible(id, admin)).toBe(false)
+    }
+  })
+})

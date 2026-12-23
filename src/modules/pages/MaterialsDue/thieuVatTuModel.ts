@@ -1,6 +1,7 @@
 // Hàm THUẦN của tab "Thiếu theo ngày" (Vật tư cần về): lọc, tóm tắt, định dạng, màu theo ngày thiếu.
 // Mọi con số do BE (`GET /materials-shortage`) tính sẵn; ở đây chỉ trình bày.
 import type { MaterialShortageRow, MaterialsShortageResponse } from '../../../services/materials-shortage-api'
+import { fmtQtyDisplay } from '../../../utils/numberFormat'
 import { fmtDayMonth, fmtQty } from './vatTuCanVe'
 
 export const HORIZON_OPTIONS = [7, 14, 30] as const
@@ -83,3 +84,7 @@ export function materialSubline(r: Pick<MaterialShortageRow, 'stockLengthMm' | '
 
 /** Số kèm đơn vị: "1.250,5 kg". */
 export const qtyWithUnit = (n: number, unit: string): string => `${fmtQty(n)} ${unit}`.trim()
+
+/** Số thiếu của DÒNG TỔNG theo vật tư: vật tư đếm (`roundUp`) làm tròn lên "1.054 Cái"; còn lại giữ lẻ như cũ. Dòng theo lệnh vẫn dùng qtyWithUnit. */
+export const shortQtyText = (r: Pick<MaterialShortageRow, 'shortQty' | 'unit' | 'roundUp'>): string =>
+  r.roundUp ? `${fmtQtyDisplay(r.shortQty, true)} ${r.unit}`.trim() : qtyWithUnit(r.shortQty, r.unit)

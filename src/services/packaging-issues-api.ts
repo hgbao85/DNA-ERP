@@ -24,6 +24,8 @@ export interface BePackagingIssuePlanItem {
   remainingToIssue: number;
   /** Rà soát 18/12/2026: số đang trên phiếu XK chờ ký - BE đã trừ khỏi remainingToIssue. BE cũ chưa trả -> undefined. */
   pendingSlipQty?: number;
+  /** Vật tư tính theo đơn vị đếm (22/12/2026) - BE tính sẵn; remainingToIssue của hàng đếm đã làm tròn lên, ô xuất chỉ nhận số nguyên. */
+  countable?: boolean;
 }
 
 /** Gộp nhiều PO 1 lần - cùng mẫu getPieceTransferPlan() (warehouse-transfers-api.ts), dùng cho

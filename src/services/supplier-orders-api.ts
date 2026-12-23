@@ -19,6 +19,14 @@ export interface SupplierOrderItem {
   receivedQty: number;
   /** Mã lệnh sản xuất của dòng. */
   orderCode: string | null;
+  /** Quy cách của dòng (không có thì quy cách vật tư); chiều dài cây (sắt). BE cũ thiếu field. */
+  spec?: string | null;
+  stockLengthMm?: number | null;
+  /** Đơn nháp: phần làm tròn lên ĐÃ cộng vào `purchaseQty` của dòng mang chênh (số hiện, chưa lưu); 0 = không có. */
+  roundUpQty?: number;
+  /** Khoá nhóm vật tư trong đơn (mã vật tư|quy cách|chiều dài cây) và tổng số mua của cả nhóm (đã làm tròn lên với vật tư đếm). */
+  groupKey?: string;
+  groupPurchaseQty?: number;
   /** "Đóng phần thiếu" (Đợt 5e, 7.13): số đặt − đã nhận lúc đóng, lý do, lúc đóng. null = chưa đóng. */
   shortClosedQty?: number | null;
   shortCloseReason?: string | null;

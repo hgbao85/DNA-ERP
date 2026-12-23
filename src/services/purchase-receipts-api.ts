@@ -26,6 +26,8 @@ export interface PurchaseReceiptResult {
   overQty: number;
   allocation: ReceiptAllocationLine[];
   allocationAdjusted: boolean;
+  /** Cảnh báo sau khi nhận (22/12/2026), vd số nhận quy đổi ra lẻ với hàng tính theo đơn vị đếm. BE cũ chưa trả -> undefined. */
+  warnings?: string[];
 }
 
 export interface CreatePurchaseReceiptInput {

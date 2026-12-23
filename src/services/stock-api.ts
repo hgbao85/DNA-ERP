@@ -92,6 +92,26 @@ export interface BeStockLedgerEntry {
   spec: string;
 }
 
+/** Một dòng tồn LẺ của vật tư tính theo đơn vị đếm - thủ kho kiểm đếm rồi chỉnh về số nguyên (22/12/2026). GET /stock-quant/fractional. */
+export interface BeFractionalStockQuant {
+  warehouseId: string;
+  warehouseCode: string;
+  materialId: string;
+  materialCode: string;
+  materialName: string;
+  unit: string;
+  spec: string;
+  stockLengthMm: number;
+  qty: number;
+  availableQty: number;
+  /** Số nguyên gần nhất (làm tròn qty) - điền sẵn vào ô Chỉnh. */
+  suggestedQty: number;
+}
+
+export async function getFractionalStockQuants(): Promise<BeFractionalStockQuant[]> {
+  return http.get<BeFractionalStockQuant[]>('/stock-quant/fractional');
+}
+
 export async function getStockQuants(params?: { warehouseId?: string; materialId?: string; segmentSpecId?: string }): Promise<BeStockQuant[]> {
   return http.get<BeStockQuant[]>('/stock-quant', { params });
 }

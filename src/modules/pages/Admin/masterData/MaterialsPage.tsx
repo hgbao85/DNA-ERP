@@ -3,6 +3,7 @@ import { Package } from 'lucide-react'
 import { useFetch } from '../../../../hooks/useFetch'
 import { useAuth } from '../../../../context/AuthContext'
 import { useIsMobile } from '../../../../hooks/useMediaQuery'
+import { isCountableUnitIn, useCountableUnits } from '../../../../hooks/useCountableUnits'
 import { getMaterials, createMaterial, updateMaterial, deleteMaterial, getMaterialGroups, getWarehouses, getUsers, getStockQuants } from '../../../../services/api'
 import { MATERIAL_GROUP_SYSTEM_KEYS } from '../../../../constants/materialGroupSystemKeys'
 import AdminEntityPage, { type AdminEntityConfig } from '../shared/AdminEntityPage'
@@ -27,8 +28,8 @@ interface Material {
   /** CHỈ có ý nghĩa với vật tư KHÔNG thuộc nhóm Sắt phần mềm - % dự trù cộng thêm vào số lượng
    *  đề xuất mua. null với Sắt phần mềm. */
   purchaseWastePercentage?: number | null
-  /** Tri-state (2026-10-10) - ép CÁCH làm tròn buyQty khi tính đề xuất mua. null = mỗi luồng tự
-   *  theo mặc định gốc (vật tư tiêu hao giữ thập phân, Sắt tự tính luôn ceil nguyên cây/tấm).
+  /** Tri-state (2026-10-10; 22/12 đổi nghĩa ô trống) - ép CÁCH làm tròn khi mua / nhận / xuất. null (để trống) = theo danh sách
+   *  "Đơn vị đếm" ở Cấu hình hệ thống (đơn vị trong danh sách thì làm tròn lên, kg/lít/m/mm giữ lẻ); Sắt tự tính luôn ceil nguyên cây/tấm.
    *  true = ép ceil lên nguyên (vd Đinh/Vis/Nút). false = ép GIỮ thập phân (vd Tấm sắt la). */
   purchaseRoundUp?: boolean | null
   imageUrl?: string | null
@@ -90,6 +91,8 @@ interface QuantRow {
 export default function MaterialsPage() {
   const { data: groups } = useFetch<MaterialGroup[]>(getMaterialGroups)
   const groupList = groups ?? []
+  // Danh sách đơn vị đếm (Cấu hình hệ thống) - để cột "% hao hụt" hiện kết quả thật khi ô "Làm tròn khi mua" để trống.
+  const countableUnits = useCountableUnits()
   const groupName = (id?: number | null) => groupList.find((g) => g.id === id)?.name ?? '—'
   // Sơn/Phụ kiện/Bao bì (trang Định mức chi tiết) dùng chung nhóm "Vật tư khác" (systemKey
   // OTHER) - field "Phân loại" chỉ hiện/bắt buộc khi đang chọn đúng nhóm này (xem
@@ -251,7 +254,10 @@ export default function MaterialsPage() {
         key: 'wastePercentage', label: '% hao hụt', align: 'right', width: 70,
         render: (m) => {
           if (m.purchaseWastePercentage == null) return '—'
-          const roundUpNote = m.purchaseRoundUp === true ? ' · làm tròn' : m.purchaseRoundUp === false ? ' · giữ lẻ' : ''
+          // Ô để trống: theo danh sách đơn vị đếm (đơn vị trong danh sách thì làm tròn lên).
+          const roundUpNote = m.purchaseRoundUp === true ? ' · làm tròn'
+            : m.purchaseRoundUp === false ? ' · giữ lẻ'
+              : isCountableUnitIn(m.unit, countableUnits) ? ' · làm tròn (theo đơn vị)' : ''
           return <span>{m.purchaseWastePercentage}% <span style={{ color: 'var(--text3)', fontSize: 11 }}>· mua{roundUpNote}</span></span>
         },
       },
@@ -324,13 +330,13 @@ export default function MaterialsPage() {
         placeholder: 'Để trống nếu vật tư không có hao hụt',
       },
       // Tri-state (2026-10-10) - 3 lựa chọn rõ nghĩa hơn checkbox 2 trạng thái, vì field này ÉP
-      // CÁCH làm tròn theo CẢ 2 CHIỀU tuỳ luồng (vật tư tiêu hao mặc định thập phân, Sắt tự tính
-      // mặc định ceil nguyên) - để trống = giữ đúng mặc định của luồng đang xử lý vật tư đó.
+      // CÁCH làm tròn theo CẢ 2 CHIỀU. 22/12: để trống (chọn "— Không —") = theo danh sách đơn vị đếm ở Cấu hình hệ thống.
       {
-        name: 'purchaseRoundUp', label: 'Làm tròn khi mua', type: 'select',
+        name: 'purchaseRoundUp', label: 'Làm tròn khi mua (để trống = theo danh sách đơn vị đếm)', type: 'select',
+        emptyOptionLabel: '— Theo danh sách đơn vị đếm —',
         showIf: (v) => !isSoftwareSteel(v),
         options: [
-          { value: 'true', label: 'Ép làm tròn LÊN số nguyên (vd Đinh/Vis/Nút)' },
+          { value: 'true', label: 'Ép làm tròn LÊN số nguyên (đơn vị chưa có trong danh sách đếm)' },
           { value: 'false', label: 'Ép GIỮ số thập phân (vd Tấm sắt la)' },
         ],
       },

@@ -1,9 +1,10 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { LayoutDashboard, Users, History, Database, Bell, Settings, Briefcase, Activity, Warehouse, Image as ImageIcon, Package, Wrench, Ruler, BookOpen, Boxes, QrCode, PencilLine } from 'lucide-react'
+import { LayoutDashboard, Users, History, Database, Bell, Settings, Briefcase, Activity, Warehouse, Image as ImageIcon, Package, Wrench, Ruler, BookOpen, Boxes, QrCode, PencilLine, ArrowUpRight, ShoppingBag, ClipboardCheck } from 'lucide-react'
 import { useUrlState } from '../../../hooks/useUrlState'
 import { useWorkQueue } from '../../../context/WorkQueueContext'
 import AppShell, { type ShellNavGroup } from '../../../components/shell/AppShell'
+import { ADMIN_DELEGATE_MODULES } from '../../../components/moduleSelectorAccess'
 import DashboardPage from './DashboardPage'
 import UsersPage from './UsersPage'
 import AuditLogPage from './AuditLogPage'
@@ -30,9 +31,17 @@ const isAdminPage = (v: string | null): v is AdminPage => !!v && (ADMIN_PAGE_VAL
 
 const ICON = 18
 
-// 11/12/2026 (H-05): chia 5 nhóm có tiêu đề, GIỮ nguyên thứ tự + nhãn 18 mục cũ.
+// Lấy đúng danh sách phân hệ Admin được mở (ADMIN_DELEGATE_MODULES) - thêm phân hệ mới thì TS bắt khai nhãn ở đây.
+const DELEGATE_META: Record<(typeof ADMIN_DELEGATE_MODULES)[number], { label: string; icon: React.ReactNode }> = {
+  sales: { label: 'Bán hàng', icon: <ShoppingBag size={ICON} /> },
+  production_plan: { label: 'Kế hoạch sản xuất', icon: <ClipboardCheck size={ICON} /> },
+}
+const DELEGATE_MODULES = ADMIN_DELEGATE_MODULES.map(id => ({ id, ...DELEGATE_META[id] }))
+
+// 11/12/2026 (H-05): chia 5 nhóm có tiêu đề, GIỮ nguyên thứ tự + nhãn 17 mục cũ.
+// 22/12/2026: thêm nhóm "Làm thay nghiệp vụ" (mở Kinh doanh / Kế hoạch SX) ngay sau "Sửa dữ liệu" - chỉ khi có onOpenModule.
 // Nhãn mục giữ nguyên; "Văn phòng phẩm" đổi biểu tượng sang kẹp giấy để khỏi trùng bút với "Nhập sản lượng".
-function buildGroups(badgeById: Partial<Record<AdminPage, number>>): ShellNavGroup[] {
+function buildGroups(badgeById: Partial<Record<AdminPage, number>>, withDelegate: boolean): ShellNavGroup[] {
   const it = (id: AdminPage, label: string, icon: React.ReactNode) => ({ id, label, icon, badge: badgeById[id] })
   return [
     { key: 'dieu-hanh', label: 'Điều hành', items: [
@@ -52,6 +61,10 @@ function buildGroups(badgeById: Partial<Record<AdminPage, number>>): ShellNavGro
       it('phoi-sku', 'Sửa SKU đợt Phôi', <Wrench size={ICON} />),
       it('sku-quota', 'Sửa định mức SKU', <Ruler size={ICON} />),
     ] },
+    ...(withDelegate ? [{ key: 'lam-thay', label: 'Làm thay nghiệp vụ', items: DELEGATE_MODULES.map(m => ({
+      id: `mod:${m.id}`, label: m.label, icon: m.icon, title: `Mở phân hệ ${m.label} để làm thay`,
+      trailing: <ArrowUpRight size={14} color="var(--text3)" aria-hidden />,
+    })) }] : []),
     { key: 'du-lieu', label: 'Dữ liệu & danh mục', items: [
       it('audit-log', 'Nhật ký hoạt động', <History size={ICON} />),
       it('master-data', 'Danh mục hệ thống', <Database size={ICON} />),
@@ -68,10 +81,15 @@ function buildGroups(badgeById: Partial<Record<AdminPage, number>>): ShellNavGro
   ]
 }
 
-export default function AdminApp() {
+interface Props {
+  /** Mở phân hệ khác để làm thay (Kinh doanh / Kế hoạch SX); không truyền thì ẩn nhóm "Làm thay nghiệp vụ". */
+  onOpenModule?: (mod: string) => void
+}
+
+export default function AdminApp({ onOpenModule }: Props) {
   // Số đỏ "Module nghiệp vụ" = số phương án cắt sắt cần xử lý tay (tab Cắt sắt).
   const { counts: workQueue } = useWorkQueue()
-  const groups = buildGroups({ 'business-data': workQueue.adminCuttingNeedsAction })
+  const groups = buildGroups({ 'business-data': workQueue.adminCuttingNeedsAction }, !!onOpenModule)
   // `p` trong query string - cho NotificationCenter mở đúng tab (xem changelog notification
   // 2026-09-25 mục 6.2/12) - cùng cơ chế ProductionPlanApp/MfgApp đã làm.
   const [urlPage, setUrlPage] = useUrlState('p')
@@ -109,7 +127,7 @@ export default function AdminApp() {
       moduleIcon={<Settings size={20} />}
       groups={groups}
       activeId={page}
-      onSelect={id => setPage(id as AdminPage)}
+      onSelect={id => { if (id.startsWith('mod:')) onOpenModule?.(id.slice(4)); else setPage(id as AdminPage) }}
       roleLabel="Quản trị viên"
       maxWidth="none"
     >

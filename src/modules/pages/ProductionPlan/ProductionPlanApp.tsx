@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, type ReactNode } from 'react'
 import { LayoutDashboard, Package, CalendarClock, ClipboardList, Warehouse, FilePlus, Layers, PackageCheck, AlertTriangle, PackageOpen, ClipboardCheck } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
 import { canWritePlanning } from '../../../utils/writeAccess'
@@ -24,12 +24,14 @@ type Page = 'planforms' | 'duyet-sku' | 'vattu' | 'thongke' | 'lenh-sx' | 'gom-c
 const PAGE_VALUES: Page[] = ['planforms', 'duyet-sku', 'vattu', 'thongke', 'lenh-sx', 'gom-cat', 'warehouses', 'vat-tu-can-ve', 'so-bao-vuot-doan', 'hang-sku-huy']
 const isPage = (v: string | null): v is Page => !!v && (PAGE_VALUES as string[]).includes(v)
 
-interface Props { onBack?: () => void }
+interface Props { onBack?: () => void; backLabel?: string; topSlot?: ReactNode }
 
-export default function ProductionPlanApp({ onBack }: Props) {
+export default function ProductionPlanApp({ onBack, backLabel, topSlot }: Props) {
   const { user, isBoss } = useAuth()
   // 01/12/2026: Giám đốc thuần chỉ xem Danh sách SKU và Tối ưu cắt sắt; Giám đốc kiêm KHSX giữ quyền KHSX.
   const canPlan = canWritePlanning(user)
+  // 22/12/2026: Admin làm thay KHSX (vào từ Quản trị) vẫn ghi được nhưng KHÔNG phải người nhận việc - không hiện số đỏ.
+  const isAdminActing = user?.role === 'ADMIN'
   // `p` trong query string - cho phép NotificationCenter mở đúng tab (vd thông báo cắt sắt trỏ
   // tới 'lenh-sx') qua router.push('/?m=production_plan&p=lenh-sx'), xem changelog notification
   // 2026-09-25 mục 6.2 + NotificationCenter.tsx. Đọc 1 lần lúc khởi tạo state cho giá trị đầu, rồi
@@ -42,10 +44,11 @@ export default function ProductionPlanApp({ onBack }: Props) {
   }, [urlPage])
   // Gói 1 đổi cách làm (Quản lý 08/12/2026): QLSX tính, KHSX tạo lệnh - số đỏ của KHSX = phương án QLSX tính xong, dùng được,
   // chờ tạo lệnh. (Số đỏ gợi ý gộp + lệnh đổi xưởng chờ kiểm đã chuyển sang menu QLSX.) Giám đốc thuần chỉ xem - không tải.
-  const { data: batchSolves, refetch: refetchSolves } = useFetch(() => (canPlan ? getCuttingBatchSolves() : Promise.resolve([])), [canPlan])
+  const { data: batchSolves, refetch: refetchSolves } = useFetch(() => (canPlan && !isAdminActing ? getCuttingBatchSolves() : Promise.resolve([])), [canPlan, isAdminActing])
   // Luồng mới 08/12/2026: lệnh đổi xưởng - KHSX bấm "Đã kiểm" phương án cắt (cộng vào số đỏ Tối ưu cắt sắt).
+  // Admin làm thay vẫn phải TẢI danh sách này (khung "Đã kiểm" ở Tối ưu cắt sắt dùng nó) - chỉ không cộng vào số đỏ (QA review 22/12).
   const { data: recheckPending, refetch: refetchRecheck } = useFetch(() => (canPlan ? getCuttingRecheckPending() : Promise.resolve([])), [canPlan])
-  const batchCount = !canPlan ? 0 : (batchSolves ?? []).filter((s) => s.invoiceReadiness?.ready === true).length + (recheckPending?.length ?? 0)
+  const batchCount = !canPlan || isAdminActing ? 0 : (batchSolves ?? []).filter((s) => s.invoiceReadiness?.ready === true).length + (recheckPending?.length ?? 0)
   // Mỗi lần CHUYỂN sang màn đó / rời màn thì tải lại số đỏ (tạo lệnh, trả lại xong thì số phải giảm).
   const prevPageRef = useRef(activePage)
   useEffect(() => {
@@ -59,7 +62,8 @@ export default function ProductionPlanApp({ onBack }: Props) {
   // chờ KHSX review; 'lenh-sx' đổi khoá theo ĐÚNG role hiện đang xem (Boss ghé qua trang này vẫn
   // thấy PI WAITING_BOSS, khác KHSX thấy PI REJECTED cần sửa gửi lại - mirror đúng nhánh isBoss đã
   // có sẵn ở label dòng dưới).
-  const { counts: workQueue } = useWorkQueue()
+  const { counts: workQueueRaw } = useWorkQueue()
+  const workQueue = isAdminActing ? ({} as typeof workQueueRaw) : workQueueRaw
 
   // Nhóm menu (rà giao diện 11/12/2026, B-07): giữ nguyên thứ tự + nhãn từng mục, chỉ thêm tiêu đề nhóm.
   const item = (id: Page, label: string, icon: React.ReactNode, badge?: number) => ({ id, label, icon, badge })
@@ -108,7 +112,9 @@ export default function ProductionPlanApp({ onBack }: Props) {
       activeId={activePage}
       onSelect={(id) => setActivePage(id as Page)}
       onBack={onBack}
-      roleLabel="Kế hoạch SX"
+      backLabel={backLabel}
+      topSlot={topSlot}
+      roleLabel={isAdminActing ? 'Quản trị viên (làm thay)' : 'Kế hoạch SX'}
     >
       {content}
     </AppShell>

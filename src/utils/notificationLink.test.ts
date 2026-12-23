@@ -107,3 +107,42 @@ describe('mở thẳng đúng mục + chọn đích theo quyền (mục 29.3)', 
     expect(canOpenModule(purchaser, 'production')).toBe(false)
   })
 })
+
+describe('Admin tạo đơn / lệnh SX hộ - link thông báo (22/12/2026)', () => {
+  const admin = { role: 'ADMIN' } as never
+  const khsx = { role: 'USER', isProductPlanner: true } as never
+  const boss = { role: 'BOSS' } as never
+  const cutLink = {
+    module: 'production',
+    page: 'toi-uu-cat-sat',
+    alternatives: [{ module: 'production_plan', page: 'gom-cat', params: { tab: 'results' } }],
+  }
+  const cutNotification = { entityType: null, entityId: null, link: cutLink }
+
+  it('MỚI: Admin mở được production_plan và sales', () => {
+    expect(canOpenModule(admin, 'production_plan')).toBe(true)
+    expect(canOpenModule(admin, 'sales')).toBe(true)
+  })
+
+  it('MỚI: Admin + tin tính cắt -> ra link thay thế production_plan/gom-cat, không "không với tới"', () => {
+    expect(resolveNotificationUrl(cutNotification, admin)).toBe('/?m=production_plan&p=gom-cat&tab=results')
+    expect(isLinkUnreachable(cutNotification, admin)).toBe(false)
+  })
+
+  it('KHÔNG ĐỔI: Admin vẫn mở admin, không mở production / purchasing', () => {
+    expect(canOpenModule(admin, 'admin')).toBe(true)
+    expect(canOpenModule(admin, 'production')).toBe(false)
+    expect(canOpenModule(admin, 'purchasing')).toBe(false)
+  })
+
+  it('KHÔNG ĐỔI: Admin + link purchasing không có link thay thế -> không với tới', () => {
+    const n = { entityType: null, entityId: null, link: { module: 'purchasing', page: 'de-xuat' } }
+    expect(resolveNotificationUrl(n, admin)).toBeNull()
+    expect(isLinkUnreachable(n, admin)).toBe(true)
+  })
+
+  it('KHÔNG ĐỔI: KHSX + tin tính cắt -> production_plan/gom-cat; Giám đốc -> link chính', () => {
+    expect(resolveNotificationUrl(cutNotification, khsx)).toBe('/?m=production_plan&p=gom-cat&tab=results')
+    expect(resolveNotificationUrl(cutNotification, boss)).toBe('/?m=production&p=toi-uu-cat-sat')
+  })
+})

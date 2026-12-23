@@ -29,6 +29,7 @@ import { BossPageHeader, InfoNote, TONE, num, mutedText, wrapText } from '../Bos
 import PhieuXuatPage from './PhieuXuatPage'
 import { IssueSlipCartProvider } from './IssueSlipCart'
 import { printIssueSlip } from './printIssueSlip'
+import { normalizeIssueInput } from './issueQtyModel'
 
 const th: React.CSSProperties = { padding: '8px 12px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', textAlign: 'left', whiteSpace: 'nowrap' }
 const td: React.CSSProperties = { padding: '8px 12px', fontSize: 13, verticalAlign: 'middle' }
@@ -65,8 +66,11 @@ export default function KhoVatTuKemDanPage() {
 function DemandCard({ demand, onDone }: { demand: WeavingMaterialDemand; onDone: () => void }) {
   const keyOf = (l: WeavingMaterialDemand['lines'][number]) => `${l.productionOrderId}:${l.pieceId}:${l.materialId}`
   const [qty, setQty] = useState<Record<string, string>>(() =>
-    Object.fromEntries(demand.lines.map(l => [keyOf(l), fmt(l.remainingQty)])),
+    // Hàng đếm (22/12/2026): số gợi ý làm tròn lên (BE cho cấp tới ceil phần còn lại), ô chỉ nhận số nguyên.
+    Object.fromEntries(demand.lines.map(l => [keyOf(l), fmt(l.countable ? Math.ceil(Number(fmt(l.remainingQty))) : l.remainingQty)])),
   )
+  const setQtyOf = (l: WeavingMaterialDemand['lines'][number], v: string) =>
+    setQty(p => ({ ...p, [keyOf(l)]: l.countable ? (normalizeIssueInput(v, { countable: true }) ?? p[keyOf(l)] ?? '') : v }))
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [created, setCreated] = useState<IssueSlip | null>(null)
@@ -130,9 +134,9 @@ function DemandCard({ demand, onDone }: { demand: WeavingMaterialDemand; onDone:
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 12, fontWeight: 600, color: 'var(--text2)' }}>
                   <span style={{ whiteSpace: 'nowrap' }}>Cấp lần này</span>
                   <input
-                    type="number" min={0} step="any" inputMode="decimal"
+                    type="number" min={0} step={l.countable ? 1 : 'any'} inputMode={l.countable ? 'numeric' : 'decimal'}
                     value={qty[keyOf(l)] ?? ''}
-                    onChange={e => setQty(p => ({ ...p, [keyOf(l)]: e.target.value }))}
+                    onChange={e => setQtyOf(l, e.target.value)}
                     aria-label={`Cấp ${l.materialCode} cho ${l.pieceName}`}
                     style={{ width: 110, minWidth: 96, height: 44, boxSizing: 'border-box', padding: '4px 8px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 14, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)', ...num }}
                   />
@@ -163,9 +167,9 @@ function DemandCard({ demand, onDone }: { demand: WeavingMaterialDemand; onDone:
                 <td style={{ ...td, textAlign: 'right', color: l.onHandQty < l.remainingQty ? 'var(--fg-dc2626)' : 'var(--text2)', ...num }}>{fmtQty(l.onHandQty)}</td>
                 <td style={{ ...td, textAlign: 'right' }}>
                   <input
-                    type="number" min={0} step="any"
+                    type="number" min={0} step={l.countable ? 1 : 'any'}
                     value={qty[keyOf(l)] ?? ''}
-                    onChange={e => setQty(p => ({ ...p, [keyOf(l)]: e.target.value }))}
+                    onChange={e => setQtyOf(l, e.target.value)}
                     aria-label={`Cấp ${l.materialCode} cho ${l.pieceName}`}
                     style={{ width: 90, padding: '6px 8px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)' }}
                   />

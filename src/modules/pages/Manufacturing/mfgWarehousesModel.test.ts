@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cachGhiChieuDai, docChieuDaiCay, laSatCay, lyDoKhoaSuaTon, quyenTrenKho, tachDongTheoO, thongKeTheKho, type QuantRow } from './mfgWarehousesModel'
+import { cachGhiChieuDai, cauTonMoiLe, docChieuDaiCay, dongTonKhopTonLe, khoaOTon, laSatCay, lyDoKhoaSuaTon, quyenTrenKho, tachDongTheoO, thongKeTheKho, tonLeCuaKho, type QuantRow, type StockItem } from './mfgWarehousesModel'
 
 const q = (stockLengthMm: number, qty: number, spec = ''): QuantRow => ({ materialId: '1', warehouseId: '9', stockLengthMm, qty, availableQty: qty, spec })
 
@@ -84,5 +84,30 @@ describe('lyDoKhoaSuaTon', () => {
   it('vật tư không có nhóm thì không cần danh sách nhóm', () => {
     expect(lyDoKhoaSuaTon({ materialGroupId: null }, 'loi')).toBeNull()
     expect(lyDoKhoaSuaTon(undefined, 'loi')).toBeNull()
+  })
+})
+
+describe('tồn lẻ hàng đếm (22/12/2026)', () => {
+  const item = (materialId: number, stockLengthMm: number | null, bucketSpec = ''): StockItem =>
+    ({ materialId, code: 'X', name: 'X', unit: 'Cái', spec: null, groupName: '—', stockLengthMm, bucketSpec, qty: 2.5, availableQty: 2.5 })
+
+  it('tonLeCuaKho chỉ giữ dòng của kho đang xem', () => {
+    const rows = [{ warehouseId: '1' }, { warehouseId: '2' }, { warehouseId: '1' }]
+    expect(tonLeCuaKho(rows, 1)).toHaveLength(2)
+    expect(tonLeCuaKho(null, 1)).toEqual([])
+  })
+  it('khoaOTon coi null = 0 và quy cách trống', () => {
+    expect(khoaOTon(5, null, undefined)).toBe(khoaOTon('5', 0, ''))
+  })
+  it('dongTonKhopTonLe ghép đúng ô vật tư + chiều dài + quy cách', () => {
+    const items = [item(7, null), item(7, 6000), item(8, 0, '10x29')]
+    expect(dongTonKhopTonLe(items, { materialId: '8', stockLengthMm: 0, spec: '10x29' })).toBe(items[2])
+    expect(dongTonKhopTonLe(items, { materialId: '7', stockLengthMm: 0, spec: '' })).toBe(items[0])
+    expect(dongTonKhopTonLe(items, { materialId: '9', stockLengthMm: 0, spec: '' })).toBeNull()
+  })
+  it('cauTonMoiLe: hàng đếm chỉnh về 17,5 bị chặn; về 17 qua; kg 12,3 qua; chưa biết cờ thì để BE chặn', () => {
+    expect(cauTonMoiLe(true, 17.5, 'Con')).toContain('phải là số nguyên')
+    expect(cauTonMoiLe(true, 17, 'Con')).toBeNull()
+    expect(cauTonMoiLe(false, 12.3, 'Kg')).toBeNull()
   })
 })

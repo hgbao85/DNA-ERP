@@ -39,6 +39,9 @@ export interface BossMaterialDueRow {
   materialName: string
   unit: string
   remainingQty: number
+  /** Vật tư đếm + tổng còn thiếu của cả vật tư (chưa làm tròn). BE cũ thiếu field. */
+  roundUp?: boolean
+  materialRemainingTotal?: number
   lenhCode: string
   deadline: string
   daysLeft: number

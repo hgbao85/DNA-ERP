@@ -39,6 +39,8 @@ export interface MaterialShortageRow {
   /** Ngày đầu tiên thiếu; null = không thiếu. */
   firstShortDay: string | null;
   shortQty: number;
+  /** Vật tư đếm (làm tròn lên khi hiện số thiếu của dòng tổng); false với sắt cây và hai pool tồn chung. BE cũ thiếu field. */
+  roundUp?: boolean;
   timeline: MaterialShortageTimelinePoint[];
   lenhs: MaterialShortageLenh[];
   /**

@@ -41,9 +41,11 @@ export default function BusinessDataPage() {
       <BossPageHeader title="Module nghiệp vụ" />
       <details style={{ fontSize: 13, color: 'var(--text2)', margin: '0 0 var(--space-4)', maxWidth: 760 }}>
         <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách làm</summary>
-        <div style={{ marginTop: 6 }}>
-          Tra cứu tổng hợp dữ liệu các phân hệ nghiệp vụ — chỉ xem, không duyệt/thao tác tại đây. Việc duyệt/xử lý thuộc đúng phân hệ nghiệp vụ tương ứng.
-        </div>
+        <ul style={{ margin: '6px 0 0', paddingLeft: 20, display: 'grid', gap: 4 }}>
+          <li>Màn này chỉ để xem tổng hợp dữ liệu các phân hệ nghiệp vụ, không duyệt hay thao tác tại đây.</li>
+          <li>Muốn tạo / sửa đơn hàng, hoặc tạo lệnh sản xuất thay Kinh doanh / Kế hoạch sản xuất: mở nhóm menu &ldquo;Làm thay nghiệp vụ&rdquo;.</li>
+          <li>Việc duyệt vẫn do Giám đốc.</li>
+        </ul>
       </details>
 
       <div

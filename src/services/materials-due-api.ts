@@ -49,6 +49,10 @@ export interface MaterialsDueRow {
   receivedQty: number;
   /** orderQty − receivedQty (luôn > 0: dòng đủ rồi không có trong danh sách). */
   remainingQty: number;
+  /** Vật tư tính theo đơn vị đếm (làm tròn lên khi hiện tổng); sắt cây luôn false. BE cũ thiếu field. */
+  roundUp?: boolean;
+  /** Tổng số còn thiếu của cả vật tư (cùng quy cách, cùng đơn đặt hàng) - chưa làm tròn; FE làm tròn lên khi `roundUp`. */
+  materialRemainingTotal?: number;
   /** Trạng thái dòng mua: NEW / QUOTING / SUBMITTED = chưa đặt NCC; PURCHASING = đã đặt, chờ hàng về. */
   purchaseStatus: 'NEW' | 'QUOTING' | 'SUBMITTED' | 'PURCHASING';
   /** Hạn chót của dòng = hạn sớm nhất trong `skus` (null = không SKU nào có hạn). */

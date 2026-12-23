@@ -133,7 +133,8 @@ export const adminGroup: GuideGroup = {
             ['Tab "Tồn kho"', 'Mã vật tư / Tên / Nhóm / Quy cách / ĐVT / Tồn / Khả dụng.', 'Các kho Phôi, Hàn, Sơn có thêm cột "Chiều dài" theo cỡ cây. Sao chép vật tư Sắt sang kho khác thì không nhập tồn ban đầu ở đó, nhập ở "Sửa tồn".'],
             ['Tab "Lịch sử Nhập/Xuất"', 'Mọi lần nhập, xuất, điều chỉnh của kho.', 'Dòng điều chỉnh / kiểm kê hiện "Người sửa: <tên>" ở cột Ghi chú; dòng tồn đầu kỳ do hệ thống ghi thì hiện "Người sửa: —".'],
             ['"Thêm vật tư" / "Sao chép vật tư từ kho khác"', 'Đưa vật tư vào kho mới mà không phải khai lại danh mục từ đầu.', '—'],
-            ['Con số ở cột "Tồn" (gạch chân chấm)', 'Sửa nhanh số tồn: bấm vào số, nhập số mới và xác nhận.', 'Hệ thống ghi một bút toán điều chỉnh vào lịch sử kho. Kho ảo của hệ thống thì không sửa được. Vật tư Sắt: hộp xác nhận có ô "Chiều dài cây (mm)" để chọn tồn thuộc cây nào; dòng đã có ô chiều dài thì sửa đúng ô đó.'],
+            ['Con số ở cột "Tồn" (gạch chân chấm)', 'Sửa nhanh số tồn: bấm vào số, nhập số mới và xác nhận.', 'Hệ thống ghi một bút toán điều chỉnh vào lịch sử kho. Kho ảo của hệ thống thì không sửa được. Vật tư Sắt: hộp xác nhận có ô "Chiều dài cây (mm)" để chọn tồn thuộc cây nào; dòng đã có ô chiều dài thì sửa đúng ô đó. Hàng tính theo cái, tấm, gói… (đơn vị đếm) thì số tồn mới phải là số nguyên.'],
+            ['Dòng vàng "N dòng tồn lẻ cần kiểm đếm" (tab "Tồn kho")', 'Các dòng hàng tính theo đơn vị đếm mà tồn đang lẻ (vd 17,24 cái), thường do số cũ trước khi áp quy định số nguyên.', 'Đếm lại hàng thật rồi bấm "Chỉnh về N" (hoặc bấm vào số tồn) để chỉnh về số nguyên. Tồn còn lẻ thì phần lẻ không xuất được.'],
             ['"Xoá kho"', 'Xoá một kho phụ không còn dùng.', 'Chỉ hiện với kho không nằm trong 7 kho cố định và các kho ảo. Không hoàn tác được.'],
           ],
         },
@@ -361,6 +362,45 @@ export const adminGroup: GuideGroup = {
       sourceRefs: ['src/modules/pages/Admin/businessData/CuttingProposalsPage.tsx'],
     },
     {
+      id: 'admin-lam-thay-nghiep-vu',
+      title: '"Làm thay nghiệp vụ" — tạo đơn hàng, tạo lệnh sản xuất thay Kinh doanh / Kế hoạch sản xuất',
+      roles: ['admin'],
+      purpose: 'Khi cần, Quản trị viên tạo đơn hàng và lệnh sản xuất ngay bằng tài khoản Quản trị, không phải đăng nhập tài khoản Kinh doanh hay Kế hoạch sản xuất. Admin dùng đúng màn của hai phân hệ đó, không có màn riêng.',
+      preconditions: ['Mọi tài khoản Quản trị đều có quyền này, không cần bật thêm.'],
+      tables: [
+        {
+          title: 'Admin làm thay được việc gì',
+          columns: ['Việc', 'Admin làm thay', 'Người làm chính'],
+          rows: [
+            ['Tạo, sửa, huỷ đơn hàng', 'Được', 'Kinh doanh'],
+            ['Tạo lệnh từ phương án cắt (gộp nhiều SKU hoặc cắt riêng 1 SKU), điền số LSX, chọn kho thành phẩm, "Gửi Sếp", "Trả lệnh về"', 'Được', 'Kế hoạch sản xuất'],
+            ['"Tính lại theo xưởng", "Trả lại" phương án cắt, bấm "Đã kiểm" sau khi đổi xưởng', 'Được', 'Kế hoạch sản xuất'],
+            ['Tính phương án cắt sắt ở "Tối ưu cắt sắt"', 'Không', 'Quản lý sản xuất'],
+            ['Duyệt hoặc trả lại lệnh', 'Không', 'Giám đốc'],
+          ],
+        },
+      ],
+      steps: [
+        'Ở menu Quản trị, mở nhóm "Làm thay nghiệp vụ": chọn "Bán hàng" để làm việc của Kinh doanh, chọn "Kế hoạch sản xuất" để làm việc của Kế hoạch sản xuất.',
+        'Khi đang làm thay, thanh trên hiện "Đang làm thay bằng tài khoản Quản trị". Tải lại trang thì vẫn ở phân hệ đang làm.',
+        'Xong việc, bấm "Về Quản trị" ở thanh trên (hoặc nút ở đầu menu).',
+        'Cách làm từng bước: khi đang ở phân hệ "Bán hàng" hoặc "Kế hoạch sản xuất", bấm nút "?" ở thanh trên để mở hướng dẫn chung, mở nhóm bài ở mục "Dành cho bạn", kéo xuống cuối danh sách rồi chọn bài "Admin làm thay Bán hàng (Kinh doanh)" hoặc "Admin làm thay Kế hoạch sản xuất (tạo lệnh sản xuất)"; hoặc gõ "làm thay" vào ô tìm (Ctrl K).',
+      ],
+      stepsStyle: 'bullets',
+      result: 'Đơn hàng và lệnh đi đúng luồng như khi Kinh doanh / Kế hoạch sản xuất làm; lệnh vẫn phải chờ Giám đốc duyệt. Nhật ký hoạt động ghi tài khoản Quản trị là người làm.',
+      warnings: [
+        'Chỉ hai phân hệ "Bán hàng" và "Kế hoạch sản xuất" mở được từ Quản trị; các phân hệ khác Admin không vào.',
+        'Hệ thống không gửi thêm tin vì Admin làm thay. Giám đốc duyệt hay trả lại lệnh thì Kế hoạch sản xuất vẫn nhận tin như cũ.',
+        'Không gán cùng lúc vai Quản trị và Giám đốc cho một tài khoản: tài khoản đó sẽ tự duyệt được lệnh mình vừa gửi.',
+      ],
+      tags: ['làm thay', 'làm thay nghiệp vụ', 'tạo đơn hộ', 'tạo lệnh hộ', 'về quản trị', 'admin tạo đơn', 'admin tạo lệnh'],
+      sourceRefs: [
+        'src/modules/pages/Admin/AdminApp.tsx',
+        'src/components/moduleSelectorAccess.ts',
+        'src/components/shell/AdminActingChip.tsx',
+      ],
+    },
+    {
       id: 'admin-ton-chung',
       title: 'Công thức quy đổi — bật "Theo tồn chung" và nút "Tính mua tồn chung"',
       roles: ['admin'],
@@ -447,6 +487,7 @@ export const adminGroup: GuideGroup = {
       warnings: [
         'Đừng dựa vào "Nhật ký hoạt động" làm bằng chứng pháp lý/kiểm toán chính thức — nó không đầy đủ và không đồng bộ đa thiết bị.',
         '"Cấu hình hệ thống": các trường thông tin công ty (tên, địa chỉ, điện thoại, email, mã số thuế, đơn vị tiền tệ) chỉ mang tính hiển thị tham khảo. Ô "Địa chỉ ERP dùng cho tem QR" (nếu còn hiện) không còn cần điền — xem bài riêng. Nhóm "Máy cắt" cũng có tác dụng thật, chia 3 khung: "Theo máy" (máy mặc định MC Laser / MC Tự động và thông số riêng từng máy: lưỡi cắt, tề đầu — MC Tự động mặc định 10 mm —, hệ số bó, số cây cắt tay tối đa, số cỡ đoạn tối đa mỗi kiểu cắt, bảng số cây/bó theo quy cách), "Theo xưởng" (số cỡ đoạn tối đa trên 1 cây, máy cắt bắt buộc) và "Bộ giải và gộp đơn" (cây chuẩn, cây đặt riêng, hao hụt, dư, thời gian giải tối đa, gộp đơn); màn Tối ưu cắt sắt đọc các thông số này. Ô nào nhập sai sẽ báo đỏ ngay dưới ô đó; lời giải thích dài của từng ô bấm "Xem thêm" mới mở. Hao hụt chỉ tính khúc thừa cuối cây (cùi), tề đầu/lưỡi cắt/đoạn dư không tính. Dải cây đặt riêng mặc định 4000–6500 mm, bộ giải dò từ cây chuẩn ra hai phía và lấy chiều dài đầu tiên đạt ngưỡng (gần cây chuẩn nhất). Khối "Số cỡ đoạn tối đa trên 1 cây theo xưởng" (số nguyên 1–10, để trống = không giới hạn riêng): bộ giải giữ cây chuẩn (và chiều dài đang có trong kho) trước, nới số cỡ trước; chỉ khi vẫn không đạt mới dò cây đặt riêng, ghi lý do ở dòng loại sắt; áp khi KHSX chọn xưởng lúc Tính. Khối "Máy cắt bắt buộc theo xưởng" (Không bắt buộc / MC Laser / MC Tự động): xưởng có máy bắt buộc thì mọi lượt tính dùng máy đó, KHSX không đổi được (mặc định Phước An = MC Tự động). Trong thông số MC Tự động, khối "Số cây/bó theo quy cách" (mỗi dòng 1 mã V20 / H13-26 / FI19 và các số cây/bó, dưới mã có chữ giải nghĩa như "Vuông 20", "Hộp 13×26", "Phi 19"; bảng có dữ liệu thì ô "Hệ số bó" chung bị khoá vì không dùng tới, xoá hết bảng = dùng lại "Hệ số bó" chung): quy cách ngoài bảng thì không tính được với MC Tự động (KHSX bấm Tính sẽ được báo, hỏi Sếp số cây/bó rồi thêm vào bảng). Thông số MC Laser có ô "Đoạn cuối tối thiểu" (mặc định 100 mm, 0 = tắt): nhát cắt cuối của máy laze phải ra 1 đoạn dài hơn số này, tính cả cùi - bộ giải chỉ xếp kiểu cắt laze thoả luật này. Ô gộp đơn (trong khung "Bộ giải và gộp đơn") là tối đa bao nhiêu SKU mỗi lệnh gộp (mặc định 2, nghiệp vụ chốt 08/12/2026 là 3) - luật này chặn khi tính và khi tạo lệnh. Ràng buộc mốc cần sắt cách nhau tối đa N ngày đã bỏ hẳn từ 08/12/2026 (thôi chặn từ 24/11), không còn ô cấu hình.',
+        '"Cấu hình hệ thống" có tab "Mua hàng & kho" với khối "Đơn vị đếm" (mặc định Cái, Con, Tấm, Thùng, Bộ, Cuộn, Cây, Tờ, Nhãn, Hộp, Lon, Chân, Đôi, Can, Dây, Bình, Hũ, Đoạn, Gói). Nhập các đơn vị cách nhau dấu phẩy rồi bấm "Lưu thay đổi". Vật tư có đơn vị nằm trong danh sách được làm tròn lên số nguyên khi mua, nhận và xuất; kg, lít, mét, mm giữ số lẻ; sắt cây theo cách tính riêng. Mỗi đơn vị tối đa 20 ký tự, tối đa 60 đơn vị; danh sách để trống thì không vật tư nào tự làm tròn. Đổi danh sách có hiệu lực sau chừng nửa phút. Trong Danh mục > Vật tư, ô "Làm tròn khi mua" được ưu tiên hơn danh sách: để trống = theo danh sách đơn vị đếm, chọn "Ép làm tròn LÊN" hoặc "Ép GIỮ số thập phân" để đè lên cho riêng vật tư đó. Gõ đơn vị của vật tư cho đúng chữ (có dấu) như trong danh sách, ví dụ "Cái" chứ không phải "Cai".',
         '"Kiểm tra dữ liệu" có "Bản đồ luồng" các bước (Định mức, Đơn hàng, Cắt sắt, Sếp duyệt, Mua hàng, Tồn kho... đến Đóng gói, giao) ngay trên danh sách. Bấm vào một ga (hoặc một chip ở dòng "Cần gọi") để mở bảng chi tiết: bước nhận từ đâu và chuyển tới đâu, xu hướng 7 ngày, từng phép kiểm kèm số dòng. Bấm "Lọc … phép kiểm bên dưới" trong bảng để chỉ xem các phép kiểm của bước đó; bấm "Bỏ lọc" để xem đủ. Nút "Toàn màn hình" phóng bản đồ ra cả màn hình (bấm Esc để đóng bảng chi tiết, Esc lần nữa để thu nhỏ); bản đồ dùng được cả trên điện thoại.',
         'Màu từng ga trên bản đồ: Đỏ = có lỗi mức Cao; Vàng = có lỗi mức Trung bình / Thấp hoặc phép kiểm bị lỗi khi chạy; Xanh = đã kiểm ở lượt gần nhất, không thấy lỗi; Xám = chưa có phép kiểm, phép kiểm chưa chạy hoặc số liệu cũ (lỡ một lượt kiểm). Xám KHÔNG có nghĩa là ổn. Dòng mới phát sinh không đổi màu ga. Tàu chạy trên đường ray là luồng đang được giám sát (đường chấm = bước chưa giám sát); nút "Chuyển động: bật / tắt" ở thanh dưới tắt các hiệu ứng chạy (tàu, sóng, tia quét), máy đang bật "giảm chuyển động" thì luôn tắt.',
       ],

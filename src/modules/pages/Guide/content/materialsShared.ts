@@ -82,7 +82,7 @@ const bangVatTu: GuideArticle = {
         ['Tồn kho', 'Số đang có thật trong kho ở cột "Kho".', 'Số đỏ = bằng 0 hoặc âm.'],
         ['Khả dụng', 'Số còn dùng được.', 'Bằng Tồn kho trừ phần đã giữ chỗ cho một lệnh cắt sắt hoặc một phiếu chuyển kho đang chờ.'],
         ['Nhân viên mua hàng', 'Người chịu trách nhiệm mua vật tư này.', 'Dấu "—" = chưa giao cho ai.'],
-        ['% hao hụt', 'Phần cộng thêm khi hệ thống tính số cần mua.', '"1.5% · mua" = mua dư 1,5%. Thêm "· làm tròn" hoặc "· giữ lẻ" = vật tư đang bị ép cách làm tròn riêng. "—" = không cộng gì.'],
+        ['% hao hụt', 'Phần cộng thêm khi hệ thống tính số cần mua.', '"1.5% · mua" = mua dư 1,5%. Thêm "· làm tròn" hoặc "· giữ lẻ" = vật tư đang bị ép cách làm tròn riêng. "· làm tròn (theo đơn vị)" = ô Làm tròn khi mua để trống và đơn vị của vật tư nằm trong danh sách đơn vị đếm nên được làm tròn lên. "—" = không cộng gì.'],
         ['Thao tác', 'Sửa và xoá.', 'Bút chì = sửa, thùng rác = xoá.'],
       ],
     },
@@ -135,7 +135,7 @@ const themVatTu: GuideArticle = {
         ['Tồn kho ban đầu', 'Không', 'Chỉ hiện sau khi đã chọn Kho, chỉ có lúc tạo mới, và chỉ khi bạn được nhập tồn cho kho đó: Admin / Giám đốc nhập được mọi kho, thủ kho chỉ nhập được đúng kho mình phụ trách. Kho khác thì ô này thay bằng câu nhắc. Điền số đang có sẵn ngoài thực tế; để trống nếu chưa có. Được ghi vào lịch sử kho như một lần nhập "tồn ban đầu".', '120'],
         ['Nhân viên mua hàng', 'Không', 'Người sẽ mua vật tư này. Danh sách chỉ gồm tài khoản có chức năng Mua hàng.', '—'],
         ['% dự trù hao hụt khi mua', 'Không', 'Phần mua dư để bù rách, hỏng, thất thoát. Không hiện với Sắt nhóm con "Phần mềm".', '1.5'],
-        ['Làm tròn khi mua', 'Không', 'Để trống = theo quy tắc sẵn có của loại vật tư. Không hiện với Sắt nhóm con "Phần mềm".', 'Ép làm tròn LÊN số nguyên'],
+        ['Làm tròn khi mua', 'Không', 'Để trống = theo danh sách đơn vị đếm ở Cấu hình hệ thống (cái, cuộn, tấm, gói… làm tròn lên; kg, lít, m giữ số lẻ). Không hiện với Sắt nhóm con "Phần mềm".', 'Ép làm tròn LÊN số nguyên'],
         ['Ảnh vật tư', 'Không', 'Ảnh minh hoạ. Chỉ thật sự tải lên khi bấm Lưu, nên bấm Hủy giữa chừng không để lại gì.', '—'],
       ],
       note: 'Tiền tố mã theo nhóm: Sắt = SAT · Dây = DAY · Đinh = DINH · Tán rút = TR · Nút nhựa = NN · Vật tư khác = VTK · chưa chọn nhóm = VT.',
@@ -277,7 +277,7 @@ const haoHut: GuideArticle = {
       title: 'Ví dụ tính',
       columns: ['Vật tư', 'Số cần', 'Tồn khả dụng', '% hao hụt', 'Làm tròn', 'Cần mua'],
       rows: [
-        ['Đinh F 10 đen', '48 cây', '0', '1,5%', 'Mặc định (giữ số thập phân)', '48,72 cây'],
+        ['Đinh F 10 đen', '48 cây', '0', '1,5%', 'Mặc định (cây là đơn vị đếm)', '48,72 cây cho lệnh; gom vào đơn đặt nhà cung cấp thì tổng làm tròn lên (vd 49 cây)'],
         ['Sơn đen', '100 kg', '50 kg', '1,5%', 'Mặc định (giữ số thập phân)', '101,5 − 50 = 51,5 kg'],
         ['Dây đen', '6 kg', '2 kg', '0%', 'Mặc định (giữ số thập phân)', '4 kg'],
         ['Sắt phi', '1 cuộn', '0', '1%', 'Mặc định (làm tròn lên)', '1,01 → 2 cuộn'],
@@ -299,9 +299,9 @@ const haoHut: GuideArticle = {
       title: 'Ba lựa chọn "Làm tròn khi mua"',
       columns: ['Lựa chọn', 'Kết quả', 'Dùng khi'],
       rows: [
-        ['Để trống (mặc định)', 'Vật tư tiêu hao và phụ kiện (dây, đinh, nút, sơn, bao bì...) GIỮ số thập phân. Sắt "Tự tính" và "Vật tư thành phẩm" LÀM TRÒN LÊN số nguyên.', 'Hầu hết trường hợp.'],
-        ['Ép làm tròn LÊN số nguyên', 'Số cần mua luôn được làm tròn lên.', 'Thứ không mua lẻ được dù thuộc loại mặc định giữ thập phân. VD đinh, vít, nút bán theo con.'],
-        ['Ép GIỮ số thập phân', 'Số cần mua giữ nguyên phần lẻ.', 'Thứ thuộc loại mặc định làm tròn nhưng thực tế mua lẻ được. VD tấm sắt la (đang được đặt như vậy).'],
+        ['Để trống (mặc định)', 'Số cần mua của từng lệnh: Sắt "Tự tính" và "Vật tư thành phẩm" làm tròn lên ngay; vật tư khác giữ số lẻ. Vật tư có đơn vị nằm trong danh sách đơn vị đếm (cái, cuộn, tấm, gói…) được làm tròn lên 1 lần khi gom các lệnh vào đơn đặt nhà cung cấp, và phải nhận / xuất / chỉnh tồn bằng số nguyên. Kg, lít, m giữ số lẻ ở mọi bước.', 'Hầu hết trường hợp.'],
+        ['Ép làm tròn LÊN số nguyên', 'Số cần mua của từng lệnh làm tròn lên ngay; vật tư được tính như hàng đếm (nhận / xuất số nguyên) dù đơn vị không có trong danh sách.', 'Đơn vị chưa có trong danh sách đơn vị đếm nhưng không mua lẻ được, hoặc muốn mỗi lệnh mua tròn riêng.'],
+        ['Ép GIỮ số thập phân', 'Giữ số lẻ ở mọi bước: không làm tròn khi gom đơn, nhận / xuất được số lẻ.', 'Đơn vị đếm nhưng thực tế mua / dùng lẻ được. VD tấm sắt la (đang được đặt như vậy).'],
       ],
     },
   ],
@@ -315,14 +315,14 @@ const haoHut: GuideArticle = {
   result: 'Đề xuất mua sinh ra sau khi lưu sẽ dùng % và cách làm tròn mới. Mua hàng thấy % này ở cột "Hao hụt" (dạng +1.5%) và số "Cần mua" đã cộng sẵn.',
   warnings: [
     'Sắt nhóm con "Phần mềm" KHÔNG có hai ô này: số cây cần mua do phần mềm tính phương án cắt quyết định; mức hao hụt khi cắt là mức chung của công ty, đợt nào cần cao hơn thì Kế hoạch sản xuất xin ở màn "Tối ưu cắt sắt".',
-    'Thay đổi chỉ áp cho các đề xuất mua sinh ra SAU khi lưu. Đề xuất đã có giữ nguyên con số cũ.',
+    'Thay đổi chỉ áp cho các đề xuất mua sinh ra SAU khi lưu. Đề xuất đã có giữ nguyên con số cũ. Riêng phần làm tròn khi gom đơn đặt nhà cung cấp chưa ký và luật nhận / xuất số nguyên áp ngay sau khi lưu.',
     'Mua hàng không cần tự cộng thêm hao hụt nữa — nếu họ vẫn cộng tay thì sẽ thành cộng hai lần. Báo cho bộ phận Mua hàng khi đổi % của nhóm vật tư lớn.',
   ],
   commonErrors: [
     { issue: 'Cột "% hao hụt" hiện "—" dù đã nhập', cause: 'Vật tư là Sắt nhóm con "Phần mềm" — hệ thống luôn bỏ % của loại này.', fix: 'Đúng thiết kế. Nếu vật tư thật ra không phải sắt cây, sửa lại Nhóm con Sắt.' },
-    { issue: 'Số "Cần mua" bên Mua hàng ra lẻ (48,72) trong khi phải mua nguyên', cause: 'Vật tư thuộc loại mặc định giữ số thập phân.', fix: 'Mở vật tư, chọn "Ép làm tròn LÊN số nguyên" ở ô Làm tròn khi mua.' },
+    { issue: 'Số "Cần mua" bên Mua hàng ra lẻ (48,72) trong khi phải mua nguyên', cause: 'Đó là số của từng lệnh. Hàng đếm chỉ làm tròn lên khi gom vào đơn đặt nhà cung cấp (đơn có dòng "Tổng …: N (làm tròn lên +x)").', fix: 'Không cần sửa. Nếu tổng của đơn vẫn lẻ: đơn vị của vật tư chưa có trong danh sách đơn vị đếm - thêm ở Cấu hình hệ thống › "Mua hàng & kho", hoặc chọn "Ép làm tròn LÊN số nguyên" ở ô Làm tròn khi mua.' },
   ],
-  tags: ['hao hụt', '% dự trù hao hụt', 'làm tròn khi mua', 'cần mua', 'mua dư', 'công thức'],
+  tags: ['hao hụt', '% dự trù hao hụt', 'làm tròn khi mua', 'đơn vị đếm', 'cần mua', 'mua dư', 'công thức'],
   sourceRefs: ['src/modules/pages/Admin/masterData/MaterialsPage.tsx', 'DNA-ERP-BE/docs/changelog-2026-10-10-hao-hut-mua-hang-that.html'],
 };
 
