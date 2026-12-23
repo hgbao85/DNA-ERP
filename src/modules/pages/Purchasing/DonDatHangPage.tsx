@@ -5,6 +5,7 @@ import { useAuth } from '../../../context/AuthContext'
 import { canWritePurchasing } from '../../../utils/writeAccess'
 import { useFetch } from '../../../hooks/useFetch'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
+import { useWarehouseName } from '../../../hooks/useWarehouseName'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { getMaterials, uploadDocument } from '../../../services/api'
 import { getSupplierOrders, type SupplierOrder, type SupplierOrderItem } from '../../../services/supplier-orders-api'
@@ -68,6 +69,7 @@ export default function DonDatHangPage() {
   // 01/12/2026: Giám đốc thuần chỉ xem - ẩn ô tick, tạo / huỷ / duyệt / thay phiếu / đóng phần thiếu / gỡ dòng.
   const canWrite = canWritePurchasing(user)
   const isMobile = useIsMobile()
+  const warehouseName = useWarehouseName()
   const { proposals, createSupplierOrder, approveSupplierOrder, cancelSupplierOrder, removeSupplierOrderItem, reviseSupplierOrder, closeSupplierOrderShortage } = useInspection()
   const { data: materials, isLoading: materialsLoading } = useFetch(getMaterials)
   const { data: orders, refetch: refetchOrders } = useFetch(() => getSupplierOrders())
@@ -378,7 +380,7 @@ export default function DonDatHangPage() {
                       },
                       ...(totalAfter.has(it.id) ? [{
                         key: `total-${it.id}`,
-                        title: <span style={{ fontWeight: 700, color: 'var(--text2)' }}>{groupTotalText(totalAfter.get(it.id)!)}</span>,
+                        title: <span style={{ fontWeight: 700, color: 'var(--text2)' }}>{groupTotalText(totalAfter.get(it.id)!, (c) => warehouseName(c, c))}</span>,
                       }] : [])])}
                     />
                   </div>
@@ -430,7 +432,7 @@ export default function DonDatHangPage() {
                           {totalAfter.has(it.id) && (
                             <tr style={{ background: 'var(--surface2)' }}>
                               <td colSpan={canWrite && draft ? 7 : 6} style={{ ...td, fontWeight: 700, fontSize: 12, color: 'var(--text2)', textAlign: 'right' }}>
-                                {groupTotalText(totalAfter.get(it.id)!)}
+                                {groupTotalText(totalAfter.get(it.id)!, (c) => warehouseName(c, c))}
                               </td>
                             </tr>
                           )}

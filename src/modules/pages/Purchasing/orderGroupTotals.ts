@@ -15,6 +15,8 @@ export interface OrderGroupTotal {
   /** Phần làm tròn lên của nhóm (0 = không có). */
   roundUpQty: number
   count: number
+  /** Chỉ có khi vật tư này có từ 2 nhóm (2 kho nhận) trong đơn: để nhãn ghi rõ kho. */
+  warehouseCode?: string
 }
 
 export interface GroupedOrderItems {
@@ -35,6 +37,13 @@ export function groupOrderItems(items: SupplierOrderItem[]): GroupedOrderItems {
     if (list) list.push(it)
     else groups.set(key, [it])
   }
+  // Vật tư có từ 2 nhóm (2 kho nhận) trong đơn thì dòng Tổng phải ghi kho.
+  const matGroupCount = new Map<string, number>()
+  for (const list of groups.values()) {
+    const f = list[0]
+    const mk = `${f.materialCode}|${f.spec ?? ''}|${f.stockLengthMm ?? ''}`
+    matGroupCount.set(mk, (matGroupCount.get(mk) ?? 0) + 1)
+  }
   const ordered: SupplierOrderItem[] = []
   const totalAfter = new Map<string, OrderGroupTotal>()
   for (const [key, list] of groups) {
@@ -42,6 +51,7 @@ export function groupOrderItems(items: SupplierOrderItem[]): GroupedOrderItems {
     const roundUpQty = round4(list.reduce((s, it) => s + (it.roundUpQty ?? 0), 0))
     if (list[0].groupKey == null || (list.length < 2 && roundUpQty <= 0)) continue
     const sum = round4(list.reduce((s, it) => s + it.purchaseQty, 0))
+    const multiWh = (matGroupCount.get(`${list[0].materialCode}|${list[0].spec ?? ''}|${list[0].stockLengthMm ?? ''}`) ?? 0) >= 2
     totalAfter.set(list[list.length - 1].id, {
       groupKey: key,
       materialName: list[0].materialName,
@@ -49,15 +59,17 @@ export function groupOrderItems(items: SupplierOrderItem[]): GroupedOrderItems {
       total: list[0].groupPurchaseQty ?? sum,
       roundUpQty,
       count: list.length,
+      ...(multiWh && list[0].warehouseCode ? { warehouseCode: list[0].warehouseCode } : {}),
     })
   }
   return { ordered, totalAfter }
 }
 
 /** "Tổng Đinh vít: 1.054 Cái (làm tròn lên +0,43)". */
-export function groupTotalText(t: OrderGroupTotal): string {
+export function groupTotalText(t: OrderGroupTotal, warehouseName?: (code: string) => string): string {
+  const wh = t.warehouseCode ? ` (${warehouseName ? warehouseName(t.warehouseCode) : t.warehouseCode})` : ''
   const note = t.roundUpQty > 0 ? ` (làm tròn lên +${fmtQty(t.roundUpQty)})` : ''
-  return `Tổng ${t.materialName}: ${fmtQty(t.total, 4, t.unit)}${note}`
+  return `Tổng ${t.materialName}${wh}: ${fmtQty(t.total, 4, t.unit)}${note}`
 }
 
 /** Nhãn ở dòng mang chênh: "làm tròn lên +0,8" (thay cho "mua dư"); null = dòng không mang chênh. */

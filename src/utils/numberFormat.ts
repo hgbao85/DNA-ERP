@@ -43,6 +43,16 @@ export function fmtQty(n: number | string | null | undefined, maxDigits = 4, uni
 }
 
 /**
+ * Làm tròn LÊN hàng đếm, bỏ phần lố rất nhỏ (< 0,001) trên số nguyên dương (23/12/2026; cùng công thức BE roundUpQty).
+ * Tính bằng phần vạn nguyên để tránh sai số số thực: 2,0009 -> 2; 2,001 -> 3; 0,0009 -> 1.
+ */
+export function roundUpCountQty(v: number): number {
+  const u = Math.round(v * 10_000);
+  const n = Math.floor(u / 10_000);
+  return n >= 1 && u - n * 10_000 < 10 ? n : Math.ceil(u / 10_000);
+}
+
+/**
  * Số lượng để HIỆN (không đổi số lưu): vật tư đếm (`roundUp`) làm tròn LÊN số nguyên (round4 trước để 3,00000001 không thành 4),
  * vật tư khác giữ như `fmtQty`. fmtQtyDisplay(1053.57, true) -> "1.054"; (1053.57, false) -> "1.053,57".
  */
@@ -50,7 +60,7 @@ export function fmtQtyDisplay(n: number | string | null | undefined, roundUp: bo
   const v = toNumber(n);
   if (v == null) return DASH;
   if (!roundUp) return fmtQty(v, maxDigits, unit);
-  return fmtQty(Math.ceil(Math.round(v * 10000) / 10000), maxDigits, unit);
+  return fmtQty(roundUpCountQty(v), maxDigits, unit);
 }
 
 /**

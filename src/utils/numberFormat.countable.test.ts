@@ -12,6 +12,12 @@ describe('fmtQtyDisplay', () => {
     expect(fmtQtyDisplay(0.24, true)).toBe('1')
     expect(fmtQtyDisplay(10.4, true, 4, 'Cái')).toBe('11 Cái')
     expect(fmtQtyDisplay(null, true)).toBe('—')
+    // 23/12: bỏ phần lố < 0,001 trên số nguyên dương; số thực không được làm 2,001 thành 2
+    expect(fmtQtyDisplay(2.0001, true)).toBe('2')
+    expect(fmtQtyDisplay(2.0009, true)).toBe('2')
+    expect(fmtQtyDisplay(2.001, true)).toBe('3')
+    expect(fmtQtyDisplay(1000.001, true)).toBe('1.001')
+    expect(fmtQtyDisplay(0.0009, true)).toBe('1')
   })
 })
 

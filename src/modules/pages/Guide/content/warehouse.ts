@@ -162,7 +162,7 @@ export const warehouseGroup: GuideGroup = {
       warnings: [
         'Ngày nhập kho là lúc bấm nhập trên hệ thống, không sửa được — hàng về ngày nào nhập ngày đó, chứng từ tải ngay lúc nhập, không có kiểu nhập số trước bổ sung phiếu sau.',
         'Tỷ lệ quy đổi (nếu có) phải nhập theo phiếu giấy của đúng lô đang nhận, không dùng lại số của lần trước.',
-        'Hàng tính theo cái, tấm, gói, cuộn… (đếm được): số nhận phải là số nguyên. Không có quy đổi mà gõ số lẻ thì dòng đỏ hiện "phải là số nguyên" và nút In phiếu / Xác nhận bị khoá - đếm lại hàng rồi nhập lại. Có quy đổi (ô sau có số) mà quy ra số lẻ thì chỉ hiện dòng vàng nhắc kiểm đếm, vẫn nhận được; sau khi nhận hệ thống nhắc lại ngay dưới dòng "Đã nhập". Hàng cân đo (kg, lít, m) vẫn nhập số lẻ như cũ.',
+        'Hàng tính theo cái, tấm, gói, cuộn… (đếm được): số nhận phải là số nguyên. Không có quy đổi mà gõ số lẻ thì dòng đỏ hiện "phải là số nguyên" và nút In phiếu / Xác nhận bị khoá - đếm lại hàng rồi nhập lại. Có quy đổi thật (ô sau có số, cả 2 ô khác 1) mà quy ra số lẻ thì chỉ hiện dòng vàng nhắc kiểm đếm, vẫn nhận được; sau khi nhận hệ thống nhắc lại ngay dưới dòng "Đã nhập". Một trong 2 ô bằng 1 thì không phải quy đổi: tổng lẻ vẫn bị chặn như không quy đổi. Hàng cân đo (kg, lít, m) vẫn nhập số lẻ như cũ.',
         'Có thể nhận thành nhiều đợt; mỗi đợt số thực nhận phải bằng phiếu giao của đợt đó. Phần còn thiếu tiếp tục chờ ở màn này tới khi nhận đủ, hoặc tới khi Mua hàng bấm "Đóng phần thiếu" (NCC không giao nốt) thì dòng đó rời khỏi màn này.',
         'Mỗi sáng từ 7 giờ thủ kho nhận 1 thông báo "Vật tư cần về" gồm hàng về đúng kho mình mà hôm nay phải về hoặc đã trễ chưa về đủ; bấm vào mở màn Nhập kho. Không có gì cần về thì không có tin.',
       ],

@@ -27,6 +27,8 @@ export interface SupplierOrderItem {
   /** Khoá nhóm vật tư trong đơn (mã vật tư|quy cách|chiều dài cây) và tổng số mua của cả nhóm (đã làm tròn lên với vật tư đếm). */
   groupKey?: string;
   groupPurchaseQty?: number;
+  /** Kho nhận thật của dòng (23/12): nhóm làm tròn tách theo kho. BE cũ không có. */
+  warehouseCode?: string | null;
   /** "Đóng phần thiếu" (Đợt 5e, 7.13): số đặt − đã nhận lúc đóng, lý do, lúc đóng. null = chưa đóng. */
   shortClosedQty?: number | null;
   shortCloseReason?: string | null;

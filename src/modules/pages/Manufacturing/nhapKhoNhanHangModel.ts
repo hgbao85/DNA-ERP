@@ -25,7 +25,10 @@ export function receiveQtyIssue(input: {
   const { countable, hasConversion, total, unit } = input
   if (!countable || !(total > 0)) return null
   if (Math.abs(round4(total) - Math.round(total)) < 1e-9) return null
-  if (!hasConversion) {
+  // Ô1 = 1 hoặc Ô2 = 1 thì không có phép nhân thật: coi như không quy đổi (BE cũng chặn).
+  const isOne = (v?: number) => v != null && round4(v) === 1
+  const realConversion = hasConversion && !isOne(input.rate) && !isOne(input.supplierUnit)
+  if (!realConversion) {
     return {
       level: 'error',
       message: `Hàng tính theo ${unit}: số nhận phải là số nguyên (đang nhập ${fmt(total)}). Kiểm đếm lại hàng rồi nhập số nguyên.`,

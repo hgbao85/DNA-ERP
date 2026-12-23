@@ -30,6 +30,7 @@ describe('accessoryIssuableQty', () => {
   it('hàng đếm: khả dụng lẻ 0,84 vẫn cho xuất 1 (so với khả dụng làm tròn lên); hàng khác thì không', () => {
     expect(accessoryIssuableQty({ remainingToIssue: 1, availableQty: 0.84, countable: true })).toBe(1)
     expect(accessoryIssuableQty({ remainingToIssue: 1, availableQty: 0.84, countable: false })).toBe(0.84)
+    expect(accessoryIssuableQty({ remainingToIssue: 5, availableQty: 2.0001, countable: true })).toBe(2)
     expect(accessoryIssuableQty({ remainingToIssue: 5, availableQty: 2.16, countable: true })).toBe(3)
   })
   it('chưa gán kho (null) hoặc âm -> 0', () => {

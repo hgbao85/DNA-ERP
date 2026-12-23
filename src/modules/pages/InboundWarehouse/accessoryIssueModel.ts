@@ -1,4 +1,5 @@
 import type { BeAccessoryIssuePlanItem } from '../../../services/accessory-issues-api'
+import { roundUpCountQty } from '../../../utils/numberFormat'
 
 /**
  * Phụ kiện theo lệnh (12/12/2026) - gom kế hoạch BE thành "đơn" cho màn Xuất theo đơn hàng (WarehouseXuatPage), cùng khuôn
@@ -40,7 +41,7 @@ export const accessoryOrderId = (productionOrderId: string) => `pk:${productionO
 export function accessoryIssuableQty(item: Pick<BeAccessoryIssuePlanItem, 'remainingToIssue' | 'availableQty' | 'countable'>): number {
   const available = item.availableQty ?? 0
   // Hàng đếm (22/12/2026): giữ chỗ của lệnh khác lẻ (khả dụng 0,84) vẫn cho xuất 1 - BE so với khả dụng làm tròn lên, và vẫn chặn theo tồn thật.
-  const availableCap = item.countable ? Math.ceil(Math.round(available * 1e4) / 1e4) : available
+  const availableCap = item.countable ? roundUpCountQty(available) : available
   return Math.max(0, Math.min(item.remainingToIssue, availableCap))
 }
 
