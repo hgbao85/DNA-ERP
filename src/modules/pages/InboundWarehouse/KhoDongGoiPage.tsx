@@ -22,6 +22,7 @@ import { useCkDgEnabled } from '../../../hooks/useCkDgEnabled'
 import { DgReconcilePanel, FoldPanel } from './CkDgKhoPanels'
 import { FgConfirmDialog, FgRecentList, FgWorkerPicker, useFgWorkers } from './fgEntry/FgEntryParts'
 import { fgWorkerBlockReason, fgWorkerIdToSend } from './fgEntry/fgEntryModel'
+import { packableNow, packLimitReason } from './fgEntry/packLimitModel'
 import { fgSaveLabel, isUnknownOutcome, UNKNOWN_SAVED_TEXT } from './fgEntry/fgBatchModel'
 
 
@@ -57,7 +58,7 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
   useRealtimeRefetch(['skus'], () => { void refetchSkus() })
   const [selectedPf, setSelectedPf] = useState<Sku | null>(null)
 
-  const { data: progress, isLoading: progressLoading, refetch: refetchProgress } = useFetch<BePackagingProgress>(
+  const { data: progress, isLoading: progressLoading, error: progressError, refetch: refetchProgress } = useFetch<BePackagingProgress>(
     () => (selectedPf ? api.getPackaging(selectedPf) : Promise.resolve({ totalQty: 0, packedQty: 0, remainingQty: 0 })),
     [productionOrderRowKey(selectedPf)],
   )
@@ -107,7 +108,7 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
     }
   }, [active, filterExportOrderId])
 
-  const openPopup = () => { setPopupQty(''); setSaveError(''); setUnknownNote(''); setWorkerId(''); setConfirming(false); setPopupOpen(true) }
+  const openPopup = () => { setPopupQty(''); setSaveError(''); setUnknownNote(''); setWorkerId(''); setConfirming(false); setPopupOpen(true); void refetchProgress() }
 
   const handleConfirm = () => {
     if (!canConfirm) return
@@ -152,9 +153,13 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
 
   // Vấn đề #12 audit 26/08 - trước đây ô này chỉ chặn <=0, không chặn vượt phần còn lại, khiến
   // "Đã đóng gói" có thể hiện âm/vượt 100% nếu lỡ tay nhập quá.
-  const remainingToPack = progress?.remainingQty ?? 0
+  // 23/12/2026: chặn theo số đóng được NGAY (KCS chuyền kiểm đã duyệt tới đâu), không phải số còn lại của lệnh.
+  const packable = packableNow(progress)
+  const limitReason = packLimitReason(progress)
   const popupQtyNum = Number(popupQty)
-  const overRemaining = !!popupQty && popupQtyNum > remainingToPack
+  const overRemaining = !!popupQty && popupQtyNum > packable
+  // KCS có thể vừa duyệt thêm lúc ô nhập đang mở (chuyền kiểm chưa có kênh realtime): nhập quá thì tải lại số trước khi kết luận.
+  useEffect(() => { if (popupOpen && overRemaining) void refetchProgress() }, [popupOpen, overRemaining, refetchProgress])
   const workerBlock = fgWorkerBlockReason(fg.mode, 'PACKAGING', fg.workers.length, workerId)
   const canConfirm = !!popupQty && popupQtyNum > 0 && !overRemaining && !saving && !workerBlock
   const selectedWorkerName = fg.workers.find(w => w.id === workerId)?.name ?? ''
@@ -195,14 +200,40 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
         {unknownNote && <div role="alert" style={{ marginBottom: 12, padding: '8px 12px', borderRadius: 8, border: '1px solid var(--fg-d97706)', fontSize: 13, fontWeight: 600, color: 'var(--fg-d97706)' }}>{unknownNote}</div>}
 
         {/* Detail table */}
-        {progressLoading ? <LoadingState /> : (
+        {progressLoading ? <LoadingState /> : progressError ? <LoadErrorState error={progressError} onRetry={refetchProgress} /> : isMobile && total > 0 ? (
+          // Điện thoại: bảng 6 cột phải vuốt ngang mới thấy số đóng được và nút - dùng thẻ gọn.
+          <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 14 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              {[
+                { label: 'Tổng thùng', value: total, color: 'var(--text2)' },
+                { label: 'Đã đóng gói', value: daDong, color: daDong > 0 ? 'var(--fg-16a34a)' : 'var(--text)' },
+                { label: 'Còn lại', value: conLai, color: conLai > 0 ? 'var(--fg-d97706)' : 'var(--fg-16a34a)' },
+                { label: 'Đóng được ngay', value: packable, color: 'var(--text)' },
+              ].map(x => (
+                <div key={x.label}>
+                  <div style={{ fontSize: 12, color: 'var(--text3)' }}>{x.label}</div>
+                  <div style={{ fontSize: 18, fontWeight: 700, color: x.color }}>{x.value}</div>
+                </div>
+              ))}
+            </div>
+            {!readOnly && (
+              <button
+                onClick={openPopup}
+                style={{ marginTop: 14, width: '100%', minHeight: 44, fontSize: 14, fontWeight: 600, border: 'none', borderRadius: 8, background: 'var(--module-accent-solid, var(--bg-2563eb))', color: '#fff', cursor: 'pointer' }}
+              >
+                Đóng gói
+              </button>
+            )}
+          </div>
+        ) : (
           <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflowX: 'auto' }}>
             <table style={{ width: '100%', minWidth: 600, borderCollapse: 'collapse', fontSize: 13, tableLayout: 'fixed' }}>
               <colgroup>
                 <col />
                 <col style={{ width: 100 }} />
                 <col style={{ width: 100 }} />
-                <col style={{ width: 100 }} />
+                <col style={{ width: 90 }} />
+                <col style={{ width: 120 }} />
                 <col style={{ width: 100 }} />
               </colgroup>
               <thead>
@@ -211,13 +242,14 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
                   <th style={{ ...th, textAlign: 'right' }}>Tổng thùng</th>
                   <th style={{ ...th, textAlign: 'right' }}>Đã đóng gói</th>
                   <th style={{ ...th, textAlign: 'right' }}>Còn lại</th>
+                  <th style={{ ...th, textAlign: 'right' }}>Đóng được ngay</th>
                   <th style={th}></th>
                 </tr>
               </thead>
               <tbody>
                 {total === 0 ? (
                   <tr>
-                    <td colSpan={5} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">Chưa có gì để đóng gói (SKU chưa được Sếp duyệt lệnh sản xuất)</div></td>
+                    <td colSpan={6} style={{ padding: 32, textAlign: 'center', color: 'var(--text3)' }}><div className="table-empty-msg">Chưa có gì để đóng gói (SKU chưa được Sếp duyệt lệnh sản xuất)</div></td>
                   </tr>
                 ) : (
                   <tr style={{ borderTop: '1px solid var(--border)' }}>
@@ -227,6 +259,7 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
                     <td style={{ ...td, textAlign: 'right', color: 'var(--text2)' }}>{total}</td>
                     <td style={{ ...td, textAlign: 'right', fontWeight: 700, color: daDong > 0 ? 'var(--fg-16a34a)' : 'var(--text)' }}>{daDong}</td>
                     <td style={{ ...td, textAlign: 'right', fontWeight: 700, color: conLai > 0 ? 'var(--fg-d97706)' : 'var(--fg-16a34a)' }}>{conLai}</td>
+                    <td style={{ ...td, textAlign: 'right', fontWeight: 700 }}>{packable}</td>
                     <td style={td}>
                       {readOnly ? (
                         <span style={{ color: 'var(--text3)', fontSize: 12 }}>—</span>
@@ -246,6 +279,10 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
           </div>
         )}
 
+        {!progressLoading && !progressError && limitReason && (
+          <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text2)' }}>Chưa đóng được hết phần còn lại: {limitReason}</div>
+        )}
+
         {/* Popup */}
         {popupOpen && (
           <div
@@ -262,9 +299,9 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
 
               <div style={{ padding: '16px 18px' }}>
                 <FgWorkerPicker kind="PACKAGING" mode={fg.mode} workers={fg.workers} workerId={workerId} onChange={setWorkerId} />
-                <label style={lbl}>Số thùng đã đóng * <span style={{ fontWeight: 400, color: 'var(--text3)' }}>(còn lại {remainingToPack})</span></label>
+                <label style={lbl}>Số thùng đã đóng * <span style={{ fontWeight: 400, color: 'var(--text3)' }}>(đóng được ngay {packable}, lệnh còn {conLai})</span></label>
                 <input
-                  type="number" min={1} max={remainingToPack}
+                  type="number" min={1} max={packable}
                   value={popupQty}
                   onChange={e => setPopupQty(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && canConfirm && handleConfirm()}
@@ -274,7 +311,7 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
                 />
                 {overRemaining && (
                   <div style={{ color: 'var(--fg-dc2626)', fontSize: 12, marginTop: 4 }}>
-                    Vượt quá số lượng còn lại cần đóng gói ({remainingToPack})
+                    Chỉ đóng được {packable} thùng{limitReason ? ` - ${limitReason}` : ' (hết phần còn lại của lệnh)'}
                   </div>
                 )}
                 {saveError && !confirming && <div style={{ color: 'var(--fg-c62828)', fontSize: 12, marginTop: 12 }}>{saveError}</div>}
