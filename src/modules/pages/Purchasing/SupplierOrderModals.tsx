@@ -4,38 +4,44 @@ import { useFetch } from '../../../hooks/useFetch'
 import { getSuppliers } from '../../../services/api'
 import { printSupplierOrder } from '../../../services/supplier-orders-api'
 import { buttonStyle } from '../../../components/ui/Button'
+import { fmtQty } from '../../../utils/numberFormat'
 
 /**
  * Popup dùng chung cho đơn đặt hàng NCC (2026-11-04, bản v8 mục 4.10) ở màn "Lệnh mua vật tư":
  * tạo đơn (bắt buộc chọn NCC, hệ thống cấp số đơn) và huỷ đơn chưa duyệt (bắt buộc lý do).
  */
 
-function ModalShell({ title, onClose, children, footer }: {
+function ModalShell({ title, busy, onClose, children, notice, footer }: {
   title: string
+  /** Đang gửi: khoá nút X và bấm nền, không để hộp biến mất giữa chừng. */
+  busy: boolean
   onClose: () => void
   children: React.ReactNode
+  /** Dòng báo ngay trên hàng nút, ngoài vùng cuộn nên lúc nào cũng thấy. */
+  notice?: React.ReactNode
   footer: React.ReactNode
 }) {
   return (
     <div
-      onClick={onClose}
+      onClick={busy ? undefined : onClose}
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: 16 }}
     >
       <div
         role="dialog"
         aria-label={title}
         onClick={e => e.stopPropagation()}
-        style={{ width: '100%', maxWidth: 460, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}
+        style={{ width: '100%', maxWidth: 460, maxHeight: '100%', display: 'flex', flexDirection: 'column', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '14px 16px', borderBottom: '1px solid var(--border)' }}>
           <ClipboardList size={17} color="var(--fg-2563eb)" />
           <span style={{ fontSize: 15, fontWeight: 700 }}>{title}</span>
           <div style={{ flex: 1 }} />
-          <button onClick={onClose} aria-label="Đóng" style={{ display: 'flex', padding: 4, border: 'none', background: 'none', cursor: 'pointer', color: 'var(--text3)' }}>
+          <button onClick={onClose} disabled={busy} aria-label="Đóng" style={{ display: 'flex', padding: 4, border: 'none', background: 'none', cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.4 : 1, color: 'var(--text3)' }}>
             <X size={17} />
           </button>
         </div>
-        <div style={{ padding: 16 }}>{children}</div>
+        <div style={{ padding: 16, minHeight: 0, overflowY: 'auto' }}>{children}</div>
+        {notice}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '12px 16px', borderTop: '1px solid var(--border)', background: 'var(--surface2)' }}>
           {footer}
         </div>
@@ -80,6 +86,7 @@ export function CreateSupplierOrderModal({ itemNames, onClose, onConfirm }: {
   return (
     <ModalShell
       title="Tạo đơn đặt hàng"
+      busy={busy}
       onClose={onClose}
       footer={<>
         <button onClick={onClose} disabled={busy} style={secondaryBtn}>Huỷ</button>
@@ -134,6 +141,7 @@ export function CancelSupplierOrderModal({ orderLabel, everSigned, onClose, onCo
   return (
     <ModalShell
       title="Huỷ đơn đặt hàng"
+      busy={busy}
       onClose={onClose}
       footer={<>
         <button onClick={onClose} disabled={busy} style={secondaryBtn}>Không huỷ</button>
@@ -215,7 +223,7 @@ export function BossApproveModal({ itemCount, orderLabel, onClose, onConfirm }: 
 
   return (
     <div
-      onClick={onClose}
+      onClick={busy ? undefined : onClose}
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: 16 }}
     >
       <div
@@ -226,7 +234,7 @@ export function BossApproveModal({ itemCount, orderLabel, onClose, onConfirm }: 
           <FileCheck2 size={17} color="var(--fg-2563eb)" />
           <span style={{ fontSize: 15, fontWeight: 700 }}>Sếp đã duyệt</span>
           <div style={{ flex: 1 }} />
-          <button onClick={onClose} style={{ display: 'flex', padding: 4, border: 'none', background: 'none', cursor: 'pointer', color: 'var(--text3)' }}>
+          <button onClick={onClose} disabled={busy} aria-label="Đóng" style={{ display: 'flex', padding: 4, border: 'none', background: 'none', cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.4 : 1, color: 'var(--text3)' }}>
             <X size={17} />
           </button>
         </div>
@@ -334,6 +342,7 @@ export function ReviseSupplierOrderModal({ orderLabel, onClose, onConfirm }: {
   return (
     <ModalShell
       title="Thay phiếu"
+      busy={busy}
       onClose={onClose}
       footer={<>
         <button onClick={onClose} disabled={busy} style={secondaryBtn}>Không</button>
@@ -368,9 +377,13 @@ export interface ShortageLine {
   receivedQty: number
 }
 
+/** BE nhận tối đa 50 dòng mỗi lần đóng (CloseShortageDto). */
+const MAX_CLOSE_LINES = 50
+
 /**
  * "Đóng phần thiếu" (Đợt 5e, bản v8 7.13): NCC không giao nốt. Dòng chọn được đóng kèm lý do; phần CẦN mua còn thiếu
  * (cần mua − đã nhận) quay lại "Vật tư chờ vào đơn" để đặt NCC khác bằng đơn + phiếu ký mới; phần mua dư chưa về thì bỏ.
+ * 24/12/2026: BE đóng xong tính lại lệnh ngay (trừ sắt cây) nên số mua lại thật có thể khác số dự kiến hiện ở đây.
  */
 export function CloseShortageModal({ orderLabel, lines, onClose, onConfirm }: {
   orderLabel: string
@@ -378,11 +391,13 @@ export function CloseShortageModal({ orderLabel, lines, onClose, onConfirm }: {
   onClose: () => void
   onConfirm: (itemIds: string[], reason: string) => Promise<void>
 }) {
-  const [picked, setPicked] = useState<Set<string>>(() => new Set(lines.map(l => l.id)))
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(lines.slice(0, MAX_CLOSE_LINES).map(l => l.id)))
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const ok = picked.size > 0 && reason.trim().length >= 3 && !busy
+  const tooMany = picked.size > MAX_CLOSE_LINES
+  const needReason = picked.size > 0 && !tooMany && reason.trim().length < 3
+  const ok = picked.size > 0 && !tooMany && !needReason && !busy
 
   const toggle = (id: string) => setPicked(prev => {
     const next = new Set(prev)
@@ -408,7 +423,17 @@ export function CloseShortageModal({ orderLabel, lines, onClose, onConfirm }: {
   return (
     <ModalShell
       title="Đóng phần thiếu"
+      busy={busy}
       onClose={onClose}
+      notice={(lines.length > MAX_CLOSE_LINES || needReason) && (
+        <div role="status" style={{ padding: '8px 16px', fontSize: 12, color: tooMany ? 'var(--fg-dc2626)' : 'var(--text2)', borderTop: '1px solid var(--border)' }}>
+          {lines.length > MAX_CLOSE_LINES && <>
+            Mỗi lần đóng tối đa {MAX_CLOSE_LINES} dòng, đang chọn {picked.size}/{lines.length}.
+            {tooMany ? ' Bỏ bớt dòng để đóng.' : ' Các dòng còn lại đóng ở lần sau.'}{' '}
+          </>}
+          {needReason && 'Nhập lý do (ít nhất 3 ký tự) ở cuối danh sách để đóng.'}
+        </div>
+      )}
       footer={<>
         <button onClick={onClose} disabled={busy} style={secondaryBtn}>Không</button>
         <button onClick={() => void confirm()} disabled={!ok} style={primaryBtn(!ok)}>
@@ -419,6 +444,7 @@ export function CloseShortageModal({ orderLabel, lines, onClose, onConfirm }: {
       <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 12 }}>
         Đơn <strong>{orderLabel}</strong>: NCC không giao nốt. Dòng được chọn sẽ đóng lại, Kho không nhận tiếp. Phần cần mua còn thiếu
         quay lại &quot;Vật tư chờ vào đơn&quot; để đặt nhà cung cấp khác (đơn mới, phiếu Giám đốc ký mới); phần mua dư chưa về thì bỏ.
+        {' '}Số mua lại dưới đây là dự kiến: đóng xong phần mềm tính lại theo tồn kho và nhu cầu lúc đó (trừ sắt cây).
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
         {lines.map(l => {
@@ -431,8 +457,8 @@ export function CloseShortageModal({ orderLabel, lines, onClose, onConfirm }: {
                 <b>{l.materialName}</b>
                 {l.orderCode && <span style={{ fontWeight: 600, fontSize: 12, fontVariantNumeric: 'tabular-nums' }}> · {l.orderCode}</span>}
                 <span style={{ display: 'block', fontSize: 12, color: 'var(--text3)' }}>
-                  Đã nhận {l.receivedQty}/{l.purchaseQty} {l.unit} · thiếu {short} {l.unit}
-                  {reorder > 0 ? ` → mua lại ${reorder} ${l.unit}` : ' → đã đủ số cần, không mua lại'}
+                  Đã nhận {fmtQty(l.receivedQty)}/{fmtQty(l.purchaseQty)} {l.unit} · thiếu {fmtQty(short)} {l.unit}
+                  {reorder > 0 ? ` → dự kiến mua lại ${fmtQty(reorder)} ${l.unit}` : ' → đã đủ số cần, dự kiến không phải mua lại'}
                 </span>
               </span>
             </label>

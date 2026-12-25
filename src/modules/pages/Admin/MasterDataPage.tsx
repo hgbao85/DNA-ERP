@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useUrlState } from '../../../hooks/useUrlState'
 import { Layers, Truck, Users, Globe2, Package, Scissors, AlertTriangle, Workflow } from 'lucide-react'
 import AdminTabs from './shared/AdminTabs'
 import { AdminEntityInTabContext } from './shared/AdminEntityPage'
@@ -28,8 +28,12 @@ const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
   { id: 'defect-reasons',   label: 'Lý do lỗi',           icon: <AlertTriangle size={14} /> },
 ]
 
+const isTab = (v: string | null): v is Tab => !!v && TABS.some(t => t.id === v)
+
 export default function MasterDataPage() {
-  const [tab, setTab] = useState<Tab>('suppliers')
+  // Tab theo URL (?tab=...) - thông báo "mua gộp tồn chung tính chưa xong" (25/12/2026) mở thẳng tab có nút làm bù.
+  const [urlTab, setTab] = useUrlState('tab')
+  const tab: Tab = isTab(urlTab) ? urlTab : 'suppliers'
 
   return (
     <div>

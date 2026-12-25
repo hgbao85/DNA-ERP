@@ -112,7 +112,7 @@ export const purchasingGroup: GuideGroup = {
         'Ở tab "Đơn của tôi", bấm "In phiếu" để tải file Excel phiếu đề xuất theo mẫu công ty: mỗi vật tư 1 dòng (cộng các lệnh), cột "Số lệnh sản xuất" ghi "lệnh: số cần", vật tư có mua dư thêm dòng "Mua dư → nhập tồn"; quá 15 dòng thì sang trang 2, cùng số đơn.',
         { text: 'Xin Giám đốc ký phiếu → bấm "Sếp đã duyệt" ở đúng đơn đó → chọn file phiếu đã ký → "Xác nhận".', critical: true },
         'Đơn đã ký mà cần gỡ vật tư hoặc sửa số mua: bấm "Thay phiếu", ghi lý do. Đơn quay về chờ duyệt (vật tư chưa nhận hàng tạm dừng nhận), sửa xong bấm "In phiếu" — phiếu ghi "THAY PHIẾU lần n", cùng số đơn — xin ký lại và bấm "Sếp đã duyệt" lần nữa.',
-        'NCC không giao nốt phần còn thiếu: bấm "Đóng phần thiếu" ở đơn đó, tick vật tư cần đóng, ghi lý do. Dòng đó đóng lại (Kho không nhận tiếp); phần CẦN mua còn thiếu quay lại khối "Vật tư chờ vào đơn" để đặt nhà cung cấp khác bằng đơn mới (số đơn mới, phiếu Giám đốc ký mới chỉ gồm phần thiếu). Phần mua dư chưa về thì bỏ, không mua lại.',
+        'NCC không giao nốt phần còn thiếu: bấm "Đóng phần thiếu" ở đơn đó, tick vật tư cần đóng, ghi lý do. Dòng đó đóng lại (Kho không nhận tiếp); phần CẦN mua còn thiếu quay lại khối "Vật tư chờ vào đơn" để đặt nhà cung cấp khác bằng đơn mới (số đơn mới, phiếu Giám đốc ký mới chỉ gồm phần thiếu). Phần mua dư chưa về thì bỏ, không mua lại. Đóng xong, phần mềm tính lại ngay theo tồn kho và nhu cầu lúc đó (trừ sắt cây): kho đang dư hàng thì số mua lại ít đi hoặc không phải mua nữa.',
       ],
       result: 'Vật tư trong đơn đã duyệt chuyển sang "Đang mua hàng"; Kho nhận hàng theo từng dòng, thấy nhà cung cấp và số đơn ở màn Nhập kho.',
       warnings: [

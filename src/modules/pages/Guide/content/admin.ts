@@ -420,6 +420,7 @@ export const adminGroup: GuideGroup = {
       commonErrors: [
         { issue: '"Không bật tồn chung được: … đang tick "đi kèm đan" ở SKU …"', cause: 'Vật tư ra còn dòng định mức "đi kèm đan".', fix: 'Bỏ tick ở các SKU được nêu rồi bật lại.' },
         { issue: '"Không tắt tồn chung được: … còn tồn hoặc còn dòng mua tồn chung chưa xong"', cause: 'Còn tồn hoặc dòng mua đang mở.', fix: 'Đưa tồn về 0 (kho kiểm kê) và chờ dòng mua xong rồi tắt.' },
+        { issue: 'Tin báo "mua gộp tồn chung tính chưa xong"', cause: 'Huỷ lệnh hoặc đóng phần thiếu xong nhưng phần mềm chưa tính lại được số mua chung của xưởng.', fix: 'Bấm vào tin để mở đúng bảng này, bấm "Tính mua tồn chung". Tính xong mọi xưởng thì tin tự đóng; số mua thừa của lệnh đã huỷ / Kết thúc được giảm.' },
         { issue: '"Tính mua tồn chung chưa xong ở …"', cause: 'Một xưởng chưa tính được (ví dụ chưa có kho cùng loại).', fix: 'Xử lý theo câu lỗi rồi bấm lại.' },
       ],
       tags: ['tồn chung', 'chốt', 'pat', 'công thức quy đổi', 'tính mua'],

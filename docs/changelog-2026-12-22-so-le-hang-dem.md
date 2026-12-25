@@ -109,6 +109,20 @@ cảnh báo) và báo 4 lỗi. Đã sửa, test viết trước và đỏ đúng
   vật tư giữa làm tròn và nhận hàng; "(cả vật tư còn thiếu N)" chưa tách theo kho; tin "đủ hàng" có thể gửi 2 lần khi 2 dòng cùng
   đề xuất xong cùng lượt nhận (có từ trước).
 
+## Tính lại số mua ngay khi đóng phần thiếu (24–25/12, đi cùng bản BE)
+
+Luật tính nằm ở BE (changelog cùng tên ở repo BE). Phần FE:
+
+- **Hộp "Đóng phần thiếu"** (`Purchasing/SupplierOrderModals.tsx`): ghi "dự kiến mua lại" và nói rõ đóng xong phần mềm tính lại theo tồn
+  kho và nhu cầu lúc đó (trừ sắt cây). Mỗi lần tối đa 50 dòng, tick sẵn 50 dòng đầu; chọn quá hoặc thiếu lý do thì báo ngay trên hàng nút.
+- **Các hộp của đơn đặt hàng:** dài quá màn hình thì cuộn phần giữa, tiêu đề và nút luôn thấy (trừ hộp "Sếp đã
+  duyệt"); đang gửi thì khoá nút X và bấm ra ngoài.
+- **Thời gian chờ** (`services/core/http.ts`, mặc định vẫn 20 giây): lập / gỡ dòng / huỷ đơn, thay phiếu, sửa số mua, "Sếp đã duyệt" chờ
+  45 giây vì BE có thể đợi người khác đang đóng phần thiếu tới 30 giây; "Đóng phần thiếu" và nút "Tạo lại dòng mua ngoài sắt" chờ 3 phút.
+- **Danh mục hệ thống** (`Admin/MasterDataPage.tsx`): tab theo đường dẫn (`?tab=…`), để tin "mua gộp tồn chung tính chưa xong" mở đúng tab
+  có nút "Tính mua tồn chung".
+- **Hướng dẫn trong app:** Mua hàng (đóng phần thiếu), Admin (tin mua gộp tồn chung tính chưa xong).
+
 ## Ghi chú deploy
 
 - Có 1 migration (`20261222200000_don_vi_dem`, chỉ thêm cột có mặc định). Chạy trước khi đưa BE mới lên. Không biến môi trường mới.

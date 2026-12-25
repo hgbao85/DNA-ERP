@@ -46,7 +46,7 @@
  * thiếu thêm sẽ tách thành DÒNG MỚI cùng materialId, khoá theo materialId khiến thao tác của dòng
  * này ghi đè/lẫn sang dòng kia.
  */
-import { http } from './core/http';
+import { http, PURCHASE_WRITE_TIMEOUT_MS } from './core/http';
 import { getAllPages } from './core/getAllPages';
 import type { KhoKey, PurchaseProposal, PurchaseProposalItem } from '../context/InspectionContext';
 import { warehouseFamilyOf } from '../utils/warehouseFamily';
@@ -343,6 +343,6 @@ export async function updateProposalItemOrderQty(
   itemId: string,
   orderQty: number | null,
 ): Promise<PurchaseProposal> {
-  await http.patch(`/purchase-proposals/${proposalId}/items/${itemId}/order-qty`, { orderQty });
+  await http.patch(`/purchase-proposals/${proposalId}/items/${itemId}/order-qty`, { orderQty }, { timeout: PURCHASE_WRITE_TIMEOUT_MS });
   return getPurchaseProposal(proposalId);
 }

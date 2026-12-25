@@ -38,6 +38,12 @@ type RetryableConfig = InternalAxiosRequestConfig & { _retry?: boolean; _retry42
 // OOM-kill nhưng TCP chưa reset) làm mọi nút hành động chờ vô thời hạn, không có phản hồi lỗi.
 const REQUEST_TIMEOUT_MS = 20_000;
 
+/**
+ * Ghi đơn đặt hàng / dòng mua: BE chờ tới 40 s khi lệnh đang được tính lại số mua. Trần chung 20 s thì màn hình báo quá giờ trong
+ * khi BE vẫn ghi xong.
+ */
+export const PURCHASE_WRITE_TIMEOUT_MS = 45_000;
+
 const client = axios.create({
   baseURL: BASE_URL,
   headers: { 'Content-Type': 'application/json' },
