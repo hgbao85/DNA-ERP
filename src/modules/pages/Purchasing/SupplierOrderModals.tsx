@@ -151,7 +151,7 @@ export function CancelSupplierOrderModal({ orderLabel, everSigned, onClose, onCo
       </>}
     >
       <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 12 }}>
-        Huỷ <strong>{orderLabel}</strong>: các vật tư quay về &quot;Chưa vào đơn đặt hàng&quot;. {everSigned === true
+        Huỷ <strong>{orderLabel}</strong>: các vật tư quay về &quot;Chưa vào đơn đặt hàng&quot;; vật tư có Cần mua bằng 0 thì đóng luôn. {everSigned === true
           ? 'Đơn đã từng có phiếu Giám đốc ký nên số đơn này giữ nguyên, không cấp lại.'
           : everSigned === false
             ? 'Số đơn này sẽ được cấp lại cho đơn kế tiếp của cùng nhà cung cấp.'
@@ -352,7 +352,12 @@ export function ReviseSupplierOrderModal({ orderLabel, onClose, onConfirm }: {
       </>}
     >
       <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 12 }}>
-        Đơn <strong>{orderLabel}</strong> đã có phiếu Giám đốc ký. Thay phiếu đưa đơn về chờ duyệt để gỡ vật tư hoặc sửa số mua; vật tư chưa nhận hàng tạm dừng nhận cho tới khi có phiếu ký mới. Sau đó in lại phiếu (ghi &quot;THAY PHIẾU&quot;, cùng số đơn), xin Giám đốc ký và bấm &quot;Sếp đã duyệt&quot; lần nữa.
+        Đơn <strong>{orderLabel}</strong> đã có phiếu Giám đốc ký. Thay phiếu thì:
+        <ul style={{ margin: '6px 0 0', paddingLeft: 18, display: 'grid', gap: 4 }}>
+          <li>Đơn về chờ duyệt để gỡ vật tư hoặc sửa số mua. Vật tư chưa nhận hàng tạm dừng nhận tới khi có phiếu ký mới.</li>
+          <li>Phần mềm tính lại &quot;Cần mua&quot; của các vật tư đó, trừ sắt cây, vật tư mua chung cho xưởng và lệnh đã Kết thúc. Số mua giữ như phiếu đã ký.</li>
+          <li>Sửa xong thì in lại phiếu (ghi &quot;THAY PHIẾU&quot;, cùng số đơn), xin Giám đốc ký và bấm &quot;Sếp đã duyệt&quot; lần nữa.</li>
+        </ul>
       </div>
       <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text2)', marginBottom: 6 }} htmlFor="so-revise-reason">
         Lý do <span style={{ color: 'var(--fg-dc2626)' }}>*</span>

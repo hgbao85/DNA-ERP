@@ -26,6 +26,8 @@ interface Row {
   poNumber: string | null
   itemName: string
   buyQty: number
+  // Số thật nhận về khi ít hơn số đã đặt (đóng phần thiếu), null = nhận đủ (25/12/2026).
+  shortReceivedQty: number | null
   unit: string
   spec?: string | null
   stockLengthMm?: number | null
@@ -36,8 +38,8 @@ interface Row {
 }
 
 // Chỉ liệt kê đúng các dòng ĐÃ purchased VÀ thật sự có mua (2026-08-25, sửa 2026-09-23) - không
-// phải toàn bộ p.items, cùng lý do với TheoDoiMuaHangPage.buildRows(). Loại buyQty=0 (đóng hồ sơ
-// ngay lúc tạo vì tồn kho đã đủ, chưa từng có giao dịch mua nào) khỏi lịch sử - xem
+// phải toàn bộ p.items, cùng lý do với TheoDoiMuaHangPage.buildRows(). Loại dòng đóng hồ sơ
+// vì tồn kho đã đủ, chưa từng có giao dịch mua nào khỏi lịch sử - xem
 // wasActuallyPurchased().
 function buildRows(p: PurchaseProposal): Row[] {
   return p.items.filter(wasActuallyPurchased).map(item => {
@@ -53,6 +55,7 @@ function buildRows(p: PurchaseProposal): Row[] {
       itemName: item.name,
       // Số MUA (cần mua + mua dư đã chốt, 2026-11-04).
       buyQty: item.purchaseQty,
+      shortReceivedQty: (item.receivedQty ?? 0) < item.purchaseQty - 0.001 ? (item.receivedQty ?? 0) : null,
       unit: item.unit,
       spec: item.spec,
       stockLengthMm: item.stockLengthMm,
@@ -62,6 +65,13 @@ function buildRows(p: PurchaseProposal): Row[] {
       inOrder: !!item.supplierOrderId,
     }
   })
+}
+
+// Dòng nhận chưa đủ số đã đặt rồi đóng: ghi thêm số thật nhận về, không để hiểu là đã về đủ.
+function shortNote(r: Row) {
+  return r.shortReceivedQty == null ? null : (
+    <div style={{ fontSize: 11, fontWeight: 400, color: 'var(--text2)', whiteSpace: 'nowrap' }}>đã nhận {r.shortReceivedQty}</div>
+  )
 }
 
 // Các lệnh mua đã nhận đủ hàng (status 'purchased') — lưu lại làm lịch sử, không còn hiển thị
@@ -114,7 +124,7 @@ export default function LichSuMuaHangPage() {
                   spec={r.spec}
                   stockLengthMm={r.stockLengthMm}
                   fields={[
-                    { label: 'Đã mua', value: <><b style={{ color: 'var(--fg-166534)' }}>{r.buyQty}</b> <span style={{ color: 'var(--text2)', fontSize: 11 }}>{r.unit}</span></> },
+                    { label: 'Đã mua', value: <><b style={{ color: 'var(--fg-166534)' }}>{r.buyQty}</b> <span style={{ color: 'var(--text2)', fontSize: 11 }}>{r.unit}</span>{shortNote(r)}</> },
                     { label: 'Hàng về kho', value: warehouseName(r.warehouseCode, r.khoLabel) },
                   ]}
                   footer={<ApprovalFileCell proposalId={r.proposalId} itemId={r.itemId} approvalFileUrl={r.approvalFileUrl} inOrder={r.inOrder} />}
@@ -145,7 +155,7 @@ export default function LichSuMuaHangPage() {
                   <td style={{ ...td, textAlign: 'right', fontSize: 12, fontWeight: r.stockLengthMm != null ? 700 : 400, color: r.stockLengthMm != null ? 'var(--fg-e65100)' : 'var(--text3)' }}>
                     {r.stockLengthMm != null ? `${r.stockLengthMm}mm` : '—'}
                   </td>
-                  <td style={{ ...td, textAlign: 'right', fontWeight: 700, color: 'var(--fg-166534)' }}>{r.buyQty}</td>
+                  <td style={{ ...td, textAlign: 'right', fontWeight: 700, color: 'var(--fg-166534)' }}>{r.buyQty}{shortNote(r)}</td>
                   <td style={{ ...td, color: 'var(--text2)' }}>{r.unit}</td>
                   <td style={{ ...td, fontWeight: 600 }}>{warehouseName(r.warehouseCode, r.khoLabel)}</td>
                   {/* Giá + NCC nằm TRONG file này (2026-08-27) - phần mềm không lưu tách ra. */}

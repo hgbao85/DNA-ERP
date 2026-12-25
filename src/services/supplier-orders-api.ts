@@ -78,8 +78,11 @@ export function printSupplierOrder(id: string): Promise<{ fileName: string; base
   return http.get<{ fileName: string; base64: string }>(`/supplier-orders/${id}/print`);
 }
 
+/** BE tính lại số cần mua của từng lệnh trong đơn rồi mới trả lời: đơn gộp 50 dòng có thể quá trần 20 s chung khi mạng tới máy chủ dữ liệu chậm. */
+const RECOMPUTE_TIMEOUT_MS = 180_000;
+
 export function reviseSupplierOrder(id: string, reason: string): Promise<SupplierOrder> {
-  return http.post<SupplierOrder>(`/supplier-orders/${id}/revise`, { reason }, { timeout: PURCHASE_WRITE_TIMEOUT_MS });
+  return http.post<SupplierOrder>(`/supplier-orders/${id}/revise`, { reason }, { timeout: RECOMPUTE_TIMEOUT_MS });
 }
 
 export function createSupplierOrder(supplierId: string, itemIds: string[]): Promise<SupplierOrder> {
@@ -90,12 +93,9 @@ export function approveSupplierOrder(id: string, approvalFileUrl: string): Promi
   return http.post<SupplierOrder>(`/supplier-orders/${id}/boss-approve`, { approvalFileUrl }, { timeout: PURCHASE_WRITE_TIMEOUT_MS });
 }
 
-/** BE đóng xong tính lại từng lệnh rồi mới trả lời: đơn gộp 50 dòng có thể quá trần 20 s chung khi mạng tới máy chủ dữ liệu chậm. */
-const CLOSE_SHORTAGE_TIMEOUT_MS = 180_000;
-
 /** "Đóng phần thiếu" (7.13): NCC không giao nốt - đóng các dòng, phần CẦN mua còn thiếu quay lại "Lệnh mua vật tư" để đặt NCC khác. */
 export function closeSupplierOrderShortage(id: string, itemIds: string[], reason: string): Promise<SupplierOrder> {
-  return http.post<SupplierOrder>(`/supplier-orders/${id}/close-shortage`, { itemIds, reason }, { timeout: CLOSE_SHORTAGE_TIMEOUT_MS });
+  return http.post<SupplierOrder>(`/supplier-orders/${id}/close-shortage`, { itemIds, reason }, { timeout: RECOMPUTE_TIMEOUT_MS });
 }
 
 export function cancelSupplierOrder(id: string, reason: string): Promise<SupplierOrder> {

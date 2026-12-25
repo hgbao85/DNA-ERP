@@ -199,16 +199,16 @@ export const PROPOSAL_STATUS_LABELS: Record<PurchaseProposal['status'], { label:
 // purchase.service.ts/piece-material-yield-purchase.service.ts, nhánh "buyQty === 0 ? PURCHASED :
 // undefined"), KHÔNG đợi Sếp duyệt hay Kho nhận hàng gì cả. Cùng 1 status/badge "Đã mua" nhưng 2
 // nghĩa khác hẳn nhau (thật sự đã mua+nhận hàng, và chưa từng cần mua) khiến người xem hiểu lầm
-// (2026-09-23). Phân biệt lại ở FE bằng buyQty thay vì đổi schema BE (receivedQty/purchasedAt của
-// nhánh buyQty=0 đều rỗng/= lúc tạo, không có gì để đối chiếu thêm).
+// (2026-09-23). Phân biệt lại ở FE bằng buyQty thay vì đổi schema BE.
+// 25/12/2026: dòng đã ký mà nhu cầu về 0 thì buyQty = 0 nhưng vẫn mua và nhận đủ theo số đã ký (receivedQty > 0) - là mua thật.
 export function wasActuallyPurchased(item: PurchaseProposalItem): boolean {
-  return item.status === 'purchased' && item.buyQty > 0
+  return item.status === 'purchased' && (item.buyQty > 0 || (item.receivedQty ?? 0) > 0)
 }
 
 const STOCK_SUFFICIENT_COLOR = { color: 'var(--fg-475569)', bg: 'var(--bg-f1f5f9)', border: 'var(--fg-cbd5e1)' }
 
 // Badge đúng nghĩa cho 1 DÒNG vật tư cụ thể (khác PROPOSAL_STATUS_LABELS dùng chung cho cả
-// PurchaseProposal.status rollup) - tách case buyQty=0 khỏi "Đã mua" thật, xem wasActuallyPurchased.
+// PurchaseProposal.status rollup) - tách case chưa từng mua khỏi "Đã mua" thật, xem wasActuallyPurchased.
 // Kèm theo số lượng lấy từ tồn kho có sẵn (actualStock = required khi buyQty=0, xem
 // purchasing-api.ts#toItem) để người xem biết ĐANG NÓI VỀ số lượng nào, không phải chỉ 1 nhãn suông.
 export function itemStatusLabel(item: PurchaseProposalItem): { label: string; color: string; bg: string; border: string } {
