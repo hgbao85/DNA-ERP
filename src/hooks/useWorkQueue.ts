@@ -12,9 +12,11 @@
  * double-poll đã sửa cho NotificationsContext) thay vì gọi thẳng hàm này.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { getWorkQueue } from '../services/api'
 import { useAuth } from '../context/AuthContext'
 import { useRealtimeRefetch, useRealtimeStatus } from '../realtime/hooks'
+import { shellPollingEnabled } from './shellPolling'
 import { WORK_QUEUE_DEBOUNCE_MS, workQueueTopics } from './workQueueTopics'
 
 /**
@@ -46,9 +48,13 @@ const RECENT_POLL_WINDOW_MS = 2_000
 
 export function useWorkQueueState() {
   const [counts, setCounts] = useState<Record<string, number>>({})
+  // Đã có số lần đầu chưa (rà màn 23/12): màn cần phân biệt "chưa về" với "về rồi bằng 0" (vd Xem nhanh lấy mốc).
+  const [loaded, setLoaded] = useState(false)
   const connected = useRealtimeStatus() === 'connected'
-  // Chưa đăng nhập thì không gọi API (tránh 401 vô ích lúc mount trên /login).
-  const { token, user } = useAuth()
+  // Chưa đăng nhập thì không gọi API (tránh 401 vô ích lúc mount trên /login). Rà màn 23/12: trang không có menu số đỏ
+  // (công nhân /floor, hướng dẫn...) cũng không hỏi - xem shellPolling.ts.
+  const { token: authToken, user } = useAuth()
+  const token = shellPollingEnabled(usePathname()) ? authToken : null
   // Mở app: poll lần 1 ngay khi có token, vài ms sau realtime sang 'connected' làm effect chạy lại → poll lần 2 thừa.
   // Ghi mốc lần poll gần nhất để effect bỏ qua poll tức thì đó. Chỉ chặn trong effect: realtime/refresh/interval/visibility
   // báo thay đổi thật nên vẫn gọi poll bình thường.
@@ -60,6 +66,7 @@ export function useWorkQueueState() {
     try {
       const next = await getWorkQueue()
       setCounts(next.counts)
+      setLoaded(true)
     } catch {
       // Best-effort - lỗi mạng lúc poll không được làm hỏng phần còn lại của app.
     }
@@ -85,7 +92,7 @@ export function useWorkQueueState() {
   }, [poll, connected, token])
 
   // Phần A – Đợt 9: `refresh` để màn vừa xử lý việc (vd Sếp duyệt đổi mốc) tải lại số nhắc việc ngay, không chờ lượt poll 30–120 s.
-  return { counts, refresh: poll }
+  return { counts, loaded, refresh: poll }
 }
 
 export type WorkQueueState = ReturnType<typeof useWorkQueueState>

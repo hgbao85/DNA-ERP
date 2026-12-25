@@ -26,9 +26,11 @@ import {
 import { resolveNotification } from '../services/notifications-api'
 import type { Notification } from '../types/admin'
 import { REALTIME_EVENTS } from '../realtime/contract'
+import { usePathname } from 'next/navigation'
 import { useAuth } from '../context/AuthContext'
 import { useRealtimeEvent, useRealtimeStatus } from '../realtime/hooks'
 import { pickToast } from './notificationToast'
+import { shellPollingEnabled } from './shellPolling'
 
 const POLL_INTERVAL_MS = 30_000
 // Khi realtime đang kết nối, sự kiện đã đẩy badge/toast tức thì - polling chỉ còn là lưới an toàn.
@@ -55,7 +57,9 @@ export function useNotificationsState() {
   const listLoadedRef = useRef(false)
   const connected = useRealtimeStatus() === 'connected'
   // Chưa đăng nhập (vd trang /login) thì không gọi API: tránh 401 vô ích lúc mount.
-  const { token } = useAuth()
+  // Rà màn 23/12: trang không có chuông (công nhân /floor, hướng dẫn...) cũng không hỏi - xem shellPolling.ts.
+  const { token: authToken } = useAuth()
+  const token = shellPollingEnabled(usePathname()) ? authToken : null
   // Mở app: poll lần 1 ngay khi có token, vài ms sau realtime sang 'connected' làm effect chạy lại → poll lần 2 thừa.
   // Ghi mốc lần poll gần nhất để effect bỏ qua poll tức thì đó. Chỉ chặn trong effect: sự kiện realtime/markRead/interval/
   // visibility báo thay đổi thật nên vẫn gọi pollUnread bình thường.

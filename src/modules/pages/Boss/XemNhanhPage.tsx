@@ -23,6 +23,7 @@ import {
   overviewSubtitle,
   pendingRowParts,
   pendingTotal,
+  queueRefetchStep,
   sortDeliveryRows,
   MATERIALS_DUE_TARGET,
   type BossLinkTarget,
@@ -37,12 +38,15 @@ export default function XemNhanhPage({ onNavigate }: { onNavigate: (t: BossTarge
   useRealtimeRefetch(['production-invoices', 'skus'], refetch)
 
   // Thẻ 1 phải khớp số đỏ trên menu: khi số đếm của hàng đợi việc đổi (vừa duyệt / từ chối xong) thì tải lại ngay.
-  const { counts: wq } = useWorkQueue()
+  // Rà màn 23/12: số việc chờ về LẦN ĐẦU chỉ lấy mốc, không tải lại (trước đây mỗi lần mở màn tải 2 lần) - xem queueRefetchStep.
+  const { counts: wq, loaded: wqLoaded } = useWorkQueue()
   const queueTotal = (wq.bossSkuApproval ?? 0) + (wq.bossProductionApproval ?? 0) + (wq.bossDeadlineChange ?? 0) + (wq.bossOrderCancel ?? 0)
-  const lastQueueTotal = useRef(queueTotal)
+  const lastQueueTotal = useRef<number | null>(null)
   useEffect(() => {
-    if (lastQueueTotal.current !== queueTotal) { lastQueueTotal.current = queueTotal; refetch() }
-  }, [queueTotal, refetch])
+    const step = queueRefetchStep(lastQueueTotal.current, wqLoaded, queueTotal)
+    lastQueueTotal.current = step.prev
+    if (step.refetch) refetch()
+  }, [wqLoaded, queueTotal, refetch])
 
   // Giờ "cập nhật lúc" = lúc tải xong dữ liệu (đổi khi `data` đổi).
   const [stamp, setStamp] = useState<{ data: unknown; at: Date } | null>(null)

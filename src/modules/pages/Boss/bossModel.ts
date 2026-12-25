@@ -138,6 +138,17 @@ export const pendingSummaryText = (p: BossPendingApprovals): string => pendingLi
 /** Tổng thẻ 1 = số đỏ trên menu "Tổng hợp chờ duyệt": tự cộng lại từ 4 số (không tin `total` lệch). */
 export const pendingTotal = (p: BossPendingApprovals): number => p.skuNew + p.productionOrders.sku + p.deadlineChange + p.orderCancel
 
+/**
+ * Xem nhanh tải lại khi số việc chờ duyệt ĐỔI (vừa duyệt / từ chối xong) để thẻ 1 khớp số đỏ menu. Rà màn 23/12: mốc cũ khởi tạo
+ * bằng 0 trước khi `/me/work-queue` về, nên lúc mở màn số về lần đầu (vd 1) bị coi là "đổi" và màn tải 2 lần (BE ~1.500 truy
+ * vấn / lần). Nay: chưa về thì chờ; về lần đầu chỉ lấy mốc; từ đó mới so.
+ */
+export function queueRefetchStep(prev: number | null, loaded: boolean, total: number): { prev: number | null; refetch: boolean } {
+  if (!loaded) return { prev, refetch: false }
+  if (prev === null) return { prev: total, refetch: false }
+  return { prev: total, refetch: prev !== total }
+}
+
 /** "Tình hình hôm nay, Thứ Năm 11/12/2026 · cập nhật lúc 08:05". */
 export function overviewSubtitle(now: Date): string {
   const two = (n: number) => String(n).padStart(2, '0')
