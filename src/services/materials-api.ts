@@ -42,6 +42,8 @@ export interface BeMaterial {
    *  theo mặc định gốc (vật tư tiêu hao giữ thập phân, Sắt tự tính luôn ceil nguyên cây/tấm).
    *  true = ép ceil lên nguyên (vd Đinh/Vis/Nút). false = ép GIỮ thập phân (vd Tấm sắt la). */
   purchaseRoundUp: boolean | null;
+  /** Số đơn vị trong 1 hộp khi cấp kèm đan (26/12/2026, vd đinh F10: 3358). null = không cấp theo hộp. */
+  issuePackQty: number | null;
   imageUrl: string | null;
   isActive: boolean;
   createdAt: string;
@@ -126,6 +128,7 @@ export async function createMaterial(data: Record<string, unknown>): Promise<BeM
     // maxCuttingWastePercentage KHÔNG gửi nữa (2026-09-30): Sắt không còn ngưỡng cắt riêng theo vật tư.
     purchaseWastePercentage: data.purchaseWastePercentage,
     purchaseRoundUp: decodeRoundUp(data.purchaseRoundUp),
+    issuePackQty: data.issuePackQty || undefined,
     openingQty: data.openingQty || undefined,
     imageUrl: data.imageUrl || undefined,
   });
@@ -152,6 +155,7 @@ export async function updateMaterial(id: number | string, data: Record<string, u
     buyerId: data.buyerId ?? null,
     purchaseWastePercentage: data.purchaseWastePercentage ?? null,
     purchaseRoundUp: decodeRoundUp(data.purchaseRoundUp),
+    issuePackQty: data.issuePackQty || null,
     imageUrl: data.imageUrl,
     isActive: data.isActive,
   });

@@ -46,6 +46,8 @@ export interface IssueSlipLine {
   pieceId: string | null;
   /** Dòng vật tư kèm đan: mảnh mà vật tư đi kèm. */
   pieceName: string | null;
+  /** Dòng vật tư kèm đan cấp theo hộp (26/12/2026): số đơn vị / hộp - 1 hộp dùng chung các mảnh của lệnh. */
+  issuePackQty?: number | null;
   recipeId: string | null;
   unit: string;
   productionInvoiceId: string | null;
@@ -132,6 +134,10 @@ export interface WeavingMaterialDemandLine {
   onHandQty: number;
   /** Vật tư tính theo đơn vị đếm (22/12/2026) - ô cấp chỉ nhận số nguyên. Thiếu (BE cũ) coi như không. */
   countable?: boolean;
+  /** Cấp theo hộp (26/12/2026): số đơn vị / hộp. Có số này thì dòng gộp mọi mảnh của lệnh trên phiếu. */
+  issuePackQty?: number | null;
+  /** Các mảnh gộp trong dòng (cấp theo hộp); dòng thường chỉ 1 mảnh. */
+  pieces?: { name: string; qty: number }[];
 }
 
 /** 1 phiếu mảnh xuất đan còn thiếu vật tư kèm. */

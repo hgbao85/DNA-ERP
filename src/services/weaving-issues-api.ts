@@ -31,6 +31,8 @@ export interface BeWeavingPieceMaterialLine {
   issuedQty: number;
   /** Tồn kho hiện có (tham khảo, chưa trừ giữ chỗ) tại đúng kho của vật tư này. */
   onHandQty: number;
+  /** Cấp theo hộp (26/12/2026): số đơn vị / hộp; khi có, issuedQty là số đã cấp cho cả lệnh. */
+  issuePackQty?: number | null;
 }
 
 export interface BeWeavingIssuePlanItem {

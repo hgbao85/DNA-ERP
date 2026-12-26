@@ -29,7 +29,7 @@ import EmptyState from '../../../components/EmptyState'
 import LenhCode from '../../../components/LenhCode'
 import { getMaterialYieldRecipes } from '../../../services/material-yield-recipes-api'
 import { sharedLineOptions, sharedPoolInputIds, type SharedLineMaterial } from './sharedLineOptions'
-import { normalizeIssueInput } from './issueQtyModel'
+import { normalizeIssueInput, packsText } from './issueQtyModel'
 import { handoverStagesOf, recipientPlaceholder, slipKindLabel } from './handoverModel'
 import { getShippedBookings } from '../../../services/booking-shipments-api'
 import { BOOKING_SHIPPED_EVENT, gopPhieuDaXuat } from './chonKhoModel'
@@ -354,7 +354,7 @@ function DraftSlip({ slip, onChanged }: { slip: IssueSlip; onChanged: () => void
               <tr key={l.id} style={{ borderTop: '1px solid var(--border)' }}>
                 <td style={td}>{slipKindLabel(l.kind, l.stage)}</td>
                 <td style={{ ...td, fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap' }}>{l.materialCode}</td>
-                <td style={td}>{l.kind === 'SEGMENT_HANDOVER' ? (l.segmentLabel ?? l.materialName) : l.materialName}{l.barLengthMm ? ` · cây ${l.barLengthMm}mm` : ''}{l.kind === 'WEAVING_MATERIAL' && l.pieceName ? <span style={{ color: 'var(--text3)' }}> · kèm {l.pieceName}</span> : null}{l.note ? <span style={{ color: 'var(--text3)' }}> · {l.note}</span> : null}</td>
+                <td style={td}>{l.kind === 'SEGMENT_HANDOVER' ? (l.segmentLabel ?? l.materialName) : l.materialName}{l.barLengthMm ? ` · cây ${l.barLengthMm}mm` : ''}{l.kind === 'WEAVING_MATERIAL' && l.issuePackQty ? <span style={{ color: 'var(--text3)' }}> · {packsText(l.qty, l.issuePackQty)}, dùng chung cả lệnh</span> : l.kind === 'WEAVING_MATERIAL' && l.pieceName ? <span style={{ color: 'var(--text3)' }}> · kèm {l.pieceName}</span> : null}{l.note ? <span style={{ color: 'var(--text3)' }}> · {l.note}</span> : null}</td>
                 <td style={{ ...td, fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap' }}>{l.lenhCode ?? (l.kind === 'SHARED' ? 'Dùng chung' : '—')}{l.sku ? ` · ${l.sku}` : ''}</td>
                 <td style={{ ...td, textAlign: 'right', fontWeight: 700 }}>{fmtQty(l.qty)}</td>
                 <td style={{ ...td, color: 'var(--text3)' }}>{l.unit}</td>

@@ -664,6 +664,7 @@ export const warehouseGroup: GuideGroup = {
         'Chỉ thấy vật tư thuộc kho mình. Người giữ cả kho Sơn và kho Phụ kiện đổi "Kho đang làm" để lập từng phiếu.',
         'Chỉ cấp được vật tư đúng định mức đi kèm mảnh, đúng màu dây/vải nệm đã chọn cho lệnh.',
         'Phiếu mảnh bị huỷ thì phiếu vật tư kèm chưa xác nhận cũng phải huỷ.',
+        'Vật tư cấp theo hộp (vd đinh F10): nhập số HỘP, phần mềm tự đổi ra cây. Mọi mảnh của lệnh trên phiếu gộp 1 dòng, số hộp làm tròn lên; hộp còn dư của chuyến trước tự trừ vào chuyến sau, tổng cả lệnh không quá định mức làm tròn lên 1 hộp. Số cây mỗi hộp do Admin khai ở Vật tư.',
       ],
       commonErrors: [
         { issue: '"Tồn kho khả dụng của ... không đủ cấp kèm ..."', cause: 'Tồn trừ phần đang giữ cho lệnh khác không đủ.', fix: 'Kiểm tra hàng về, hoặc cấp ít hơn và lập thêm phiếu sau.' },
