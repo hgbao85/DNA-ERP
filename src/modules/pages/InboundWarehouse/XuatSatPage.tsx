@@ -68,6 +68,8 @@ export default function XuatSatPage({ embedded = false }: { embedded?: boolean }
   const codeByProduct = new Map(((skus ?? []) as Sku[]).map(pf => [String(pf.mfgProductId), pf.mfgProduct?.factoryCode]))
   const groupMap = new Map<string, PiGroup>()
   for (const o of orders ?? []) {
+    // 26/12/2026: SKU đã huỷ không ghi vào lệnh nữa (lệnh huỷ hết SKU thì không còn gì để xuất).
+    if (o.status === 'CANCELLED') continue
     let g = groupMap.get(o.productionInvoiceId)
     if (!g) {
       g = { productionInvoiceId: o.productionInvoiceId, piCode: o.piCode, poCodes: [], products: [], active: false }
@@ -127,7 +129,7 @@ export default function XuatSatPage({ embedded = false }: { embedded?: boolean }
   const [msgs, setMsgs] = useState<Record<string, string>>({})
   // Đổi lệnh: bỏ chiều dài / số cây / thông báo đã nhập ở lệnh trước (khoá theo vật tư nên sẽ dính sang lệnh khác).
   useEffect(() => { setBarLen({}); setBarCount({}); setMsgs({}) }, [selPiId])
-  // Sang review 19/12 (L4): số liệu tự cập nhật (phiếu chờ ký đổi, hàng về...) thì câu đỏ cũ dưới ô nhập không còn đúng - xoá, giữ câu "Đã thêm".
+  // Rà soát 19/12 (L4): số liệu tự cập nhật (phiếu chờ ký đổi, hàng về...) thì câu đỏ cũ dưới ô nhập không còn đúng - xoá, giữ câu "Đã thêm".
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setMsgs(p => Object.fromEntries(Object.entries(p).filter(([, v]) => v.startsWith('Đã thêm')))) }, [planData])
   const cart = useIssueSlipCart()

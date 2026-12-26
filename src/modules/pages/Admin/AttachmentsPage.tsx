@@ -42,6 +42,7 @@ import LoadErrorState from '../../../components/LoadErrorState'
 import { buttonStyle } from '../../../components/ui/Button'
 import { BossPageHeader } from '../Boss/bossUi'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
+import { approvalQtyText } from './attachmentMeta'
 
 const ACCENT = 'var(--fg-3949ab)'
 const RED = 'var(--fg-c62828)'
@@ -230,8 +231,8 @@ function TransferCheckPhotosTab() {
   )
 }
 
-function ApprovalFilesTab() {
-  const { proposals, updateApprovalFile } = useInspection()
+export function ApprovalFilesTab() {
+  const { proposals, proposalsReady, proposalsError, reloadProposals, updateApprovalFile } = useInspection()
   const { ask, confirmModal } = useConfirm()
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [rowError, setRowError] = useState<{ key: string; message: string } | null>(null)
@@ -272,6 +273,10 @@ function ApprovalFilesTab() {
     })
   }
 
+  // 26/12/2026: đang tải / lỗi tải không được hiện thành "Chưa có phiếu".
+  if (proposals.length === 0 && proposalsError) return <LoadErrorState error={proposalsError} onRetry={reloadProposals} />
+  if (!proposalsReady) return <LoadingState />
+
   return (
     <div>
       {confirmModal}
@@ -280,7 +285,7 @@ function ApprovalFilesTab() {
         <AttachmentRow key={`${proposalId}:${item.itemId}`}
           fileUrl={item.approvalFileUrl!}
           title={item.name}
-          meta={[piCode, skuName ? `${skuCode} — ${skuName}` : skuCode, `${item.buyQty} ${item.unit}`]}
+          meta={[piCode, skuName ? `${skuCode} — ${skuName}` : skuCode, approvalQtyText(item)]}
           busy={busyKey === `${proposalId}:${item.itemId}`}
           error={rowError?.key === `${proposalId}:${item.itemId}` ? rowError.message : null}
           onReplace={f => replace(proposalId, item.itemId!, f)}

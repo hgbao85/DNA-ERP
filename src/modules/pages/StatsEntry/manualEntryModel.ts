@@ -9,6 +9,7 @@ import type { BeMaterialYieldRecipeDemandItem } from '../../../services/material
 import type { ProcessStep } from '../../../types/sku'
 import type { ChanNhomRecipeItem } from '../Phoi/ChanNhomDetail'
 import type { VatTuTpItem } from '../Phoi/VatTuTpDetail'
+import { toChanNhomItem } from '../Phoi/chanNhomModel'
 import { withoutTonChung, type TonChungRecipe } from '../Phoi/tonChungModel'
 
 export interface ManualPiRow {
@@ -41,7 +42,7 @@ export function buildManualPiRows(
     const arr = vatTu.get(o.productionInvoiceId) ?? []
     for (const item of plan.items) {
       arr.push({
-        orderId: o.id, poNumber: plan.salesOrderCode ?? o.piCode, productName: plan.productName,
+        orderId: o.id, poNumber: o.piCode, productName: plan.productName,
         pieceId: item.pieceId, pieceCode: item.pieceCode, pieceName: item.pieceName,
         plannedQty: item.plannedQty, awaitingQcQty: item.awaitingQcQty, passedQty: item.passedQty,
         rawMaterialOnHand: item.rawMaterialOnHand, processSteps: item.processSteps,
@@ -55,13 +56,7 @@ export function buildManualPiRows(
     const chanNhom: ChanNhomRecipeItem[] = []
     for (const d of withoutTonChung(demandByPi?.get(piId) ?? [], recipeById)) {
       if (d.requiredOutputQty <= 0) continue
-      chanNhom.push({
-        productionInvoiceId: piId, piCode: piCode.get(piId) ?? piId,
-        recipeId: d.recipeId, outputMaterialCode: d.outputMaterialCode, outputMaterialName: d.outputMaterialName,
-        inputMaterialCode: d.inputMaterialCode, inputMaterialName: d.inputMaterialName,
-        requiredOutputQty: d.requiredOutputQty, onHandOutputQty: d.onHandOutputQty, shortfallOutputQty: d.shortfallOutputQty,
-        requiredInputQty: d.requiredInputQty, processSteps: recipeById.get(d.recipeId)?.processSteps ?? [],
-      })
+      chanNhom.push(toChanNhomItem(d, piId, piCode.get(piId) ?? piId, recipeById.get(d.recipeId)?.processSteps ?? []))
     }
     const vt = vatTu.get(piId) ?? []
     if (vt.length === 0 && chanNhom.length === 0) continue

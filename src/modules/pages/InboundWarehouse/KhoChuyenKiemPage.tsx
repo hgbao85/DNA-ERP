@@ -2,6 +2,7 @@
 import MaterialChoiceTags from '../../../components/MaterialChoiceTags'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useFetch } from '../../../hooks/useFetch'
+import { useKeyedFetch } from '../../../hooks/useKeyedFetch'
 import { useConfirm } from '../../../hooks/useConfirm'
 import * as api from '../../../services/api'
 import type { BeTransferCheckPiece, BeTransferCheckDefect } from '../../../services/transfer-check-api'
@@ -135,9 +136,10 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
   useRealtimeRefetch(['skus'], () => { void refetchSkus() })
   const [selectedPf, setSelectedPf] = useState<Sku | null>(null)
 
-  const { data: piecesData, isLoading: piecesLoading, refetch: refetchPieces } = useFetch<BeTransferCheckPiece[]>(
-    () => (selectedPf ? api.getTransferCheckPieces(selectedPf) : Promise.resolve([])),
-    [productionOrderRowKey(selectedPf)],
+  // 26/12/2026: chờ số của đúng SKU đang mở; tải lỗi thì báo lỗi, không kết luận "chưa có mảnh nào". Tải lại ngầm lỗi thì giữ bảng.
+  const { data: piecesData, isLoading: piecesLoading, error: piecesError, refetch: refetchPieces } = useKeyedFetch<BeTransferCheckPiece[]>(
+    selectedPf ? productionOrderRowKey(selectedPf) : null,
+    () => api.getTransferCheckPieces(selectedPf!),
   )
   const pieces = piecesData ?? []
 
@@ -304,7 +306,7 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
         )}
 
         {/* Detail table */}
-        {piecesLoading ? <LoadingState /> : (
+        {piecesLoading ? <LoadingState /> : piecesError ? <LoadErrorState error={piecesError} onRetry={refetchPieces} /> : (
           <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflowX: 'auto' }}>
             <table style={{ width: '100%', minWidth: 600, borderCollapse: 'collapse', fontSize: 13, tableLayout: 'fixed' }}>
               <colgroup>

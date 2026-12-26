@@ -43,6 +43,7 @@ import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { useLenhCodeLookup } from '../../../components/LenhCode'
+import { kcsDoneNote } from './kcsDoneNote'
 import { MSG_FORBIDDEN, closedTeamLookup, isPiStopped, ownerText, pickRowState, proxyReports, reportWhoText, sumPendingQty } from './kcsReviewModel'
 
 /** Đích của 1 dòng KCS - "chốt cuối" (ProductionBatch) hoặc "theo công đoạn" (PieceStepBundle,
@@ -204,9 +205,7 @@ export default function KcsStagePage({ cfg, stage, showPieceSteps, hideListTitle
         // Đính kèm lý do + ảnh lỗi thật vào entry "kcs.approved" (2026-09-11, QA audit B4) - trước
         // đây review.photoUrl/reason bị bỏ qua hoàn toàn, ảnh KCS chụp lúc chấm "Không đạt" không
         // hiển thị lại được ở bất kỳ đâu.
-        const doneNote = rv?.reason
-          ? `Duyệt: ${b.reportedQty} đạt · ${b.pieceName} · lý do không đạt: ${rv.reason}`
-          : `Duyệt: ${b.reportedQty} đạt · ${b.pieceName}`
+        const doneNote = kcsDoneNote(b.reportedQty, b.pieceName, rv)
         // Gói 2: lô cả tổ sau khi chốt vẫn ghi "Cả tổ" và liệt kê từng lần nhập (người làm + nhập bởi).
         const team = closedTeam.batch(b.id)
         const owner = team ? ownerText({ isTeam: true }) : null

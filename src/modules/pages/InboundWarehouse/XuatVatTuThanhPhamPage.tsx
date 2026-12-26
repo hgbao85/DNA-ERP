@@ -19,6 +19,7 @@ import { useState } from 'react'
 import { ChevronLeft, ChevronRight, Check } from 'lucide-react'
 import { format } from 'date-fns'
 import { useFetch } from '../../../hooks/useFetch'
+import { useKeyedFetch } from '../../../hooks/useKeyedFetch'
 import * as api from '../../../services/api'
 import type { BeMaterialYieldIssuePlanItem } from '../../../services/material-yield-issues-api'
 import { usePoInfoFloorGate } from '../../../hooks/usePoInfoFloorGate'
@@ -57,12 +58,13 @@ export default function XuatVatTuThanhPhamPage() {
   // SKU mới/đổi từ phòng khác: tự tải lại NGẦM (2026-10-17) - banner cũ chỉ hiện ở màn DANH SÁCH.
   useRealtimeRefetch(['skus'], () => { void refetchSkus() })
   const { poInfoFor, activePiIds, orderRows } = usePoInfoFloorGate()
-  const active = orderRows(skus as Sku[]).filter(p => p.status !== 'DRAFT' && activePiIds.has(poInfoFor(p)?.productionInvoiceId ?? ''))
+  const active = orderRows(skus as Sku[]).filter(p => p.status !== 'DRAFT' && p.productionOrderStatus !== 'CANCELLED' && activePiIds.has(poInfoFor(p)?.productionInvoiceId ?? ''))
 
   const [selectedPf, setSelectedPf] = useState<Sku | null>(null)
-  const { data: planData, isLoading: planLoading, error: planError, refetch } = useFetch<BeMaterialYieldIssuePlanItem[]>(
-    () => (selectedPf ? api.getMaterialYieldIssuePlan(selectedPf) : Promise.resolve([])),
-    [productionOrderRowKey(selectedPf)],
+  // 26/12/2026: chờ số của đúng SKU đang mở; tải lỗi thì báo lỗi, không kết luận "BOM chưa khai".
+  const { data: planData, isLoading: planLoading, error: planError, refetch } = useKeyedFetch<BeMaterialYieldIssuePlanItem[]>(
+    selectedPf ? productionOrderRowKey(selectedPf) : null,
+    () => api.getMaterialYieldIssuePlan(selectedPf!),
   )
   const plan = planData ?? []
 
@@ -70,7 +72,6 @@ export default function XuatVatTuThanhPhamPage() {
   const [busy, setBusy] = useState<string | null>(null)
   const [msgs, setMsgs] = useState<Record<string, string>>({})
   const cart = useIssueSlipCart()
-  void refetch
 
   // 09/11/2026: không xuất thẳng nữa - thêm vào "Phiếu đang lập", tạo phiếu XK ở tab "Phiếu xuất", ký, tải ảnh rồi mới xác nhận
   // xuất (lúc đó mới trừ tồn), cùng cách xuất sắt / vật tư hàn, sơn.
@@ -146,7 +147,7 @@ export default function XuatVatTuThanhPhamPage() {
         </details>
 
         {planLoading ? <LoadingState /> : planError ? (
-          <div style={{ ...emptyBox, color: 'var(--fg-dc2626)' }}>Lỗi tải kế hoạch xuất vật tư: {planError}</div>
+          <LoadErrorState error={planError} onRetry={refetch} />
         ) : plan.length === 0 ? (
           <div style={emptyBox}>
             {poInfoFor(selectedPf)

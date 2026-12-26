@@ -50,7 +50,8 @@ function ModalShell({ title, busy, onClose, children, notice, footer }: {
   )
 }
 
-const secondaryBtn: React.CSSProperties = { padding: '7px 16px', fontSize: 13, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer' }
+// 26/12/2026: nút phụ bị khoá (đang gửi) phải mờ đi, không giữ hình bàn tay.
+const secondaryBtn = (disabled: boolean): React.CSSProperties => ({ padding: '7px 16px', fontSize: 13, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text2)', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.5 : 1 })
 const primaryBtn = (disabled: boolean, danger = false): React.CSSProperties => ({
   ...buttonStyle('primary', 'md', disabled),
   ...(danger && !disabled ? { background: 'var(--fg-dc2626)' } : {}),
@@ -89,7 +90,7 @@ export function CreateSupplierOrderModal({ itemNames, onClose, onConfirm }: {
       busy={busy}
       onClose={onClose}
       footer={<>
-        <button onClick={onClose} disabled={busy} style={secondaryBtn}>Huỷ</button>
+        <button onClick={onClose} disabled={busy} style={secondaryBtn(busy)}>Huỷ</button>
         <button onClick={() => void confirm()} disabled={!supplierId || busy} style={primaryBtn(!supplierId || busy)}>
           {busy ? 'Đang tạo…' : 'Tạo đơn, cấp số'}
         </button>
@@ -144,7 +145,7 @@ export function CancelSupplierOrderModal({ orderLabel, everSigned, onClose, onCo
       busy={busy}
       onClose={onClose}
       footer={<>
-        <button onClick={onClose} disabled={busy} style={secondaryBtn}>Không huỷ</button>
+        <button onClick={onClose} disabled={busy} style={secondaryBtn(busy)}>Không huỷ</button>
         <button onClick={() => void confirm()} disabled={!reason.trim() || busy} style={primaryBtn(!reason.trim() || busy, true)}>
           {busy ? 'Đang huỷ…' : 'Huỷ đơn'}
         </button>
@@ -228,7 +229,8 @@ export function BossApproveModal({ itemCount, orderLabel, onClose, onConfirm }: 
     >
       <div
         onClick={e => e.stopPropagation()}
-        style={{ width: '100%', maxWidth: 460, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}
+        // 26/12/2026: màn thấp (điện thoại xoay ngang) thì thân hộp cuộn, hàng nút luôn thấy.
+        style={{ width: '100%', maxWidth: 460, maxHeight: '100%', display: 'flex', flexDirection: 'column', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '14px 16px', borderBottom: '1px solid var(--border)' }}>
           <FileCheck2 size={17} color="var(--fg-2563eb)" />
@@ -239,7 +241,7 @@ export function BossApproveModal({ itemCount, orderLabel, onClose, onConfirm }: 
           </button>
         </div>
 
-        <div style={{ padding: 16 }}>
+        <div style={{ padding: 16, minHeight: 0, overflowY: 'auto' }}>
           <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 14 }}>
             Tải lên phiếu <strong>đã có chữ ký của Sếp</strong> cho đơn đặt hàng <strong>{orderLabel}</strong> để xác nhận {itemCount} vật tư trong đơn được duyệt mua.
             Sau bước này Kho mới nhận hàng được.
@@ -280,7 +282,7 @@ export function BossApproveModal({ itemCount, orderLabel, onClose, onConfirm }: 
           <button
             onClick={onClose}
             disabled={busy}
-            style={{ padding: '7px 16px', fontSize: 13, fontWeight: 600, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text2)', cursor: busy ? 'default' : 'pointer' }}
+            style={secondaryBtn(busy)}
           >
             Huỷ
           </button>
@@ -345,7 +347,7 @@ export function ReviseSupplierOrderModal({ orderLabel, onClose, onConfirm }: {
       busy={busy}
       onClose={onClose}
       footer={<>
-        <button onClick={onClose} disabled={busy} style={secondaryBtn}>Không</button>
+        <button onClick={onClose} disabled={busy} style={secondaryBtn(busy)}>Không</button>
         <button onClick={() => void confirm()} disabled={!reason.trim() || busy} style={primaryBtn(!reason.trim() || busy)}>
           {busy ? 'Đang xử lý…' : 'Thay phiếu'}
         </button>
@@ -440,7 +442,7 @@ export function CloseShortageModal({ orderLabel, lines, onClose, onConfirm }: {
         </div>
       )}
       footer={<>
-        <button onClick={onClose} disabled={busy} style={secondaryBtn}>Không</button>
+        <button onClick={onClose} disabled={busy} style={secondaryBtn(busy)}>Không</button>
         <button onClick={() => void confirm()} disabled={!ok} style={primaryBtn(!ok)}>
           {busy ? 'Đang xử lý…' : 'Đóng phần thiếu'}
         </button>

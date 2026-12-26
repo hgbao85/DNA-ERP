@@ -3,7 +3,7 @@
 // CHỈ XEM (mọi vai trò): không nút sửa/nhận hàng. BE (`GET /materials-due`) tính sẵn trạng thái, hạn, còn thiếu - FE chỉ trình bày.
 import { useState } from 'react'
 import { PackageCheck } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '../../../context/AuthContext'
 import { useFetch } from '../../../hooks/useFetch'
 import { useIsCompact } from '../../../hooks/useMediaQuery'
@@ -16,6 +16,7 @@ import LoadingState from '../../../components/LoadingState'
 import RefreshButton from '../../../components/RefreshButton'
 import EmptyState from '../../../components/EmptyState'
 import ThieuVatTuView from './ThieuVatTuView'
+import { changeViewUrl } from './viewUrl'
 import { buttonStyle } from '../../../components/ui/Button'
 import { BossPageHeader, Segmented, TONE, UnderlineTabs } from '../Boss/bossUi'
 import { th, td, tableWrap } from '../../../styles/table'
@@ -117,7 +118,9 @@ function DonVeView({ tabs }: { tabs?: React.ReactNode }) {
   const openReceive = (r: MaterialsDueRow) => router.push(receiveUrl(r))
   const showReceive = (r: MaterialsDueRow) => canReceiveRow(user, r)
   // Lọc nằm trên URL (`view`, `date`) để link từ thông báo mở đúng lọc và F5 giữ nguyên.
-  const [urlView, setUrlView] = useUrlState('view')
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const [urlView] = useUrlState('view')
   const [urlDate, setUrlDate] = useUrlState('date')
   const view = parseView(urlView)
   const date = view === 'date' ? (isDayKey(urlDate) ? urlDate : vnToday()) : null
@@ -129,8 +132,8 @@ function DonVeView({ tabs }: { tabs?: React.ReactNode }) {
   )
 
   const changeView = (v: MaterialsDueView) => {
-    setUrlView(v)
-    if (v === 'date' && !isDayKey(urlDate)) setUrlDate(vnToday())
+    const newDate = v === 'date' && !isDayKey(urlDate) ? vnToday() : null
+    router.replace(changeViewUrl(pathname, searchParams.toString(), v, newDate), { scroll: false })
   }
 
   const rows = data?.rows ?? []

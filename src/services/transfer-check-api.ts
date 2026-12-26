@@ -37,17 +37,13 @@ export interface BeTransferCheckDefect {
 }
 
 /** Trả mảng rỗng khi SKU chưa gắn PI/chưa có ProductionOrder (chưa được Sếp duyệt) - chưa có gì
- *  để kiểm, không phải lỗi cần báo cho thủ kho. */
+ *  để kiểm, không phải lỗi cần báo cho thủ kho. Tải lỗi thì ném lỗi (26/12/2026), không trả rỗng. */
 export async function getTransferCheckPieces(pf: Sku): Promise<BeTransferCheckPiece[]> {
   const ref = await resolveProductionInvoiceRef(pf);
   if (!ref) return [];
-  try {
-    return await http.get<BeTransferCheckPiece[]>(
-      `/production-invoices/${ref.productionInvoiceId}/items/${ref.itemId}/transfer-check`,
-    );
-  } catch {
-    return [];
-  }
+  return http.get<BeTransferCheckPiece[]>(
+    `/production-invoices/${ref.productionInvoiceId}/items/${ref.itemId}/transfer-check`,
+  );
 }
 
 /** Gộp nhiều ProductionInvoiceItem 1 lần — "Bảng thống kê" (ThongKePagePlan.tsx) cần tiến độ

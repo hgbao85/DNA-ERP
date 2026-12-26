@@ -12,6 +12,8 @@ import { visibleProposalsFor, buildBuyerByMaterialId, splitItemsByOwner } from '
 import { ApprovalFileCell } from './TheoDoiMuaHangPage'
 import { ItemCard, ProposalCards } from './mobileCards'
 import EmptyState from '../../../components/EmptyState'
+import LoadingState from '../../../components/LoadingState'
+import LoadErrorState from '../../../components/LoadErrorState'
 import { BossPageHeader, Chip, num } from '../Boss/bossUi'
 
 const th: React.CSSProperties = { padding: '9px 12px', fontWeight: 600, fontSize: 12, color: 'var(--text2)' }
@@ -78,8 +80,8 @@ function shortNote(r: Row) {
 // ở "Theo dõi mua hàng" (đang chờ về) hay "Lệnh mua vật tư" (đang xử lý) nữa.
 export default function LichSuMuaHangPage() {
   const { user } = useAuth()
-  const { proposals: allProposals } = useInspection()
-  const { data: materials, isLoading: materialsLoading } = useFetch(getMaterials)
+  const { proposals: allProposals, proposalsReady, proposalsError, reloadProposals } = useInspection()
+  const { data: materials, isLoading: materialsLoading, error: materialsError, refetch: refetchMaterials } = useFetch(getMaterials)
   const warehouseName = useWarehouseName()
   const isMobile = useIsMobile()
   const buyerByMaterialId = buildBuyerByMaterialId(materials ?? [])
@@ -87,7 +89,11 @@ export default function LichSuMuaHangPage() {
   // hiện NHẦM cho mọi nhân viên mua hàng rồi biến mất khi tải xong (D.p7-buyer-filter-loading-
   // flash, 2026-08-22). Chặn ở đây - rỗng lúc đang tải thay vì lộ nhầm đề xuất của người khác.
   // Lọc theo ITEM (2026-08-25) - xem comment tương ứng ở TheoDoiMuaHangPage.
-  const proposals = materialsLoading
+  // 26/12/2026: cùng cách xử lý đang tải / lỗi tải với TheoDoiMuaHangPage.
+  const materialsFailed = !materials && materialsError
+  const loadError = materialsFailed || (allProposals.length === 0 ? proposalsError : null)
+  const retry = () => { if (materialsFailed) refetchMaterials(); if (proposalsError) reloadProposals() }
+  const proposals = materialsLoading || materialsFailed
     ? []
     : visibleProposalsFor(user, allProposals, buyerByMaterialId)
         // K6 16/11: chỉ giữ dòng của chính người mua này (xem TheoDoiMuaHangPage).
@@ -112,6 +118,7 @@ export default function LichSuMuaHangPage() {
           <span style={{ fontSize: 13, color: 'var(--text3)' }}>/</span>
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', ...num }}>{selected.salesOrderCode ?? '—'}</span>
           <span style={{ fontSize: 13, color: 'var(--text2)' }}>{selected.skuCode}{selected.skuName ? ` — ${selected.skuName}` : ''}</span>
+          <span style={{ fontSize: 13, fontWeight: 600, ...num }}>Lệnh {selected.lenhCode}</span>
         </div>
 
         <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden', background: isMobile ? 'transparent' : 'var(--surface)' }}>
@@ -185,7 +192,11 @@ export default function LichSuMuaHangPage() {
         subtitle="Các lệnh mua đã nhận đủ hàng — lưu lại làm lịch sử tra cứu."
       />
 
-      {proposals.length === 0 ? (
+      {loadError ? (
+        <LoadErrorState error={loadError} onRetry={retry} />
+      ) : materialsLoading || !proposalsReady ? (
+        <LoadingState />
+      ) : proposals.length === 0 ? (
         <EmptyState icon={<History size={28} />} message="Chưa có lệnh mua nào hoàn tất" />
       ) : (
         <div style={{ marginBottom: 'var(--space-6)' }}>

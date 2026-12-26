@@ -11,6 +11,7 @@
 import { useState } from 'react'
 import { ChevronLeft, Check } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
+import { useKeyedFetch } from '../../../hooks/useKeyedFetch'
 import * as api from '../../../services/api'
 import type { BeProductionOrderSummary } from '../../../services/production-batches-api'
 import type { BeMaterialYieldRecipeDemandItem, BeMaterialYieldRecipeIssue } from '../../../services/material-yield-recipe-production-api'
@@ -27,6 +28,7 @@ import LenhCode from '../../../components/LenhCode'
 import EmptyState from '../../../components/EmptyState'
 import { buttonStyle } from '../../../components/ui/Button'
 import { isTonChungRecipe, withoutTonChung } from '../Phoi/tonChungModel'
+import { inputToIssue } from '../Phoi/chanNhomModel'
 
 // Nền nút chữ trắng: màu đặc của phân hệ (không sáng lên ở giao diện tối như ACCENT).
 
@@ -48,14 +50,14 @@ export default function ChanNhomXuatSection() {
   )
 
   const [selPi, setSelPi] = useState<PiOption | null>(null)
-  const { data: demand, isLoading: demandLoading, error: demandError, refetch: refetchDemand } = useFetch<BeMaterialYieldRecipeDemandItem[]>(
-    () => (selPi ? api.getMaterialYieldRecipeDemand(selPi.productionInvoiceId) : Promise.resolve([])),
-    [selPi?.productionInvoiceId],
-  )
-  const { data: issues, refetch: refetchIssues } = useFetch<BeMaterialYieldRecipeIssue[]>(
-    () => (selPi ? api.getMaterialYieldRecipeIssuesForInvoice(selPi.productionInvoiceId) : Promise.resolve([])),
-    [selPi?.productionInvoiceId],
-  )
+  // 26/12/2026: số gắn với lệnh đang chọn - đổi lệnh thì hiện đang tải, tải ngầm lỗi thì giữ bảng đang nhập.
+  const piId = selPi?.productionInvoiceId ?? null
+  const { data: demand, error: demandError, isLoading: demandLoading, refetch: refetchDemand } =
+    useKeyedFetch<BeMaterialYieldRecipeDemandItem[]>(piId, () => api.getMaterialYieldRecipeDemand(piId!))
+  const { data: issues, error: issuesError, isLoading: issuesLoading, refetch: refetchIssues } =
+    useKeyedFetch<BeMaterialYieldRecipeIssue[]>(piId, () => api.getMaterialYieldRecipeIssuesForInvoice(piId!))
+  const detailLoading = demandLoading || issuesLoading
+  const detailError = demandError || issuesError
   // Tự tải lại NGẦM (2026-10-17) - banner cũ chỉ hiện ở màn DANH SÁCH (chọn PI), không đụng màn
   // chi tiết (đang nhập qty theo dòng, early-return riêng, xem `if (selPi)` dưới).
   useRealtimeRefetch(['material-yield-issues'], () => { void refetchDemand(); void refetchIssues() })
@@ -75,7 +77,7 @@ export default function ChanNhomXuatSection() {
 
   // 09/11/2026: thêm vào "Phiếu đang lập" thay cho xuất thẳng - xem XuatVatTuThanhPhamPage.
   const xuat = async (d: BeMaterialYieldRecipeDemandItem) => {
-    const remaining = Math.max(0, d.requiredInputQty - (issuedByRecipe.get(d.recipeId) ?? 0))
+    const remaining = inputToIssue(d, issuedByRecipe.get(d.recipeId) ?? 0)
     const n = Math.max(0, Math.min(remaining, Math.floor(Number(qty[d.recipeId] ?? remaining) || 0)))
     if (n <= 0 || !selPi) return
     setBusy(d.recipeId)
@@ -100,7 +102,7 @@ export default function ChanNhomXuatSection() {
     return (
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
-          <button onClick={() => setSelPi(null)} style={backBtn}>
+          <button onClick={() => { setSelPi(null); setQty({}); setMsgs({}) }} style={backBtn}>
             <ChevronLeft size={15} /> Quay lại
           </button>
           <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}><LenhCode piCode={selPi.piCode} /></h2>
@@ -116,8 +118,8 @@ export default function ChanNhomXuatSection() {
           </div>
         )}
 
-        {demandLoading ? <LoadingState /> : demandError ? (
-          <div style={{ color: 'var(--fg-dc2626)', fontSize: 13 }}>Lỗi tải nhu cầu: {demandError}</div>
+        {detailLoading ? <LoadingState /> : detailError ? (
+          <LoadErrorState error={detailError} onRetry={() => { refetchDemand(); refetchIssues() }} />
         ) : items.length === 0 ? (
           <EmptyState message="Lệnh này chưa cần vật tư thành phẩm không gắn mảnh nào (vd chân nhôm)." />
         ) : (
@@ -128,7 +130,7 @@ export default function ChanNhomXuatSection() {
                   <th style={th}>Vật tư ra</th>
                   <th style={th}>Vật tư vào</th>
                   <th style={thR}>Cần SX thêm</th>
-                  <th style={thR}>Cần nguyên liệu</th>
+                  <th style={thR}>Nguyên liệu cho phần thiếu</th>
                   <th style={thR}>Đã xuất</th>
                   <th style={{ ...th, textAlign: 'center', width: 220 }}>Xuất</th>
                 </tr>
@@ -136,7 +138,7 @@ export default function ChanNhomXuatSection() {
               <tbody>
                 {items.map(d => {
                   const issued = issuedByRecipe.get(d.recipeId) ?? 0
-                  const remaining = Math.max(0, d.requiredInputQty - issued)
+                  const remaining = inputToIssue(d, issued)
                   const du = remaining <= 0
                   return (
                     <tr key={d.recipeId} style={{ borderTop: '1px solid var(--border)' }}>

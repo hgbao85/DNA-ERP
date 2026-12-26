@@ -3,7 +3,7 @@ import { focusAttr } from '../../../utils/notificationLink'
 import { Check, ChevronLeft, ClipboardList, FileCheck2, Pencil, Printer, Users, X } from 'lucide-react'
 import Modal from '../../../components/Modal'
 import { buttonStyle } from '../../../components/ui/Button'
-import { useInspection, PROPOSAL_STATUS_LABELS, itemStatusLabel, wasActuallyPurchased, type PurchaseProposal, type PurchaseProposalItem } from '../../../context/InspectionContext'
+import { useInspection, PROPOSAL_STATUS_LABELS, itemStatusLabel, type PurchaseProposal, type PurchaseProposalItem } from '../../../context/InspectionContext'
 import { useAuth, type User } from '../../../context/AuthContext'
 import { canWritePurchasing } from '../../../utils/writeAccess'
 import { useFetch } from '../../../hooks/useFetch'
@@ -19,6 +19,8 @@ import { fmtQty } from '../../../utils/numberFormat'
 import { BossPageHeader, Chip, num } from '../Boss/bossUi'
 import { BossApproveModal, CancelSupplierOrderModal, CreateSupplierOrderModal, printSupplierOrderFile } from './SupplierOrderModals'
 import EmptyState from '../../../components/EmptyState'
+import LoadingState from '../../../components/LoadingState'
+import LoadErrorState from '../../../components/LoadErrorState'
 
 /** Hạn của lệnh: quá hạn = nhãn đỏ, hôm nay = nhãn vàng, còn hạn = chữ thường (cùng luật với màn Theo dõi mua hàng). */
 export function DeadlineText({ iso, prefix }: { iso?: string | null; prefix?: string }) {
@@ -32,8 +34,8 @@ export function DeadlineText({ iso, prefix }: { iso?: string | null; prefix?: st
 
 export default function LenhMuaNCCPage() {
   const { user } = useAuth()
-  const { proposals: allProposals, createSupplierOrder, approveSupplierOrder, cancelSupplierOrder, removeSupplierOrderItem, updateOrderQty } = useInspection()
-  const { data: materials, isLoading: materialsLoading } = useFetch(getMaterials)
+  const { proposals: allProposals, proposalsReady, proposalsError, reloadProposals, createSupplierOrder, approveSupplierOrder, cancelSupplierOrder, removeSupplierOrderItem, updateOrderQty } = useInspection()
+  const { data: materials, isLoading: materialsLoading, error: materialsError, refetch: refetchMaterials } = useFetch(getMaterials)
   const buyerByMaterialId = buildBuyerByMaterialId(materials ?? [])
   // Purchasing chỉ thấy đề xuất chứa vật tư mình được gán mua (Material.buyerId) — xem purchasingRouting.ts
   // Status 'purchasing' (đang mua hàng, chờ nhận) đã chuyển sang màn "Theo dõi mua hàng", còn 'purchased'
@@ -51,6 +53,9 @@ export default function LenhMuaNCCPage() {
         const { mine } = splitItemsByOwner(user, p.items, buyerByMaterialId)
         return mine.some(isPending)
       })
+  // 26/12/2026: đang tải / lỗi tải không được hiện thành "Không có lệnh mua nào".
+  const materialsFailed = !materials && materialsError
+  const loadError = materialsFailed || (allProposals.length === 0 ? proposalsError : null)
 
   return (
     <div>
@@ -59,7 +64,11 @@ export default function LenhMuaNCCPage() {
         subtitle={<>Dựa vào số lượng cần mua dưới đây để làm phiếu so sánh giá, xin Sếp ký duyệt, rồi tải file đã ký lên để Kho được phép nhận hàng. Nhà cung cấp bán theo số tối thiểu thì sửa ô &quot;Số mua&quot; trước khi in phiếu (chỉ được tăng).</>}
       />
 
-      {proposals.length > 0 ? (
+      {loadError ? (
+        <LoadErrorState error={loadError} onRetry={() => { if (materialsFailed) refetchMaterials(); if (proposalsError) reloadProposals() }} />
+      ) : materialsLoading || !proposalsReady ? (
+        <LoadingState />
+      ) : proposals.length > 0 ? (
         <ProposalSection
           user={user}
           buyerByMaterialId={buyerByMaterialId}
@@ -104,7 +113,7 @@ function itemTagOf(item: PurchaseProposalItem): StatusTagCfg {
 }
 
 // Thứ tự nhóm ở dòng tóm tắt phần đồng nghiệp - theo đúng tiến trình mua.
-const OTHERS_GROUP_ORDER = ['Chưa vào đơn', 'Chờ Sếp duyệt', 'Đang mua một phần', 'Đang mua hàng', 'Đã mua', 'Đủ tồn kho']
+const OTHERS_GROUP_ORDER = ['Chưa vào đơn', 'Chờ Sếp duyệt', 'Đang mua một phần', 'Đang mua hàng', 'Đã mua', 'Đủ tồn kho', 'Không cần mua']
 
 /**
  * Phần vật tư ĐỒNG NGHIỆP mua trong cùng 1 đề xuất (2026-11-09). Trước là 1 ô cho MỖI vật tư kèm nhãn trạng thái lặp
@@ -120,7 +129,7 @@ function OthersSummary({ items }: { items: PurchaseProposalItem[] }) {
   for (const item of items) {
     // "Đủ tồn kho (5 Cái)" mang số lượng riêng từng dòng - gom về 1 nhóm chung.
     const base = itemTagOf(item)
-    const tag = item.status === 'purchased' && !wasActuallyPurchased(item) ? { ...base, label: 'Đủ tồn kho' } : base
+    const tag = base.label.startsWith('Đủ tồn kho') ? { ...base, label: 'Đủ tồn kho' } : base
     const g = groups.get(tag.label) ?? { tag, items: [] }
     g.items.push(item)
     groups.set(tag.label, g)
@@ -343,6 +352,10 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
   const [creatingOrder, setCreatingOrder] = useState(false)
   const [approvingOrder, setApprovingOrder] = useState<DraftOrderGroup | null>(null)
   const [cancellingOrder, setCancellingOrder] = useState<DraftOrderGroup | null>(null)
+  // 26/12/2026: gỡ dòng chờ máy chủ có thể lâu - khoá mọi nút gỡ, không để bấm lần 2. Gỡ xong giữ khoá tới khi danh sách mới
+  // về (lượt tải lại có thể rớt); khoá theo đơn + dòng nên dòng vào đơn khác vẫn gỡ được.
+  const [removingId, setRemovingId] = useState<string | null>(null)
+  const [removed, setRemoved] = useState<Set<string>>(new Set())
   const openProposal = (id: string | null) => {
     setChecked(new Set())
     setSelectedId(id)
@@ -399,16 +412,29 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
     // Bảng dòng chờ duyệt - dùng chung cho khối "Chưa vào đơn" (có ô tick) và từng đơn chưa duyệt
     // (có nút gỡ dòng khỏi đơn). Số mua vẫn sửa được tới lúc "Sếp đã duyệt" (YC7 mục 7.2).
     const renderItems = (items: PurchaseProposalItem[], opts: { selectable?: boolean; orderId?: string }) => {
-      const removeBtn = (item: PurchaseProposalItem) => canWrite && opts.orderId && item.itemId ? (
-        <button
-          onClick={() => void onRemoveOrderItem(opts.orderId!, item.itemId!, [p.id])}
-          title="Gỡ khỏi đơn"
-          aria-label={`Gỡ ${item.name} khỏi đơn`}
-          style={{ display: 'inline-flex', padding: 4, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', cursor: 'pointer', color: 'var(--text3)' }}
-        >
-          <X size={12} />
-        </button>
-      ) : null
+      const removeBtn = (item: PurchaseProposalItem) => {
+        if (!canWrite || !opts.orderId || !item.itemId) return null
+        const key = `${opts.orderId}:${item.itemId}`
+        const locked = removingId !== null || removed.has(key)
+        return (
+          <button
+            onClick={() => {
+              setRemovingId(item.itemId!)
+              // Lỗi đã hiện ở băng báo lỗi của InspectionProvider.
+              void onRemoveOrderItem(opts.orderId!, item.itemId!, [p.id])
+                .then(() => setRemoved(prev => new Set(prev).add(key)))
+                .catch(() => {})
+                .finally(() => setRemovingId(null))
+            }}
+            disabled={locked}
+            title="Gỡ khỏi đơn"
+            aria-label={`Gỡ ${item.name} khỏi đơn`}
+            style={{ display: 'inline-flex', padding: 4, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', cursor: locked ? 'default' : 'pointer', opacity: locked ? 0.5 : 1, color: 'var(--text3)', whiteSpace: 'nowrap', fontSize: 11 }}
+          >
+            {removingId === item.itemId ? 'Đang gỡ…' : removed.has(key) ? 'Đã gỡ' : <X size={12} />}
+          </button>
+        )
+      }
       const checkbox = (item: PurchaseProposalItem) => canWrite && opts.selectable && item.itemId ? (
         <input type="checkbox" aria-label={`Chọn ${item.name}`} checked={checked.has(item.itemId)} onChange={() => toggle(item.itemId!)} />
       ) : null
@@ -491,6 +517,8 @@ function ProposalSection({ user, buyerByMaterialId, proposals, onCreateOrder, on
           <span style={{ fontSize: 13, color: 'var(--text3)' }}>/</span>
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', ...num }}>{p.salesOrderCode ?? '—'}</span>
           <span style={{ fontSize: 13, color: 'var(--text2)' }}>{p.skuCode}{p.skuName ? ` — ${p.skuName}` : ''}</span>
+          {/* 26/12/2026: 2 lệnh cùng PO cùng SKU phải phân biệt được. */}
+          <span style={{ fontSize: 13, fontWeight: 600, ...num }}>Lệnh {p.lenhCode}</span>
           <div style={{ flex: 1 }} />
           {statusTag(p)}
           {p.deadline && (

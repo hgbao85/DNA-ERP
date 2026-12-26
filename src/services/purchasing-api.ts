@@ -327,11 +327,11 @@ export async function updateProposalItemApprovalFile(
   proposalId: string,
   itemId: string,
   approvalFileUrl: string | null,
-): Promise<PurchaseProposal> {
+): Promise<void> {
+  // 26/12/2026: cùng trần chờ với các lần ghi dòng mua khác. Chỉ ghi - context tự tải lại (lỗi tải lại không phải lỗi ghi).
   await http.patch(`/purchase-proposals/${proposalId}/items/${itemId}/approval-file`, {
     approvalFileUrl,
-  });
-  return getPurchaseProposal(proposalId);
+  }, { timeout: PURCHASE_WRITE_TIMEOUT_MS });
 }
 
 /**
@@ -342,7 +342,6 @@ export async function updateProposalItemOrderQty(
   proposalId: string,
   itemId: string,
   orderQty: number | null,
-): Promise<PurchaseProposal> {
+): Promise<void> {
   await http.patch(`/purchase-proposals/${proposalId}/items/${itemId}/order-qty`, { orderQty }, { timeout: PURCHASE_WRITE_TIMEOUT_MS });
-  return getPurchaseProposal(proposalId);
 }

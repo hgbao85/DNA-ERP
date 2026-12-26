@@ -8,6 +8,7 @@
 
 import { useMemo, useState } from 'react'
 import LenhCode from '../../../components/LenhCode'
+import { useRealtimeRefetch } from '../../../realtime/hooks'
 import * as api from '../../../services/api'
 import { Banner } from '../Floor/scan/ScanParts'
 import { chipRow, column, hint, hintFaint, label, loadingText, pickChip } from '../Floor/scan/scanUi'
@@ -43,6 +44,8 @@ export default function ManualEntryTab({ workshopId }: {
   const vat = pi && vatKey ? pi.vatTuTp.find((v) => vatTuTpKey(v) === vatKey) ?? null : null
   const chan = pi && chanId ? pi.chanNhom.find((c) => c.recipeId === chanId) ?? null : null
   const refetch = () => { void reload() }
+  // KCS chấm chân nhôm của lệnh đang mở thì số "Cần sản xuất thêm" ở đầu trang đổi theo (26/12/2026).
+  useRealtimeRefetch(['qc-reviews'], refetch, { filter: payload => chanId !== null && payload.parentId === piId })
 
   if (vat) {
     return <VatTuTpDetail key={vatKey} item={vat} readOnly={false} entryMode onBack={() => setVatKey(null)} onRefetch={refetch} />

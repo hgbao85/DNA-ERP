@@ -53,13 +53,7 @@ export interface BeMaterialYieldIssue {
 export async function getMaterialYieldIssuePlan(pf: Sku): Promise<BeMaterialYieldIssuePlanItem[]> {
   const orderId = await resolveProductionOrderId(pf);
   if (!orderId) return [];
-  try {
-    return await http.get<BeMaterialYieldIssuePlanItem[]>(
-      `/production-orders/${orderId}/material-yield-issue-plan`,
-    );
-  } catch {
-    return [];
-  }
+  return http.get<BeMaterialYieldIssuePlanItem[]>(`/production-orders/${orderId}/material-yield-issue-plan`);
 }
 
 export async function getMaterialYieldIssuesForOrder(

@@ -5,7 +5,7 @@
  * mirror VatTuTpDetail.tsx/StepPanel NHƯNG khoá theo (productionInvoiceId, recipeId) thay vì
  * (productionOrderId, pieceId) - vật tư này không thuộc về 1 SKU/mảnh cụ thể nào, chỉ thuộc về cả
  * PI (xem MaterialYieldRecipesService.getProductionDemand() - cộng dồn nhu cầu từ MỌI piece dùng
- * vật tư này trong PI). "Cần" ở mỗi bước công đoạn vì vậy là `shortfallOutputQty` của PI (không
+ * vật tư này trong PI). "Cần" ở mỗi bước công đoạn vì vậy là số của cả PI (outputToMake, không
  * phải plannedQty theo 1 mảnh).
  *
  * Nhận nguyên liệu vào (Thanh nhôm): xác nhận NHẬN làm ở màn riêng "Xác nhận nhận sắt" (cùng pattern
@@ -29,7 +29,10 @@ import {
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
+import LoadErrorState from '../../../components/LoadErrorState'
+import LoadingState from '../../../components/LoadingState'
 import { WorkerPicker, useWorkerPick, type WorkerPick } from './VatTuTpDetail'
+import { inputToIssue, outputToMake, remainingToMake } from './chanNhomModel'
 
 export interface ChanNhomRecipeItem {
   productionInvoiceId: string
@@ -43,6 +46,8 @@ export interface ChanNhomRecipeItem {
   onHandOutputQty: number
   shortfallOutputQty: number
   requiredInputQty: number
+  outputToMakeQty?: number
+  inputToIssueQty?: number
   processSteps: ProcessStep[]
 }
 
@@ -83,7 +88,7 @@ export default function ChanNhomDetail({ item, readOnly, onBack, onRefetch, entr
       </div>
 
       <div style={{ ...card, padding: '10px 14px', marginBottom: 14, fontSize: 13 }}>
-        Nguyên liệu vào: <b>{item.inputMaterialName}</b> ({item.inputMaterialCode}) - cần ~{item.requiredInputQty.toLocaleString('vi-VN')}, kho đã xuất {issuedQty.toLocaleString('vi-VN')}, đã nhận {receivedQty.toLocaleString('vi-VN')}.
+        Nguyên liệu vào: <b>{item.inputMaterialName}</b> ({item.inputMaterialCode}) - {item.inputToIssueQty == null && <>cần ~{item.requiredInputQty.toLocaleString('vi-VN')}, </>}kho đã xuất {issuedQty.toLocaleString('vi-VN')}, đã nhận {receivedQty.toLocaleString('vi-VN')}{item.inputToIssueQty != null && <>, còn xuất thêm {inputToIssue(item, issuedQty).toLocaleString('vi-VN')}</>}.
         {hasPendingReceive && (
           <span style={{ marginLeft: 8, color: AMBER, fontWeight: 600 }}>Còn đợt chờ xác nhận nhận - xem <b>Xác nhận nhận sắt</b>.</span>
         )}
@@ -117,8 +122,13 @@ export default function ChanNhomDetail({ item, readOnly, onBack, onRefetch, entr
   )
 }
 
-function MobileQtyRow({ doneLabel, required, done, failed, remaining, readOnly, qty, setQty }: {
-  doneLabel: string; required: number; done: number; failed: number; remaining: number
+/** "12 · thiếu 5" như các màn khác; rỗng khi KCS không trừ gì. */
+function defectText(failed: number, short: number): string {
+  return [failed > 0 ? String(failed) : '', short > 0 ? `thiếu ${short}` : ''].filter(Boolean).join(' · ')
+}
+
+function MobileQtyRow({ doneLabel, required, done, failed, short, remaining, readOnly, qty, setQty }: {
+  doneLabel: string; required: number; done: number; failed: number; short: number; remaining: number
   readOnly: boolean; qty: string; setQty: (v: string) => void
 }) {
   return (
@@ -130,9 +140,9 @@ function MobileQtyRow({ doneLabel, required, done, failed, remaining, readOnly, 
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 10px', marginTop: 3, fontSize: 12, color: 'var(--text3)' }}>
           <span>Cần <b style={{ color: 'var(--text2)' }}>{required}</b></span>
           <span>{doneLabel} <b style={{ color: 'var(--text2)' }}>{done}</b></span>
-          <span>Lỗi <b style={{ color: failed > 0 ? RED : 'var(--text3)' }}>{failed > 0 ? failed : '—'}</b></span>
-          {!readOnly && failed > 0 && remaining > 0 && (
-            <button onClick={() => setQty(String(Math.min(failed, remaining)))}
+          <span>Lỗi <b style={{ color: failed + short > 0 ? RED : 'var(--text3)' }}>{defectText(failed, short) || '—'}</b></span>
+          {!readOnly && failed + short > 0 && remaining > 0 && (
+            <button onClick={() => setQty(String(Math.min(failed + short, remaining)))}
               style={{ ...smallBtn, padding: '2px 8px', fontSize: 11, background: ACCENT, cursor: 'pointer', whiteSpace: 'nowrap' }}>
               Bù đủ
             </button>
@@ -147,7 +157,7 @@ function MobileQtyRow({ doneLabel, required, done, failed, remaining, readOnly, 
   )
 }
 
-// ── Panel 1 bước (Cắt/Uốn/...) - mirror StepPanel (VatTuTpDetail.tsx) nhưng "Cần" = shortfallOutputQty
+// ── Panel 1 bước (Cắt/Uốn/...) - mirror StepPanel (VatTuTpDetail.tsx) nhưng "Cần" = outputToMake(item)
 // của CẢ PI (không phải 1 mảnh), và "Đã làm"/"Lỗi"/"Còn lại" tự tính từ lịch sử bundle thay vì đọc
 // BePieceStepProgress có sẵn (BE chưa có progress tổng hợp riêng cho recipe, chỉ có bundle list thô -
 // xem ghi chú tại findBundlesForInvoice()). ─────────────────────────────────────────────────────
@@ -155,10 +165,10 @@ function StepPanel({ item, step, readOnly, onRefetch, pick, entryMode }: {
   item: ChanNhomRecipeItem; step: ProcessStep; readOnly: boolean; onRefetch: () => void; pick: WorkerPick; entryMode: boolean
 }) {
   const isMobile = useIsMobile()
-  const { data: bundles, refetch: refetchBundles } = useFetch(
+  const { data: bundles, error: bundlesError, refetch: refetchBundles } = useFetch(
     () => api.getMaterialYieldStepBundlesForInvoice(item.productionInvoiceId), [item.productionInvoiceId],
   )
-  const { data: bundleReviews, refetch: refetchBundleReviews } = useFetch(() => api.getQcReviewsForMaterialYieldStepBundles(), [])
+  const { data: bundleReviews, error: reviewsError, refetch: refetchBundleReviews } = useFetch(() => api.getQcReviewsForMaterialYieldStepBundles(), [])
   // Tự tải lại NGẦM (2026-10-17, đổi từ banner thủ công) - `qty` đang gõ tách biệt khỏi
   // `bundles`/`bundleReviews`, nút "Lưu đợt" không bị ẩn/khoá do dữ liệu tải về. Lọc đúng PI đang
   // xem - BE gắn kèm `parentId`=productionInvoiceId cho QC_REVIEW nhánh reviewMaterialYieldStep
@@ -175,12 +185,15 @@ function StepPanel({ item, step, readOnly, onRefetch, pick, entryMode }: {
   const recipeBundles = (bundles ?? []).filter(b => b.recipeId === item.recipeId && b.step === step)
   const reviewByBundleId = new Map((bundleReviews ?? []).map(r => [r.materialYieldStepBundleId, r]))
 
-  const required = item.shortfallOutputQty
+  const required = outputToMake(item)
   const done = recipeBundles.reduce((s, b) => s + b.qty, 0)
   const passed = recipeBundles.filter(b => b.status === 'QC_PASSED').reduce((s, b) => s + b.qty, 0)
   const awaitingQc = recipeBundles.filter(b => b.status === 'AWAITING_QC').reduce((s, b) => s + b.qty, 0)
   const failed = recipeBundles.reduce((s, b) => s + (reviewByBundleId.get(b.id)?.failedQty ?? 0), 0)
-  const remaining = Math.max(required - done + failed, 0)
+  // 26/12/2026: phần KCS chấm thiếu (BE không nhập kho) cũng phải làm bù như phần không đạt.
+  const short = recipeBundles.reduce((s, b) => s + (reviewByBundleId.get(b.id)?.shortQty ?? 0), 0)
+  const redo = failed + short
+  const remaining = remainingToMake(required, done, redo)
 
   const refetchAll = () => { refetchBundles(); onRefetch() }
 
@@ -204,11 +217,19 @@ function StepPanel({ item, step, readOnly, onRefetch, pick, entryMode }: {
     [...recipeBundles].sort((a, b) => a.submittedAt.localeCompare(b.submittedAt)).map((b, i) => [b.id, i + 1]),
   )
 
+  // 26/12/2026: chưa có đợt đã báo / kết quả KCS thì "Còn lại" thiếu phần phải làm bù - chờ đủ rồi mới hiện số.
+  if (!bundles || !bundleReviews) {
+    const loadError = (!bundles && bundlesError) || (!bundleReviews && reviewsError)
+    return loadError
+      ? <LoadErrorState error={loadError} onRetry={() => { if (!bundles) refetchBundles(); if (!bundleReviews) refetchBundleReviews() }} />
+      : <LoadingState />
+  }
+
   return (
     <div>
       {!readOnly && <WorkerPicker pick={pick} />}
       {isMobile ? (
-        <MobileQtyRow doneLabel={'Đã ' + stepLabel.toLowerCase()} required={required} done={done} failed={failed} remaining={remaining} readOnly={readOnly} qty={qty} setQty={setQty} />
+        <MobileQtyRow doneLabel={'Đã ' + stepLabel.toLowerCase()} required={required} done={done} failed={failed} short={short} remaining={remaining} readOnly={readOnly} qty={qty} setQty={setQty} />
       ) : (
       <div style={{ ...card, marginBottom: 12 }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -227,15 +248,15 @@ function StepPanel({ item, step, readOnly, onRefetch, pick, entryMode }: {
               <td style={td}>{item.outputMaterialName}</td>
               <td style={tdR}>{required}</td>
               <td style={tdR}>{done}</td>
-              <td style={{ ...tdR, color: failed > 0 ? RED : 'var(--text3)' }}>{failed > 0 ? failed : '—'}</td>
+              <td style={{ ...tdR, color: redo > 0 ? RED : 'var(--text3)' }}>{defectText(failed, short) || '—'}</td>
               <td style={{ ...tdR, color: remaining > 0 ? ACCENT : GREEN, fontWeight: 700 }}>{remaining}</td>
               {!readOnly && (
                 <td style={{ ...td, textAlign: 'right' }}>
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                     <input type="number" min={0} placeholder="0" value={qty} onChange={e => setQty(e.target.value)} style={inp} />
-                    {failed > 0 && remaining > 0 && (
+                    {redo > 0 && remaining > 0 && (
                       <button
-                        onClick={() => setQty(String(Math.min(failed, remaining)))}
+                        onClick={() => setQty(String(Math.min(redo, remaining)))}
                         style={{ ...smallBtn, padding: '4px 8px', fontSize: 11, background: ACCENT, cursor: 'pointer' }}>
                         Bù đủ
                       </button>
@@ -288,8 +309,10 @@ function StepBundleHistoryCard({ bundle, orderIndex, review }: {
   bundle: BeMaterialYieldStepBundle; orderIndex: number; review?: BeMaterialYieldStepBundleQcReview
 }) {
   const failed = review?.failedQty ?? 0
+  const short = review?.shortQty ?? 0
+  const defect = failed + short > 0
   return (
-    <div style={{ ...card, borderColor: failed > 0 ? RED : undefined, padding: '10px 14px' }}>
+    <div style={{ ...card, borderColor: defect ? RED : undefined, padding: '10px 14px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 13, fontWeight: 700 }}>Đợt {orderIndex}</div>
@@ -300,11 +323,11 @@ function StepBundleHistoryCard({ bundle, orderIndex, review }: {
         {bundle.status === 'AWAITING_QC' && (
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, color: AMBER }}><Clock size={12} /> chờ KCS</span>
         )}
-        {bundle.status === 'QC_PASSED' && failed === 0 && (
+        {bundle.status === 'QC_PASSED' && !defect && (
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, color: GREEN }}><Check size={12} /> đã duyệt</span>
         )}
-        {failed > 0 && (
-          <span style={{ fontSize: 12, fontWeight: 700, color: RED }}>Lỗi {failed}</span>
+        {defect && (
+          <span style={{ fontSize: 12, fontWeight: 700, color: RED }}>{failed > 0 ? `Lỗi ${defectText(failed, short)}` : defectText(failed, short)}</span>
         )}
       </div>
     </div>

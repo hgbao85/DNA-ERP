@@ -37,6 +37,7 @@ import type {
   BeProductionBatch, BeProductionBatchQcReview, BeProductionBatchPlan,
 } from '../../../services/production-batches-api'
 import { PROCESS_STEP_LABELS } from '../../../constants/processSteps'
+import LenhCode from '../../../components/LenhCode'
 import { errMsg } from '../../../utils/errors'
 import {
   ACCENT, GREEN, RED, AMBER, th, thR, td, tdR, card, smallBtn, inp, subFilterBtn,
@@ -139,6 +140,7 @@ export interface VatTuTpItem {
   orderId: string
   /** salesOrderCode (hiển thị) - cần để phân biệt khi 2 SKU khác nhau trong cùng PI dùng chung 1
    *  tên mảnh (vd cùng "Pat"), vì vật tư thành phẩm gắn theo TỪNG SKU, khác Sắt gộp cả PI. */
+  /** Mã PI (khoá nội bộ) - hiện ra bằng <LenhCode> để thành mã lệnh. */
   poNumber: string
   productName: string
   pieceId: string
@@ -280,7 +282,7 @@ export default function VatTuTpDetail({ item: parentItem, readOnly, onBack, onRe
         <div>
           <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>{item.pieceName}</h2>
           <div style={{ fontSize: 12, color: 'var(--text3)' }}>
-            {item.poNumber} · Cần {item.plannedQty} mảnh{miengSuffix}
+            <LenhCode piCode={item.poNumber} /> · Cần {item.plannedQty} mảnh{miengSuffix}
             {item.rawMaterialOnHand != null && (
               <span style={{ marginLeft: 8 }} title="Số nguyên liệu thô còn nằm trong kho, chưa xuất cho xưởng. Xuất rồi thì số này giảm, không phải hàng thiếu.">
                 · nguyên liệu thô còn trong kho (chưa xuất): {item.rawMaterialOnHand.toLocaleString('vi-VN')}

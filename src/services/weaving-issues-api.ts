@@ -72,14 +72,10 @@ export async function getWeavingIssuePlan(
 ): Promise<BeWeavingIssuePlanItem[]> {
   const orderId = await resolveProductionOrderId(pf);
   if (!orderId) return [];
-  try {
-    // forReceive: màn nhập đan vẫn thấy phần điểm đan còn giữ của SKU đã huỷ (Q6 câu 2a, 26/11/2026).
-    return await http.get<BeWeavingIssuePlanItem[]>(
-      `/production-orders/${orderId}/weaving-issue-plan${opts.forReceive ? '?forReceive=1' : ''}`,
-    );
-  } catch {
-    return [];
-  }
+  // forReceive: màn nhập đan vẫn thấy phần điểm đan còn giữ của SKU đã huỷ (Q6 câu 2a, 26/11/2026).
+  return http.get<BeWeavingIssuePlanItem[]>(
+    `/production-orders/${orderId}/weaving-issue-plan${opts.forReceive ? '?forReceive=1' : ''}`,
+  );
 }
 
 /** Gộp nhiều ProductionOrder 1 lần — "Bảng thống kê" (ThongKePagePlan.tsx) cần tiến độ Đan cho

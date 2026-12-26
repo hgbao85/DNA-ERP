@@ -1,8 +1,10 @@
 'use client'
 import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
 import { useRealtimeRefetch } from '../realtime/hooks'
+import { useIsMobile } from '../hooks/useMediaQuery'
 import type { WarehouseScope } from './AuthContext'
 import { useAuth } from './AuthContext'
+import { useWorkQueue } from './WorkQueueContext'
 import {
   getPurchaseProposals as fetchPurchaseProposals,
   getPurchaseProposal,
@@ -213,7 +215,9 @@ const STOCK_SUFFICIENT_COLOR = { color: 'var(--fg-475569)', bg: 'var(--bg-f1f5f9
 // purchasing-api.ts#toItem) để người xem biết ĐANG NÓI VỀ số lượng nào, không phải chỉ 1 nhãn suông.
 export function itemStatusLabel(item: PurchaseProposalItem): { label: string; color: string; bg: string; border: string } {
   if (item.status === 'purchased' && !wasActuallyPurchased(item)) {
-    return { label: `Đủ tồn kho (${item.actualStock} ${item.unit})`, ...STOCK_SUFFICIENT_COLOR }
+    // 26/12/2026: không có tồn để lấy (hàng đã giữ / đang về / nhu cầu về 0) mà ghi "Đủ tồn kho (0 …)" thì khó hiểu.
+    const label = item.actualStock > 0 ? `Đủ tồn kho (${item.actualStock} ${item.unit})` : 'Không cần mua'
+    return { label, ...STOCK_SUFFICIENT_COLOR }
   }
   return PROPOSAL_STATUS_LABELS[item.status]
 }
@@ -227,6 +231,10 @@ interface InspCtxType {
   proposals: PurchaseProposal[]
   /** false = đang tải lần đầu: `proposals` rỗng lúc này CHƯA có nghĩa là "không có đề xuất" (vd bước Mua hàng không được hiện "xong"). */
   proposalsReady: boolean
+  /** Tải danh sách đề xuất bị lỗi (26/12/2026) - `proposals` rỗng lúc này là KHÔNG BIẾT, không phải "không có". null = không lỗi. */
+  proposalsError: string | null
+  /** Tải lại từ đầu sau lỗi (nút "Thử lại"). */
+  reloadProposals: () => void
   /** Báo Provider có màn cần đề xuất mua - useInspection() tự gọi, màn không cần gọi tay. */
   requestProposals: () => void
   /** Lỗi của thao tác ghi gần nhất - `ActionErrorBanner` đọc, `dismissActionError()` xoá. */
@@ -262,9 +270,13 @@ interface InspCtxType {
 
 const InspCtx = createContext<InspCtxType | undefined>(undefined)
 
+const NO_PROPOSALS: PurchaseProposal[] = []
+
 export function InspectionProvider({ children }: { children: React.ReactNode }) {
   const { token, user } = useAuth()
-  const [proposals, setProposals] = useState<PurchaseProposal[]>([])
+  // 26/12/2026: danh sách gắn theo token - đổi tài khoản không F5 mà lượt tải sau lỗi thì không hiện số của người trước.
+  const [held, setHeld] = useState<{ token: string; list: PurchaseProposal[] } | null>(null)
+  const proposals = held && held.token === token ? held.list : NO_PROPOSALS
   // Chỉ tải đề xuất mua KHI CÓ MÀN CẦN (2026-11-12). Trước đây Provider bọc cả app nên mọi màn của KHSX/Sếp/Mua hàng đều tải
   // 2 lượt (~85 KB mỗi lượt) ngay khi mở app, kể cả màn không dùng (vd Tối ưu cắt sắt). Đo trên production: 2 lượt này chậm
   // nhất lúc mở màn (3–4 s) và kéo chậm các API khác vì máy chủ xử lý dồn. Giờ tải khi có màn gọi useInspection() lần đầu
@@ -275,6 +287,14 @@ export function InspectionProvider({ children }: { children: React.ReactNode }) 
   const [loadedFor, setLoadedFor] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const dismissActionError = useCallback(() => setActionError(null), [])
+  // 26/12/2026: lỗi tải và lời nhắc "danh sách chưa cập nhật" gắn theo token - đổi tài khoản thì không thấy của người trước.
+  const [loadError, setLoadError] = useState<{ token: string; message: string } | null>(null)
+  const proposalsError = loadError && loadError.token === token ? loadError.message : null
+  const [staleFor, setStaleFor] = useState<string | null>(null)
+  const isStale = !!token && staleFor === token
+  // Token đã ghi xong nhưng chưa có lượt tải lại nào thành công.
+  const savedForRef = useRef<string | null>(null)
+  const { refresh: refreshWorkQueue } = useWorkQueue()
 
   // InspectionProvider bọc TOÀN BỘ app ở layout.tsx (kể cả /login, trước khi có token) - chỉ gọi
   // API khi đã đăng nhập, tránh bắn request chắc chắn 401 (không có token) ngay trên màn hình
@@ -294,7 +314,10 @@ export function InspectionProvider({ children }: { children: React.ReactNode }) 
     // Ngoại lệ QLSX (PRODUCTION_MANAGER): vai này ĐÃ có PURCHASE_PROPOSAL:VIEW (role-permissions.constant.ts) và màn
     // "Tổng hợp lệnh SX" của QLSX cần đề xuất mua để tính bước "Mua hàng". Bỏ qua cả vai này (như trước 2026-10-01) làm
     // danh sách đề xuất rỗng -> bước Mua hàng luôn hiện "xong" dù chưa mua gì (PI-2026-021: KHSX thấy 0%, QLSX thấy xong).
-    if (!token || (mfgRole && mfgRole !== 'PRODUCTION_MANAGER')) return
+    if (!token || (mfgRole && mfgRole !== 'PRODUCTION_MANAGER')) {
+      if (token && savedForRef.current === token) setStaleFor(token)
+      return
+    }
     // Audit 2026-08-20 (Medium "FE hard-code limit=100"): 1 fetch top-100 theo createdAt duy nhất
     // trước đây khiến phiếu ĐANG XỬ LÝ cũ (new/quoting/submitted/purchasing/rejected) có thể bị
     // đẩy khỏi trang bởi phiếu 'purchased' tích luỹ vô hạn theo thời gian - toàn bộ màn Mua hàng
@@ -309,17 +332,22 @@ export function InspectionProvider({ children }: { children: React.ReactNode }) 
         if (seq !== loadSeqRef.current) return
         const byId = new Map(history.map(p => [p.id, p]))
         for (const p of active) byId.set(p.id, p)
-        setProposals([...byId.values()].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)))
+        setHeld({ token, list: [...byId.values()].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)) })
+        setLoadError(null)
+        savedForRef.current = null
+        setStaleFor(null)
         setLoadedFor(token)
       })
       .catch((err: unknown) => {
         if (seq !== loadSeqRef.current) return
         setLoadedFor(token)
+        if (savedForRef.current === token) setStaleFor(token)
         // 403 = vai này không có PURCHASE_PROPOSAL:VIEW (Phôi/Hàn/Sơn/KCS/SPEC... - xem
         // role-permissions.constant.ts). Provider bọc TOÀN BỘ app nên request vẫn bắn cho mọi
         // vai vừa đăng nhập; đây là kết quả ĐÚNG với các vai đó, không phải lỗi -> để danh sách
         // rỗng, không log. Vẫn log mọi lỗi khác (mạng/500) để không giấu sự cố thật.
-        if ((err as { statusCode?: number })?.statusCode === 403) return
+        if ((err as { statusCode?: number })?.statusCode === 403) { setLoadError(null); return }
+        setLoadError({ token, message: err instanceof Error ? err.message : 'Không thể tải dữ liệu' })
         console.error('getPurchaseProposals failed', err)
       })
   }, [token, mfgRole])
@@ -328,6 +356,11 @@ export function InspectionProvider({ children }: { children: React.ReactNode }) 
   // bỏ qua: lần tải đầu (khi có màn cần) sẽ lấy bản mới nhất.
   const refetchIfWanted = useCallback(() => { if (wanted) loadProposals() }, [wanted, loadProposals])
   useRealtimeRefetch(['purchase-proposals'], refetchIfWanted)
+  const reloadProposals = useCallback(() => {
+    setLoadError(null)
+    setLoadedFor(null)
+    loadProposals()
+  }, [loadProposals])
 
   // Bọc mọi thao tác GHI: hiện lỗi cho người dùng rồi NÉM LẠI. Ném lại là phần quan trọng -
   // nếu chỉ nuốt thì call site không phân biệt được thành công/thất bại để rollback state cục bộ
@@ -345,49 +378,46 @@ export function InspectionProvider({ children }: { children: React.ReactNode }) 
 
   // Đơn đặt hàng NCC (2026-11-04) - gọi API rồi tải lại ĐÚNG các đề xuất có dòng trong đơn (1 đơn
   // có thể gom dòng của nhiều đề xuất), cùng idiom cập nhật state cục bộ như các thao tác khác.
+  // 26/12/2026: chạy SAU khi đã ghi xong nên KHÔNG ném lỗi - ném ra là thao tác bị báo "thất bại", bấm lại thì BE từ chối.
   const refreshProposals = useCallback(async (proposalIds: string[]) => {
-    const fresh = await Promise.all([...new Set(proposalIds)].map(id => getPurchaseProposal(id)))
-    const byId = new Map(fresh.map(p => [p.id, p]))
-    setProposals(prev => prev.map(p => byId.get(p.id) ?? p))
-  }, [])
+    try {
+      const fresh = await Promise.all([...new Set(proposalIds)].map(id => getPurchaseProposal(id)))
+      const byId = new Map(fresh.map(p => [p.id, p]))
+      setHeld(prev => prev && { ...prev, list: prev.list.map(p => byId.get(p.id) ?? p) })
+    } catch (err) {
+      console.error('refreshProposals failed', err)
+      // Tự tải lại; chỉ khi lượt đó cũng lỗi mới hiện băng nhắc (loadProposals lo cả việc tắt băng).
+      savedForRef.current = token
+      loadProposals()
+    }
+  }, [loadProposals, token])
+
+  // Thao tác trên đơn đặt hàng: ghi, tải lại số đỏ trên menu ngay (không chờ sự kiện trực tiếp / lượt định kỳ), tải lại đề xuất.
+  const writeThenRefresh = useCallback(async (write: () => Promise<unknown>, proposalIds: string[]) => {
+    await write()
+    void refreshWorkQueue()
+    await refreshProposals(proposalIds)
+  }, [refreshWorkQueue, refreshProposals])
 
   const createSupplierOrder = useCallback((supplierId: string, itemIds: string[], proposalIds: string[]) =>
-    runAction('Tạo đơn đặt hàng', async () => {
-      await createSupplierOrderApi(supplierId, itemIds)
-      await refreshProposals(proposalIds)
-    }), [runAction, refreshProposals])
+    runAction('Tạo đơn đặt hàng', () => writeThenRefresh(() => createSupplierOrderApi(supplierId, itemIds), proposalIds)), [runAction, writeThenRefresh])
 
   // "Sếp đã duyệt" theo đơn: BE đẩy đúng các dòng của đơn sang 'purchasing' (PurchaseProposalsService.
   // bossApprove() lọc theo dòng của đơn) - Kho mới nhận hàng được.
   const approveSupplierOrder = useCallback((orderId: string, approvalFileUrl: string, proposalIds: string[]) =>
-    runAction('Xác nhận Sếp đã duyệt', async () => {
-      await approveSupplierOrderApi(orderId, approvalFileUrl)
-      await refreshProposals(proposalIds)
-    }), [runAction, refreshProposals])
+    runAction('Xác nhận Sếp đã duyệt', () => writeThenRefresh(() => approveSupplierOrderApi(orderId, approvalFileUrl), proposalIds)), [runAction, writeThenRefresh])
 
   const cancelSupplierOrder = useCallback((orderId: string, reason: string, proposalIds: string[]) =>
-    runAction('Huỷ đơn đặt hàng', async () => {
-      await cancelSupplierOrderApi(orderId, reason)
-      await refreshProposals(proposalIds)
-    }), [runAction, refreshProposals])
+    runAction('Huỷ đơn đặt hàng', () => writeThenRefresh(() => cancelSupplierOrderApi(orderId, reason), proposalIds)), [runAction, writeThenRefresh])
 
   const removeSupplierOrderItem = useCallback((orderId: string, itemId: string, proposalIds: string[]) =>
-    runAction('Gỡ dòng khỏi đơn', async () => {
-      await removeSupplierOrderItemApi(orderId, itemId)
-      await refreshProposals(proposalIds)
-    }), [runAction, refreshProposals])
+    runAction('Gỡ dòng khỏi đơn', () => writeThenRefresh(() => removeSupplierOrderItemApi(orderId, itemId), proposalIds)), [runAction, writeThenRefresh])
 
   const reviseSupplierOrder = useCallback((orderId: string, reason: string, proposalIds: string[]) =>
-    runAction('Thay phiếu', async () => {
-      await reviseSupplierOrderApi(orderId, reason)
-      await refreshProposals(proposalIds)
-    }), [runAction, refreshProposals])
+    runAction('Thay phiếu', () => writeThenRefresh(() => reviseSupplierOrderApi(orderId, reason), proposalIds)), [runAction, writeThenRefresh])
 
   const closeSupplierOrderShortage = useCallback((orderId: string, itemIds: string[], reason: string, proposalIds: string[]) =>
-    runAction('Đóng phần thiếu', async () => {
-      await closeSupplierOrderShortageApi(orderId, itemIds, reason)
-      await refreshProposals(proposalIds)
-    }), [runAction, refreshProposals])
+    runAction('Đóng phần thiếu', () => writeThenRefresh(() => closeSupplierOrderShortageApi(orderId, itemIds, reason), proposalIds)), [runAction, writeThenRefresh])
 
   // Thủ kho nhận hàng theo phiếu (Đợt 5d) - BE ghi cả phiếu trong 1 transaction rồi tải lại các đề xuất liên quan.
   const receivePurchase = useCallback((input: CreatePurchaseReceiptInput, idempotencyKey: string, proposalIds: string[]) =>
@@ -409,21 +439,17 @@ export function InspectionProvider({ children }: { children: React.ReactNode }) 
   // đúng nhưng `proposals` ở đây không đổi, UI vẫn hiện dữ liệu cũ tới khi tải lại trang - bug thật
   // đã gặp lúc live-test).
   const updateApprovalFile = useCallback((proposalId: string, itemId: string, approvalFileUrl: string | null) =>
-    runAction('Sửa file duyệt', async () => {
-      const updated = await updateProposalItemApprovalFileApi(proposalId, itemId, approvalFileUrl)
-      setProposals(prev => prev.map(p => p.id === proposalId ? updated : p))
-    }), [runAction])
+    runAction('Sửa file duyệt', () => writeThenRefresh(() => updateProposalItemApprovalFileApi(proposalId, itemId, approvalFileUrl), [proposalId])), [runAction, writeThenRefresh])
 
   // Người mua chốt "số mua" (2026-11-04, YC7 mục 7.2) - cùng idiom updateApprovalFile ở trên.
   const updateOrderQty = useCallback((proposalId: string, itemId: string, orderQty: number | null) =>
-    runAction('Sửa số mua', async () => {
-      const updated = await updateProposalItemOrderQtyApi(proposalId, itemId, orderQty)
-      setProposals(prev => prev.map(p => p.id === proposalId ? updated : p))
-    }), [runAction])
+    runAction('Sửa số mua', () => writeThenRefresh(() => updateProposalItemOrderQtyApi(proposalId, itemId, orderQty), [proposalId])), [runAction, writeThenRefresh])
+
+  const dismissBanner = useCallback(() => { dismissActionError(); setStaleFor(null); savedForRef.current = null }, [dismissActionError])
 
   return (
-    <InspCtx.Provider value={{ proposals, proposalsReady, requestProposals, actionError, dismissActionError, createSupplierOrder, approveSupplierOrder, cancelSupplierOrder, removeSupplierOrderItem, reviseSupplierOrder, closeSupplierOrderShortage, receivePurchase, rejectPurchase, updateApprovalFile, updateOrderQty }}>
-      <ActionErrorBanner message={actionError} onDismiss={dismissActionError} />
+    <InspCtx.Provider value={{ proposals, proposalsReady, proposalsError, reloadProposals, requestProposals, actionError, dismissActionError: dismissBanner, createSupplierOrder, approveSupplierOrder, cancelSupplierOrder, removeSupplierOrderItem, reviseSupplierOrder, closeSupplierOrderShortage, receivePurchase, rejectPurchase, updateApprovalFile, updateOrderQty }}>
+      <ActionErrorBanner message={actionError} stale={isStale} onDismiss={dismissBanner} />
       {children}
     </InspCtx.Provider>
   )
@@ -434,14 +460,17 @@ export function InspectionProvider({ children }: { children: React.ReactNode }) 
  * nhỏ tại chỗ thay vì kéo thêm thư viện toast: chỉ có đúng một luồng cần nó, và thất bại trên
  * chứng từ kho/tiền thì nên đứng yên cho người dùng đọc chứ không nên tự tắt sau vài giây.
  */
-function ActionErrorBanner({ message, onDismiss }: { message: string | null; onDismiss: () => void }) {
+function ActionErrorBanner({ message: actionMessage, stale, onDismiss }: { message: string | null; stale: boolean; onDismiss: () => void }) {
+  const isMobile = useIsMobile()
+  // Lỗi thao tác vừa bấm được ưu tiên hơn lời nhắc danh sách cũ.
+  const message = actionMessage ?? (stale ? `Đã lưu. Danh sách chưa cập nhật - ${isMobile ? 'tải lại trang' : 'nhấn F5 để tải lại'}.` : null)
   if (!message) return null
   return (
     <div
       role="alert"
       style={{
         position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 9999,
-        display: 'flex', alignItems: 'flex-start', gap: 12, maxWidth: 560,
+        display: 'flex', alignItems: 'flex-start', gap: 12, width: 'max-content', maxWidth: 'min(560px, calc(100vw - 24px))', boxSizing: 'border-box',
         padding: '12px 16px', borderRadius: 10,
         background: 'var(--bg-fee2e2)', border: '1px solid var(--fg-fca5a5)', color: 'var(--fg-991b1b)',
         boxShadow: '0 6px 20px rgba(0,0,0,.15)', fontSize: 13, lineHeight: 1.5,

@@ -1654,14 +1654,14 @@ const WORKSHOP_FILTER_KEY = 'tong-hop-lenh-sx:workshop'
 function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
 
   const { data: skusData, isLoading, error: skusError, refetch: refetchSkus } = useFetch<Sku[]>(() => api.getSkus(), [])
-  const { data: pisData, refetch: refetchPis } = useFetch<PIStatusRow[]>(() => api.getProductionInvoices(), [])
+  const { data: pisData, error: pisError, refetch: refetchPis } = useFetch<PIStatusRow[]>(() => api.getProductionInvoices(), [])
   // SKU mới/đổi từ phòng khác: tự tải lại NGẦM (2026-10-17) - trang bảng thống kê/nút bấm
   // (Bắt đầu/Tạm dừng/Kết thúc), không có form nhập văn bản nào bị đè khi tải lại.
   // 'production-orders': nút "Bắt đầu"/"Tạm dừng"/"Kết thúc" (floor-gate) cũng đổi dữ liệu ở đúng
   // bảng này - nhiều vai (QLSX/Hàn/Sơn/Phôi) có thể cùng xem trang này.
   useRealtimeRefetch(['skus', 'production-orders'], () => { void refetchSkus(); void refetchPis() })
   const { data: weavingPointsData } = useFetch<WeavingPointLite[]>(() => (api as any).getWeavingPoints(), [])
-  const { proposals, proposalsReady } = useInspection()
+  const { proposals, proposalsReady, proposalsError, reloadProposals } = useInspection()
   // Mã khách hàng cho các lệnh KHÔNG có Sku (PlanForm) đi kèm — xem buildSyntheticSku(). Sku thật
   // đã tự có customerName do KHSX nhập tay lúc tạo, không cần map này.
   const { data: salesOrdersData } = useFetch<{ id: string; customerName: string }[]>(() => api.getSalesOrders(), [])
@@ -1759,8 +1759,11 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
   // nếu không bảng kẹt "Đang tải..." vĩnh viễn thay vì báo lỗi + cho Thử lại.
   // Chờ cả đề xuất mua (giờ chỉ tải khi có màn cần, xem InspectionContext): chưa tải xong mà dựng bảng thì bước "Mua hàng"
   // hiện "xong" sai trong lúc chờ.
-  const rowsLoading = (!batchError && (batchLoading || !batchFresh)) || !proposalsReady
-  const rowsError = skusError ?? batchError ?? null
+  // 26/12/2026: danh sách lệnh / đề xuất mua chưa về hoặc lỗi thì bảng KHÔNG BIẾT - không được ghi "Không có lệnh nào" hay số 0.
+  const listError = (pisData ? null : pisError) ?? (proposals.length === 0 ? proposalsError : null)
+  const rowsError = skusError ?? batchError ?? listError
+  const rowsLoading = !rowsError && (batchLoading || !batchFresh || !proposalsReady || !pisData)
+  const retryRows = () => { void refetchSkus(); void refetchPis(); void refetchBatch(); if (proposalsError) reloadProposals() }
   // Các dòng cùng PI - để mỗi dòng biết dây/nệm của dòng khác mà ẩn khỏi bảng Mua hàng (xem buildOrderRow).
   const rowsByPi = useMemo(() => {
     const m = new Map<string, ApprovedRow[]>()
@@ -2056,6 +2059,7 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
   )
 
   const counts = countPlanFilters(piRows, p => p.rows.some(rowAwaitingFinish))
+  const countsUnknown = !!rowsError || isLoading || rowsLoading
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const pageSafe  = Math.min(page, pageCount)
@@ -2174,7 +2178,7 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
       {failedBanner}
       <BossPageHeader
         title="Tổng hợp lệnh SX"
-        subtitle={counts.OVERDUE > 0 ? (
+        subtitle={!countsUnknown && counts.OVERDUE > 0 ? (
           <button type="button" aria-label={`Lọc ${counts.OVERDUE} lệnh quá hạn`} onClick={() => { setFilter('OVERDUE'); setPage(1) }}
             style={{ color: 'var(--fg-dc2626)', fontWeight: 700, fontSize: 'inherit', fontFamily: 'inherit', padding: 0, border: 'none', background: 'none', cursor: 'pointer' }}>
             ⚠ Quá hạn {counts.OVERDUE}
@@ -2193,7 +2197,7 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
             options={planFilterOptions(counts, filter)}
             active={filter}
             onChange={key => { setFilter(key); setPage(1) }}
-            countFor={key => counts[key]}
+            countFor={countsUnknown ? undefined : key => counts[key]}
           />
         </div>
         {!scopedWorkshopId && workshopList.length > 0 && (
@@ -2219,7 +2223,7 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
       {isMobile ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {rowsError ? (
-            <LoadErrorState error={rowsError} onRetry={() => { refetchSkus(); refetchBatch() }} />
+            <LoadErrorState error={rowsError} onRetry={retryRows} />
           ) : (isLoading || rowsLoading) ? (
             <div className="card" style={{ padding: 30, textAlign: 'center', color: 'var(--text3)' }}>Đang tải...</div>
           ) : filtered.length === 0 ? (
@@ -2258,7 +2262,7 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
           </thead>
           <tbody>
             {rowsError ? (
-              <tr><td colSpan={5} style={{ padding: 24 }}><LoadErrorState error={rowsError} onRetry={() => { refetchSkus(); refetchBatch() }} /></td></tr>
+              <tr><td colSpan={5} style={{ padding: 24 }}><LoadErrorState error={rowsError} onRetry={retryRows} /></td></tr>
             ) : (isLoading || rowsLoading) ? (
               <tr><td colSpan={5} style={{ padding: 40, textAlign: 'center', color: 'var(--text3)' }}>Đang tải...</td></tr>
             ) : pageItems.map(p => {
@@ -2317,7 +2321,7 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
       </div>
       )}
 
-      {!rowsError && !isLoading && filtered.length > 0 && (
+      {!countsUnknown && filtered.length > 0 && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, fontSize: 12, color: 'var(--text3)' }}>
           <span>Hiển thị {pageItems.length}/{filtered.length} lệnh</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

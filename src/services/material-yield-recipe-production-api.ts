@@ -26,6 +26,10 @@ export interface BeMaterialYieldRecipeDemandItem {
   /** ĐVT nguyên liệu vào (13/11/2026); bản BE cũ chưa có thì undefined. */
   inputMaterialUnit?: string;
   requiredInputQty: number;
+  /** 26/12/2026: phần còn thiếu + phần lệnh đã làm - số "Cần" của Phôi (trừ đã làm, cộng lỗi). BE cũ chưa có. */
+  outputToMakeQty?: number;
+  /** 26/12/2026: số nguyên liệu còn được xuất tiếp (đã trừ phần xuất rồi). BE cũ chưa có. */
+  inputToIssueQty?: number;
 }
 
 export async function getMaterialYieldRecipeDemand(

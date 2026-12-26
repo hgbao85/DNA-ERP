@@ -23,3 +23,10 @@ describe('wasActuallyPurchased / itemStatusLabel', () => {
     expect(wasActuallyPurchased(item({ status: 'purchasing', receivedQty: 8 }))).toBe(false)
   })
 })
+
+describe('E9: nhãn dòng không phải mua (26/12/2026)', () => {
+  it('không có tồn để lấy (cần mua 0, tồn 0 hoặc âm, chưa nhận) thì ghi "Không cần mua"', () => {
+    expect(itemStatusLabel(item({ actualStock: 0 })).label).toBe('Không cần mua')
+    expect(itemStatusLabel(item({ actualStock: -2 })).label).toBe('Không cần mua')
+  })
+})

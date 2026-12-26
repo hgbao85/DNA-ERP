@@ -6,6 +6,7 @@ import { errMsg } from '../../../../utils/errors'
 import { Chip, type Tone } from '../../Boss/bossUi'
 import { buttonStyle } from '../../../../components/ui/Button'
 import AdminReadOnlyList, { type AdminReadOnlyListConfig } from '../shared/AdminReadOnlyList'
+import { pickRetryItem, type RetryItem } from './retryPurchaseModel'
 
 interface ProductionInvoice {
   id: string
@@ -15,7 +16,7 @@ interface ProductionInvoice {
   status: string
   exportOrder?: { poNumber: string }
   createdBy?: { name: string }
-  items?: { id: string; productionOrderId?: string | null; prodApproval?: { status?: string | null } | null }[]
+  items?: RetryItem[]
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -34,21 +35,22 @@ const fmtDate = (d?: string) => d ? new Date(d).toLocaleDateString('vi-VN') : '�
  * 10/11/2026: sau khi Sếp duyệt, bước tự tạo dòng mua ngoài sắt (vật tư tiêu hao, pat, chân nhôm) từng có thể lỗi im lặng
  * (transaction quá giờ) -> lệnh không có dòng mua nào. Admin bấm "Tạo lại" để chạy lại cho cả lệnh (không tạo dòng trùng).
  * Tìm lệnh đã dính lỗi: prisma/sql/tim-lenh-thieu-dong-mua-ngoai-sat.sql (BE).
+ * 26/12/2026: lệnh đã huỷ cũng có nút - làm bù bước đóng dòng mua và nhả hàng đang giữ (cùng route, BE rẽ nhánh theo trạng thái).
  */
 function RecomputeNonSteelButton({ pi }: { pi: ProductionInvoice }) {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
-  const item = (pi.items ?? []).find(it => it.prodApproval?.status === 'APPROVED' && it.productionOrderId)
-  // Lệnh đã huỷ: BE không tính lại đề xuất mua (409), nên không hiện nút.
-  if (!item || pi.status === 'CANCELLED') return <span style={{ color: 'var(--text3)' }}>—</span>
+  const cancelled = pi.status === 'CANCELLED'
+  const item = pickRetryItem(pi.status, pi.items ?? [])
+  if (!item) return <span style={{ color: 'var(--text3)' }}>—</span>
 
   const run = async () => {
     setBusy(true); setMsg(null)
     try {
       await recomputeNonSteelPurchase(pi.id, item.id)
-      setMsg({ ok: true, text: 'Đã tạo lại' })
+      setMsg({ ok: true, text: cancelled ? 'Đã đóng' : 'Đã tạo lại' })
     } catch (e) {
-      setMsg({ ok: false, text: errMsg(e, 'Không tạo lại được') })
+      setMsg({ ok: false, text: errMsg(e, cancelled ? 'Không đóng được' : 'Không tạo lại được') })
     } finally {
       setBusy(false)
     }
@@ -57,9 +59,12 @@ function RecomputeNonSteelButton({ pi }: { pi: ProductionInvoice }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
       <button onClick={e => { e.stopPropagation(); void run() }} disabled={busy}
-        title="Chạy lại bước sau khi Sếp duyệt cho cả lệnh: duyệt phương án cắt tính trước (nếu còn chưa duyệt) + tạo dòng mua vật tư tiêu hao, pat, chân nhôm - không tạo dòng trùng"
-        style={buttonStyle('secondary', 'sm', busy)}>
-        {busy ? 'Đang tạo…' : 'Tạo lại'}
+        title={cancelled
+          ? 'Chạy lại bước đóng dòng mua và nhả hàng đang giữ của lệnh đã huỷ, bấm nhiều lần không sao'
+          : 'Chạy lại bước sau khi Sếp duyệt cho cả lệnh: duyệt phương án cắt tính trước (nếu còn chưa duyệt) + tạo dòng mua vật tư tiêu hao, pat, chân nhôm - không tạo dòng trùng'}
+        // Cột hẹp: chữ nút dài thì xuống dòng, không để bị cắt ở mép bảng.
+        style={{ ...buttonStyle('secondary', 'sm', busy), whiteSpace: 'normal', padding: '5px 10px', textAlign: 'left' }}>
+        {cancelled ? (busy ? 'Đang đóng…' : 'Đóng nốt dòng mua') : busy ? 'Đang tạo…' : 'Tạo lại'}
       </button>
       {msg && <span style={{ fontSize: 11, color: msg.ok ? 'var(--fg-2e7d32)' : 'var(--fg-dc2626, #dc2626)' }}>{msg.text}</span>}
     </div>
@@ -90,6 +95,8 @@ export default function ProductionInvoicesPage() {
       { key: 'PLANNING', label: 'Lên kế hoạch', predicate: (p) => p.status === 'PLANNING' },
       { key: 'PRODUCING', label: 'Đang sản xuất', predicate: (p) => p.status === 'PRODUCING' },
       { key: 'DONE', label: 'Hoàn thành', predicate: (p) => p.status === 'DONE' },
+      // 26/12/2026: lệnh đã huỷ có nút "Đóng nốt dòng mua" nên phải lọc ra được.
+      { key: 'CANCELLED', label: 'Đã huỷ', predicate: (p) => p.status === 'CANCELLED' },
     ],
     fetch: () => getProductionInvoices() as Promise<ProductionInvoice[]>,
     realtimeTopics: ['production-invoices'],

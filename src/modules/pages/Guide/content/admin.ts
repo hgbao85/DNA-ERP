@@ -362,6 +362,29 @@ export const adminGroup: GuideGroup = {
       sourceRefs: ['src/modules/pages/Admin/businessData/CuttingProposalsPage.tsx'],
     },
     {
+      id: 'admin-tao-lai-dong-mua',
+      title: '"Module nghiệp vụ" > Lệnh sản xuất — nút "Tạo lại" và "Đóng nốt dòng mua"',
+      roles: ['admin'],
+      purpose: 'Sau khi Giám đốc duyệt lệnh hoặc sau khi huỷ lệnh, phần mềm tự làm tiếp phần mua hàng. Bước đó lỡ bị lỗi thì Quản trị viên nhận tin; hai nút này để chạy lại, không phải nhập tay.',
+      preconditions: ['Có tin báo "dòng mua ngoài sắt tính chưa xong", "phương án cắt chưa duyệt được" hoặc "lệnh đã huỷ chưa đóng xong dòng mua".'],
+      steps: [
+        'Bấm vào tin để mở đúng dòng lệnh, hoặc vào Module nghiệp vụ > tab "Lệnh sản xuất" rồi tìm theo mã PI / số LSX.',
+        { text: 'Lệnh đang chạy: bấm "Tạo lại". Phần mềm duyệt nốt phương án cắt sắt đang kẹt (nếu có) và tính lại dòng mua vật tư ngoài sắt của cả lệnh.', critical: true },
+        { text: 'Lệnh đã huỷ: nút đổi tên thành "Đóng nốt dòng mua". Phần mềm đóng các dòng mua còn mở và nhả hàng trong kho đang giữ cho lệnh đó.', critical: true },
+      ],
+      stepsStyle: 'bullets',
+      result: 'Hiện "Đã tạo lại" hoặc "Đã đóng" ngay dưới nút, tin báo lỗi tự đóng. Bấm nhiều lần không sao: không sinh dòng mua trùng.',
+      warnings: [
+        'Dòng mua Sếp đã ký thì phần mềm không tự bỏ số đã đặt; người mua nhận tin để chỉnh với nhà cung cấp.',
+        'Phương án cắt bị giữ lại vì hao hụt cao thì "Tạo lại" không duyệt thay; xử lý ở tab "Cắt sắt".',
+      ],
+      commonErrors: [
+        { issue: '"… đợi một lát rồi bấm … lần nữa"', cause: 'Có người đang duyệt hoặc nhận hàng của đúng lệnh đó.', fix: 'Chờ vài phút rồi bấm lại.' },
+      ],
+      tags: ['tạo lại', 'đóng nốt dòng mua', 'thiếu dòng mua', 'lệnh đã huỷ', 'phương án cắt chưa duyệt được'],
+      sourceRefs: ['src/modules/pages/Admin/businessData/ProductionInvoicesPage.tsx'],
+    },
+    {
       id: 'admin-lam-thay-nghiep-vu',
       title: '"Làm thay nghiệp vụ" — tạo đơn hàng, tạo lệnh sản xuất thay Kinh doanh / Kế hoạch sản xuất',
       roles: ['admin'],

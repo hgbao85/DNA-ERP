@@ -32,6 +32,8 @@ describe('buildManualPiRows', () => {
     expect(rows.map((r) => r.productionInvoiceId)).toEqual(['10'])
     expect(rows[0].vatTuTp.map((v) => vatTuTpKey(v))).toEqual(['1:a', '2:a'])
     expect(rows[0].piCode).toBe('PI-2026-001')
+    // 26/12/2026: đầu trang chi tiết ghi mã lệnh, không ghi mã đơn (2 lệnh cùng đơn trông giống nhau).
+    expect(rows[0].vatTuTp.map((v) => v.poNumber)).toEqual(['PI-2026-001', 'PI-2026-001'])
   })
 
   it('chân nhôm: bỏ công thức tồn chung và dòng số cần 0; lệnh chỉ có chân nhôm vẫn hiện', () => {

@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Printer } from 'lucide-react'
 import { buttonStyle } from '../../../components/ui/Button'
 import { format } from 'date-fns'
 import { useFetch } from '../../../hooks/useFetch'
+import { useKeyedFetch } from '../../../hooks/useKeyedFetch'
 import { useConfirm } from '../../../hooks/useConfirm'
 import * as api from '../../../services/api'
 import type { BeWeavingIssuePlanItem } from '../../../services/weaving-issues-api'
@@ -43,9 +44,10 @@ export default function KhoXuatDanPage({ readOnly = false, filterExportOrderId }
   const points = (pointsData ?? []).filter(p => p.isActive !== false)
 
   const [selectedPf, setSelectedPf] = useState<Sku | null>(null)
-  const { data: planData, isLoading: planLoading, refetch } = useFetch<BeWeavingIssuePlanItem[]>(
-    () => (selectedPf ? api.getWeavingIssuePlan(selectedPf) : Promise.resolve([])),
-    [productionOrderRowKey(selectedPf)],
+  // 26/12/2026: chờ số của đúng SKU đang mở; tải lỗi thì báo lỗi, không kết luận "chưa có mảnh nào".
+  const { data: planData, isLoading: planLoading, error: planError, refetch } = useKeyedFetch<BeWeavingIssuePlanItem[]>(
+    selectedPf ? productionOrderRowKey(selectedPf) : null,
+    () => api.getWeavingIssuePlan(selectedPf!),
   )
   const plan = planData ?? []
   // Phiếu mới / ai khác vừa xác nhận / huỷ phiếu -> tải lại ngầm.
@@ -54,7 +56,7 @@ export default function KhoXuatDanPage({ readOnly = false, filterExportOrderId }
   // QLSX phải bấm "Bắt đầu" cho ÍT NHẤT 1 SKU trong PI trước khi kho xuất đan (BE cũng chặn - assertItemPiHasActiveFloor).
   const { poInfoFor, activePiIds, orderRows } = usePoInfoFloorGate()
   const active = orderRows(skus as Sku[]).filter(p =>
-    p.status !== 'DRAFT' &&
+    p.status !== 'DRAFT' && p.productionOrderStatus !== 'CANCELLED' &&
     (filterExportOrderId === undefined || p.exportOrderId === filterExportOrderId) &&
     activePiIds.has(poInfoFor(p)?.productionInvoiceId ?? ''),
   )
@@ -161,7 +163,7 @@ export default function KhoXuatDanPage({ readOnly = false, filterExportOrderId }
           </div>
         )}
 
-        {planLoading ? <LoadingState /> : plan.length === 0 ? (
+        {planLoading ? <LoadingState /> : planError ? <LoadErrorState error={planError} onRetry={refetch} /> : plan.length === 0 ? (
           <div style={emptyBox}>Chưa có mảnh nào để xuất đan (SKU chưa được Sếp duyệt lệnh sản xuất hoặc không có mảnh đan)</div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

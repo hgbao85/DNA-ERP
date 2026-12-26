@@ -12,6 +12,9 @@ import { getSupplierOrders, type SupplierOrder, type SupplierOrderItem } from '.
 import { buildBuyerByMaterialId, isItemMine, splitItemsByOwner, visibleProposalsFor } from '../../../utils/purchasingRouting'
 import { fmtQty } from '../../../utils/numberFormat'
 import EmptyState from '../../../components/EmptyState'
+import LoadingState from '../../../components/LoadingState'
+import LoadErrorState from '../../../components/LoadErrorState'
+import { orderItemSpecText } from './donDatHangModel'
 import MobileListCards from '../../../components/MobileListCards'
 import { BossPageHeader, UnderlineTabs, num } from '../Boss/bossUi'
 import { PurchaseTag } from './mobileCards'
@@ -70,9 +73,9 @@ export default function DonDatHangPage() {
   const canWrite = canWritePurchasing(user)
   const isMobile = useIsMobile()
   const warehouseName = useWarehouseName()
-  const { proposals, createSupplierOrder, approveSupplierOrder, cancelSupplierOrder, removeSupplierOrderItem, reviseSupplierOrder, closeSupplierOrderShortage } = useInspection()
-  const { data: materials, isLoading: materialsLoading } = useFetch(getMaterials)
-  const { data: orders, refetch: refetchOrders } = useFetch(() => getSupplierOrders())
+  const { proposals, proposalsReady, proposalsError, reloadProposals, createSupplierOrder, approveSupplierOrder, cancelSupplierOrder, removeSupplierOrderItem, reviseSupplierOrder, closeSupplierOrderShortage } = useInspection()
+  const { data: materials, isLoading: materialsLoading, error: materialsError, refetch: refetchMaterials } = useFetch(getMaterials)
+  const { data: orders, isLoading: ordersLoading, error: ordersError, refetch: refetchOrders } = useFetch(() => getSupplierOrders())
   useRealtimeRefetch(['purchase-proposals'], refetchOrders)
   const buyerByMaterialId = buildBuyerByMaterialId(materials ?? [])
 
@@ -86,6 +89,9 @@ export default function DonDatHangPage() {
   const [revising, setRevising] = useState<SupplierOrder | null>(null)
   const [closingShort, setClosingShort] = useState<SupplierOrder | null>(null)
   const [printErr, setPrintErr] = useState('')
+  // 26/12/2026: gỡ dòng chờ máy chủ có thể lâu - khoá nút, không để bấm lần 2. Dòng gỡ xong giữ khoá tới khi danh sách đơn về.
+  const [removing, setRemoving] = useState<string | null>(null)
+  const [removed, setRemoved] = useState<Set<string>>(new Set())
 
   // Vật tư CỦA TÔI chờ vào đơn, của MỌI lệnh - sắp theo ngày cần về (7.1: hệ thống gợi ý dòng cùng
   // vật tư bằng cách xếp chúng cạnh nhau).
@@ -143,6 +149,34 @@ export default function DonDatHangPage() {
 
   const afterOrderChange = () => { refetchOrders() }
 
+  const removeKey = (o: SupplierOrder, it: SupplierOrderItem) => `${o.id}:${it.id}`
+  const removeLabelOf = (key: string) => (removing === key ? 'Đang gỡ…' : removed.has(key) ? 'Đã gỡ' : null)
+  const removeItem = async (o: SupplierOrder, it: SupplierOrderItem) => {
+    const key = removeKey(o, it)
+    setRemoving(key)
+    try {
+      await removeSupplierOrderItem(o.id, it.id, [it.proposalId])
+      setRemoved(prev => new Set(prev).add(key))
+      afterOrderChange()
+    } catch {
+      // Lỗi đã hiện ở băng báo lỗi của InspectionProvider.
+    } finally {
+      setRemoving(null)
+    }
+  }
+
+  // 26/12/2026: đang tải / lỗi tải không được hiện thành "không có gì" hay số 0. Danh mục vật tư cần cho cả 2 tab (lọc theo người mua).
+  const materialsFailed = !materials && materialsError
+  const looseError = materialsFailed || (proposals.length === 0 ? proposalsError : null)
+  const looseLoading = !looseError && (materialsLoading || !proposalsReady)
+  const ordersFailed = materialsFailed || (!orders ? ordersError : null)
+  const ordersPending = !ordersFailed && (materialsLoading || ordersLoading)
+  const retry = () => {
+    if (materialsFailed) refetchMaterials()
+    if (proposalsError) reloadProposals()
+    if (ordersError) refetchOrders()
+  }
+
   // Nút ở khối đơn: điện thoại cao ≥ 36 px.
   const btnS: React.CSSProperties = isMobile ? { ...btn, minHeight: 36, padding: '8px 14px', fontSize: 13 } : btn
   const primaryS: React.CSSProperties = isMobile ? { ...primary, minHeight: 36, padding: '8px 14px', fontSize: 13 } : primary
@@ -166,8 +200,8 @@ export default function DonDatHangPage() {
       value={tab}
       onChange={setTab}
       items={[
-        { key: 'loose', label: `Vật tư chờ vào đơn (${looseRows.length})` },
-        { key: 'mine', label: `Đơn của tôi (${activeOrders.length})` },
+        { key: 'loose', label: looseError || looseLoading ? 'Vật tư chờ vào đơn' : `Vật tư chờ vào đơn (${looseRows.length})` },
+        { key: 'mine', label: ordersFailed || ordersPending ? 'Đơn của tôi' : `Đơn của tôi (${activeOrders.length})` },
       ]}
     />
   )
@@ -211,7 +245,9 @@ export default function DonDatHangPage() {
       {tabs}
 
       {/* ── Vật tư chờ vào đơn ── */}
-      {tab === 'loose' && (
+      {tab === 'loose' && looseError && <LoadErrorState error={looseError} onRetry={retry} />}
+      {tab === 'loose' && looseLoading && <LoadingState />}
+      {tab === 'loose' && !looseError && !looseLoading && (
         <div>
           <div style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '10px 14px', background: 'var(--surface2)', borderBottom: '1px solid var(--border)' }}>
@@ -338,7 +374,11 @@ export default function DonDatHangPage() {
           {printErr && (
             <div style={{ marginBottom: 12, padding: '8px 10px', fontSize: 12, color: 'var(--fg-991b1b)', background: 'var(--bg-fee2e2)', border: '1px solid var(--fg-fca5a5)', borderRadius: 8 }}>{printErr}</div>
           )}
-          {activeOrders.length === 0 ? (
+          {ordersFailed ? (
+            <LoadErrorState error={ordersFailed} onRetry={retry} />
+          ) : ordersPending ? (
+            <LoadingState />
+          ) : activeOrders.length === 0 ? (
             <EmptyState icon={<ClipboardList size={28} />} message="Chưa có đơn đặt hàng nào" />
           ) : activeOrders.map(o => {
             const draft = o.status === 'DRAFT'
@@ -360,7 +400,9 @@ export default function DonDatHangPage() {
                       items={ordered.flatMap(it => [{
                         key: it.id,
                         title: <span style={{ fontWeight: 600 }}>{it.materialName}</span>,
-                        subtitle: it.orderCode ? <span style={{ fontWeight: 600, ...num }}>{it.orderCode}</span> : undefined,
+                        subtitle: it.orderCode || orderItemSpecText(it)
+                          ? <><span style={{ fontWeight: 600, ...num }}>{it.orderCode}</span>{it.orderCode && orderItemSpecText(it) ? ' · ' : ''}{orderItemSpecText(it)}</>
+                          : undefined,
                         aside: <><span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text2)' }}>Số mua </span>{fmtQty(it.purchaseQty)} <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text2)' }}>{it.unit}</span></>,
                         meta: [
                           { label: 'Cần mua', value: fmtQty(it.buyQty) },
@@ -370,11 +412,12 @@ export default function DonDatHangPage() {
                         ],
                         footer: canWrite && draft && it.receivedQty === 0 ? (
                           <button
-                            onClick={() => void removeSupplierOrderItem(o.id, it.id, [it.proposalId]).then(afterOrderChange)}
+                            onClick={() => void removeItem(o, it)}
+                            disabled={removing !== null || removed.has(removeKey(o, it))}
                             aria-label={`Gỡ ${it.materialName} khỏi đơn`}
-                            style={{ ...btnS, width: '100%', justifyContent: 'center' }}
+                            style={{ ...btnS, width: '100%', justifyContent: 'center', ...(removing !== null || removed.has(removeKey(o, it)) ? { opacity: 0.5, cursor: 'default' } : {}) }}
                           >
-                            <X size={13} /> Gỡ khỏi đơn
+                            <X size={13} /> {removeLabelOf(removeKey(o, it)) ?? 'Gỡ khỏi đơn'}
                           </button>
                         ) : undefined,
                       },
@@ -402,7 +445,10 @@ export default function DonDatHangPage() {
                         {ordered.map(it => (
                           <Fragment key={it.id}>
                           <tr style={{ borderTop: '1px solid var(--border)' }}>
-                            <td style={{ ...td, fontWeight: 600 }}>{it.materialName}</td>
+                            <td style={{ ...td, fontWeight: 600 }}>
+                              {it.materialName}
+                              {orderItemSpecText(it) && <span style={{ display: 'block', fontSize: 11, fontWeight: 400, color: 'var(--text2)' }}>{orderItemSpecText(it)}</span>}
+                            </td>
                             <td style={{ ...td, fontWeight: 600, fontSize: 12, ...num }}>{it.orderCode ?? '—'}</td>
                             <td style={{ ...td, textAlign: 'right', ...num }}>{fmtQty(it.buyQty)}</td>
                             <td style={{ ...td, textAlign: 'right', fontWeight: 700, ...num }}>
@@ -418,12 +464,13 @@ export default function DonDatHangPage() {
                               <td style={td}>
                                 {it.receivedQty === 0 && (
                                   <button
-                                    onClick={() => void removeSupplierOrderItem(o.id, it.id, [it.proposalId]).then(afterOrderChange)}
+                                    onClick={() => void removeItem(o, it)}
+                                    disabled={removing !== null || removed.has(removeKey(o, it))}
                                     title="Gỡ khỏi đơn"
                                     aria-label={`Gỡ ${it.materialName} khỏi đơn`}
-                                    style={{ display: 'inline-flex', padding: 4, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', cursor: 'pointer', color: 'var(--text3)' }}
+                                    style={{ display: 'inline-flex', padding: 4, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', cursor: removing !== null || removed.has(removeKey(o, it)) ? 'default' : 'pointer', opacity: removing !== null || removed.has(removeKey(o, it)) ? 0.5 : 1, color: 'var(--text3)', whiteSpace: 'nowrap', fontSize: 11 }}
                                   >
-                                    <X size={12} />
+                                    {removeLabelOf(removeKey(o, it)) ?? <X size={12} />}
                                   </button>
                                 )}
                               </td>

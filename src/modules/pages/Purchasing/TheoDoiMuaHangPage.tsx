@@ -15,6 +15,8 @@ import { purchaseLineLabel } from './purchaseLineLabel'
 import { deadlineTone, fmtDay } from './deadlineTone'
 import { DeadlineText } from './LenhMuaNCCPage'
 import EmptyState from '../../../components/EmptyState'
+import LoadingState from '../../../components/LoadingState'
+import LoadErrorState from '../../../components/LoadErrorState'
 import { BossPageHeader, Chip, num } from '../Boss/bossUi'
 
 const th: React.CSSProperties = { padding: '9px 12px', fontWeight: 600, fontSize: 12, color: 'var(--text2)' }
@@ -163,8 +165,8 @@ function statusTag(p: PurchaseProposal) {
 // nhận hàng thực hiện ở Nhập kho (receivedQty cộng dồn từ đó).
 export default function TheoDoiMuaHangPage() {
   const { user } = useAuth()
-  const { proposals: allProposals } = useInspection()
-  const { data: materials, isLoading: materialsLoading } = useFetch(getMaterials)
+  const { proposals: allProposals, proposalsReady, proposalsError, reloadProposals } = useInspection()
+  const { data: materials, isLoading: materialsLoading, error: materialsError, refetch: refetchMaterials } = useFetch(getMaterials)
   const warehouseName = useWarehouseName()
   const isMobile = useIsMobile()
   const buyerByMaterialId = buildBuyerByMaterialId(materials ?? [])
@@ -176,7 +178,11 @@ export default function TheoDoiMuaHangPage() {
   // Lọc theo ITEM (2026-08-25) - p.status (rollup) không lên 'purchasing' cho tới khi MỌI dòng
   // của đề xuất gộp cùng ở đó; giữ đề xuất trong "chờ hàng về" chừng nào còn ít nhất 1 dòng đang
   // purchasing, kể cả khi phần của đồng nghiệp khác trong cùng đề xuất vẫn còn dở báo giá.
-  const proposals = materialsLoading
+  // 26/12/2026: danh mục lỗi cũng làm bảng người mua rỗng -> không hiện dòng nào; đang tải / lỗi tải không thành "không có".
+  const materialsFailed = !materials && materialsError
+  const loadError = materialsFailed || (allProposals.length === 0 ? proposalsError : null)
+  const retry = () => { if (materialsFailed) refetchMaterials(); if (proposalsError) reloadProposals() }
+  const proposals = materialsLoading || materialsFailed
     ? []
     : visibleProposalsFor(user, allProposals, buyerByMaterialId)
         // K6 16/11: chỉ giữ dòng của chính người mua này - trước đây mở 1 đề xuất gộp thấy cả dòng của người mua khác.
@@ -201,6 +207,7 @@ export default function TheoDoiMuaHangPage() {
           <span style={{ fontSize: 13, color: 'var(--text3)' }}>/</span>
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', ...num }}>{selected.salesOrderCode ?? '—'}</span>
           <span style={{ fontSize: 13, color: 'var(--text2)' }}>{selected.skuCode}{selected.skuName ? ` — ${selected.skuName}` : ''}</span>
+          <span style={{ fontSize: 13, fontWeight: 600, ...num }}>Lệnh {selected.lenhCode}</span>
         </div>
 
         {isMobile ? (
@@ -286,7 +293,11 @@ export default function TheoDoiMuaHangPage() {
         subtitle="Các lệnh mua đã được Giám đốc duyệt, đang chờ hàng về — nhận hàng thực hiện ở Nhập kho."
       />
 
-      {proposals.length === 0 ? (
+      {loadError ? (
+        <LoadErrorState error={loadError} onRetry={retry} />
+      ) : materialsLoading || !proposalsReady ? (
+        <LoadingState />
+      ) : proposals.length === 0 ? (
         <EmptyState icon={<Truck size={28} />} message="Không có lệnh mua nào đang chờ hàng về" />
       ) : (
         <div style={{ marginBottom: 'var(--space-6)' }}>

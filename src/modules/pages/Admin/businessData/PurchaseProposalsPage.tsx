@@ -2,11 +2,13 @@
 import { FileText } from 'lucide-react'
 import { useInspection, PROPOSAL_STATUS_LABELS, type PurchaseProposal } from '../../../../context/InspectionContext'
 import AdminReadOnlyList, { type AdminReadOnlyListConfig } from '../shared/AdminReadOnlyList'
+import LoadingState from '../../../../components/LoadingState'
+import LoadErrorState from '../../../../components/LoadErrorState'
 
 const fmtDate = (d: string) => new Date(d).toLocaleDateString('vi-VN')
 
 export default function PurchaseProposalsPage() {
-  const { proposals } = useInspection()
+  const { proposals, proposalsReady, proposalsError, reloadProposals } = useInspection()
 
   const config: AdminReadOnlyListConfig<PurchaseProposal> = {
     title: 'Đề xuất mua hàng',
@@ -40,5 +42,8 @@ export default function PurchaseProposalsPage() {
     fetchDeps: [proposals],
   }
 
+  // 26/12/2026: đang tải / lỗi tải không được hiện thành "Chưa có đề xuất".
+  if (proposals.length === 0 && proposalsError) return <LoadErrorState error={proposalsError} onRetry={reloadProposals} />
+  if (!proposalsReady) return <LoadingState />
   return <AdminReadOnlyList config={config} />
 }

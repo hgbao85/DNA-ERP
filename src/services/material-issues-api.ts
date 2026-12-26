@@ -60,16 +60,12 @@ export interface BeMaterialIssue {
 }
 
 /** Trả mảng rỗng khi SKU chưa có ProductionOrder (chưa được Sếp duyệt) — chưa có gì để xuất, không
- *  phải lỗi cần báo cho thủ kho. */
+ *  phải lỗi cần báo cho thủ kho. Tải lỗi thì ném lỗi (26/12/2026), không trả rỗng: màn hình sẽ báo "không có vật tư". */
 export async function getMaterialIssuePlan(pf: Sku, stage: MaterialIssueStage): Promise<BeMaterialIssuePlanItem[]> {
   const orderId = await resolveProductionOrderId(pf);
   if (!orderId) return [];
-  try {
-    const plan = await http.get<BeMaterialIssuePlanItem[]>(`/production-orders/${orderId}/material-issue-plan`);
-    return plan.filter((p) => p.stage === stage);
-  } catch {
-    return [];
-  }
+  const plan = await http.get<BeMaterialIssuePlanItem[]>(`/production-orders/${orderId}/material-issue-plan`);
+  return plan.filter((p) => p.stage === stage);
 }
 
 /** Tổ Hàn/Sơn xem đợt chờ/đã nhận của công đoạn mình — flat qua mọi PO, không cần resolve

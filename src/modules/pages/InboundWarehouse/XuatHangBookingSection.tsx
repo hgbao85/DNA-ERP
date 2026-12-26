@@ -25,6 +25,7 @@ import { focusAttr } from '../../../utils/notificationLink'
 import { box, esc, khoCheckboxes, openSlipPrint } from './slipPrintTemplate'
 import { BOOKING_SHIPPED_EVENT } from './chonKhoModel'
 import EmptyState from '../../../components/EmptyState'
+import LoadingState from '../../../components/LoadingState'
 import { buttonStyle } from '../../../components/ui/Button'
 
 const th: React.CSSProperties = { padding: '8px 12px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', textAlign: 'left', whiteSpace: 'nowrap' }
@@ -38,7 +39,7 @@ const day = (d: string | null) => (d ? format(new Date(d), 'dd/MM/yyyy') : '—'
 const dayTime = (d: string | null) => (d ? format(new Date(d), 'dd/MM HH:mm') : '—')
 
 export default function XuatHangBookingSection() {
-  const { data, error, refetch } = useFetch(getBookingsToShip, [])
+  const { data, isLoading, error, refetch } = useFetch(getBookingsToShip, [])
   useRealtimeRefetch(['sales-orders', 'packaging-issues'], () => { void refetch() })
   const list = data ?? []
   // V15: sau khi xuất xong, thẻ booking biến mất khỏi danh sách -> câu thành công phải nằm ở đây (không nằm trong thẻ). Tự ẩn sau 10 giây.
@@ -65,7 +66,9 @@ export default function XuatHangBookingSection() {
         </div>
       )}
       {error && <div style={{ color: 'var(--fg-c62828)', fontSize: 13, marginBottom: 8 }}>{errMsg(error, 'Không tải được danh sách booking')}</div>}
-      {list.length === 0 && !error && (
+      {/* 26/12/2026: đang tải thì chưa biết có booking hay không. */}
+      {isLoading && <LoadingState />}
+      {list.length === 0 && !error && !isLoading && (
         <div style={{ marginBottom: 16 }}><EmptyState bare message="Không có booking nào chờ xuất ở kho này." /></div>
       )}
       {/* key gồm tổng đã xuất: sau mỗi lượt xuất (xuất thiếu, booking còn trong danh sách) thẻ dựng lại

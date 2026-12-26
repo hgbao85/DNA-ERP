@@ -17,6 +17,7 @@ import { ChevronLeft, ChevronRight, Check } from 'lucide-react'
 import { buttonStyle } from '../../../components/ui/Button'
 import { format } from 'date-fns'
 import { useFetch } from '../../../hooks/useFetch'
+import { useKeyedFetch } from '../../../hooks/useKeyedFetch'
 import * as api from '../../../services/api'
 import type { BeMaterialIssuePlanItem, MaterialIssueStage } from '../../../services/material-issues-api'
 import { usePoInfoFloorGate } from '../../../hooks/usePoInfoFloorGate'
@@ -33,6 +34,7 @@ import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
 import { resolveProductionOrderId } from '../../../services/production-invoice-item'
 import { useIssueSlipCart } from './IssueSlipCart'
+import { useAuth } from '../../../context/AuthContext'
 import { issueInputMax, issueQtyFromInput, normalizeIssueInput } from './issueQtyModel'
 
 const th: React.CSSProperties = { padding: '10px 14px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', textAlign: 'left', whiteSpace: 'nowrap' }
@@ -44,6 +46,8 @@ const card: React.CSSProperties = { background: 'var(--surface)', border: '1px s
 export default function XuatVatTuTieuHaoPage({ stage, desc }: { stage: MaterialIssueStage; desc: string }) {
   // Điện thoại: danh sách PI/PO dạng thẻ (MobileListCards) thay bảng 4-5 cột chiều rộng cố định.
   const isMobile = useIsMobile()
+  // Tài khoản gắn 1 kho: BE chỉ trả vật tư kho đó xuất được.
+  const boundToWarehouse = !!useAuth().user?.warehouseScope
   const { data: skus = [], isLoading, error: skusError, refetch: refetchSkus } = useFetch(() => api.getSkus(), [])
   // SKU mới/đổi từ phòng khác: tự tải lại NGẦM (2026-10-17) - banner cũ chỉ hiện ở màn DANH SÁCH.
   useRealtimeRefetch(['skus'], () => { void refetchSkus() })
@@ -56,12 +60,13 @@ export default function XuatVatTuTieuHaoPage({ stage, desc }: { stage: MaterialI
   // non-draft kể cả chưa có lệnh sản xuất nào - giờ đồng thời cũng đòi hỏi phải có ProductionOrder
   // thật (poInfoFor tồn tại).
   const { poInfoFor, activePiIds, orderRows } = usePoInfoFloorGate()
-  const active = orderRows(skus as Sku[]).filter(p => p.status !== 'DRAFT' && activePiIds.has(poInfoFor(p)?.productionInvoiceId ?? ''))
+  const active = orderRows(skus as Sku[]).filter(p => p.status !== 'DRAFT' && p.productionOrderStatus !== 'CANCELLED' && activePiIds.has(poInfoFor(p)?.productionInvoiceId ?? ''))
 
   const [selectedPf, setSelectedPf] = useState<Sku | null>(null)
-  const { data: planData, isLoading: planLoading } = useFetch<BeMaterialIssuePlanItem[]>(
-    () => (selectedPf ? api.getMaterialIssuePlan(selectedPf, stage) : Promise.resolve([])),
-    [productionOrderRowKey(selectedPf), stage],
+  // 26/12/2026: chờ số của đúng SKU đang mở, không kết luận "không có vật tư" trong lúc đang tải.
+  const { data: planData, isLoading: planLoading, error: planError, refetch: refetchPlan } = useKeyedFetch<BeMaterialIssuePlanItem[]>(
+    selectedPf ? `${productionOrderRowKey(selectedPf)}|${stage}` : null,
+    () => api.getMaterialIssuePlan(selectedPf!, stage),
   )
   const plan = planData ?? []
 
@@ -125,9 +130,11 @@ export default function XuatVatTuTieuHaoPage({ stage, desc }: { stage: MaterialI
           <div style={{ color: 'var(--text2)', fontSize: 13, maxWidth: 720, marginTop: 6 }}>{desc}</div>
         </details>
 
-        {planLoading ? <LoadingState /> : plan.length === 0 ? (
+        {planLoading ? <LoadingState /> : planError ? <LoadErrorState error={planError} onRetry={refetchPlan} /> : plan.length === 0 ? (
           <div style={emptyBox}>
-            {poInfoFor(selectedPf)
+            {boundToWarehouse
+              ? 'Không có vật tư tiêu hao nào thuộc kho của bạn cho SKU này. Vật tư kho khác do kho đó xuất; thấy thiếu thì báo KHSX kiểm định mức.'
+              : poInfoFor(selectedPf)
               ? 'SKU này đã có lệnh sản xuất (PO/lệnh ở trên) nhưng BOM chưa khai định mức vật tư tiêu hao — báo KHSX bổ sung định mức cho sản phẩm này trước khi xuất được.'
               : 'SKU này chưa được Sếp duyệt lệnh sản xuất — chưa có gì để xuất.'}
           </div>

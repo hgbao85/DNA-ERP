@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { format } from 'date-fns'
 import { useFetch } from '../../../hooks/useFetch'
+import { useKeyedFetch } from '../../../hooks/useKeyedFetch'
 import { useConfirm } from '../../../hooks/useConfirm'
 import * as api from '../../../services/api'
 import type { BeWeavingIssuePlanItem } from '../../../services/weaving-issues-api'
@@ -37,9 +38,10 @@ export default function KhoNhapDanPage({ readOnly = false, filterExportOrderId, 
   const { data: skus = [], isLoading, error: skusError, refetch: refetchSkus } = useFetch(() => api.getSkus(), [])
 
   const [selectedPf, setSelectedPf] = useState<Sku | null>(null)
-  const { data: planData, isLoading: planLoading, refetch } = useFetch<BeWeavingIssuePlanItem[]>(
-    () => (selectedPf ? api.getWeavingIssuePlan(selectedPf, { forReceive: true }) : Promise.resolve([])),
-    [productionOrderRowKey(selectedPf)],
+  // 26/12/2026: chờ số của đúng SKU đang mở; tải lỗi thì báo lỗi, không kết luận "chưa có mảnh nào".
+  const { data: planData, isLoading: planLoading, error: planError, refetch } = useKeyedFetch<BeWeavingIssuePlanItem[]>(
+    selectedPf ? productionOrderRowKey(selectedPf) : null,
+    () => api.getWeavingIssuePlan(selectedPf!, { forReceive: true }),
   )
   const plan = (planData ?? []).filter(piece => piece.allocations.length > 0)
   // SKU mới/đổi từ phòng khác, hoặc có ai khác vừa xuất/nhập đan - tự tải lại NGẦM (2026-10-17),
@@ -142,7 +144,7 @@ export default function KhoNhapDanPage({ readOnly = false, filterExportOrderId, 
           </div>
         </div>
 
-        {planLoading ? <LoadingState /> : plan.length === 0 ? (
+        {planLoading ? <LoadingState /> : planError ? <LoadErrorState error={planError} onRetry={refetch} /> : plan.length === 0 ? (
           <div style={emptyBox}>Chưa có mảnh nào được xuất đan cho SKU này</div>
         ) : (
           <div style={{ ...tableWrap, ...tableScrollBox }}>

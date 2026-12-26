@@ -6,6 +6,8 @@ import { useInspection, type PurchaseProposal, type PurchaseProposalItem, type P
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import MobileListCards from '../../../components/MobileListCards'
 import EmptyState from '../../../components/EmptyState'
+import LoadingState from '../../../components/LoadingState'
+import LoadErrorState from '../../../components/LoadErrorState'
 import { compactTh as th, compactTd as td } from '../../../styles/table'
 import { uploadDocument } from '../../../services/uploads-api'
 import { newUuid } from '../../../services/core/uuid'
@@ -56,7 +58,7 @@ function lineDeadline(l: Line): string | null {
 // 01/12/2026: readOnly (Giám đốc thuần chỉ xem) - xem danh sách + chi tiết (lịch sử nhận), ẩn ô nhập, chứng từ và nút nhận / từ chối.
 export default function NhapKhoNhanHang({ lockedGroup, readOnly = false }: { lockedGroup?: string | null; readOnly?: boolean }) {
   const isMobile = useIsMobile()
-  const { proposals } = useInspection()
+  const { proposals, proposalsReady, proposalsError, reloadProposals } = useInspection()
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
 
   // Dòng chưa gán kho ('—') vẫn hiện cho mọi thủ kho để không "mồ côi" (cùng nguyên tắc purchasingRouting.ts).
@@ -102,6 +104,11 @@ export default function NhapKhoNhanHang({ lockedGroup, readOnly = false }: { loc
   const materialLabel = (it: PurchaseProposalItem) =>
     `${it.name}${it.spec ? ` · ${it.spec}` : ''}${it.stockLengthMm != null ? ` · cây ${it.stockLengthMm}mm` : ''}`
   const lenhLabel = (g: Group) => [...new Set(g.allLines.map(l => l.proposal.lenhCode))].join(', ')
+
+  // 26/12/2026: đang tải / lỗi tải không được hiện thành "không có hàng chờ nhập" - thủ kho bảo xe quay về.
+  const loadError = proposals.length === 0 ? proposalsError : null
+  if (loadError) return <LoadErrorState error={loadError} onRetry={reloadProposals} />
+  if (!proposalsReady) return <LoadingState />
 
   return (
     <div>

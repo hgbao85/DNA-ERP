@@ -46,7 +46,7 @@
  */
 
 import { focusAttrAny, focusKey } from '../../../utils/notificationLink'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   ChevronLeft, ChevronRight, ChevronDown, Wrench, Clock, Check, AlertTriangle, RotateCcw, Ruler,
 } from 'lucide-react'
@@ -66,6 +66,7 @@ import LoadErrorState from '../../../components/LoadErrorState'
 import { pageTitle, pageSubtitle } from '../../../styles/typography'
 import VatTuTpDetail, { type VatTuTpItem } from './VatTuTpDetail'
 import ChanNhomDetail, { type ChanNhomRecipeItem } from './ChanNhomDetail'
+import { toChanNhomItem } from './chanNhomModel'
 import TonChungBlock from './TonChungBlock'
 import { withoutTonChung } from './tonChungModel'
 import {
@@ -240,7 +241,7 @@ export default function LenhSanXuatPhoi({ readOnly = false, onOpenCuttingGuide }
       const arr = m.get(o.productionInvoiceId) ?? []
       for (const item of plan.items) {
         arr.push({
-          orderId: o.id, poNumber: plan.salesOrderCode ?? o.piCode, productName: plan.productName,
+          orderId: o.id, poNumber: o.piCode, productName: plan.productName,
           pieceId: item.pieceId, pieceCode: item.pieceCode, pieceName: item.pieceName,
           plannedQty: item.plannedQty, awaitingQcQty: item.awaitingQcQty, passedQty: item.passedQty,
           rawMaterialOnHand: item.rawMaterialOnHand, processSteps: item.processSteps,
@@ -258,13 +259,24 @@ export default function LenhSanXuatPhoi({ readOnly = false, onOpenCuttingGuide }
   // MỌI order active bất kể needsHan) - PI nào không cần chân nhôm thì demand trả rỗng, không hại gì.
   const chanNhomPiIds = useMemo(() => [...new Set((vatTuTpOrders ?? []).map(o => o.productionInvoiceId))], [vatTuTpOrders])
   const chanNhomPiIdsKey = chanNhomPiIds.join(',')
+  // Lượt tải lại bị lỗi thì giữ số đã có của lệnh đó, không làm mất dòng đang mở (26/12/2026).
+  const lastDemand = useRef(new Map<string, BeMaterialYieldRecipeDemandItem[]>())
+  // Mỗi lệnh là 1 lượt gọi: tin KCS chỉ tải lại các lệnh đang có chân nhôm, tải hết thì xưởng nhiều lệnh chạm giới hạn lượt gọi / phút.
+  const onlyWithDemand = useRef(false)
   const { data: chanNhomDemandByPi, refetch: refetchChanNhomDemand } = useFetch<Map<string, BeMaterialYieldRecipeDemandItem[]>>(
     async () => {
       if (chanNhomPiIds.length === 0) return new Map()
+      const skipEmpty = onlyWithDemand.current
+      onlyWithDemand.current = false
       const entries = await Promise.all(
-        chanNhomPiIds.map(async id => [id, await api.getMaterialYieldRecipeDemand(id).catch(() => [])] as const),
+        chanNhomPiIds.map(async id => {
+          const last = lastDemand.current.get(id)
+          if (skipEmpty && last?.length === 0) return [id, last] as const
+          return [id, await api.getMaterialYieldRecipeDemand(id).catch(() => last ?? [])] as const
+        }),
       )
-      return new Map(entries)
+      lastDemand.current = new Map(entries)
+      return lastDemand.current
     },
     [chanNhomPiIdsKey],
   )
@@ -273,6 +285,10 @@ export default function LenhSanXuatPhoi({ readOnly = false, onOpenCuttingGuide }
   // vào PiDetail/VatTuTpDetail/ChanNhomDetail - 3 nơi đó có hook riêng, không đụng ở đây).
   useRealtimeRefetch(['steel-issues', 'qc-reviews', 'production-batches', 'material-yield-recipes', 'production-orders'], () => {
     void refetch(); void refetchReviews(); void refetchBundles(); void refetchAllRecipes()
+  })
+  // KCS chấm chân nhôm xong thì "Cần sản xuất thêm" đổi theo (26/12/2026). Tin chấm chân nhôm mang mã lệnh ở parentId.
+  useRealtimeRefetch(['qc-reviews'], () => { onlyWithDemand.current = true; void refetchChanNhomDemand() }, {
+    filter: payload => (lastDemand.current.get(String(payload.parentId)) ?? []).length > 0,
   })
   const recipeById = useMemo(() => new Map((allRecipes ?? []).map(r => [String(r.id), r])), [allRecipes])
   const piCodeByPiId = useMemo(() => {
@@ -288,13 +304,7 @@ export default function LenhSanXuatPhoi({ readOnly = false, onOpenCuttingGuide }
       // Công thức đã bật "Theo tồn chung" (lỗi C) báo ở khối "Chốt, pat — tồn chung", không theo lệnh.
       for (const d of withoutTonChung(items, recipeById)) {
         if (d.requiredOutputQty <= 0) continue
-        arr.push({
-          productionInvoiceId: piId, piCode: piCodeByPiId.get(piId) ?? piId,
-          recipeId: d.recipeId, outputMaterialCode: d.outputMaterialCode, outputMaterialName: d.outputMaterialName,
-          inputMaterialCode: d.inputMaterialCode, inputMaterialName: d.inputMaterialName,
-          requiredOutputQty: d.requiredOutputQty, onHandOutputQty: d.onHandOutputQty, shortfallOutputQty: d.shortfallOutputQty,
-          requiredInputQty: d.requiredInputQty, processSteps: recipeById.get(d.recipeId)?.processSteps ?? [],
-        })
+        arr.push(toChanNhomItem(d, piId, piCodeByPiId.get(piId) ?? piId, recipeById.get(d.recipeId)?.processSteps ?? []))
       }
       if (arr.length > 0) m.set(piId, arr)
     }

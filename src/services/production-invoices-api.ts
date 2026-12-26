@@ -14,7 +14,7 @@
 // Phần A – Đợt 2: số LSX + xưởng cơ khí.
 import { lenhDisplayCode, lenhLsxCodes } from '../utils/lenhCode';
 import type { WorkshopRef } from '../types/workshop';
-import { http } from './core/http';
+import { http, PURCHASE_WRITE_TIMEOUT_MS } from './core/http';
 import { getAllPages } from './core/getAllPages';
 import type { SolverMachine } from '../types/admin';
 import type { MaterialChoice } from '../types/sku';
@@ -397,7 +397,8 @@ export async function updateItemLsx(piId: number | string, itemId: number | stri
  */
 export async function changePiWorkshop(piId: number | string, workshopId: string, reason: string) {
   return toPI(
-    await http.patch<BeProductionInvoice>(`/production-invoices/${piId}/workshop`, { workshopId, reason }),
+    // 26/12/2026: BE cho giao dịch chạy tới 30 giây - trần chung 20 giây sẽ báo lỗi trong khi BE vẫn ghi xong.
+    await http.patch<BeProductionInvoice>(`/production-invoices/${piId}/workshop`, { workshopId, reason }, { timeout: PURCHASE_WRITE_TIMEOUT_MS }),
   );
 }
 

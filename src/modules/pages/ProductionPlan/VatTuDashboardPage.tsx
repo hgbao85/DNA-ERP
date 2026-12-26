@@ -63,7 +63,7 @@ interface Props {
  * - SỐ LƯỢNG tồn kho: StockQuant tách riêng theo ĐÚNG 1 warehouseId cụ thể (instance thật ghi
  *   nhận khi xuất/nhập) - so khớp tuyệt đối, không gộp theo họ. */
 export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
-  const { data: warehouses } = useFetch<BeWarehouse[]>(() => api.getWarehouses(), [])
+  const { data: warehouses, error: warehousesError, refetch: refetchWarehouses } = useFetch<BeWarehouse[]>(() => api.getWarehouses(), [])
   const warehousesLoaded = warehouses != null
   const currentWarehouse = warehouseCode ? (warehouses ?? []).find(w => w.code === warehouseCode) ?? null : null
 
@@ -71,7 +71,7 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
 
   // Chỉ tra tồn kho ĐÚNG kho đang xem (không gộp theo họ) — bỏ trống = lấy hết mọi kho (view Boss).
   const quantScopeId = currentWarehouse?.id
-  const { data: quants, refetch: refetchQuants } = useFetch<BeStockQuant[]>(
+  const { data: quants, isLoading: quantsLoading, error: quantsError, refetch: refetchQuants } = useFetch<BeStockQuant[]>(
     () => api.getStockQuants(quantScopeId ? { warehouseId: quantScopeId } : undefined),
     [quantScopeId],
   )
@@ -255,7 +255,14 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- quantFor đóng theo currentWarehouse/quantByKey, đã nằm trong deps riêng
   }, [filtered, showLengthColumn, bucketsByMaterialId])
 
-  const isLoading = materialsLoading || (!!warehouseCode && !warehousesLoaded)
+  // 26/12/2026: đang xem 1 kho mà tải danh sách kho lỗi thì báo lỗi, không quay "Đang tải" mãi.
+  const warehousesFailed = !!warehouseCode && !warehousesLoaded ? warehousesError : null
+  // 26/12/2026: số tồn chưa về / lỗi cũng báo như vậy - không được hiện như "chưa từng nhập hàng".
+  // Tải lại ngầm mà lỗi thì giữ bảng đang xem.
+  const materialsFailed = !materials && materialsError
+  const quantsFailed = !quants && quantsError
+  const loadError = warehousesFailed || materialsFailed || quantsFailed
+  const isLoading = !loadError && (materialsLoading || quantsLoading || (!!warehouseCode && !warehousesLoaded))
   // Cột "Chiều dài" chỉ hiện khi có ít nhất 1 dòng có chiều dài (rà giao diện 11/12/2026) - kho chưa có sắt cây thì khỏi chiếm chỗ.
   const hienCotDai = showLengthColumn && displayRows.some(r => !!r.stockLengthMm)
   // Đang lọc 1 nhóm thì cột Nhóm vật tư giống hệt ở mọi dòng -> ẩn (rà giao diện 14/12/2026, B-51).
@@ -268,7 +275,8 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
     <div>
       <BossPageHeader
         title="Tổng hợp vật tư"
-        subtitle={`${currentWarehouse ? `Kho: ${currentWarehouse.name} · ` : ''}Tổng số ${materialsInScope.length} vật tư`}
+        // Chưa có dữ liệu thì không ghi "Tổng số 0".
+        subtitle={isLoading || loadError ? undefined : `${currentWarehouse ? `Kho: ${currentWarehouse.name} · ` : ''}Tổng số ${materialsInScope.length} vật tư`}
       />
 
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap' }}>
@@ -291,8 +299,8 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
 
       {isLoading ? (
         <LoadingState />
-      ) : materialsError ? (
-        <LoadErrorState error={materialsError} onRetry={refetchMaterials} />
+      ) : loadError ? (
+        <LoadErrorState error={loadError} onRetry={() => { if (warehousesFailed) refetchWarehouses(); if (materialsFailed) refetchMaterials(); if (quantsFailed) refetchQuants() }} />
       ) : warehouseCode && !currentWarehouse ? (
         <EmptyState message={`Không xác định được kho "${warehouseCode}"`} />
       ) : isMobile ? (
