@@ -29,12 +29,14 @@ import { BossPageHeader, InfoNote, TONE, num, mutedText, wrapText } from '../Bos
 import PhieuXuatPage from './PhieuXuatPage'
 import { IssueSlipCartProvider } from './IssueSlipCart'
 import { printIssueSlip } from './printIssueSlip'
-import { normalizeIssueInput } from './issueQtyModel'
+import { normalizeIssueInput, packsText, packsToQty, suggestPacks } from './issueQtyModel'
 
 const th: React.CSSProperties = { padding: '8px 12px', fontSize: 12, fontWeight: 600, color: 'var(--text2)', textAlign: 'left', whiteSpace: 'nowrap' }
 const td: React.CSSProperties = { padding: '8px 12px', fontSize: 13, verticalAlign: 'middle' }
 const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden', marginBottom: 16 }
 const head: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '10px 14px', background: 'var(--surface2)', borderBottom: '1px solid var(--border)' }
+type DemandLine = WeavingMaterialDemand['lines'][number]
+const pieceText = (l: DemandLine) => (l.pieces?.length ? l.pieces : [{ name: l.pieceName, qty: l.pieceQty }]).map(p => `${p.name} ×${p.qty}`).join(', ')
 const fmt = (n: number) => String(Math.round(n * 10_000) / 10_000)
 
 export default function KhoVatTuKemDanPage() {
@@ -48,7 +50,7 @@ export default function KhoVatTuKemDanPage() {
         title="Vật tư kèm đan"
         subtitle={<>Kho Sơn xuất mảnh cho điểm đan; kho Phụ kiện lập phiếu riêng cấp <b>dây, gỗ, đinh, nút</b> cho cùng điểm đan, giao cùng chuyến.</>}
       />
-      {demand.length > 0 && <InfoNote>Số gợi ý = định mức / mảnh × số mảnh trên phiếu, trừ phần đã lập. Sửa theo số thực cấp.</InfoNote>}
+      {demand.length > 0 && <InfoNote>Số gợi ý = định mức / mảnh × số mảnh trên phiếu, trừ phần đã lập. Sửa theo số thực cấp.{demand.some(d => d.lines.some(l => l.issuePackQty)) && ' Vật tư cấp theo hộp: nhập số hộp, hộp còn dư của chuyến trước đã trừ vào chuyến này.'}</InfoNote>}
 
       <div style={{ fontSize: 14, fontWeight: 700, margin: '4px 0 10px' }}>Phiếu mảnh cần cấp vật tư kèm ({demand.length})</div>
       {isLoading ? <LoadingState /> : error ? <LoadErrorState error={error} onRetry={refetch} /> : demand.length === 0 ? (
@@ -67,17 +69,17 @@ function DemandCard({ demand, onDone }: { demand: WeavingMaterialDemand; onDone:
   const keyOf = (l: WeavingMaterialDemand['lines'][number]) => `${l.productionOrderId}:${l.pieceId}:${l.materialId}`
   const [qty, setQty] = useState<Record<string, string>>(() =>
     // Hàng đếm (22/12/2026): số gợi ý làm tròn lên (BE cho cấp tới ceil phần còn lại), ô chỉ nhận số nguyên.
-    Object.fromEntries(demand.lines.map(l => [keyOf(l), fmt(l.countable ? Math.ceil(Number(fmt(l.remainingQty))) : l.remainingQty)])),
+    Object.fromEntries(demand.lines.map(l => [keyOf(l), l.issuePackQty ? String(suggestPacks(l.remainingQty, l.issuePackQty)) : fmt(l.countable ? Math.ceil(Number(fmt(l.remainingQty))) : l.remainingQty)])),
   )
   const setQtyOf = (l: WeavingMaterialDemand['lines'][number], v: string) =>
-    setQty(p => ({ ...p, [keyOf(l)]: l.countable ? (normalizeIssueInput(v, { countable: true }) ?? p[keyOf(l)] ?? '') : v }))
+    setQty(p => ({ ...p, [keyOf(l)]: l.countable && !l.issuePackQty ? (normalizeIssueInput(v, { countable: true }) ?? p[keyOf(l)] ?? '') : v }))
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [created, setCreated] = useState<IssueSlip | null>(null)
   const isMobile = useIsMobile()
 
   const lines = demand.lines
-    .map(l => ({ l, q: Number(qty[keyOf(l)]) }))
+    .map(l => ({ l, q: l.issuePackQty ? packsToQty(qty[keyOf(l)] ?? '', l.issuePackQty) : Number(qty[keyOf(l)]) }))
     .filter(x => x.q > 0)
 
   const create = async () => {
@@ -124,7 +126,7 @@ function DemandCard({ demand, onDone }: { demand: WeavingMaterialDemand; onDone:
                   {l.materialCode} <span style={{ fontWeight: 400, color: 'var(--text2)' }}>{l.materialName}</span>
                 </div>
                 <div style={{ ...mutedText, marginTop: 2, ...wrapText }}>
-                  {l.pieceName} ×{l.pieceQty} · <span style={{ fontWeight: 600 }}><LenhCode piCode={l.lenhCode} /></span>{l.sku ? ` · ${l.sku}` : ''}
+                  {pieceText(l)} · <span style={{ fontWeight: 600 }}><LenhCode piCode={l.lenhCode} /></span>{l.sku ? ` · ${l.sku}` : ''}
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginTop: 8 }}>
                   <div><div style={mutedText}>Cần</div><div style={{ fontSize: 14, fontWeight: 600, ...num }}>{fmtQty(l.demandQty)}</div></div>
@@ -134,14 +136,15 @@ function DemandCard({ demand, onDone }: { demand: WeavingMaterialDemand; onDone:
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 12, fontWeight: 600, color: 'var(--text2)' }}>
                   <span style={{ whiteSpace: 'nowrap' }}>Cấp lần này</span>
                   <input
-                    type="number" min={0} step={l.countable ? 1 : 'any'} inputMode={l.countable ? 'numeric' : 'decimal'}
+                    type="number" min={0} step={l.countable && !l.issuePackQty ? 1 : 'any'} inputMode={l.countable && !l.issuePackQty ? 'numeric' : 'decimal'}
                     value={qty[keyOf(l)] ?? ''}
                     onChange={e => setQtyOf(l, e.target.value)}
-                    aria-label={`Cấp ${l.materialCode} cho ${l.pieceName}`}
+                    aria-label={`Cấp ${l.materialCode} cho ${pieceText(l)}`}
                     style={{ width: 110, minWidth: 96, height: 44, boxSizing: 'border-box', padding: '4px 8px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 14, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)', ...num }}
                   />
-                  <span style={{ color: 'var(--text2)', fontWeight: 400 }}>{l.unit}</span>
+                  <span style={{ color: 'var(--text2)', fontWeight: 400 }}>{l.issuePackQty ? `hộp = ${fmtQty(packsToQty(qty[keyOf(l)] ?? '', l.issuePackQty))} ${l.unit}` : l.unit}</span>
                 </label>
+                {l.issuePackQty ? <div style={{ ...mutedText, marginTop: 4 }}>1 hộp = {fmtQty(l.issuePackQty)} {l.unit} · tồn {packsText(l.onHandQty, l.issuePackQty)}</div> : null}
               </div>
             )
           })}
@@ -160,21 +163,21 @@ function DemandCard({ demand, onDone }: { demand: WeavingMaterialDemand; onDone:
             {demand.lines.map(l => (
               <tr key={keyOf(l)} style={{ borderTop: '1px solid var(--border)' }}>
                 <td style={{ ...td, fontSize: 12 }}><span style={{ fontFamily: 'monospace' }}><LenhCode piCode={l.lenhCode} /></span>{l.sku ? ` · ${l.sku}` : ''}</td>
-                <td style={td}>{l.pieceName} <span style={{ color: 'var(--text2)' }}>×{l.pieceQty}</span></td>
-                <td style={{ ...td, fontWeight: 600 }}>{l.materialCode} <span style={{ fontWeight: 400, color: 'var(--text2)' }}>{l.materialName}</span></td>
+                <td style={td}>{pieceText(l)}</td>
+                <td style={{ ...td, fontWeight: 600 }}>{l.materialCode} <span style={{ fontWeight: 400, color: 'var(--text2)' }}>{l.materialName}</span>{l.issuePackQty ? <div style={mutedText}>1 hộp = {fmtQty(l.issuePackQty)} {l.unit}</div> : null}</td>
                 <td style={{ ...td, textAlign: 'right', ...num }}>{fmtQty(l.demandQty)}</td>
                 <td style={{ ...td, textAlign: 'right', color: 'var(--text2)', ...num }}>{fmtQty(l.coveredQty)}</td>
                 <td style={{ ...td, textAlign: 'right', color: l.onHandQty < l.remainingQty ? 'var(--fg-dc2626)' : 'var(--text2)', ...num }}>{fmtQty(l.onHandQty)}</td>
                 <td style={{ ...td, textAlign: 'right' }}>
                   <input
-                    type="number" min={0} step={l.countable ? 1 : 'any'}
+                    type="number" min={0} step={l.countable && !l.issuePackQty ? 1 : 'any'}
                     value={qty[keyOf(l)] ?? ''}
                     onChange={e => setQtyOf(l, e.target.value)}
-                    aria-label={`Cấp ${l.materialCode} cho ${l.pieceName}`}
+                    aria-label={`Cấp ${l.materialCode} cho ${pieceText(l)}`}
                     style={{ width: 90, padding: '6px 8px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)' }}
                   />
                 </td>
-                <td style={{ ...td, color: 'var(--text2)' }}>{l.unit}</td>
+                <td style={{ ...td, color: 'var(--text2)' }}>{l.issuePackQty ? <>hộp<div style={{ ...mutedText, whiteSpace: 'nowrap' }}>= {fmtQty(packsToQty(qty[keyOf(l)] ?? '', l.issuePackQty))} {l.unit}</div></> : l.unit}</td>
               </tr>
             ))}
           </tbody>

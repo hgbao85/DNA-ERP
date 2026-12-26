@@ -46,3 +46,20 @@ export function isFractionalForCountable(raw: string, countable: boolean): boole
   const n = Number(raw)
   return Number.isFinite(n) && Math.abs(n - Math.round(n)) > 1e-9
 }
+
+/** Vật tư cấp theo hộp (26/12/2026, đinh F10): số hộp gợi ý = phần còn thiếu làm tròn lên hộp chẵn. */
+export function suggestPacks(remaining: number, packQty: number): number {
+  const rest = round4(remaining)
+  return rest > 0 ? Math.ceil(rest / packQty) : 0
+}
+
+/** Số hộp đang gõ -> số đơn vị gốc ghi vào phiếu (hộp lẻ như 0,5 làm tròn về đơn vị nguyên). */
+export function packsToQty(packs: string, packQty: number): number {
+  const n = Number(packs)
+  return Number.isFinite(n) && n > 0 ? Math.round(n * packQty) : 0
+}
+
+/** Chữ số hộp của 1 số lượng: "2 hộp", "0,5 hộp". */
+export function packsText(qty: number, packQty: number): string {
+  return `${(qty / packQty).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} hộp`
+}

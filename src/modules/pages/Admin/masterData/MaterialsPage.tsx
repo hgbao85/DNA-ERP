@@ -32,6 +32,8 @@ interface Material {
    *  "Đơn vị đếm" ở Cấu hình hệ thống (đơn vị trong danh sách thì làm tròn lên, kg/lít/m/mm giữ lẻ); Sắt tự tính luôn ceil nguyên cây/tấm.
    *  true = ép ceil lên nguyên (vd Đinh/Vis/Nút). false = ép GIỮ thập phân (vd Tấm sắt la). */
   purchaseRoundUp?: boolean | null
+  /** Số đơn vị trong 1 hộp khi cấp kèm đan (26/12/2026, vd đinh F10: 3358). */
+  issuePackQty?: number | null
   imageUrl?: string | null
   /** Chỉ dùng lúc TẠO MỚI (ghi 1 bút toán OPENING_BALANCE vào StockLedger) - không phải cột
    *  thật trên Material nên không hiện ở bảng, và bị bỏ qua khi sửa vật tư (xem BE update()). */
@@ -339,6 +341,11 @@ export default function MaterialsPage() {
           { value: 'true', label: 'Ép làm tròn LÊN số nguyên (đơn vị chưa có trong danh sách đếm)' },
           { value: 'false', label: 'Ép GIỮ số thập phân (vd Tấm sắt la)' },
         ],
+      },
+      {
+        name: 'issuePackQty', label: 'Số lượng mỗi hộp (cấp kèm đan theo hộp)', type: 'number',
+        showIf: (v) => !isSoftwareSteel(v),
+        placeholder: 'Vd đinh F10: 3358. Để trống nếu không cấp theo hộp',
       },
       { name: 'imageUrl', label: 'Ảnh vật tư', type: 'image' },
     ],

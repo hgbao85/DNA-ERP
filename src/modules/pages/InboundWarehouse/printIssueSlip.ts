@@ -1,6 +1,7 @@
 import type { IssueSlip } from '../../../services/issue-slips-api'
 import { box, esc, fmtQty, khoCheckboxes, openSlipPrint } from './slipPrintTemplate'
 import { handoverPrintNote, handoverSpecText, handoverStagesOf } from './handoverModel'
+import { packsText } from './issueQtyModel'
 
 /**
  * In PHIẾU XUẤT KHO theo Mẫu 02-VT (bổ sung IEA) - Đợt 6. Mỗi dòng ghi LSX + mã hàng; dòng dùng chung ghi "DÙNG CHUNG" (quy định
@@ -55,7 +56,7 @@ export function printIssueSlip(slip: IssueSlip): void {
       esc(l.sku),
       esc([
         l.kind === 'CONSUMABLE' ? (l.stage === 'HAN' ? 'Tổ hàn' : 'Tổ sơn') : '',
-        l.kind === 'WEAVING_PIECE' ? 'Mảnh đi đan' : l.kind === 'WEAVING_MATERIAL' ? `Kèm mảnh ${l.pieceName ?? ''}`.trim() : '',
+        l.kind === 'WEAVING_PIECE' ? 'Mảnh đi đan' : l.kind === 'WEAVING_MATERIAL' && l.issuePackQty ? `${packsText(l.qty, l.issuePackQty)} x ${fmtQty(l.issuePackQty)}, dùng chung cả lệnh` : l.kind === 'WEAVING_MATERIAL' ? `Kèm mảnh ${l.pieceName ?? ''}`.trim() : '',
         l.palletCodes?.length ? `Pallet ${l.palletCodes.join(', ')}` : '',
         handoverPrintNote(l),
         l.kind === 'PACKAGING' ? 'Đóng gói' : l.kind === 'ACCESSORY' ? 'Phụ kiện theo lệnh' : l.kind === 'MATERIAL_YIELD' || l.kind === 'MATERIAL_YIELD_RECIPE' ? 'Tổ phôi (vật tư TP)' : '',

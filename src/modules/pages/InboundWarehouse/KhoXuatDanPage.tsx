@@ -266,7 +266,7 @@ export default function KhoXuatDanPage({ readOnly = false, filterExportOrderId }
                         <span style={{ ...GROUP_BADGE[l.group], flexShrink: 0, fontSize: 11, fontWeight: 700, borderRadius: 4, padding: '2px 8px', width: 64, textAlign: 'center' }}>{l.group}</span>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.materialName}</div>
-                          <div style={{ fontSize: 11.5, color: 'var(--text3)', marginTop: 1 }}>{roundQty(l.qtyPerPiece)} {l.materialUnit}/mảnh · đã cấp {roundQty(l.issuedQty)} {l.materialUnit}</div>
+                          <div style={{ fontSize: 11.5, color: 'var(--text3)', marginTop: 1 }}>{roundQty(l.qtyPerPiece)} {l.materialUnit}/mảnh · {l.issuePackQty ? 'đã cấp cả lệnh' : 'đã cấp'} {roundQty(l.issuedQty)} {l.materialUnit}</div>
                         </div>
                         {q > 0 && <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', flexShrink: 0 }}>≈ {roundQty(l.qtyPerPiece * q)} {l.materialUnit}</span>}
                       </div>
