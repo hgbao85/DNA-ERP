@@ -51,6 +51,8 @@ export interface BaoBiDongGoiItem {
   id?: number;
   materialId?: string;
   name: string;
+  /** SKU có tick "Không nệm": true = chỉ dùng khi đơn chọn có nệm, false = chỉ khi đơn chọn "Không nệm", null = luôn dùng. */
+  withCushion?: boolean | null;
   specifications?: string | null;
   unit?: string | null;
   quantity?: number | null;

@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   countCushionLinesWithQty,
   dropBlankTickedCushionLines,
+  hasNoCushionOption,
+  NO_CUSHION_CODE,
   syncTickedCushionLines,
   tickedCushionsWithoutQty,
+  withCushionLabel,
 } from './cushionOptions';
 
 type Group = 'daySon' | 'vatTuPhuKien' | 'baoBiDongGoi';
@@ -44,6 +47,26 @@ describe('syncTickedCushionLines', () => {
     const result = syncTickedCushionLines(lines, [cushion('90'), cushion('91')], [cushion('91')], build);
 
     expect(result.map((l) => l.id)).toEqual([2, 3]);
+  });
+});
+
+describe('lựa chọn "Không nệm" (26/12/2026)', () => {
+  const build = (c: { materialId: string }) => line(1, 'vatTuPhuKien', c.materialId);
+  const none = { materialId: '500', materialCode: NO_CUSHION_CODE }
+
+  it('tick "Không nệm" không sinh dòng định mức, màu thật vẫn sinh', () => {
+    const result = syncTickedCushionLines([], [], [none, cushion('90')], build);
+    expect(result.map((l) => String(l.materialId))).toEqual(['90']);
+  });
+
+  it('không đòi số lượng cho "Không nệm", vẫn đòi cho màu thật', () => {
+    expect(tickedCushionsWithoutQty([], [none, cushion('90')])).toEqual(['NEM-90']);
+  });
+
+  it('nhãn dòng bao bì theo nệm', () => {
+    expect(hasNoCushionOption([none])).toBe(true);
+    expect(hasNoCushionOption([cushion('90')])).toBe(false);
+    expect([true, false, null, undefined].map(withCushionLabel)).toEqual(['Chỉ khi có nệm', 'Chỉ khi không nệm', '', '']);
   });
 });
 

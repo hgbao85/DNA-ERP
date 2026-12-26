@@ -15,6 +15,14 @@ interface LineLike {
 
 type CushionRef = Pick<SkuMaterialOption, 'materialId' | 'materialCode'>
 
+/** Lựa chọn "Không nệm" (BE tạo sẵn, tra theo mã): tick như 1 màu nhưng không có dòng định mức, không cần số lượng. */
+export const NO_CUSHION_CODE = 'KHONG-NEM'
+export const hasNoCushionOption = (cushions: Pick<CushionRef, 'materialCode'>[]) => cushions.some((c) => c.materialCode === NO_CUSHION_CODE)
+
+/** Nhãn của dòng bao bì chỉ dùng cho bản có / không nệm; rỗng = luôn dùng. */
+export const withCushionLabel = (v: boolean | null | undefined) =>
+  v === true ? 'Chỉ khi có nệm' : v === false ? 'Chỉ khi không nệm' : ''
+
 const isCushionLineOf = (l: LineLike, id: string) => l.group === 'vatTuPhuKien' && String(l.materialId) === id
 const hasQty = (soLuong: string) => Number(soLuong) > 0
 
@@ -33,7 +41,7 @@ export function syncTickedCushionLines<L extends LineLike, W extends CushionRef>
     result = result.filter((l) => !(l.group === 'vatTuPhuKien' && removed.includes(String(l.materialId))))
   }
   for (const c of next) {
-    if (prevIds.has(c.materialId)) continue
+    if (prevIds.has(c.materialId) || c.materialCode === NO_CUSHION_CODE) continue
     if (!result.some((l) => isCushionLineOf(l, c.materialId))) result = [...result, buildLine(c)]
   }
   return result
@@ -48,7 +56,7 @@ export function countCushionLinesWithQty(lines: LineLike[], cushionIds: string[]
  *  nên mua thiếu nệm. Chặn gửi duyệt. */
 export function tickedCushionsWithoutQty(lines: LineLike[], cushions: CushionRef[]): string[] {
   return cushions
-    .filter((c) => !lines.some((l) => isCushionLineOf(l, c.materialId) && hasQty(l.soLuong)))
+    .filter((c) => c.materialCode !== NO_CUSHION_CODE && !lines.some((l) => isCushionLineOf(l, c.materialId) && hasQty(l.soLuong)))
     .map((c) => c.materialCode)
 }
 

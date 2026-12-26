@@ -23,7 +23,8 @@ import MaterialOptionsPanel from '../../../components/MaterialOptionsPanel'
 import ContainerLoadEditor from '../../../components/ContainerLoadEditor'
 import { isLoadContMissing, showLoadContMissingTag, LOAD_CONT_MISSING_LABEL } from '../../../utils/containerLoad'
 import {
-  countCushionLinesWithQty, dropBlankTickedCushionLines, syncTickedCushionLines, tickedCushionsWithoutQty,
+  countCushionLinesWithQty, dropBlankTickedCushionLines, hasNoCushionOption, NO_CUSHION_CODE, syncTickedCushionLines, tickedCushionsWithoutQty,
+  withCushionLabel,
 } from '../../../utils/cushionOptions'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import MobileListCards from '../../../components/MobileListCards'
@@ -40,7 +41,7 @@ import { useRealtimeRefetch } from '../../../realtime/hooks'
 // DaySonItem (field `kg`) hoặc VatTuPhuKienItem/BaoBiDongGoiItem (field `quantity`) khi đọc/ghi.
 type DetailLineGroup = 'daySon' | 'vatTuPhuKien' | 'baoBiDongGoi'
 /** `isCushion` = dòng nệm: quy cách (`specs`) nhập tay theo SKU, lưu vào dòng định mức chứ không phải vật tư. */
-type DetailLine = { id: number; group: DetailLineGroup; materialId: number; name: string; specs: string; unit: string; soLuong: string; isCushion?: boolean }
+type DetailLine = { id: number; group: DetailLineGroup; materialId: number; name: string; specs: string; unit: string; soLuong: string; isCushion?: boolean; withCushion?: boolean | null }
 type BomItem = { id: string; ten: string; maKhachHang: string; thoiGian: string }
 
 const GROUPS: DetailLineGroup[] = ['daySon', 'vatTuPhuKien', 'baoBiDongGoi']
@@ -76,7 +77,11 @@ function toDetailQuotaPayload(lines: DetailLine[]): DetailQuotaPayload {
       ...(l.isCushion ? { isCushion: true, specifications: l.specs.trim() || undefined } : {}),
       quantity: l.soLuong.trim() !== '' ? Number(l.soLuong) : undefined,
     })),
-    baoBiDongGoi: lines.filter(l => l.group === 'baoBiDongGoi').map(l => ({ ...toLine(l), quantity: l.soLuong.trim() !== '' ? Number(l.soLuong) : undefined })),
+    baoBiDongGoi: lines.filter(l => l.group === 'baoBiDongGoi').map(l => ({
+      ...toLine(l),
+      ...(typeof l.withCushion === 'boolean' ? { withCushion: l.withCushion } : {}),
+      quantity: l.soLuong.trim() !== '' ? Number(l.soLuong) : undefined,
+    })),
   }
 }
 
@@ -87,7 +92,7 @@ function toDetailLines(mt: DetailQuotaPayload | undefined, startId: number): { l
   const lines: DetailLine[] = [
     ...(mt?.daySon ?? []).map((it): DetailLine => ({ id: id++, group: 'daySon', materialId: Number(it.materialId) || 0, name: it.name, specs: it.specifications ?? '', unit: it.unit ?? '', soLuong: it.kg != null ? String(it.kg) : '' })),
     ...(mt?.vatTuPhuKien ?? []).map((it): DetailLine => ({ id: id++, group: 'vatTuPhuKien', materialId: Number(it.materialId) || 0, name: it.name, specs: it.specifications ?? '', unit: it.unit ?? '', soLuong: it.quantity != null ? String(it.quantity) : '', ...(it.isCushion ? { isCushion: true } : {}) })),
-    ...(mt?.baoBiDongGoi ?? []).map((it): DetailLine => ({ id: id++, group: 'baoBiDongGoi', materialId: Number(it.materialId) || 0, name: it.name, specs: it.specifications ?? '', unit: it.unit ?? '', soLuong: it.quantity != null ? String(it.quantity) : '' })),
+    ...(mt?.baoBiDongGoi ?? []).map((it): DetailLine => ({ id: id++, group: 'baoBiDongGoi', materialId: Number(it.materialId) || 0, name: it.name, specs: it.specifications ?? '', unit: it.unit ?? '', soLuong: it.quantity != null ? String(it.quantity) : '', ...(typeof it.withCushion === 'boolean' ? { withCushion: it.withCushion } : {}) })),
   ]
   return { lines, nextId: id }
 }
@@ -450,7 +455,7 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
     }
     if (editingId != null) {
       // Sửa tại chỗ: giữ nguyên id + vị trí dòng (không có isCushion thì phải bỏ cờ cũ nếu đổi sang vật tư không phải nệm).
-      setLines(ls => ls.map(l => l.id === editingId ? { id: l.id, ...built } : l))
+      setLines(ls => ls.map(l => l.id === editingId ? { id: l.id, ...built, ...(group === 'baoBiDongGoi' && l.withCushion != null ? { withCushion: l.withCushion } : {}) } : l))
     } else {
       setLines(ls => [...ls, { id: nextId, ...built }])
       setNextId(n => n + 1)
@@ -476,7 +481,7 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
   }
 
   const submitAll = async () => {
-    if (!selectedBom || lines.length === 0 || cushionsMissingQty.length > 0 || unlistedCushions.length > 0) return
+    if (!selectedBom || lines.length === 0 || cushionsMissingQty.length > 0 || unlistedCushions.length > 0 || rulesWithoutNoCushion.length > 0) return
     setSavingDetail(true)
     setSubmitDetailError(null)
     try {
@@ -498,6 +503,8 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
 
   // ── Tick loại nệm Sales được chọn ───────────────────────────────────────
   const cushionIdSet = new Set(cushionOptions.map(c => c.materialId))
+  // "Không nệm" chỉ để tick, không thêm được thành dòng.
+  const realCushionIdSet = new Set(cushionOptions.filter(c => c.materialCode !== NO_CUSHION_CODE).map(c => c.materialId))
   const woodFabricOptions = (selectedBom ? findPf(selectedBom.id)?.quotaManagement?.woodFabricOptions : undefined) ?? []
   const woodFabricIds = new Set(woodFabricOptions.map(o => o.materialId))
   const isTickedCushion = (l: DetailLine) => l.group === 'vatTuPhuKien' && cushionIdSet.has(String(l.materialId))
@@ -511,6 +518,13 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
       .filter(l => l.group === 'vatTuPhuKien' && l.isCushion && !cushionIdSet.has(String(l.materialId)))
       .map(l => lineLabel(l.name)),
   )]
+  // SKU có tick "Không nệm": mỗi dòng bao bì chọn được luôn dùng / chỉ khi có nệm / chỉ khi không nệm (vd 2 cỡ thùng).
+  const canPickNoCushion = hasNoCushionOption(cushionOptions)
+  const showRuleOf = (l: DetailLine) => l.group === 'baoBiDongGoi' && (l.withCushion != null || (canPickNoCushion && !isSubmitted))
+  // Bỏ tick "Không nệm" mà dòng bao bì còn đặt theo nệm: BE từ chối, chỉ rõ tên dòng.
+  const rulesWithoutNoCushion = canPickNoCushion
+    ? []
+    : lines.filter(l => l.group === 'baoBiDongGoi' && l.withCushion != null).map(l => lineLabel(l.name))
   // Cảnh báo hiện TÊN nệm (không hiện mã) - util trả mã nên đổi lại theo danh sách nệm đã tick.
   const cushionNameOf = (code: string) => cushionOptions.find(c => c.materialCode === code)?.materialName ?? code
 
@@ -539,6 +553,7 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
     }, () => applyCushionOptions(next))
   }
   const setLineQty = (id: number, value: string) => setLines(ls => ls.map(l => l.id === id ? { ...l, soLuong: value } : l))
+  const setLineRule = (id: number, value: boolean | null) => setLines(ls => ls.map(l => l.id === id ? { ...l, withCushion: value } : l))
   const setLineSpec = (id: number, value: string) => setLines(ls => ls.map(l => l.id === id ? { ...l, specs: value } : l))
 
   const bomSt = selectedBom ? bomStatus(selectedBom.id) : 'canInput'
@@ -855,7 +870,7 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
                     detailKind={GROUP_DETAIL_KIND[group]}
                     // Nệm chỉ chọn được màu đã tick (không có "nệm cố định" ngoài danh sách) - muốn thêm 1 dòng nữa
                     // của cùng màu nhưng khác quy cách thì chọn lại đúng màu đó ở đây.
-                    filter={m => m.detailKind !== 'CUSHION' || cushionIdSet.has(String(m.id))}
+                    filter={m => m.detailKind !== 'CUSHION' || realCushionIdSet.has(String(m.id))}
                     placeholder={`Chọn ${GROUP_CODE_LABELS[group].toLowerCase()}…`}
                   />
                 </div>
@@ -943,6 +958,17 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
                       ) : (
                         <span>{GROUP_QTY_LABELS[l.group]}: <b style={{ color: 'var(--text)', fontWeight: 700 }}>{l.soLuong || '—'}</b> {l.unit}</span>
                       )}
+                      {showRuleOf(l) && (isSubmitted
+                        ? <span style={{ fontSize: 11, color: 'var(--text3)' }}>{withCushionLabel(l.withCushion)}</span>
+                        : (
+                          <select aria-label="Dùng khi" value={l.withCushion == null ? '' : l.withCushion ? 'co' : 'khong'}
+                            onChange={e => setLineRule(l.id, e.target.value === '' ? null : e.target.value === 'co')}
+                            style={{ ...inputStyle, width: 'auto', padding: '3px 6px', fontSize: 12 }}>
+                            <option value="">Luôn dùng</option>
+                            <option value="co">{withCushionLabel(true)}</option>
+                            <option value="khong">{withCushionLabel(false)}</option>
+                          </select>
+                        ))}
                     </div>
                   </div>
                 )
@@ -974,7 +1000,20 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
                             {GROUP_LABELS[l.group]}
                           </span>
                         </td>
-                        <td style={{ padding: '9px 14px', color: 'var(--text)', fontWeight: 500 }}>{lineLabel(l.name)}</td>
+                        <td style={{ padding: '9px 14px', color: 'var(--text)', fontWeight: 500 }}>
+                          {lineLabel(l.name)}
+                          {showRuleOf(l) && (isSubmitted
+                            ? <span style={{ fontSize: 11, color: 'var(--text3)', display: 'block', marginTop: 4 }}>{withCushionLabel(l.withCushion)}</span>
+                            : (
+                              <select aria-label="Dùng khi" value={l.withCushion == null ? '' : l.withCushion ? 'co' : 'khong'}
+                                onChange={e => setLineRule(l.id, e.target.value === '' ? null : e.target.value === 'co')}
+                                style={{ ...inputStyle, width: 'auto', padding: '3px 6px', fontSize: 12, display: 'block', marginTop: 4 }}>
+                                <option value="">Luôn dùng</option>
+                                <option value="co">{withCushionLabel(true)}</option>
+                                <option value="khong">{withCushionLabel(false)}</option>
+                              </select>
+                            ))}
+                        </td>
                         <td style={{ padding: '9px 14px', color: 'var(--text3)' }}>
                           {l.isCushion && !isSubmitted ? (
                             <input value={l.specs} maxLength={200} placeholder="Tuỳ chọn - vd Đôi 870x450x50"
@@ -1116,6 +1155,11 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
                       Màu vải nệm {cushionsMissingQty.map(cushionNameOf).join(', ')} đã tick nhưng chưa nhập số lượng - nhập số lượng (hoặc bỏ tick) rồi mới gửi phê duyệt được.
                     </span>
                   )}
+                  {rulesWithoutNoCushion.length > 0 && (
+                    <span style={{ fontSize: 12, color: 'var(--fg-b45309)', flex: '1 1 100%' }}>
+                      {`Bao bì ${rulesWithoutNoCushion.join(', ')} đang đặt theo có / không nệm nhưng SKU chưa tick "Không nệm" - tick thêm ở khối "Danh sách màu vải nệm SKU" hoặc đổi dòng về "Luôn dùng", rồi mới gửi phê duyệt được.`}
+                    </span>
+                  )}
                   {unlistedCushions.length > 0 && (
                     <span style={{ fontSize: 12, color: 'var(--fg-b45309)', flex: '1 1 100%' }}>
                       Vải nệm {unlistedCushions.join(', ')} chưa nằm trong danh sách màu vải nệm của SKU - tick màu đó ở khối &quot;Danh sách màu vải nệm SKU&quot; hoặc xoá dòng nệm này, rồi mới gửi phê duyệt được.
@@ -1140,11 +1184,11 @@ export default function SpecDetailQuotaPage({ subTab, onSubTabChange }: {
                     >{savingDraft ? 'Đang lưu...' : 'Tạm lưu'}</button>
                     <button
                       onClick={submitAll}
-                      disabled={savingDetail || cushionsMissingQty.length > 0 || unlistedCushions.length > 0}
+                      disabled={savingDetail || cushionsMissingQty.length > 0 || unlistedCushions.length > 0 || rulesWithoutNoCushion.length > 0}
                       style={{
                         padding: '7px 20px', border: 'none', borderRadius: 'var(--radius)',
-                        background: cushionsMissingQty.length > 0 || unlistedCushions.length > 0 ? 'var(--bg-cccccc)' : 'var(--bg-1565c0)', color: '#fff', fontWeight: 700, fontSize: 13,
-                        cursor: savingDetail || cushionsMissingQty.length > 0 || unlistedCushions.length > 0 ? 'not-allowed' : 'pointer', opacity: savingDetail ? 0.7 : 1,
+                        background: cushionsMissingQty.length > 0 || unlistedCushions.length > 0 || rulesWithoutNoCushion.length > 0 ? 'var(--bg-cccccc)' : 'var(--bg-1565c0)', color: '#fff', fontWeight: 700, fontSize: 13,
+                        cursor: savingDetail || cushionsMissingQty.length > 0 || unlistedCushions.length > 0 || rulesWithoutNoCushion.length > 0 ? 'not-allowed' : 'pointer', opacity: savingDetail ? 0.7 : 1,
                       }}
                     >{savingDetail ? 'Đang gửi...' : (bomSt === 'approved' && isAdmin && findPf(selectedBom.id)?.status === 'APPROVED') ? 'Ghi đè định mức →' : 'Gửi phê duyệt →'}</button>
                   </div>
