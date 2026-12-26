@@ -20,6 +20,7 @@ import { PROCESS_STEP_LABELS } from '../../../constants/processSteps'
 import { useIsCompact } from '../../../hooks/useMediaQuery'
 import { fmtQty } from '../../../utils/numberFormat'
 import { buttonStyle } from '../../../components/ui/Button'
+import { withCushionLabel } from '../../../utils/cushionOptions'
 import { num, Segmented } from '../Boss/bossUi'
 import { ReopenDiffTable } from './ReopenDiffTable'
 
@@ -982,7 +983,7 @@ function buildDetailRows(mt: MaterialType): DetailRow[] {
       qty: it.quantity != null ? showQty(it.quantity) : null, unit: it.unit ?? null,
     })),
     ...(Array.isArray(mt.baoBiDongGoi) ? mt.baoBiDongGoi : []).map((it, i): DetailRow => ({
-      id: `baoBiDongGoi-${it.id ?? i}`, group: 'baoBiDongGoi', name: it.name, specs: it.specifications ?? null,
+      id: `baoBiDongGoi-${it.id ?? i}`, group: 'baoBiDongGoi', name: it.withCushion == null ? it.name : `${it.name} (${withCushionLabel(it.withCushion).toLowerCase()})`, specs: it.specifications ?? null,
       qty: it.quantity != null ? showQty(it.quantity) : null, unit: it.unit ?? null,
     })),
   ]

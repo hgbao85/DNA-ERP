@@ -184,7 +184,7 @@ export const journeyGroup: GuideGroup = {
       highlight: {
         label: 'Quy tắc cốt lõi',
         text: 'Định mức khai TẤT CẢ các màu được phép (tick). Sales chọn ĐÚNG 1 màu dây và 1 màu vải nệm cho TỪNG dòng đơn. Từ đó mua hàng và xuất đan chỉ tính đúng màu đã chọn.',
-        note: 'Chỉ dây và nệm có lựa chọn màu. Đinh, tán rút, nút nhựa, sắt, sơn, bao bì không đổi theo màu — luôn tính như cũ. Không có "dây cố định" hay "nệm cố định": mọi dòng dây và mọi dòng nệm trong định mức bắt buộc là một màu đã tick (SKU chỉ dùng một màu vẫn phải tick màu đó; SKU không dùng dây/vải nệm thì không cần tick).',
+        note: 'Chỉ dây và nệm có lựa chọn màu. Đinh, tán rút, nút nhựa, sắt, sơn, bao bì không đổi theo màu — luôn tính như cũ (riêng SKU có tick "Không nệm" thì thùng có thể đặt "Chỉ khi có nệm" / "Chỉ khi không nệm"). Không có "dây cố định" hay "nệm cố định": mọi dòng dây và mọi dòng nệm trong định mức bắt buộc là một màu đã tick (SKU chỉ dùng một màu vẫn phải tick màu đó; SKU không dùng dây/vải nệm thì không cần tick).',
       },
       mock: {
         title: 'Tạo PO mới — dòng SKU có lựa chọn màu',

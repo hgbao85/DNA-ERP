@@ -68,6 +68,8 @@ interface BeMaterialLine {
   materialDetailKind?: string | null;
   materialUnit: string;
   qtyPerUnit: number;
+  /** Chỉ có ở dòng bao bì - xem BaoBiDongGoiItem.withCushion. */
+  withCushion?: boolean | null;
 }
 /** Dây/Đinh/Tán rút/Nút nhựa của 1 mảnh — vật tư phẳng theo mảnh (PieceMaterialItem ở BE,
  *  KHÔNG phải SegmentSpec: không có khái niệm cắt). */
@@ -268,6 +270,7 @@ function toAccessoryLine(l: BeMaterialLine): VatTuPhuKienItem | BaoBiDongGoiItem
     id: l.id, materialId: l.materialId, name: l.materialName, specifications: l.materialSpec ?? undefined,
     isCushion: l.materialDetailKind === 'CUSHION' || undefined,
     quantity: l.qtyPerUnit, unit: l.materialUnit,
+    ...(typeof l.withCushion === 'boolean' ? { withCushion: l.withCushion } : {}),
   };
 }
 
@@ -491,7 +494,10 @@ export async function updateSkuDetailQuota(
       group: 'VAT_TU_PHU_KIEN', materialId: String(it.materialId ?? ''), qtyPerUnit: it.quantity ?? 0,
       spec: it.isCushion ? (it.specifications?.trim() || undefined) : undefined,
     })),
-    ...payload.baoBiDongGoi.map((it) => ({ group: 'BAO_BI_DONG_GOI', materialId: String(it.materialId ?? ''), qtyPerUnit: it.quantity ?? 0 })),
+    ...payload.baoBiDongGoi.map((it) => ({
+      group: 'BAO_BI_DONG_GOI', materialId: String(it.materialId ?? ''), qtyPerUnit: it.quantity ?? 0,
+      ...(typeof it.withCushion === 'boolean' ? { withCushion: it.withCushion } : {}),
+    })),
   ]
   const updated = await http.post<BeSku>(`/skus/${id}/detail-quota`, {
     detailLines,
