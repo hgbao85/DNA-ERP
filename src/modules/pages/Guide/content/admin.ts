@@ -380,6 +380,8 @@ export const adminGroup: GuideGroup = {
       ],
       commonErrors: [
         { issue: '"… đợi một lát rồi bấm … lần nữa"', cause: 'Có người đang duyệt hoặc nhận hàng của đúng lệnh đó.', fix: 'Chờ vài phút rồi bấm lại.' },
+        { issue: '"… vào Cắt sắt bấm Tính lại"', cause: 'Sau khi tính phương án cắt thì định mức đổi, có SKU bị huỷ, hoặc cây lẻ / đoạn tồn đã bị lệnh khác lấy. Lệnh sản xuất vẫn được tạo, chỉ phương án cắt cũ là không duyệt.', fix: 'Sang tab "Cắt sắt", bấm "Tính lại" ở dòng "Cần xử lý" của lệnh đó. Tin nhắc còn SKU chưa có lệnh sản xuất thì bấm "Tạo lại" thêm lần nữa trước.' },
+        { issue: '"… cần quản lý quyết định cách cắt"', cause: 'Đã tính lại nhưng phương án mới vượt ngưỡng hao hụt hoặc có loại sắt không cắt được, nên hệ thống không tự duyệt.', fix: 'Báo quản lý kèm mã lệnh và loại sắt ghi trong câu báo. Bấm "Tính lại" thêm thường vẫn ra kết quả như vậy.' },
       ],
       tags: ['tạo lại', 'đóng nốt dòng mua', 'thiếu dòng mua', 'lệnh đã huỷ', 'phương án cắt chưa duyệt được'],
       sourceRefs: ['src/modules/pages/Admin/businessData/ProductionInvoicesPage.tsx'],

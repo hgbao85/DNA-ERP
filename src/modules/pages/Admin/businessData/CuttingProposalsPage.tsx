@@ -186,18 +186,18 @@ export default function CuttingProposalsPage() {
   // -> ghi là máy dùng để TÍNH (13/11/2026).
   const detailHasPatternMachines = detail?.lines?.some((l) => l.patterns?.some((pt) => (pt.machineGroups?.length ?? 0) > 0)) ?? false
 
-  const renderStatus = (p: CuttingProposal) => {
+  const renderBadge = (p: CuttingProposal) => {
     if (p.displayStatus === 'CALCULATING') return <CalculatingBadge requestedAt={p.requestedAt} />
     const s = DISPLAY_LABELS[p.displayStatus as Exclude<CuttingProposalDisplayStatus, 'SUPERSEDED'>]
-    return (
-      <div>
-        <span style={{ ...badge, background: s.bg, color: s.color }}>{s.label}</span>
-        {p.displayStatus === 'NEEDS_ACTION' && p.displayReason && (
-          <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 4, maxWidth: 260 }}>{p.displayReason}</div>
-        )}
-      </div>
-    )
+    return <span style={{ ...badge, background: s.bg, color: s.color }}>{s.label}</span>
   }
+  const reasonOf = (p: CuttingProposal) => (p.displayStatus === 'NEEDS_ACTION' ? p.displayReason : null)
+  const renderStatus = (p: CuttingProposal) => (
+    <div>
+      {renderBadge(p)}
+      {reasonOf(p) && <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 4, maxWidth: 260 }}>{reasonOf(p)}</div>}
+    </div>
+  )
 
   const retryBtn = (p: CuttingProposal) => (
     <button
@@ -243,14 +243,20 @@ export default function CuttingProposalsPage() {
               key: p.id,
               onClick: () => void openDetail(p.id),
               title: <span style={{ fontWeight: 600 }}>{p.salesOrderCode ?? '—'}</span>,
-              badge: renderStatus(p),
+              // Lý do để ở chân thẻ: câu dài đặt cạnh nhãn sẽ ép mã đơn còn vài chữ mỗi dòng (26/12/2026).
+              badge: renderBadge(p),
               meta: [
                 { label: 'SKU / Sản phẩm', value: p.mfgProductName ? `${p.mfgProductCode} — ${p.mfgProductName}` : p.mfgProductCode },
                 { label: 'Ngày yêu cầu', value: fmtDate(p.requestedAt) },
                 { label: 'Tổng số cây cắt', value: fmtNum(p.totalBarsAll) },
                 { label: 'Hao hụt %', value: fmtPct(p.wastePercentage) },
               ],
-              footer: p.displayStatus === 'NEEDS_ACTION' ? <div style={{ display: 'flex', justifyContent: 'flex-end' }}>{retryBtn(p)}</div> : undefined,
+              footer: p.displayStatus === 'NEEDS_ACTION' ? (
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+                  {reasonOf(p) && <div style={{ alignSelf: 'stretch', fontSize: 12.5, color: 'var(--text2)', wordBreak: 'break-word' }}>{reasonOf(p)}</div>}
+                  {retryBtn(p)}
+                </div>
+              ) : undefined,
             }))}
           />
           <div className="card" style={{ padding: 0, marginTop: 8 }}>
