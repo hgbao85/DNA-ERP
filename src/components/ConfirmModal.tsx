@@ -1,4 +1,5 @@
 import { AlertTriangle } from 'lucide-react'
+import DialogOverlay from './DialogOverlay'
 
 interface ConfirmModalProps {
   open: boolean
@@ -28,8 +29,8 @@ export default function ConfirmModal({
 }: ConfirmModalProps) {
   if (!open) return null
   return (
-    <div
-      onClick={onCancel}
+    <DialogOverlay
+      onClose={busy ? undefined : onCancel}
       className="dna-modal-overlay-in"
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 3000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}
     >
@@ -73,6 +74,6 @@ export default function ConfirmModal({
           </button>
         </div>
       </div>
-    </div>
+    </DialogOverlay>
   )
 }

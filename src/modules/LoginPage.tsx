@@ -78,7 +78,8 @@ export default function LoginPage() {
     try {
       const data = await loginUser({ username, password });
       login(data.accessToken, data.user as unknown as User);
-      router.push(safeNextPath(new URLSearchParams(window.location.search).get('next')));
+      // replace: đã vào rồi thì nút Back không quay lại trang đăng nhập.
+      router.replace(safeNextPath(new URLSearchParams(window.location.search).get('next')));
     } catch (err: unknown) {
       console.error('Đăng nhập thất bại:', err);
       // Máy chủ lỗi kết nối DB trả câu tiếng Anh kỹ thuật ("Database error") - đổi sang lời thường.

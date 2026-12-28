@@ -49,6 +49,7 @@ import { FLOOR_STARTED_TEXT, isFloorStarted } from './deadlineRules'
 import type { DeadlineValues } from '../../../services/deadline-changes-api'
 import { UnderlineTabs, AllClear, BossPageHeader } from '../Boss/bossUi'
 import { ACCENT_SOLID, buttonStyle } from '../../../components/ui/Button'
+import DialogOverlay from '../../../components/DialogOverlay'
 
 // Nhãn các cột mốc thời gian SKU - trên điện thoại hiện kèm từng ô ngày (không còn hàng tiêu đề bảng). Sếp duyệt 2026-10-27:
 // "Mua hàng" đổi thành "Mua VT khung & đan", thêm "Mua VT còn lại" GIỮA Đan và Đóng gói (vật tư đứng trước công đoạn dùng nó,
@@ -1797,7 +1798,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
         const canSend = sendableIds.length > 0 && missingLsx.length === 0 && !!sendWorkshopId && allHaveWarehouse
         const whSelectStyle = { width:'100%', padding:'7px 10px', border:'1px solid var(--border)', borderRadius:'var(--radius)', fontSize:13, background:'var(--surface)', color:'var(--text)' } as const
         return (
-          <div onClick={() => { if (!confirmingProdId) setConfirmProdTarget(null) }}
+          <DialogOverlay onClose={confirmingProdId ? undefined : () => { setConfirmProdTarget(null) }}
             style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.45)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000, padding:16 }}>
             <div onClick={e => e.stopPropagation()}
               style={{ background:'var(--surface)', borderRadius:'var(--radius-lg)', padding: isMobile ? 16 : 24, width:560, maxWidth:'100%', maxHeight:'85dvh', display:'flex', flexDirection:'column', boxShadow:'0 8px 32px rgba(0,0,0,0.22)' }}>
@@ -1995,7 +1996,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
                 </div>
               </div>
             </div>
-          </div>
+          </DialogOverlay>
         )
       })()}
 
@@ -2011,7 +2012,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
         const allChosen = items.length > 0 && !!qlsxWorkshopId && items.every((it: any) => !!qlsxWarehouseByItemId[String(it.id)])
         const closeModal = () => { setQlsxTarget(null); setQlsxWarehouseByItemId({}); setQlsxWorkshopId('') }
         return (
-          <div onClick={() => { if (!sendingToBoss) closeModal() }}
+          <DialogOverlay onClose={sendingToBoss ? undefined : () => { closeModal() }} innerDialog
             style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.45)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1100, padding:16 }}>
             <div onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="qlsx-send-boss-title"
               style={{ background:'var(--surface)', borderRadius:'var(--radius-lg)', padding: isMobile ? 16 : 24, width:460, maxWidth:'100%', maxHeight:'85dvh', overflowY:'auto', boxShadow:'0 8px 32px rgba(0,0,0,0.22)' }}>
@@ -2151,7 +2152,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
                 </button>
               </div>
             </div>
-          </div>
+          </DialogOverlay>
         )
       })()}
 
@@ -2164,7 +2165,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
         const busy = approvingKey === String(pi.id)
 
         return (
-          <div onClick={() => { if (!busy) setApproveTarget(null) }}
+          <DialogOverlay onClose={busy ? undefined : () => { setApproveTarget(null) }} innerDialog
             style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.45)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1100, padding:16 }}>
             <div onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="approve-sku-title"
               style={{ background:'var(--surface)', borderRadius:'var(--radius-lg)', padding: isMobile ? 16 : 24, width:480, maxWidth:'100%', maxHeight:'85dvh', overflowY:'auto', boxShadow:'0 8px 32px rgba(0,0,0,0.22)' }}>
@@ -2251,13 +2252,13 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
                 </button>
               </div>
             </div>
-          </div>
+          </DialogOverlay>
         )
       })()}
 
       {/* Từ chối SKU */}
       {rejectTarget && (
-        <div onClick={() => { if (!rejecting) { setRejectTarget(null); setRejectReason('') } }}
+        <DialogOverlay onClose={rejecting ? undefined : () => { setRejectTarget(null); setRejectReason('') }}
           style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.45)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1100, padding:16 }}>
           <div onClick={e => e.stopPropagation()}
             style={{ background:'var(--surface)', borderRadius:'var(--radius-lg)', padding: isMobile ? 16 : 24, width:420, maxWidth:'100%', boxShadow:'0 8px 32px rgba(0,0,0,0.22)' }}>
@@ -2324,12 +2325,12 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
               </button>
             </div>
           </div>
-        </div>
+        </DialogOverlay>
       )}
 
       {/* Modal sửa timeline PI */}
       {editingPI && (
-        <div onClick={() => { if (!savingPI) setEditingPI(null) }}
+        <DialogOverlay onClose={savingPI ? undefined : () => { setEditingPI(null) }}
           style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.45)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000, padding:16 }}>
           <div onClick={e => e.stopPropagation()}
             style={{ background:'var(--surface)', borderRadius:'var(--radius-lg)', padding: isMobile ? 16 : 28, width:560, maxWidth:'100%', maxHeight:'90dvh', overflowY:'auto', boxShadow:'0 8px 32px rgba(0,0,0,0.22)' }}>
@@ -2630,12 +2631,12 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
               </button>
             </div>
           </div>
-        </div>
+        </DialogOverlay>
       )}
 
       {/* Phần A – Đợt 9 (YC2): xác nhận Huỷ yêu cầu đổi mốc đang chờ Sếp */}
       {cancelReqTarget && (
-        <div onClick={() => { if (!cancellingReq) setCancelReqTarget(null) }}
+        <DialogOverlay onClose={cancellingReq ? undefined : () => { setCancelReqTarget(null) }} innerDialog
           style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.45)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1200, padding:16 }}>
           <div onClick={e => e.stopPropagation()} role="alertdialog" aria-label="Huỷ yêu cầu đổi mốc"
             style={{ background:'var(--surface)', borderRadius:'var(--radius-lg)', padding: isMobile ? 16 : 22, width:420, maxWidth:'100%', boxShadow:'0 8px 32px rgba(0,0,0,0.22)' }}>
@@ -2654,7 +2655,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
               </button>
             </div>
           </div>
-        </div>
+        </DialogOverlay>
       )}
 
       {/* Phần A – Đợt 9 (YC2): lịch sử đổi mốc 1 dòng + xem trước Excel */}

@@ -85,6 +85,7 @@ import {
   closeStepGroupBody, closedTeamLookup, ownerText, pickRowState, reportWhoLines, reviewOutcome, stepGroupWorkerKey, sumRows, totalsText,
   type ClosedTeamHit, type ClosedTeamLookup, type KcsRowState, type StoppedPi,
 } from './kcsReviewModel'
+import DialogOverlay from '../../../components/DialogOverlay'
 
 const ACCENT = 'var(--fg-e65100)'
 const GREEN = 'var(--fg-16a34a)'
@@ -768,7 +769,7 @@ function QcReviewModal({ kind, id, materialName, skuLabel, segments, onReview, o
   const isCut = kind === 'CAT'
 
   return (
-    <div onClick={notes ? undefined : onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
+    <DialogOverlay onClose={notes ? undefined : onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: 560, maxWidth: '92vw', maxHeight: '90vh', overflowY: 'auto', background: 'var(--surface)', borderRadius: 14, padding: 20, boxShadow: '0 8px 30px rgba(0,0,0,.25)' }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
           <div style={{ minWidth: 0 }}>
@@ -910,6 +911,6 @@ function QcReviewModal({ kind, id, materialName, skuLabel, segments, onReview, o
         </div>
         </>)}
       </div>
-    </div>
+    </DialogOverlay>
   )
 }

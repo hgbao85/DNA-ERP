@@ -27,6 +27,7 @@ import { fmtQty } from '../../../utils/numberFormat'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import { BossPageHeader, UnderlineTabs, num } from '../Boss/bossUi'
+import DialogOverlay from '../../../components/DialogOverlay'
 export { isThanhPhamScope } from '../../../utils/warehouseFamily'
 export type { StockItem } from './mfgWarehousesModel'
 
@@ -610,7 +611,7 @@ function WarehouseDetail({ wh, items, canWrite, isDeletable, groups, groupsStatu
       onBlur={() => void commitEdit(it)}
       onKeyDown={e => {
         if (e.key === 'Enter') void commitEdit(it)
-        else if (e.key === 'Escape') cancelEdit()
+        else if (e.key === 'Escape') { e.preventDefault(); cancelEdit() }
       }}
       style={{ width: 84, padding: '3px 6px', border: `1px solid ${editError ? 'var(--fg-dc2626)' : 'var(--border)'}`, borderRadius: 6, fontSize: 13, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)' }}
     />
@@ -1083,9 +1084,9 @@ function CopyMaterialsModal({ targetWarehouse, targetItems, warehouses, allMater
 
 function Overlay({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 12 }}>
+    <DialogOverlay onClose={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 12 }}>
       <div onClick={e => e.stopPropagation()} style={{ maxWidth: '100%', display: 'flex', justifyContent: 'center' }}>{children}</div>
-    </div>
+    </DialogOverlay>
   )
 }
 function ModalHead({ title, onClose }: { title: string; onClose: () => void }) {

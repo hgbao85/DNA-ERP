@@ -26,6 +26,7 @@ import { FgConfirmDialog, FgRecentList, FgWorkerPicker, useFgWorkers } from './f
 import { fgWorkerBlockReason, fgWorkerIdToSend } from './fgEntry/fgEntryModel'
 import { fgSaveLabel, isUnknownOutcome, UNKNOWN_SAVED_TEXT } from './fgEntry/fgBatchModel'
 import FgBatchEntry from './fgEntry/FgBatchEntry'
+import DialogOverlay from '../../../components/DialogOverlay'
 
 
 /**
@@ -387,8 +388,8 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
 
         {/* Popup */}
         {checkingPiece && (
-          <div
-            onClick={e => { if (e.target === e.currentTarget && !saving) setCheckingPiece(null) }}
+          <DialogOverlay
+            onClose={saving ? undefined : () => setCheckingPiece(null)}
             style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
             <div style={{ background: 'var(--surface)', borderRadius: 14, width: 'min(480px, calc(100vw - 32px))', maxHeight: '85vh', overflow: 'auto', boxShadow: '0 8px 40px rgba(0,0,0,.2)' }}>
@@ -438,7 +439,7 @@ function KhoChuyenKiemManual({ readOnly = false, filterExportOrderId, warehouseS
                 >{saving ? 'Đang lưu...' : fgSaveLabel(fg.mode, selectedWorkerName)}</button>
               </div>
             </div>
-          </div>
+          </DialogOverlay>
         )}
 
         {confirming && checkingPiece && selectedPf && (

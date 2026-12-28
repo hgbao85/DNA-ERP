@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { focusAttr } from '../../../utils/notificationLink'
 import { useFetch } from '../../../hooks/useFetch'
 import { useConfirm } from '../../../hooks/useConfirm'
+import { useUrlDetail } from '../../../hooks/useUrlState'
 import * as api from '../../../services/api'
 import { uploadDocument } from '../../../services/api'
 import { format } from 'date-fns'
@@ -75,7 +76,11 @@ export default function OrderManagementPage() {
   const { data: customers } = useFetch<SalesCustomer[]>(() => api.getSalesCustomers())
   const { data: skus } = useFetch<Sku[]>(() => api.getSkus())
   const [showCreate, setShowCreate] = useState(false)
-  const [detailPO, setDetailPO] = useState<SalesOrder | null>(null)
+  // Đơn đang mở chi tiết nằm trên URL (?po=) để nút Back / F5 / gửi link giữ đúng đơn. `freshPO`: bản vừa sửa xong, dùng
+  // thay dòng trong danh sách.
+  const [poParam, openPO, closePO] = useUrlDetail('po')
+  const [freshPO, setFreshPO] = useState<SalesOrder | null>(null)
+  const detailPO = poParam === null ? null : freshPO?.id === poParam ? freshPO : pos?.find((p) => p.id === poParam) ?? null
   const [form, setForm] = useState<FormState>(emptyForm())
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
@@ -281,9 +286,9 @@ export default function OrderManagementPage() {
     return (
       <PODetailView
         po={detailPO}
-        onBack={() => setDetailPO(null)}
-        onDeleted={async () => { setDetailPO(null); await refetch() }}
-        onUpdated={(fresh) => { setDetailPO(fresh); void refetch() }}
+        onBack={() => { setFreshPO(null); closePO() }}
+        onDeleted={async () => { setFreshPO(null); closePO(); await refetch() }}
+        onUpdated={(fresh) => { setFreshPO(fresh); void refetch() }}
         canWrite={canWrite}
       />
     )
@@ -331,7 +336,7 @@ export default function OrderManagementPage() {
             const doneCount = po.items.filter((it) => it.status === 'HOAN_THANH').length
             const notDoneCount = po.items.length - doneCount
             return (
-              <div key={po.id} {...focusAttr('SALES_ORDER_CODE', po.orderCode)} className="card" onClick={() => setDetailPO(po)} style={{ cursor: 'pointer', padding: '12px 14px' }}>
+              <div key={po.id} {...focusAttr('SALES_ORDER_CODE', po.orderCode)} className="card" onClick={() => { setFreshPO(null); openPO(po.id) }} style={{ cursor: 'pointer', padding: '12px 14px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontWeight: 700, color: 'var(--blue)', wordBreak: 'break-word' }}>{po.orderCode}</div>
@@ -385,7 +390,7 @@ export default function OrderManagementPage() {
                 <tr
                   key={po.id}
                   {...focusAttr('SALES_ORDER_CODE', po.orderCode)}
-                  onClick={() => setDetailPO(po)}
+                  onClick={() => { setFreshPO(null); openPO(po.id) }}
                   style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
                   onMouseEnter={e => { e.currentTarget.style.background = 'var(--surface2)' }}
                   onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}

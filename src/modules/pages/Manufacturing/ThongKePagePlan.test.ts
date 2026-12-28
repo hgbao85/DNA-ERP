@@ -23,7 +23,7 @@ vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 1
 vi.mock('../../../context/WorkQueueContext', () => ({ useWorkQueue: () => ({ counts: {}, refresh: () => {} }) }))
 vi.mock('../../../hooks/useScopedWorkshop', () => ({ useScopedWorkshop: () => ({ scopedWorkshopId: null, scopedWorkshopName: null }) }))
 vi.mock('../../../hooks/useMediaQuery', () => ({ useIsMobile: () => false, useIsCompact: () => false }))
-vi.mock('../../../hooks/useUrlState', () => ({ useUrlState: () => [null, () => {}] }))
+vi.mock('../../../hooks/useUrlState', () => ({ useUrlState: () => [null, () => {}], useUrlDetail: () => [null, () => {}, () => {}] }))
 vi.mock('../../../hooks/useConfirm', () => ({ useConfirm: () => ({ ask: () => {}, confirmModal: null }) }))
 vi.mock('../../../realtime/hooks', () => ({ useRealtimeRefetch: () => {} }))
 

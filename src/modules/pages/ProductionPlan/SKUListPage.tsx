@@ -1,6 +1,7 @@
 import { useState, Fragment } from 'react'
 import { focusAttr } from '../../../utils/notificationLink'
 import { format } from 'date-fns'
+import { useUrlDetail } from '../../../hooks/useUrlState'
 import { useFetch } from '../../../hooks/useFetch'
 import * as api from '../../../services/api'
 import { Trash2 } from 'lucide-react'
@@ -18,6 +19,7 @@ import { BossPageHeader, Chip } from '../Boss/bossUi'
 import { listTh as thStyle, listTd as tdStyle } from '../../../styles/table'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
+import DialogOverlay from '../../../components/DialogOverlay'
 
 type StatusFilter = 'all' | 'IN_PROGRESS' | 'WAITING_BOSS_APPROVAL' | 'APPROVED'
 
@@ -33,7 +35,8 @@ export default function SKUListPage({ readOnly = false }: { readOnly?: boolean }
   // Realtime: SKU tạo/sửa/duyệt từ phòng khác -> làm mới danh sách.
   useRealtimeRefetch(['skus'], refetch)
 
-  const [selectedPf, setSelectedPf] = useState<Sku | null>(null)
+  // SKU đang mở nằm trên URL (?sku=) để nút Back / F5 / gửi link giữ đúng SKU.
+  const [skuParam, openSku, closeSku] = useUrlDetail('sku')
   const [deleteMode, setDeleteMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [showConfirm, setShowConfirm] = useState(false)
@@ -46,6 +49,7 @@ export default function SKUListPage({ readOnly = false }: { readOnly?: boolean }
   // Show all non-DRAFT items, trừ Sku sinh tự động khi PM "xác nhận sản xuất" (LenhSXPage) —
   // đó không phải SKU do KHSX tạo/quản lý, chỉ phục vụ "Lệnh kiểm tra vật tư".
   const allItems = ((skus ?? []) as Sku[]).filter(pf => pf.status !== 'DRAFT' && pf.origin !== 'PRODUCTION_CONFIRM')
+  const selectedPf = skuParam === null ? null : allItems.find(pf => pf.id === skuParam) ?? null
   const countByStatus = (s: StatusFilter) => s === 'all' ? allItems.length : allItems.filter(pf => pf.status === s).length
 
   const afterFilter = statusFilter === 'all' ? allItems : allItems.filter(pf => pf.status === statusFilter)
@@ -85,7 +89,7 @@ export default function SKUListPage({ readOnly = false }: { readOnly?: boolean }
         key={selectedPf.id}
         pf={selectedPf}
         readOnly
-        onBack={() => setSelectedPf(null)}
+        onBack={closeSku}
       />
     )
   }
@@ -143,7 +147,7 @@ export default function SKUListPage({ readOnly = false }: { readOnly?: boolean }
           )}
           {displayed.map(pf => (
             <SkuMobileCard key={pf.id} pf={pf} selectable={deleteMode} checked={selectedIds.has(pf.id)}
-              onClick={() => deleteMode ? toggleSelect(pf.id) : setSelectedPf(pf)}
+              onClick={() => deleteMode ? toggleSelect(pf.id) : openSku(pf.id)}
               note={<div style={{ marginTop: 4 }}>{showLoadContMissingTag(pf.status, pf.containerLoad) ? <Chip tone="warn">{LOAD_CONT_MISSING_LABEL}</Chip> : <ContainerLoadHint containerLoad={pf.containerLoad} />}</div>} />
           ))}
 
@@ -189,7 +193,7 @@ export default function SKUListPage({ readOnly = false }: { readOnly?: boolean }
                   <Fragment key={pf.id}>
                     <tr
                       {...focusAttr('SKU', pf.id)}
-                      onClick={() => deleteMode ? toggleSelect(pf.id) : setSelectedPf(pf)}
+                      onClick={() => deleteMode ? toggleSelect(pf.id) : openSku(pf.id)}
                       style={{ height: 48, borderTop: '1px solid var(--border)', cursor: 'pointer', background: isChecked ? 'var(--bg-fef2f2)' : undefined }}
                       onMouseEnter={e => { if (!isChecked) e.currentTarget.style.background = deleteMode ? 'var(--bg-fff5f5)' : 'var(--bg-f0fdf4)' }}
                       onMouseLeave={e => { if (!isChecked) e.currentTarget.style.background = '' }}
@@ -248,9 +252,9 @@ export default function SKUListPage({ readOnly = false }: { readOnly?: boolean }
 
       {/* Confirm delete */}
       {showConfirm && (
-        <div
+        <DialogOverlay
           style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}
-          onClick={e => { if (e.target === e.currentTarget) setShowConfirm(false) }}
+          onClose={() => setShowConfirm(false)}
         >
           <div style={{ background: 'var(--surface)', borderRadius: 12, width: '100%', maxWidth: 440, padding: 24, boxShadow: '0 8px 32px rgba(0,0,0,.18)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
@@ -291,7 +295,7 @@ export default function SKUListPage({ readOnly = false }: { readOnly?: boolean }
               </button>
             </div>
           </div>
-        </div>
+        </DialogOverlay>
       )}
     </div>
   )

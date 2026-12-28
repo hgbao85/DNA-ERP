@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { focusAttr } from '../../../utils/notificationLink'
 import { fmtDateTime } from '../../../utils/dateFormat'
+import { useUrlDetail } from '../../../hooks/useUrlState'
 import { useFetch } from '../../../hooks/useFetch'
 import * as api from '../../../services/api'
 import { ImagePlus, Plus, X } from 'lucide-react'
@@ -20,6 +21,7 @@ import { AllClear, BossPageHeader } from '../Boss/bossUi'
 import { listTh as thStyle, listTd as tdStyle } from '../../../styles/table'
 import type { SalesCustomer } from '../../../types/sales'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
+import DialogOverlay from '../../../components/DialogOverlay'
 
 // KHSX theo dõi toàn bộ vòng đời SKU; Sếp chỉ cần thấy các item đang chờ mình duyệt. Bước QLSX
 // duyệt cục bộ đã bị bỏ khỏi pipeline - trang này giờ chỉ còn 2 role: KHSX và Sếp.
@@ -60,7 +62,16 @@ export default function SKUReviewPage({ embedded = false }: { embedded?: boolean
 
   const [search, setSearch]             = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
-  const [selectedPf, setSelectedPf]     = useState<Sku | null>(null)
+  // SKU đang mở nằm trên URL (?sku=) để nút Back / F5 / gửi link giữ đúng SKU. `freshPf`: bản lúc mở / vừa duyệt / sửa / tải lại,
+  // dùng thay dòng trong danh sách (duyệt xong SKU có thể rời hàng chờ nhưng người dùng vẫn đang xem).
+  const [skuParam, openSku, closeSku]   = useUrlDetail('sku')
+  const [freshPf, setFreshPf]           = useState<Sku | null>(null)
+  const selectedPf = skuParam === null ? null
+    // Vào bằng link / F5: chỉ mở SKU còn trong hàng chờ, như lúc bấm từ danh sách.
+    : freshPf?.id === skuParam ? freshPf : ((skus ?? []) as Sku[]).find(p => p.id === skuParam && isPending(p)) ?? null
+  // Rời chi tiết bằng nút Back của trình duyệt: bỏ bản cũ, lần mở sau lấy dữ liệu mới.
+  useEffect(() => { if (skuParam === null) setFreshPf(null) }, [skuParam])
+  const closeSelected = () => { setFreshPf(null); closeSku() }
   const isMobile = useIsMobile()
 
   // Create form state
@@ -127,7 +138,7 @@ export default function SKUReviewPage({ embedded = false }: { embedded?: boolean
       })
       closeEdit()
       refetch()
-      if (selectedPf?.id === editingPf.id) setSelectedPf(updated)
+      if (selectedPf?.id === editingPf.id) setFreshPf(updated)
     } catch (e: unknown) {
       setEditError(e instanceof Error ? e.message : 'Không thể sửa SKU')
     } finally {
@@ -188,7 +199,7 @@ export default function SKUReviewPage({ embedded = false }: { embedded?: boolean
     if (!selectedPf) return
     const updated = await api.approveDetailSku(selectedPf.id)
     refetch()
-    setSelectedPf(updated)
+    setFreshPf(updated)
   }
 
   // Việc duyệt từng nhóm định mức mảnh (và ghi log) đã xảy ra ngay trong SKUDetail trước khi gọi
@@ -198,7 +209,7 @@ export default function SKUReviewPage({ embedded = false }: { embedded?: boolean
     if (!selectedPf) return
     const updated = await api.approvePartsSku(selectedPf.id)
     refetch()
-    setSelectedPf(updated)
+    setFreshPf(updated)
   }
 
   // Sếp duyệt lần cuối — SKU chính thức bắt đầu sản xuất. KHÔNG tự bắt lỗi ở đây - ném lên cho
@@ -208,7 +219,7 @@ export default function SKUReviewPage({ embedded = false }: { embedded?: boolean
     if (!selectedPf) return
     await api.approveFullSku(selectedPf.id)
     refetch()
-    setSelectedPf(null)
+    closeSelected()
   }
 
   // Sếp từ chối toàn bộ SKU — trả về cho KHSX duyệt lại từng mục (không bắt bộ phận chuyên trách
@@ -217,7 +228,7 @@ export default function SKUReviewPage({ embedded = false }: { embedded?: boolean
     if (!selectedPf) return
     await api.rejectSkuByBoss(selectedPf.id, reason)
     refetch()
-    setSelectedPf(null)
+    closeSelected()
   }
 
   // Lấy lại đúng SKU đang xem — cần khi 1 trong 4 account chuyên trách vừa nhập/duyệt định mức
@@ -227,7 +238,7 @@ export default function SKUReviewPage({ embedded = false }: { embedded?: boolean
     setRefreshingSelected(true)
     try {
       const fresh = await api.getSku(selectedPf.id)
-      setSelectedPf(fresh)
+      setFreshPf(fresh)
       refetch()
     } finally {
       setRefreshingSelected(false)
@@ -235,8 +246,8 @@ export default function SKUReviewPage({ embedded = false }: { embedded?: boolean
   }
 
   const editModal = editingPf && (
-    <div
-      onClick={e => { if (e.target === e.currentTarget) closeEdit() }}
+    <DialogOverlay
+      onClose={() => closeEdit()}
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}
     >
       <div style={{ background: 'var(--surface)', borderRadius: 14, width: '100%', maxWidth: 480, boxShadow: '0 8px 40px rgba(0,0,0,0.18)' }}>
@@ -287,7 +298,7 @@ export default function SKUReviewPage({ embedded = false }: { embedded?: boolean
           </button>
         </div>
       </div>
-    </div>
+    </DialogOverlay>
   )
 
   if (selectedPf) {
@@ -296,7 +307,7 @@ export default function SKUReviewPage({ embedded = false }: { embedded?: boolean
         <SKUDetail
           key={`${selectedPf.id}-${selectedPf.status}`}
           pf={selectedPf}
-          onBack={() => { setSelectedPf(null); refetch() }}
+          onBack={() => { closeSelected(); refetch() }}
           onApproveDetail={handleApproveDetail}
           onApproveParts={handleApproveParts}
           onApproveBossRequest={handleApproveBossRequest}
@@ -347,8 +358,8 @@ export default function SKUReviewPage({ embedded = false }: { embedded?: boolean
 
       {/* Create form modal */}
       {showForm && (
-        <div
-          onClick={e => { if (e.target === e.currentTarget) closeForm() }}
+        <DialogOverlay
+          onClose={() => closeForm()}
           style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}
         >
           <div style={{ background: 'var(--surface)', borderRadius: 14, width: '100%', maxWidth: 480, boxShadow: '0 8px 40px rgba(0,0,0,0.18)' }}>
@@ -422,7 +433,7 @@ export default function SKUReviewPage({ embedded = false }: { embedded?: boolean
               </button>
             </div>
           </div>
-        </div>
+        </DialogOverlay>
       )}
 
       {editModal}
@@ -442,7 +453,7 @@ export default function SKUReviewPage({ embedded = false }: { embedded?: boolean
       ) : isMobile ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {displayed.map(pf => (
-            <SkuMobileCard key={pf.id} pf={pf} onClick={() => setSelectedPf(pf)}
+            <SkuMobileCard key={pf.id} pf={pf} onClick={() => { setFreshPf(pf); openSku(pf.id) }}
               note={(pf.bossRejectReason || pf.reopened || showLoadContMissingTag(pf.status, pf.containerLoad)) && (
                 <>
                   {pf.reopened && <div style={{ marginTop: 4 }}><span style={{ display: 'inline-block', padding: '2px 8px', fontSize: 11, fontWeight: 700, borderRadius: 20, background: 'var(--bg-eef2ff)', color: 'var(--fg-3949ab)', whiteSpace: 'nowrap' }}>Sửa lại mã đã duyệt</span></div>}
@@ -486,7 +497,7 @@ export default function SKUReviewPage({ embedded = false }: { embedded?: boolean
                 <tr
                   key={pf.id}
                   {...focusAttr('SKU', pf.id)}
-                  onClick={() => setSelectedPf(pf)}
+                  onClick={() => { setFreshPf(pf); openSku(pf.id) }}
                   style={{ borderTop: '1px solid var(--border)', cursor: 'pointer' }}
                   onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-f0fdf4)')}
                   onMouseLeave={e => (e.currentTarget.style.background = '')}

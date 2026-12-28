@@ -171,7 +171,7 @@ function Popover({ triggerLabel, dialogLabel, title, children }: {
       const t = e.target as Node
       if (!popupRef.current?.contains(t) && !triggerRef.current?.contains(t)) setOpen(false)
     }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); triggerRef.current?.focus() } }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); setOpen(false); triggerRef.current?.focus() } }
     window.addEventListener('scroll', onScroll, true)
     window.addEventListener('resize', onScroll)
     document.addEventListener('pointerdown', onDown)

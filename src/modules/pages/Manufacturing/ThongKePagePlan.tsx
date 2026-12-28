@@ -36,7 +36,7 @@ import type { BeWeavingIssuePlanItem } from '../../../services/weaving-issues-ap
 import type { BeTransferCheckPiece } from '../../../services/transfer-check-api'
 import type { BePackagingProgress } from '../../../services/packaging-api'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
-import { useUrlState } from '../../../hooks/useUrlState'
+import { useUrlDetail, useUrlState } from '../../../hooks/useUrlState'
 import MilestoneBoardView from './MilestoneBoardView'
 import CapacityView from './CapacityView'
 import PieceSyncView from './PieceSyncView'
@@ -1778,10 +1778,11 @@ function OrderSummaryView({ viewSwitch }: { viewSwitch: React.ReactNode }) {
   )
 
   const [filter, setFilter]         = useState<PlanListFilter>('all')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [selectedPiId, setSelectedPiId] = useState<string | null>(null)
   // Tin "đã đóng gói đủ - bấm Kết thúc" trỏ ?pi=<id lệnh>&focus=PRODUCTION_INVOICE_ITEM:<id SKU>: mở thẳng bảng SKU của lệnh.
-  const [piParam, setPiParam] = useUrlState('pi')
+  // Lệnh (?pi=) và SKU trong lệnh (?order=) đang mở đều nằm trên URL: nút Back lùi đúng một lớp, F5 / gửi link giữ nguyên chỗ.
+  // Lệnh tìm trong TẤT CẢ lệnh (allPiRows), không theo ô lọc xưởng: QLSX chung đang lọc xưởng khác vẫn mở được lệnh từ tin.
+  const [selectedPiId, openPi, closePi] = useUrlDetail('pi')
+  const [selectedId, openOrder, closeOrder] = useUrlDetail('order')
   const [search, setSearch]         = useState('')
   const [page, setPage]             = useState(1)
 
@@ -1920,7 +1921,7 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
         <MobileRowCard
           key={o.id}
           focusKeys={[focusKey('PRODUCTION_INVOICE_ITEM', o.id)]}
-          onClick={() => setSelectedId(o.id)}
+          onClick={() => openOrder(o.id)}
           title={o.productName || o.sku}
           subtitle={(o.productName || '').startsWith(o.sku) ? undefined : o.sku}
           stage={currentStageLabel(o, details)}
@@ -1970,10 +1971,10 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
               <tr
                 key={o.id}
                 {...focusAttr('PRODUCTION_INVOICE_ITEM', o.id)}
-                onClick={() => setSelectedId(o.id)}
+                onClick={() => openOrder(o.id)}
                 role="button"
                 tabIndex={0}
-                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedId(o.id) } }}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOrder(o.id) } }}
                 style={{ cursor: 'pointer' }}
                 onMouseEnter={e => { e.currentTarget.style.background = 'var(--surface2)' }}
                 onMouseLeave={e => { e.currentTarget.style.background = '' }}
@@ -2037,16 +2038,6 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
     () => (activeWorkshopFilter ? allPiRows.filter(p => p.workshop?.id === activeWorkshopFilter) : allPiRows),
     [allPiRows, activeWorkshopFilter],
   )
-  // Mở lệnh theo ?pi= tìm trong TẤT CẢ lệnh (allPiRows), không theo ô lọc xưởng: QLSX chung đang lọc xưởng khác
-  // vẫn mở được lệnh từ tin. Lệnh chưa có trong danh sách (đang tải) thì chờ lần sau; xong thì bỏ tham số pi.
-  useEffect(() => {
-    if (!piParam) return
-    if (allPiRows.some(p => p.piId === piParam)) {
-      setSelectedId(null)
-      setSelectedPiId(piParam)
-      setPiParam(null)
-    }
-  }, [piParam, allPiRows, setPiParam])
   const rowAwaitingFinish = (r: { order: MfgOrder; details: StageDetails }) =>
     isOrderAwaitingFinish(r.order, r.details) && (!canManageFloor || r.order.canManage)
 
@@ -2075,7 +2066,7 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
   // Lớp 3 (chi tiết 1 SKU) -> quay về lớp 2 (danh sách SKU của PI đang xem), không văng ra tận lớp 1.
   const selectedRow = selectedId != null ? orderRows.find(({ order }) => order.id === selectedId) ?? null : null
   if (selectedRow) {
-    return <>{failedBanner}<ThongKeDetailPage order={selectedRow.order} details={selectedRow.details} onBack={() => setSelectedId(null)} pointLabel={pointLabel} /></>
+    return <>{failedBanner}<ThongKeDetailPage order={selectedRow.order} details={selectedRow.details} onBack={closeOrder} pointLabel={pointLabel} /></>
   }
 
   // Lớp 2: các SKU của 1 PI - mỗi dòng có tiến độ + nút Bắt đầu/Kết thúc (QLSX) riêng của SKU.
@@ -2106,7 +2097,7 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
         />
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: isMobile ? 14 : 20, flexWrap: 'wrap' }}>
           <button
-            onClick={() => setSelectedPiId(null)}
+            onClick={closePi}
             style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', cursor: 'pointer', fontSize: 13, fontWeight: 600, color: 'var(--text2)' }}
           >
             <ArrowLeft size={15} />
@@ -2232,7 +2223,7 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
             <MobileRowCard
               key={p.piId}
               focusKeys={[focusKey('PRODUCTION_INVOICE', p.piId), focusKey('PI_CODE', p.piCode)]}
-              onClick={() => setSelectedPiId(p.piId)}
+              onClick={() => openPi(p.piId)}
               title={<span style={{ fontWeight: 600 }}><LenhCodeText code={p.displayCode} /></span>}
               aside={<PiFloorSummary counts={p.floorCounts} />}
               subtitle={skuCountText(p) + ' · ' + p.customers}
@@ -2272,10 +2263,10 @@ ${c.message}`, confirmLabel: c.confirmLabel, cancelLabel: 'Không', danger: c.da
                 <tr
                   key={p.piId}
                   {...focusAttrAny([focusKey('PRODUCTION_INVOICE', p.piId), focusKey('PI_CODE', p.piCode)])}
-                  onClick={() => setSelectedPiId(p.piId)}
+                  onClick={() => openPi(p.piId)}
                   role="button"
                   tabIndex={0}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedPiId(p.piId) } }}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPi(p.piId) } }}
                   style={{ cursor: 'pointer' }}
                   onMouseEnter={e => { e.currentTarget.style.background = 'var(--surface2)' }}
                   onMouseLeave={e => { e.currentTarget.style.background = '' }}
