@@ -13,6 +13,7 @@ import {
   buildConfirmRows, emptyWorkersText, fgPickMode, filterFgWorkers, summarizeFgRecent, FG_LOAD_ERROR_TEXT,
   type ConfirmInput, type FgKind, type FgPickMode,
 } from './fgEntryModel'
+import DialogOverlay from '../../../../components/DialogOverlay'
 
 const inp: React.CSSProperties = { width: '100%', padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13, background: 'var(--surface)', color: 'var(--text)', boxSizing: 'border-box' }
 
@@ -71,7 +72,7 @@ export function FgConfirmDialog({ input, busy, error, onConfirm, onBack }: {
   const lenhOf = useLenhCodeLookup([input.piCode])
   const rows = buildConfirmRows({ ...input, piCode: input.piCode ? lenhOf(input.piCode) : '' })
   return (
-    <div role="dialog" aria-modal="true" aria-label="Xác nhận trước khi lưu"
+    <DialogOverlay
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
       <div style={{ background: 'var(--surface)', borderRadius: 14, width: 'min(420px, 100%)', maxHeight: '90vh', overflow: 'auto', boxShadow: '0 8px 40px rgba(0,0,0,.25)' }}>
         <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border)', fontSize: 15, fontWeight: 700 }}>Kiểm lại trước khi lưu</div>
@@ -93,7 +94,7 @@ export function FgConfirmDialog({ input, busy, error, onConfirm, onBack }: {
           </button>
         </div>
       </div>
-    </div>
+    </DialogOverlay>
   )
 }
 

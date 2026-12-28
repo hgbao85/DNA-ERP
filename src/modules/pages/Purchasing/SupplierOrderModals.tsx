@@ -5,6 +5,7 @@ import { getSuppliers } from '../../../services/api'
 import { printSupplierOrder } from '../../../services/supplier-orders-api'
 import { buttonStyle } from '../../../components/ui/Button'
 import { fmtQty } from '../../../utils/numberFormat'
+import DialogOverlay from '../../../components/DialogOverlay'
 
 /**
  * Popup dùng chung cho đơn đặt hàng NCC (2026-11-04, bản v8 mục 4.10) ở màn "Lệnh mua vật tư":
@@ -22,8 +23,8 @@ function ModalShell({ title, busy, onClose, children, notice, footer }: {
   footer: React.ReactNode
 }) {
   return (
-    <div
-      onClick={busy ? undefined : onClose}
+    <DialogOverlay
+      onClose={busy ? undefined : onClose} innerDialog
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: 16 }}
     >
       <div
@@ -46,7 +47,7 @@ function ModalShell({ title, busy, onClose, children, notice, footer }: {
           {footer}
         </div>
       </div>
-    </div>
+    </DialogOverlay>
   )
 }
 
@@ -223,8 +224,8 @@ export function BossApproveModal({ itemCount, orderLabel, onClose, onConfirm }: 
   }
 
   return (
-    <div
-      onClick={busy ? undefined : onClose}
+    <DialogOverlay
+      onClose={busy ? undefined : onClose}
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: 16 }}
     >
       <div
@@ -295,7 +296,7 @@ export function BossApproveModal({ itemCount, orderLabel, onClose, onConfirm }: 
           </button>
         </div>
       </div>
-    </div>
+    </DialogOverlay>
   )
 }
 

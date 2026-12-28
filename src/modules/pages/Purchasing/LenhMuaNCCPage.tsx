@@ -280,7 +280,7 @@ function OrderQtyCell({ item, onSave, canEdit = true }: {
           onChange={e => setValue(e.target.value)}
           onKeyDown={e => {
             if (e.key === 'Enter') void save()
-            if (e.key === 'Escape') setEditing(false)
+            if (e.key === 'Escape') { e.preventDefault(); setEditing(false) }
           }}
           style={{ width: 90, padding: '4px 6px', fontSize: 13, textAlign: 'right', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)' }}
         />

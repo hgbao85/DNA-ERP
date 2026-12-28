@@ -24,6 +24,7 @@ import { FgConfirmDialog, FgRecentList, FgWorkerPicker, useFgWorkers } from './f
 import { fgWorkerBlockReason, fgWorkerIdToSend } from './fgEntry/fgEntryModel'
 import { packableNow, packLimitReason } from './fgEntry/packLimitModel'
 import { fgSaveLabel, isUnknownOutcome, UNKNOWN_SAVED_TEXT } from './fgEntry/fgBatchModel'
+import DialogOverlay from '../../../components/DialogOverlay'
 
 
 type KhoPageProps = {
@@ -285,8 +286,8 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
 
         {/* Popup */}
         {popupOpen && (
-          <div
-            onClick={e => { if (e.target === e.currentTarget && !saving) setPopupOpen(false) }}
+          <DialogOverlay
+            onClose={saving ? undefined : () => setPopupOpen(false)}
             style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
             <div style={{ background: 'var(--surface)', borderRadius: 14, width: 'min(380px, calc(100vw - 32px))', boxShadow: '0 8px 40px rgba(0,0,0,.2)' }}>
@@ -331,7 +332,7 @@ function KhoDongGoiManual({ readOnly = false, filterExportOrderId, warehouseScop
                 >{saving ? 'Đang lưu...' : fgSaveLabel(fg.mode, selectedWorkerName)}</button>
               </div>
             </div>
-          </div>
+          </DialogOverlay>
         )}
 
         {confirming && popupOpen && selectedPf && (

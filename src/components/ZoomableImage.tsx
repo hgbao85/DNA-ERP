@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 
@@ -21,6 +21,13 @@ export default function ZoomableImage({ url, alt = '', title, size, height, styl
   style?: React.CSSProperties
 }) {
   const [open, setOpen] = useState(false)
+  // document chạy trước lớp nền hộp thoại (window): Esc chỉ đóng ảnh, không đóng luôn hộp thoại bên dưới.
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); setOpen(false) } }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
   if (!url) return null
   const stop = (e: React.SyntheticEvent) => { e.preventDefault(); e.stopPropagation() }
   return (

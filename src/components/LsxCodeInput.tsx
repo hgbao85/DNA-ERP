@@ -139,7 +139,7 @@ export default function LsxCodeInput({ piId, itemId, value, mode, prefixes, sugg
         <span style={{ color: 'var(--text3)' }}>-</span>
         <input value={num} onChange={(e) => onNumChange(e.target.value)} placeholder="Số, vd 214-2 (bàn)"
           aria-label="Số LSX" disabled={saving} title="Gõ y cột Lệnh của file Kế hoạch SX: 313, 214-2, 190 (bàn)"
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void save() } if (e.key === 'Escape' && current) setEditing(false) }}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void save() } if (e.key === 'Escape' && current) { e.preventDefault(); setEditing(false) } }}
           style={{ ...input, width: 150 }} />
         <button type="button" onClick={() => void save()} disabled={saving}
           style={{ ...iconBtn, background: 'var(--bg-2e7d32)', border: 'none', color: '#fff', opacity: saving ? 0.6 : 1, cursor: saving ? 'not-allowed' : 'pointer' }}>

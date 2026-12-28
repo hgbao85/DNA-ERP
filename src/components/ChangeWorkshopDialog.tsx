@@ -8,6 +8,7 @@ import { useIsMobile } from '../hooks/useMediaQuery'
 import LenhCodeText from './LenhCodeText'
 import { getPendingWorkshopMoves, type PendingWorkshopMove } from '../services/warehouse-transfers-api'
 import { buildPendingMovesWarning } from './changeWorkshopRules'
+import DialogOverlay from './DialogOverlay'
 
 /**
  * Phần A – Đợt 2 (YC12 12.3/12.5), sửa 16/11/2026: KHSX (và Admin) đổi xưởng cơ khí cho CẢ lệnh (mọi SKU) đang chờ QLSX / chờ Sếp /
@@ -68,7 +69,7 @@ export default function ChangeWorkshopDialog({ pi, onClose, onDone, waitingQlsx 
   }
 
   return (
-    <div onClick={() => { if (!saving) onClose() }}
+    <DialogOverlay onClose={saving ? undefined : () => { onClose() }} innerDialog
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100, padding: 16 }}>
       <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="change-workshop-title"
         style={{ background: 'var(--surface)', borderRadius: 'var(--radius-lg)', padding: isMobile ? 16 : 24, width: 440, maxWidth: '100%', maxHeight: '85dvh', overflowY: 'auto', boxShadow: '0 8px 32px rgba(0,0,0,0.22)' }}>
@@ -151,6 +152,6 @@ export default function ChangeWorkshopDialog({ pi, onClose, onDone, waitingQlsx 
           </button>
         </div>
       </div>
-    </div>
+    </DialogOverlay>
   )
 }

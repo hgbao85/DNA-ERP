@@ -11,6 +11,7 @@ import {
   type DeadlineSaveResult,
 } from '../../../services/deadline-changes-api'
 import { ENTRY_KIND_LABEL, ENTRY_KIND_TONE, TONE_STYLE, fmtDayShort, summarizeSave, type SaveSummary } from './deadlineChange'
+import DialogOverlay from '../../../components/DialogOverlay'
 
 const cellHead: React.CSSProperties = { fontSize:11, fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'0.4px', textAlign:'left', padding:'8px 10px', background:'var(--surface2)', borderBottom:'1px solid var(--border)', whiteSpace:'nowrap' }
 const cell: React.CSSProperties = { fontSize:12.5, padding:'8px 10px', borderBottom:'1px solid var(--border)', verticalAlign:'top', color:'var(--text)' }
@@ -73,7 +74,7 @@ export default function DeadlinePlanImportModal({ file, onClose, onCommitted }: 
   const close = () => { if (!committing) onClose() }
 
   return (
-    <div onClick={close}
+    <DialogOverlay onClose={close} innerDialog
       style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.45)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1100, padding:16 }}>
       <div onClick={e => e.stopPropagation()} role="dialog" aria-label="Xem trước Excel kế hoạch"
         style={{ background:'var(--surface)', borderRadius:'var(--radius-lg)', padding: isMobile ? 16 : 24, width:980, maxWidth:'100%', maxHeight:'90dvh', display:'flex', flexDirection:'column', boxShadow:'0 8px 32px rgba(0,0,0,0.22)' }}>
@@ -204,6 +205,6 @@ export default function DeadlinePlanImportModal({ file, onClose, onCommitted }: 
           )}
         </div>
       </div>
-    </div>
+    </DialogOverlay>
   )
 }

@@ -29,6 +29,7 @@ import {
   type ProcLine, type ProcRow, type StageCfg,
   fmt, timeVN, lechOf,
 } from './core'
+import DialogOverlay from '../DialogOverlay'
 
 const ACCENT = 'var(--fg-e65100)'
 
@@ -140,7 +141,7 @@ function KcsReviewModal({ stageType, line, reportedQty, onClose, onSubmit }: {
 
   const numInp: React.CSSProperties = { ...inp, width: 90, textAlign: 'right', marginTop: 0 }
   return (
-    <div onClick={onClose} className="dna-modal-overlay-in" style={overlay}>
+    <DialogOverlay onClose={onClose} className="dna-modal-overlay-in" style={overlay}>
       <div onClick={e => e.stopPropagation()} className="dna-modal-card-in" style={card}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
           <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, minWidth: 0, wordBreak: 'break-word' }}>Chấm — {line.itemName}</h3>
@@ -209,7 +210,7 @@ function KcsReviewModal({ stageType, line, reportedQty, onClose, onSubmit }: {
           <button onClick={submit} disabled={uploading || busy || quaSo} style={quaSo ? { ...btnPrimary, opacity: 0.5, cursor: 'not-allowed' } : btnPrimary}>{busy ? 'Đang lưu…' : 'Xác nhận chấm'}</button>
         </div>
       </div>
-    </div>
+    </DialogOverlay>
   )
 }
 
@@ -221,7 +222,7 @@ function KcsHistoryModal({ title, entries, onClose, onEditPhoto, onDeletePhoto }
   onDeletePhoto?: (entry: AuditLogEntry) => void | Promise<void>
 }) {
   return (
-    <div onClick={onClose} className="dna-modal-overlay-in" style={overlay}>
+    <DialogOverlay onClose={onClose} className="dna-modal-overlay-in" style={overlay}>
       <div onClick={e => e.stopPropagation()} className="dna-modal-card-in" style={{ ...card, width: 460 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Lịch sử — {title}</h3>
@@ -229,7 +230,7 @@ function KcsHistoryModal({ title, entries, onClose, onEditPhoto, onDeletePhoto }
         </div>
         <AuditLogTimeline entries={entries} title="Diễn biến các đợt" onEditPhoto={onEditPhoto} onDeletePhoto={onDeletePhoto} />
       </div>
-    </div>
+    </DialogOverlay>
   )
 }
 

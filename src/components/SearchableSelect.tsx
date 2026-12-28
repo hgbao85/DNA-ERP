@@ -70,6 +70,7 @@ export default function SearchableSelect<T>({
         value={query}
         onChange={e => { setQuery(e.target.value); setOpen(true); onQueryChange?.(e.target.value) }}
         onFocus={() => setOpen(true)}
+        onKeyDown={e => { if (e.key === 'Escape' && open) { e.preventDefault(); setOpen(false) } }}
         onBlur={() => setTimeout(() => setOpen(false), 120)}
         placeholder={placeholder}
       />

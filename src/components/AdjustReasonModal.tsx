@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
+import DialogOverlay from './DialogOverlay'
 
 interface AdjustReasonModalProps {
   open: boolean
@@ -47,8 +48,8 @@ export default function AdjustReasonModal({
   }
 
   return (
-    <div
-      onClick={busy ? undefined : onCancel}
+    <DialogOverlay
+      onClose={busy ? undefined : onCancel}
       className="dna-modal-overlay-in"
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 3000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}
     >
@@ -109,6 +110,6 @@ export default function AdjustReasonModal({
           </button>
         </div>
       </div>
-    </div>
+    </DialogOverlay>
   )
 }

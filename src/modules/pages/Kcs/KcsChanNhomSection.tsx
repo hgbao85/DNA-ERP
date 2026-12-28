@@ -38,6 +38,7 @@ import LenhCode from '../../../components/LenhCode'
 import {
   MSG_ACTUAL_CLAMPED, MSG_FORBIDDEN, buildFlatPayload, calcRow, clampActual, closeGroupBody, isGroupStopped, isTonChungGroup, pickRowState, sumRows, tonChungLabel, totalsText,
 } from './kcsReviewModel'
+import DialogOverlay from '../../../components/DialogOverlay'
 
 const ACCENT = 'var(--fg-e65100)'
 const GREEN = 'var(--fg-16a34a)'
@@ -326,7 +327,7 @@ function QcReviewModal({ row, bundleId, reportedQty, onClose, onDone }: {
   const numInp: React.CSSProperties = { width: 90, padding: '7px 9px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 6, textAlign: 'right', background: 'var(--surface)', color: 'var(--text)', boxSizing: 'border-box' }
   const fieldLbl: React.CSSProperties = { display: 'block', fontSize: 12, color: 'var(--text2)', marginBottom: 4, fontWeight: 600 }
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
+    <DialogOverlay onClose={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: 480, maxWidth: '92vw', maxHeight: '90vh', overflowY: 'auto', background: 'var(--surface)', borderRadius: 14, padding: 20, boxShadow: '0 8px 30px rgba(0,0,0,.25)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
           <div style={{ minWidth: 0 }}>
@@ -403,6 +404,6 @@ function QcReviewModal({ row, bundleId, reportedQty, onClose, onDone }: {
           </button>
         </div>
       </div>
-    </div>
+    </DialogOverlay>
   )
 }

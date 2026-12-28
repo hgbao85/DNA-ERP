@@ -6,6 +6,7 @@ import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { getDeadlineHistory } from '../../../services/deadline-changes-api'
 import { HISTORY_KIND_LABEL, HISTORY_KIND_TONE, TONE_STYLE, fmtChange, fmtDateTime, historySourceLabel } from './deadlineChange'
+import DialogOverlay from '../../../components/DialogOverlay'
 
 export default function DeadlineHistoryModal({ itemId, title, onClose }: { itemId: string; title: string; onClose: () => void }) {
   const isMobile = useIsMobile()
@@ -13,7 +14,7 @@ export default function DeadlineHistoryModal({ itemId, title, onClose }: { itemI
   const rows = Array.isArray(data) ? data : []
 
   return (
-    <div onClick={onClose}
+    <DialogOverlay onClose={onClose} innerDialog
       style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.45)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1100, padding:16 }}>
       <div onClick={e => e.stopPropagation()} role="dialog" aria-label="Lịch sử đổi mốc"
         style={{ background:'var(--surface)', borderRadius:'var(--radius-lg)', padding: isMobile ? 16 : 24, width:600, maxWidth:'100%', maxHeight:'85dvh', display:'flex', flexDirection:'column', boxShadow:'0 8px 32px rgba(0,0,0,0.22)' }}>
@@ -71,6 +72,6 @@ export default function DeadlineHistoryModal({ itemId, title, onClose }: { itemI
           </button>
         </div>
       </div>
-    </div>
+    </DialogOverlay>
   )
 }
