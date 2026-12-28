@@ -10,7 +10,7 @@ const ALL_MODULES = [
   { id: 'sales', name: 'Bán hàng', desc: 'Quản lý đơn hàng, quản lý khách hàng', icon: Users },
   { id: 'production_plan', name: 'Kế hoạch SX', desc: 'Tổng nhu cầu NVL, lệnh sản xuất', icon: LayoutDashboard },
   { id: 'purchasing', name: 'Mua hàng', desc: 'RFQ, so sánh giá, PO, gửi NCC', icon: ShoppingCart },
-  { id: 'inbound_warehouse', name: 'Kho đầu vào', desc: 'Theo dõi vật tư về, nhập kho NVL', icon: Package },
+  { id: 'inbound_warehouse', name: 'Kho', desc: 'Nhập, xuất, chuyển kho vật tư và thành phẩm', icon: Package },
   { id: 'qc', name: 'Chất lượng QC', desc: 'Chuyên kiểm, đạt/không đạt', icon: CheckSquare },
   { id: 'production', name: 'Sản xuất', desc: 'Cắt -> Hàn -> Sơn, gia công ngoài', icon: Factory },
   { id: 'shipping', name: 'Vận chuyển', desc: 'Xuất khẩu, vận chuyển', icon: Truck },

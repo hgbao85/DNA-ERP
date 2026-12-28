@@ -317,7 +317,7 @@ export default function InboundWarehouseApp({ onBack }: InboundWarehouseAppProps
   )
 
   return (
-    <AppShell module="inbound_warehouse" titleOverride="Kho đầu vào" subtitle={subtitle} moduleIcon={<Warehouse size={18} />}
+    <AppShell module="inbound_warehouse" subtitle={subtitle} moduleIcon={<Warehouse size={18} />}
       groups={navGroups} activeId={tab} onSelect={id => setTab(id as TabId)} onBack={onBack} roleLabel={roleLabel}
       footerExtra={footerExtra} topSlot={scope !== null ? <FloorStoppedBanner /> : undefined}>
       {content}

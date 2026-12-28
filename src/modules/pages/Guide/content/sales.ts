@@ -70,7 +70,7 @@ export const salesGroup: GuideGroup = {
         buttons: ['Tạo PO'],
       },
       steps: [
-        'Ở danh sách đơn hàng, bấm nút pill "Đã xác nhận cọc"/"Chưa xác nhận" trên mỗi dòng để đánh dấu đã nhận cọc (tài khoản Giám đốc chỉ xem: nhãn này không bấm được, và không có nút "Tạo PO"). Cột "Trạng thái" cho biết bao nhiêu SKU của đơn đã xong / chưa xong.',
+        'Ở danh sách đơn hàng, bấm nút pill "Đã xác nhận cọc"/"Chưa xác nhận" trên mỗi dòng rồi chọn "Đã nhận cọc" ở hộp hỏi lại để đánh dấu đã nhận cọc; bấm lại để bỏ xác nhận (tài khoản Giám đốc chỉ xem: nhãn này không bấm được, và không có nút "Tạo PO"). Cột "Trạng thái" cho biết bao nhiêu SKU của đơn đã xong / chưa xong.',
         'Mở chi tiết một PO để xem 2 tab: "Chi tiết sản xuất" (dải bước tiến độ: Lên kế hoạch → Mua hàng → Khung cơ khí → Đan → Chuyền kiểm → Đóng gói → Hoàn thành) và "Chi tiết xuất hàng" (Tổng số lượng/Đã xuất/Còn lại từng dòng).',
       ],
       result: 'Nắm được đơn nào đã nhận cọc, đơn nào đang ở giai đoạn nào của sản xuất.',

@@ -8,7 +8,7 @@
   --border2: #ccccc5;
   --text: #1a1a18;
   --text2: #5a5a56;
-  --text3: #9a9a94;
+  --text3: #6b6b65; /* >= 4,5:1 trên --surface, --bg, --surface2 (test: src/styles/textContrast.test.ts) */
   --blue: #185FA5;
   --blue-bg: #E6F1FB;
   --blue-text: #0C447C;
@@ -48,7 +48,7 @@
   --border2: #4a4a44;
   --text: #ecebe6;
   --text2: #b4b3ac;
-  --text3: #8a8983;
+  --text3: #918f89;
   --blue: #3d84cc;
   --blue-bg: #172a3e;
   --blue-text: #9cc6f0;
@@ -222,7 +222,7 @@ input[type='checkbox']:focus, input[type='radio']:focus { box-shadow: none; }
 .table-empty-msg { position: sticky; left: 0; max-width: calc(100vw - 50px); }
 
 /* Màn công nhân (/floor): token riêng để chữ phụ/nút đạt tương phản >= 4.5:1 ngoài xưởng (ánh sáng gắt) -
-   --text3 chung (#9a9a94) chỉ ~2.6:1 trên nền sáng. Chỉ có hiệu lực trong .floor-root, KHÔNG đổi token
+   nền ngoài xưởng cần đậm hơn --text3 chung (28/12/2026 --text3 cũng đã đạt 4.5:1). Chỉ có hiệu lực trong .floor-root, KHÔNG đổi token
    toàn ERP. Có test giữ ngưỡng này: src/modules/pages/Floor/floorTheme.test.ts. */
 .floor-root { --floor-hint: #66665f; --floor-primary: var(--blue); --floor-tab-active: var(--blue); }
 :root[data-theme="dark"] .floor-root { --floor-hint: #a3a29b; --floor-primary: #2b68ad; --floor-tab-active: var(--blue-text); }
