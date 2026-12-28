@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 /**
  * Giữ ngưỡng tương phản của màn công nhân (/floor): đọc thẳng token trong globals.css, nếu ai đổi màu làm
  * chữ phụ/nút xuống dưới 4.5:1 (chuẩn WCAG AA chữ thường) thì test này đỏ. Ngoài xưởng ánh sáng gắt nên không
- * nới ngưỡng. Token chung --text3 (≈2.6:1) KHÔNG dùng được ở /floor - màn này dùng --floor-hint.
+ * nới ngưỡng. Màn này dùng --floor-hint (có trước khi token chung --text3 được làm đậm 28/12/2026).
  */
 const css = readFileSync(fileURLToPath(new URL('../../../app/globals.css', import.meta.url)), 'utf8')
 
@@ -73,7 +73,7 @@ describe('màn công nhân - tương phản tối thiểu 4.5:1', () => {
     })
   }
 
-  it('token chung --text3 đúng là KHÔNG đạt (lý do tồn tại của --floor-hint) - nếu test này đỏ, nghĩa là đã sửa token chung, có thể bỏ --floor-hint', () => {
-    expect(ratio(light['text3'], light['surface'])).toBeLessThan(4.5)
+  it('token chung --text3 cũng đạt từ 28/12/2026', () => {
+    expect(ratio(light['text3'], light['surface'])).toBeGreaterThanOrEqual(4.5)
   })
 })

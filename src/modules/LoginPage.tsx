@@ -44,7 +44,7 @@ function Brand() {
           ĐÔNG NAM Á
         </h2>
         <p style={{ fontSize: 11, margin: 0, opacity: 0.8, color: '#94a3b8' }}>
-          EXPORT - IMPORT SERVICES
+          PHẦN MỀM QUẢN LÝ SẢN XUẤT
         </p>
       </div>
     </div>
@@ -130,10 +130,10 @@ export default function LoginPage() {
             background: 'linear-gradient(to right, #ffffff, #94a3b8)',
             WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
           }}>
-            Kết Nối Toàn Cầu, <br />Vươn Tầm Xa Hơn
+            Từ đơn hàng <br />đến xuất hàng
           </h1>
           <p style={{ fontSize: 15, lineHeight: 1.6, color: '#94a3b8', margin: 0 }}>
-            Hệ thống Quản lý Logistics, Tồn kho & Chăm sóc khách hàng CRM tích hợp cho Công Ty TNHH Dịch Vụ Xuất Nhập Khẩu Đông Nam Á.
+            Quản lý bán hàng, kế hoạch sản xuất, mua hàng, kho và các tổ sản xuất trên cùng một hệ thống.
           </p>
         </div>
 

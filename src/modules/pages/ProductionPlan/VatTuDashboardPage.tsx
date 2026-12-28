@@ -1,5 +1,5 @@
 'use client'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 
 import { format } from 'date-fns'
 import { Search, X } from 'lucide-react'
@@ -10,6 +10,7 @@ import type { BeWarehouse } from '../../../services/warehouses-api'
 import type { BeStockQuant } from '../../../services/stock-api'
 import { fmtQty as fmtQtyVi } from '../../../utils/numberFormat'
 import { tableScrollBox, stickyHeaderRow } from '../../../styles/table'
+import Pagination from '../../../components/Pagination'
 import MobileListCards from '../../../components/MobileListCards'
 import { warehouseFamilyOf } from '../../../utils/warehouseFamily'
 import { inWarehouseCatalog } from '../../../utils/warehouseKinds'
@@ -51,6 +52,8 @@ interface Props {
    *  lập, số liệu KHÔNG gộp vào nhau. Bỏ trống = xem toàn bộ mọi kho (Boss/Tổng kho). */
   warehouseCode?: string
 }
+
+const MOBILE_PAGE_SIZE = 30
 
 /** "Tổng hợp vật tư" — liệt kê thẳng danh mục Vật tư (Material, tạo ở Admin > Vật tư) kèm tồn
  *  kho thật (StockQuant), KHÔNG suy ra từ hoạt động sản xuất/xuất-nhập như bản trước.
@@ -199,6 +202,8 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
   const [q, setQ] = useState('')
   const [selected, setSelected] = useState<DisplayRow | null>(null)
   const isMobile = useIsMobile()
+  const [page, setPage] = useState(1)
+  const listTopRef = useRef<HTMLDivElement>(null)
 
   const filtered = materialsInScope.filter(m => {
     const matchGroup = filterGroup === 'all' || groupKeyOf(m) === filterGroup
@@ -255,6 +260,10 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- quantFor đóng theo currentWarehouse/quantByKey, đã nằm trong deps riêng
   }, [filtered, showLengthColumn, bucketsByMaterialId])
 
+  // 28/12/2026: điện thoại chia trang - trước vẽ một lúc hơn 400 thẻ. Máy tính giữ bảng cuộn một mạch.
+  const mobilePage = Math.min(page, Math.max(1, Math.ceil(displayRows.length / MOBILE_PAGE_SIZE)))
+  const mobileRows = displayRows.slice((mobilePage - 1) * MOBILE_PAGE_SIZE, mobilePage * MOBILE_PAGE_SIZE)
+
   // 26/12/2026: đang xem 1 kho mà tải danh sách kho lỗi thì báo lỗi, không quay "Đang tải" mãi.
   const warehousesFailed = !!warehouseCode && !warehousesLoaded ? warehousesError : null
   // 26/12/2026: số tồn chưa về / lỗi cũng báo như vậy - không được hiện như "chưa từng nhập hàng".
@@ -284,13 +293,13 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
             ariaLabel="Lọc theo nhóm vật tư"
             items={[{ key: 'all', label: 'Tất cả' }, ...groupTabs.map(g => ({ key: g.key, label: g.label }))]}
             value={filterGroup}
-            onChange={setFilterGroup}
+            onChange={v => { setFilterGroup(v); setPage(1) }}
           />
         <div style={{ position: 'relative', width: isMobile ? '100%' : 280 }}>
           <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text3)', pointerEvents: 'none' }} />
           <input
             value={q}
-            onChange={e => setQ(e.target.value)}
+            onChange={e => { setQ(e.target.value); setPage(1) }}
             placeholder="Tìm tên hoặc mã vật tư…"
             style={{ width: '100%', height: 36, padding: '0 12px 0 32px', border: '1px solid var(--border)', borderRadius: 'var(--radius)', fontSize: 13, background: 'var(--surface)', color: 'var(--text)', boxSizing: 'border-box', outline: 'none' }}
           />
@@ -305,10 +314,11 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
         <EmptyState message={`Không xác định được kho "${warehouseCode}"`} />
       ) : isMobile ? (
         // Điện thoại: thẻ thay bảng - chạm thẻ mở cùng khung chi tiết như bấm dòng bảng.
+        <div ref={listTopRef}>
         <MobileListCards
           emptyText={q.trim() || filterGroup !== 'all' ? 'Không tìm thấy vật tư phù hợp' : 'Không có vật tư nào'}
           metaInline
-          items={displayRows.map(row => {
+          items={mobileRows.map(row => {
             const m = row.material
             const note = ghiChuKhoKhac(row.khoKhac)
             return {
@@ -335,6 +345,9 @@ export default function VatTuDashboardPage({ warehouseCode }: Props = {}) {
             }
           })}
         />
+        <Pagination page={mobilePage} pageSize={MOBILE_PAGE_SIZE} total={displayRows.length}
+          onPageChange={p => { setPage(p); listTopRef.current?.scrollIntoView({ block: 'start' }) }} />
+        </div>
       ) : (
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, ...tableScrollBox }}>
           {/* 2026-10-20 (changelog BE 10-08 mục 50/51): các cột phụ từng chiếm cố định 700px nên ở màn ~1024px cột "Tên

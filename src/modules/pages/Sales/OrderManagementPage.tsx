@@ -84,7 +84,6 @@ export default function OrderManagementPage() {
   const [form, setForm] = useState<FormState>(emptyForm())
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
-  const [depositError, setDepositError] = useState<string | null>(null)
   const [onlyReady, setOnlyReady] = useState(false)
   const isMobile = useIsMobile()
   // E2E-4 (20/11/2026): Giám đốc chỉ xem - ẩn nút ghi theo luật BE (SALES_STAFF, ADMIN).
@@ -266,17 +265,21 @@ export default function OrderManagementPage() {
     }
   }
 
-  const toggleDeposit = async (e: React.MouseEvent, po: SalesOrder) => {
+  // 28/12/2026: hỏi lại trước khi đổi - nhãn nằm ngay trên dòng bấm được, chạm nhầm là đổi trạng thái cọc của đơn.
+  // Lỗi (nếu có) hiện ngay trong hộp hỏi lại.
+  const toggleDeposit = (e: React.MouseEvent, po: SalesOrder) => {
     e.stopPropagation()
     if (!canWrite) return
-    setDepositError(null)
-    try {
-      await api.updateSalesOrder(po.id, { depositConfirmed: !po.depositConfirmed })
-      await refetch()
-    } catch (err) {
-      // Trước đây không bắt lỗi -> unhandled rejection, người dùng bấm mà không thấy gì xảy ra.
-      setDepositError(`${po.orderCode}: ${err instanceof Error ? err.message : 'Không đổi được trạng thái đặt cọc'}`)
-    }
+    const next = !po.depositConfirmed
+    askPast(
+      next
+        ? { title: 'Xác nhận đã nhận cọc?', message: `Đơn ${po.orderCode} - ${po.customerName}`, confirmLabel: 'Đã nhận cọc' }
+        : { title: 'Bỏ xác nhận cọc?', message: `Đơn ${po.orderCode} - ${po.customerName} sẽ về "Chưa xác nhận".`, confirmLabel: 'Bỏ xác nhận', danger: true },
+      async () => {
+        await api.updateSalesOrder(po.id, { depositConfirmed: next })
+        await refetch()
+      },
+    )
   }
 
   if (isLoading) return <LoadingState />
@@ -316,9 +319,6 @@ export default function OrderManagementPage() {
             </button>
           )}
         />
-      )}
-      {depositError && (
-        <div role="alert" style={{ color: 'var(--fg-c62828)', fontSize: 13, marginBottom: 12 }}>{depositError}</div>
       )}
       <div style={{ marginBottom: 12 }}>
         <FilterPills

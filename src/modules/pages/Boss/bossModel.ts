@@ -52,7 +52,7 @@ export const BOSS_OTHER_MODULES: { id: 'sales' | 'production_plan' | 'purchasing
   { id: 'sales', label: 'Bán hàng' },
   { id: 'production_plan', label: 'Kế hoạch SX' },
   { id: 'purchasing', label: 'Mua hàng' },
-  { id: 'inbound_warehouse', label: 'Kho đầu vào' },
+  { id: 'inbound_warehouse', label: 'Kho' },
   { id: 'production', label: 'Sản xuất' },
 ]
 

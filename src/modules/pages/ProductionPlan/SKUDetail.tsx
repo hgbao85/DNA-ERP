@@ -70,7 +70,7 @@ export function SkuStatusBadge({ pf }: { pf: Sku }) {
       return <GenericStatusBadge label="Đang sửa lại – chờ nhập" color="var(--fg-3949ab)" bg="var(--bg-eef2ff)" />
     }
     if (isManhRejected(pf) || isDetailRejected(pf)) {
-      return <GenericStatusBadge label="Bị từ chối – chờ sửa" color="var(--fg-b45309)" bg="var(--bg-fef3c7)" />
+      return <GenericStatusBadge label="Bị từ chối – chờ sửa" color="var(--red)" bg="var(--red-bg)" />
     }
   }
   // 18/12/2026: SKU sửa lại mã đã duyệt đang chờ Sếp duyệt bản sửa - phân biệt với SKU mới chờ Sếp.

@@ -7,6 +7,7 @@ import { useTheme } from '../../context/ThemeContext'
 import { useIsCompact, useIsMobile } from '../../hooks/useMediaQuery'
 import { useCloseNavOnNotification } from '../../hooks/useCloseNavOnNotification'
 import NotificationCenter from '../NotificationCenter'
+import ErrorBoundary from '../ErrorBoundary'
 import { CountBadge } from '../../modules/pages/Boss/bossUi'
 import { sectionLabel } from '../../styles/typography'
 import {
@@ -250,7 +251,9 @@ export default function AppShell({
     </div>
   )
 
-  const inner = maxWidth === 'none' ? children : <div style={{ maxWidth, margin: '0 auto' }}>{children}</div>
+  // Một màn lỗi thì chỉ vùng nội dung báo lỗi, menu vẫn dùng được; chuyển mục thì vẽ lại.
+  const guarded = <ErrorBoundary resetKey={activeId}>{children}</ErrorBoundary>
+  const inner = maxWidth === 'none' ? guarded : <div style={{ maxWidth, margin: '0 auto' }}>{guarded}</div>
 
   // Biến màu nhấn cho các khối bên trong (tab gạch chân, nút liên kết của bossUi, nút chính) - mỗi phân hệ một màu.
   const accentVars = { '--module-accent': accent, '--module-accent-bg': accentBg, '--module-accent-solid': meta.solid } as React.CSSProperties
@@ -292,7 +295,7 @@ export default function AppShell({
 
       <div style={{ flex: 1, minWidth: 0, overflow: 'auto', background: 'var(--bg)', padding: isMobile ? '12px 14px 32px' : '16px 24px 40px' }}>
         {topSlot && <div style={{ marginBottom: 12 }}>{topSlot}</div>}
-        {children}
+        {guarded}
       </div>
 
       {drawerOpen && (
