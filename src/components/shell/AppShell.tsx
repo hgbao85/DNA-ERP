@@ -6,10 +6,11 @@ import { useAuth } from '../../context/AuthContext'
 import { useTheme } from '../../context/ThemeContext'
 import { useIsCompact, useIsMobile } from '../../hooks/useMediaQuery'
 import { useCloseNavOnNotification } from '../../hooks/useCloseNavOnNotification'
-import NotificationCenter from '../NotificationCenter'
 import ErrorBoundary from '../ErrorBoundary'
+import NotificationCenter from '../NotificationCenter'
 import { CountBadge } from '../../modules/pages/Boss/bossUi'
 import { sectionLabel } from '../../styles/typography'
+import { runGuarded } from '../../utils/leaveGuard'
 import {
   DEFAULT_MODULE_SUB, MODULE_META, displayName, findNavItem, hasAnyBadge, initialsOf,
   type ModuleKey, type ShellNavGroupBase, type ShellNavItemBase,
@@ -152,7 +153,7 @@ export default function AppShell({
             {mode === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
           </button>
           <div style={{ height: 1, background: 'var(--border)', margin: '4px 0' }} />
-          <button type="button" role="menuitem" aria-label="Đăng xuất" style={{ ...menuItem, color: 'var(--red)' }} onClick={logout}
+          <button type="button" role="menuitem" aria-label="Đăng xuất" style={{ ...menuItem, color: 'var(--red)' }} onClick={() => runGuarded(logout)}
             onMouseEnter={e => { e.currentTarget.style.background = 'var(--red-bg)' }} onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
             <LogOut size={16} />
             Đăng xuất
@@ -189,7 +190,7 @@ export default function AppShell({
     <div style={{ width: 236, flexShrink: 0, height: '100%', background: 'var(--surface)', borderRight: '1px solid var(--border)', display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: '18px 16px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
         {onBack ? (
-          <button onClick={onBack} style={{ ...iconBox, cursor: 'pointer' }} title={backLabel} aria-label={backLabel}>
+          <button onClick={() => runGuarded(onBack)} style={{ ...iconBox, cursor: 'pointer' }} title={backLabel} aria-label={backLabel}>
             <Grid size={18} color={accent} />
           </button>
         ) : (
@@ -251,54 +252,46 @@ export default function AppShell({
     </div>
   )
 
-  // Một màn lỗi thì chỉ vùng nội dung báo lỗi, menu vẫn dùng được; chuyển mục thì vẽ lại.
-  const guarded = <ErrorBoundary resetKey={activeId}>{children}</ErrorBoundary>
-  const inner = maxWidth === 'none' ? guarded : <div style={{ maxWidth, margin: '0 auto' }}>{guarded}</div>
-
   // Biến màu nhấn cho các khối bên trong (tab gạch chân, nút liên kết của bossUi, nút chính) - mỗi phân hệ một màu.
   const accentVars = { '--module-accent': accent, '--module-accent-bg': accentBg, '--module-accent-solid': meta.solid } as React.CSSProperties
 
-  if (!isCompact) {
-    return (
-      <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', ...accentVars }}>
-        {sidebar}
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: 'var(--bg)' }}>
+  const active = findNavItem(groups, activeId)
+  const dot = hasAnyBadge(groups)
+  // Một cây phần tử cho cả máy tính lẫn điện thoại: thu / phóng cửa sổ qua mốc 900 px mà đổi cây thì màn đang mở bị dựng lại, mất hết số đang nhập.
+  return (
+    <div style={{ display: 'flex', height: isCompact ? '100dvh' : '100vh', overflow: 'hidden', ...accentVars }}>
+      {!isCompact && sidebar}
+      <div key="main" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: 'var(--bg)' }}>
+        {isCompact ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, height: 56, padding: '0 6px', background: 'var(--surface)', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
+            <button onClick={() => setDrawerOpen(true)} aria-label="Mở menu" style={{ position: 'relative', padding: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', display: 'flex', cursor: 'pointer' }}>
+              <Menu size={22} />
+              {dot && <span aria-hidden style={{ position: 'absolute', top: 9, right: 9, width: 8, height: 8, borderRadius: '50%', background: 'var(--bg-c62828)' }} />}
+            </button>
+            <div style={{ flex: 1, minWidth: 0, paddingLeft: 2 }}>
+              <div style={{ fontSize: 11, color: accent, fontWeight: 600, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>
+              <div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{active?.label}</div>
+            </div>
+            {helpLink}
+            {bell}
+          </div>
+        ) : (
           <div style={{ height: 52, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8, padding: '0 24px 0 32px', background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>
             <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center' }}>{topSlot}</div>
             {helpLink}
             {bell}
           </div>
-          <div style={{ flex: 1, minWidth: 0, overflow: 'auto', padding: '24px 32px 48px' }}>
-            {inner}
+        )}
+        <div style={{ flex: 1, minWidth: 0, overflow: 'auto', padding: isMobile ? '12px 14px 32px' : isCompact ? '16px 24px 40px' : '24px 32px 48px' }}>
+          {isCompact && topSlot && <div style={{ marginBottom: 12 }}>{topSlot}</div>}
+          <div key="content" style={isCompact || maxWidth === 'none' ? { display: 'contents' } : { maxWidth, margin: '0 auto' }}>
+            {/* Một màn lỗi thì chỉ vùng nội dung báo lỗi, menu vẫn dùng được; chuyển mục thì vẽ lại. */}
+            <ErrorBoundary resetKey={activeId}>{children}</ErrorBoundary>
           </div>
         </div>
       </div>
-    )
-  }
 
-  const active = findNavItem(groups, activeId)
-  const dot = hasAnyBadge(groups)
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden', ...accentVars }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 4, height: 56, padding: '0 6px', background: 'var(--surface)', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
-        <button onClick={() => setDrawerOpen(true)} aria-label="Mở menu" style={{ position: 'relative', padding: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', display: 'flex', cursor: 'pointer' }}>
-          <Menu size={22} />
-          {dot && <span aria-hidden style={{ position: 'absolute', top: 9, right: 9, width: 8, height: 8, borderRadius: '50%', background: 'var(--bg-c62828)' }} />}
-        </button>
-        <div style={{ flex: 1, minWidth: 0, paddingLeft: 2 }}>
-          <div style={{ fontSize: 11, color: accent, fontWeight: 600, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>
-          <div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{active?.label}</div>
-        </div>
-        {helpLink}
-        {bell}
-      </div>
-
-      <div style={{ flex: 1, minWidth: 0, overflow: 'auto', background: 'var(--bg)', padding: isMobile ? '12px 14px 32px' : '16px 24px 40px' }}>
-        {topSlot && <div style={{ marginBottom: 12 }}>{topSlot}</div>}
-        {guarded}
-      </div>
-
-      {drawerOpen && (
+      {isCompact && drawerOpen && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 200, display: 'flex' }}>
           <div onClick={() => setDrawerOpen(false)} className="dna-drawer-backdrop-in" style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.4)' }} />
           <div className="dna-drawer-panel-in" style={{ position: 'relative', height: '100%', boxShadow: '4px 0 20px rgba(0,0,0,.15)' }}>{sidebar}</div>

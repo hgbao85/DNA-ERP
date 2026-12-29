@@ -56,7 +56,7 @@ describe('cây lẻ', () => {
   it('stockPendingHint cây lẻ không ghi chờ mua về', () => {
     const t = stockPendingHint({ lengthMm: 5000, requiredBars: 2, issuedBars: 0, physicalStockQty: 0 }, true)
     expect(t).toContain('trong kho Phôi')
-    expect(t).toContain('tính lại phương án')
+    expect(t).toContain('đổi phương án cắt')
     expect(t).not.toContain('chờ mua về')
   })
   it('lengthGuard phương án chỉ có cây lẻ không ghi chờ mua về', () => {

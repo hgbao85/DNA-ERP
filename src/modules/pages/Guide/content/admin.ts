@@ -166,11 +166,12 @@ export const adminGroup: GuideGroup = {
       purpose: 'Xem số đoạn sắt đã cắt đang nằm ở từng kho Phôi và ghi kiểm kê đoạn thay thủ kho khi cần. Mục này nằm ở menu bên trái của Quản trị, tên "Tồn đoạn kho Phôi".',
       steps: [
         'Mở menu "Tồn đoạn kho Phôi". Ô chọn kho liệt kê mọi kho Phôi đang hoạt động (cả Phú An và Phước An).',
+        'Mục "Cây lẻ" cùng màn: cây sắt khác chiều dài chuẩn. Admin cũng bấm được "Nhập khúc thừa" thay thống kê Phôi.',
         'Đếm thực tế số đoạn của một mã đoạn, bấm "Kiểm kê" ở dòng đó.',
         { text: 'Nhập SỐ ĐẾM ĐƯỢC (không phải số chênh), ghi chú (bắt buộc), xem dòng "Chênh" rồi bấm "Ghi kiểm kê".', critical: true },
         'Nếu số đếm ít hơn phần đang giữ cho lệnh, hộp hiện dòng vàng "Số đếm ít hơn phần đang giữ cho lệnh — Hàn / Sơn sẽ thiếu đoạn (ghi sổ báo vượt)." Đếm lại cho chắc trước khi ghi; vẫn ghi được nếu số đếm đúng.',
         'Xem lại lần kiểm kê: Quản trị > Quản lý kho > chọn kho Phôi > tab "Lịch sử Nhập/Xuất". Dòng kiểm kê ghi phần chênh, đối ứng "Cân đối tồn kho", và dòng "Người sửa: <tên người ghi>" ngay dưới ô Ghi chú.',
-        'Cách đọc ba cột Tồn / Giữ cho lệnh / Dư giống màn của thủ kho Phôi: xem bài "Tồn đoạn & kiểm kê đoạn (kho Phôi)" ở phần Kho.',
+        'Cách đọc ba cột Tồn / Giữ cho lệnh / Dư giống màn của thủ kho Phôi: xem bài "Tồn đoạn, cây lẻ & kiểm kê đoạn (kho Phôi)" ở phần Kho.',
       ],
       result: 'Số đoạn trên phần mềm khớp số đếm thực tế; phần chênh ghi vào Lịch sử kho với đối ứng "Cân đối tồn kho", có tên người ghi. Màn của người khác đang mở tự tải lại số mới.',
       warnings: [
@@ -335,11 +336,33 @@ export const adminGroup: GuideGroup = {
       sourceRefs: ['src/modules/pages/Admin/AttachmentsPage.tsx'],
     },
     {
+      id: 'admin-bang-cat-lay-tu',
+      title: '"Cấu hình hệ thống" — Bảng cắt lấy từ: ERP tự tính hay nhập từ tool',
+      roles: ['admin'],
+      purpose: 'Chọn cách làm bảng cắt sắt cho từng xưởng: ERP tự tính, hoặc thống kê Phôi nhập bảng cắt từ tool.',
+      preconditions: ['Tài khoản Quản trị.'],
+      steps: [
+        'Mở "Cấu hình hệ thống" > tab "Máy cắt", nhóm đầu tiên là "Bảng cắt lấy từ".',
+        'Mỗi xưởng một ô: chọn "ERP tự tính" (như trước) hoặc "Nhập từ tool".',
+        { text: 'Bấm "Lưu thay đổi". Bảng cắt đã duyệt giữ nguyên khi đổi.', critical: true },
+        'Đổi xưởng về "ERP tự tính" mà còn lệnh ghi "Cần nhập lại bảng cắt": vào "Module nghiệp vụ" > Lệnh sản xuất, bấm "Tạo lại" ở lệnh đó để ERP tính lại.',
+      ],
+      result: 'Xưởng "Nhập từ tool": thống kê Phôi của xưởng và Admin có mục "Nhập bảng cắt"; bảng đã lưu nằm ở "Tối ưu cắt sắt" chờ KHSX tạo lệnh. Xưởng "ERP tự tính": QLSX tính ở "Tối ưu cắt sắt" như trước.',
+      warnings: [
+        'MC Laser chỉ có ở Phú An: Phú An đặt "Nhập từ tool" thì QLSX chỉ tính được MC Tự động.',
+        '"Hao hụt tối đa (%)" chỉ dùng cho phương án ERP tự tính. Bảng nhập từ tool chỉ ghi % hao hụt để xem.',
+        'Tab "Đã nhập" của "Nhập bảng cắt" có dòng "Chưa dùng được": bảng đã lưu nhưng lệnh chưa dùng. Bấm "Tạo lại" ở lệnh đó để dùng bảng này; vẫn báo lỗi thì nhờ thống kê Phôi nhập lại.',
+        'Lệnh có phiếu xuất kho đang chờ ký thì chưa đổi được bảng cắt, kể cả bấm "Tạo lại": nhờ thủ kho xác nhận hoặc huỷ phiếu trước.',
+      ],
+      tags: ['bảng cắt lấy từ', 'nhập từ tool', 'ERP tự tính'],
+      sourceRefs: ['src/modules/pages/Admin/SystemConfigPage.tsx', 'src/modules/pages/Admin/systemConfig/MachineTab.tsx'],
+    },
+    {
       id: 'admin-cat-sat-tinh-lai',
       title: '"Module nghiệp vụ" > Cắt sắt — nút "Tính lại" (thao tác thật, không chỉ xem)',
       roles: ['admin'],
       purpose: 'Gọi lại công cụ tính phương án cắt sắt (solver) khi phương án bị lỗi hoặc cần xử lý — hầu hết các tab khác trong "Module nghiệp vụ" chỉ để tra cứu, riêng tab này có thao tác ghi thật.',
-      preconditions: ['Phương án cắt đang ở trạng thái cần xử lý (hiện nút "Tính lại").'],
+      preconditions: ['Xưởng của phương án để "ERP tự tính" (xưởng nhập từ tool thì không có nút này).', 'Phương án cắt đang ở trạng thái cần xử lý (hiện nút "Tính lại").'],
       screenshot: '/guide-screens/admin-cat-sat-tinh-lai.png',
       mock: {
         title: 'Cắt sắt',
@@ -380,7 +403,7 @@ export const adminGroup: GuideGroup = {
       ],
       commonErrors: [
         { issue: '"… đợi một lát rồi bấm … lần nữa"', cause: 'Có người đang duyệt hoặc nhận hàng của đúng lệnh đó.', fix: 'Chờ vài phút rồi bấm lại.' },
-        { issue: '"… vào Cắt sắt bấm Tính lại"', cause: 'Sau khi tính phương án cắt thì định mức đổi, có SKU bị huỷ, hoặc cây lẻ / đoạn tồn đã bị lệnh khác lấy. Lệnh sản xuất vẫn được tạo, chỉ phương án cắt cũ là không duyệt.', fix: 'Sang tab "Cắt sắt", bấm "Tính lại" ở dòng "Cần xử lý" của lệnh đó. Tin nhắc còn SKU chưa có lệnh sản xuất thì bấm "Tạo lại" thêm lần nữa trước.' },
+        { issue: '"… vào Cắt sắt bấm Tính lại"', cause: 'Sau khi tính phương án cắt thì định mức đổi, có SKU bị huỷ, hoặc cây lẻ / đoạn tồn đã bị lệnh khác lấy. Lệnh sản xuất vẫn được tạo, chỉ phương án cắt cũ là không duyệt.', fix: 'Sang tab "Cắt sắt", bấm "Tính lại" ở dòng "Cần xử lý" của lệnh đó. Tin nhắc còn SKU chưa có lệnh sản xuất thì bấm "Tạo lại" thêm lần nữa trước. Xưởng nhập từ tool thì không tính lại ở đây: thống kê Phôi nhập lại ở "Nhập bảng cắt".' },
         { issue: '"… cần quản lý quyết định cách cắt"', cause: 'Đã tính lại nhưng phương án mới vượt ngưỡng hao hụt hoặc có loại sắt không cắt được, nên hệ thống không tự duyệt.', fix: 'Báo quản lý kèm mã lệnh và loại sắt ghi trong câu báo. Bấm "Tính lại" thêm thường vẫn ra kết quả như vậy.' },
       ],
       tags: ['tạo lại', 'đóng nốt dòng mua', 'thiếu dòng mua', 'lệnh đã huỷ', 'phương án cắt chưa duyệt được'],
@@ -512,7 +535,7 @@ export const adminGroup: GuideGroup = {
       result: 'Tránh hoang mang hoặc chủ quan sai khi thao tác các màn này.',
       warnings: [
         'Đừng dựa vào "Nhật ký hoạt động" làm bằng chứng pháp lý/kiểm toán chính thức — nó không đầy đủ và không đồng bộ đa thiết bị.',
-        '"Cấu hình hệ thống": các trường thông tin công ty (tên, địa chỉ, điện thoại, email, mã số thuế, đơn vị tiền tệ) chỉ mang tính hiển thị tham khảo. Ô "Địa chỉ ERP dùng cho tem QR" (nếu còn hiện) không còn cần điền — xem bài riêng. Nhóm "Máy cắt" cũng có tác dụng thật, chia 3 khung: "Theo máy" (máy mặc định MC Laser / MC Tự động và thông số riêng từng máy: lưỡi cắt, tề đầu — MC Tự động mặc định 10 mm —, hệ số bó, số cây cắt tay tối đa, số cỡ đoạn tối đa mỗi kiểu cắt, bảng số cây/bó theo quy cách), "Theo xưởng" (số cỡ đoạn tối đa trên 1 cây, máy cắt bắt buộc) và "Bộ giải và gộp đơn" (cây chuẩn, cây đặt riêng, hao hụt, dư, thời gian giải tối đa, gộp đơn); màn Tối ưu cắt sắt đọc các thông số này. Ô nào nhập sai sẽ báo đỏ ngay dưới ô đó; lời giải thích dài của từng ô bấm "Xem thêm" mới mở. Hao hụt chỉ tính khúc thừa cuối cây (cùi), tề đầu/lưỡi cắt/đoạn dư không tính. Dải cây đặt riêng mặc định 4000–6500 mm, bộ giải dò từ cây chuẩn ra hai phía và lấy chiều dài đầu tiên đạt ngưỡng (gần cây chuẩn nhất). Khối "Số cỡ đoạn tối đa trên 1 cây theo xưởng" (số nguyên 1–10, để trống = không giới hạn riêng): bộ giải giữ cây chuẩn (và chiều dài đang có trong kho) trước, nới số cỡ trước; chỉ khi vẫn không đạt mới dò cây đặt riêng, ghi lý do ở dòng loại sắt; áp khi KHSX chọn xưởng lúc Tính. Khối "Máy cắt bắt buộc theo xưởng" (Không bắt buộc / MC Laser / MC Tự động): xưởng có máy bắt buộc thì mọi lượt tính dùng máy đó, KHSX không đổi được (mặc định Phước An = MC Tự động). Trong thông số MC Tự động, khối "Số cây/bó theo quy cách" (mỗi dòng 1 mã V20 / H13-26 / FI19 và các số cây/bó, dưới mã có chữ giải nghĩa như "Vuông 20", "Hộp 13×26", "Phi 19"; bảng có dữ liệu thì ô "Hệ số bó" chung bị khoá vì không dùng tới, xoá hết bảng = dùng lại "Hệ số bó" chung): quy cách ngoài bảng thì không tính được với MC Tự động (KHSX bấm Tính sẽ được báo, hỏi Sếp số cây/bó rồi thêm vào bảng). Thông số MC Laser có ô "Đoạn cuối tối thiểu" (mặc định 100 mm, 0 = tắt): nhát cắt cuối của máy laze phải ra 1 đoạn dài hơn số này, tính cả cùi - bộ giải chỉ xếp kiểu cắt laze thoả luật này. Ô gộp đơn (trong khung "Bộ giải và gộp đơn") là tối đa bao nhiêu SKU mỗi lệnh gộp (mặc định 2, nghiệp vụ chốt 08/12/2026 là 3) - luật này chặn khi tính và khi tạo lệnh. Ràng buộc mốc cần sắt cách nhau tối đa N ngày đã bỏ hẳn từ 08/12/2026 (thôi chặn từ 24/11), không còn ô cấu hình.',
+        '"Cấu hình hệ thống": các trường thông tin công ty (tên, địa chỉ, điện thoại, email, mã số thuế, đơn vị tiền tệ) chỉ mang tính hiển thị tham khảo. Ô "Địa chỉ ERP dùng cho tem QR" (nếu còn hiện) không còn cần điền — xem bài riêng. Nhóm "Máy cắt" cũng có tác dụng thật, chia 4 nhóm: "Bảng cắt lấy từ" (mỗi xưởng chọn ERP tự tính hay nhập từ tool), "Theo máy" (máy mặc định MC Laser / MC Tự động và thông số riêng từng máy: lưỡi cắt, tề đầu — MC Tự động mặc định 10 mm —, hệ số bó, số cây cắt tay tối đa, số cỡ đoạn tối đa mỗi kiểu cắt, bảng số cây/bó theo quy cách), "Theo xưởng" (số cỡ đoạn tối đa trên 1 cây, máy cắt bắt buộc) và "Bộ giải và gộp đơn" (cây chuẩn, cây đặt riêng, hao hụt, dư, thời gian giải tối đa, gộp đơn); màn Tối ưu cắt sắt đọc các thông số này. Khi mọi xưởng đều nhập từ tool, ba nhóm sau "Bảng cắt lấy từ" thu gọn vào mục "Thông số của phần ERP tự tính", bấm vào để mở. Ô nào nhập sai sẽ báo đỏ ngay dưới ô đó; lời giải thích dài của từng ô bấm "Xem thêm" mới mở. Hao hụt chỉ tính khúc thừa cuối cây (cùi), tề đầu/lưỡi cắt/đoạn dư không tính. Dải cây đặt riêng mặc định 4000–6500 mm, bộ giải dò từ cây chuẩn ra hai phía và lấy chiều dài đầu tiên đạt ngưỡng (gần cây chuẩn nhất). Khối "Số cỡ đoạn tối đa trên 1 cây theo xưởng" (số nguyên 1–10, để trống = không giới hạn riêng): bộ giải giữ cây chuẩn (và chiều dài đang có trong kho) trước, nới số cỡ trước; chỉ khi vẫn không đạt mới dò cây đặt riêng, ghi lý do ở dòng loại sắt; áp khi KHSX chọn xưởng lúc Tính. Khối "Máy cắt bắt buộc theo xưởng" (Không bắt buộc / MC Laser / MC Tự động): xưởng có máy bắt buộc thì mọi lượt tính dùng máy đó, KHSX không đổi được (mặc định Phước An = MC Tự động). Trong thông số MC Tự động, khối "Số cây/bó theo quy cách" (mỗi dòng 1 mã V20 / H13-26 / FI19 và các số cây/bó, dưới mã có chữ giải nghĩa như "Vuông 20", "Hộp 13×26", "Phi 19"; bảng có dữ liệu thì ô "Hệ số bó" chung bị khoá vì không dùng tới, xoá hết bảng = dùng lại "Hệ số bó" chung): quy cách ngoài bảng thì không tính được với MC Tự động (KHSX bấm Tính sẽ được báo, hỏi Sếp số cây/bó rồi thêm vào bảng). Thông số MC Laser có ô "Đoạn cuối tối thiểu" (mặc định 100 mm, 0 = tắt): nhát cắt cuối của máy laze phải ra 1 đoạn dài hơn số này, tính cả cùi - bộ giải chỉ xếp kiểu cắt laze thoả luật này. Ô gộp đơn (trong khung "Bộ giải và gộp đơn") là tối đa bao nhiêu SKU mỗi lệnh gộp (mặc định 2, nghiệp vụ chốt 08/12/2026 là 3) - luật này chặn khi tính và khi tạo lệnh. Ràng buộc mốc cần sắt cách nhau tối đa N ngày đã bỏ hẳn từ 08/12/2026 (thôi chặn từ 24/11), không còn ô cấu hình.',
         '"Cấu hình hệ thống" có tab "Mua hàng & kho" với khối "Đơn vị đếm" (mặc định Cái, Con, Tấm, Thùng, Bộ, Cuộn, Cây, Tờ, Nhãn, Hộp, Lon, Chân, Đôi, Can, Dây, Bình, Hũ, Đoạn, Gói). Nhập các đơn vị cách nhau dấu phẩy rồi bấm "Lưu thay đổi". Vật tư có đơn vị nằm trong danh sách được làm tròn lên số nguyên khi mua, nhận và xuất; kg, lít, mét, mm giữ số lẻ; sắt cây theo cách tính riêng. Mỗi đơn vị tối đa 20 ký tự, tối đa 60 đơn vị; danh sách để trống thì không vật tư nào tự làm tròn. Đổi danh sách có hiệu lực sau chừng nửa phút. Trong Danh mục > Vật tư, ô "Làm tròn khi mua" được ưu tiên hơn danh sách: để trống = theo danh sách đơn vị đếm, chọn "Ép làm tròn LÊN" hoặc "Ép GIỮ số thập phân" để đè lên cho riêng vật tư đó. Gõ đơn vị của vật tư cho đúng chữ (có dấu) như trong danh sách, ví dụ "Cái" chứ không phải "Cai".',
         '"Kiểm tra dữ liệu" có "Bản đồ luồng" các bước (Định mức, Đơn hàng, Cắt sắt, Sếp duyệt, Mua hàng, Tồn kho... đến Đóng gói, giao) ngay trên danh sách. Bấm vào một ga (hoặc một chip ở dòng "Cần gọi") để mở bảng chi tiết: bước nhận từ đâu và chuyển tới đâu, xu hướng 7 ngày, từng phép kiểm kèm số dòng. Bấm "Lọc … phép kiểm bên dưới" trong bảng để chỉ xem các phép kiểm của bước đó; bấm "Bỏ lọc" để xem đủ. Nút "Toàn màn hình" phóng bản đồ ra cả màn hình (bấm Esc để đóng bảng chi tiết, Esc lần nữa để thu nhỏ); bản đồ dùng được cả trên điện thoại.',
         'Màu từng ga trên bản đồ: Đỏ = có lỗi mức Cao; Vàng = có lỗi mức Trung bình / Thấp hoặc phép kiểm bị lỗi khi chạy; Xanh = đã kiểm ở lượt gần nhất, không thấy lỗi; Xám = chưa có phép kiểm, phép kiểm chưa chạy hoặc số liệu cũ (lỡ một lượt kiểm). Xám KHÔNG có nghĩa là ổn. Dòng mới phát sinh không đổi màu ga. Tàu chạy trên đường ray là luồng đang được giám sát (đường chấm = bước chưa giám sát); nút "Chuyển động: bật / tắt" ở thanh dưới tắt các hiệu ứng chạy (tàu, sóng, tia quét), máy đang bật "giảm chuyển động" thì luôn tắt.',

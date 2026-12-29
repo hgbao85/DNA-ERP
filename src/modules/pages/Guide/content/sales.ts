@@ -133,7 +133,7 @@ export const salesGroup: GuideGroup = {
       warnings: ['Đây là xoá cứng (hard delete), không phải chuyển vào thùng rác — không có chức năng khôi phục.'],
       commonErrors: [
         { issue: 'Nút "Xoá đơn hàng" bị mờ/khoá, có tooltip giải thích', cause: 'Đơn đã được KHSX gộp vào Phiếu sản xuất (nhà máy có thể đang sản xuất theo đơn này), hoặc đã giao hàng một phần cho một dòng SKU.', fix: 'Không xoá được nữa trong các trường hợp này — liên hệ KHSX/Admin nếu thực sự cần xử lý.' },
-        { issue: 'Nút "Xoá đơn hàng" bị mờ, tooltip ghi đơn có dòng đang nằm trong lượt tính phương án cắt chưa dùng', cause: 'KHSX đã bấm tính phương án cắt sắt gộp có dòng của đơn này, lượt tính chưa dùng để tạo lệnh.', fix: 'Nhờ KHSX vào màn "Tối ưu cắt sắt" xoá lượt tính đó, rồi xoá đơn. Lượt tính cũ đã bị thay bằng lượt "Tính lại" thì không còn cản nữa.' },
+        { issue: 'Nút "Xoá đơn hàng" bị mờ, tooltip ghi đơn có dòng đang nằm trong lượt tính phương án cắt chưa dùng', cause: 'KHSX đã bấm tính phương án cắt sắt gộp có dòng của đơn này, lượt tính chưa dùng để tạo lệnh.', fix: 'Nhờ KHSX vào màn "Tối ưu cắt sắt" xoá lượt tính đó, rồi xoá đơn. Lượt tính cũ đã bị thay bằng lượt "Tính lại" thì không còn cản nữa. Tooltip ghi "bảng cắt đã nhập" (xưởng nhập từ tool) thì nhờ thống kê Phôi xoá bảng đó ở "Nhập bảng cắt" > "Đã nhập".' },
         { issue: 'Báo "... đang được dùng ở chứng từ khác - không xoá được"', cause: 'Vừa có người gộp đơn vào phiếu sản xuất hoặc tính phương án cắt cho đơn này.', fix: 'Không xoá được đơn này; xem đơn đã gộp vào phiếu sản xuất hoặc phương án cắt nào rồi xử lý ở đó trước.' },
       ],
       tags: ['xoá đơn hàng', 'delete order'],

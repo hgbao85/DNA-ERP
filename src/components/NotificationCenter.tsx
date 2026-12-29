@@ -13,6 +13,7 @@
  * điều hướng xuyên suốt props của 7 tầng *App.tsx).
  */
 import { emitNotificationNavigate } from '../hooks/useCloseNavOnNotification'
+import { runGuarded } from '../utils/leaveGuard'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { Bell, X, CheckCheck, Info, CheckCircle2, AlertTriangle, AlertCircle } from 'lucide-react'
@@ -181,10 +182,7 @@ export default function NotificationCenter({ size = 16, color, buttonStyle }: No
   const detailUrl = detail ? resolveNotificationUrl(detail, user) : null
   const goToScreen = () => {
     setDetail(null)
-    if (detailUrl) {
-      emitNotificationNavigate()
-      router.push(detailUrl)
-    }
+    if (detailUrl) runGuarded(() => { emitNotificationNavigate(); router.push(detailUrl) })
   }
   const resolveDetail = async () => {
     if (!detail) return
@@ -200,7 +198,7 @@ export default function NotificationCenter({ size = 16, color, buttonStyle }: No
     setOpen(false)
     const params = new URLSearchParams(searchParams.toString())
     params.set('notif', 'all')
-    router.push(`${pathname}?${params.toString()}`)
+    runGuarded(() => router.push(`${pathname}?${params.toString()}`))
   }
 
   const tabBtn = (id: NotificationTab, label: string, count?: number) => (

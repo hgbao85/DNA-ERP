@@ -17,7 +17,8 @@ import { buttonStyle } from '../../../../components/ui/Button'
 import { buildCuttingGuideTable, exportCuttingGuideExcel, printCuttingGuide } from '../../../../utils/cuttingGuide'
 import PrintExportButton from '../../../../components/PrintExportButton'
 import { PatternMachineCell } from '../../ProductionPlan/CuttingSolvePanel'
-import { fmtBundles, fmtBundleSummary, isSplitLaserRow, isSplitLine, linesMachine, machineLabel } from '../../../../utils/cutMachine'
+import { importedMachineMode } from '../../ProductionPlan/cutSourceRules'
+import { fmtBundles, fmtBundleSummary, isSplitLaserRow, isSplitLine, linesMachine, machineLabel, machineModeLabel } from '../../../../utils/cutMachine'
 import { fmtBars, fmtMm, fmtNum, fmtPct } from '../../../../utils/numberFormat'
 import { stockLengthBreakdown } from '../../../../utils/stockLengthBreakdown'
 import {
@@ -181,7 +182,9 @@ export default function CuttingProposalsPage() {
   }
 
   // Dòng khả thi chưa ghi máy = phương án cũ = MC Laser (quy tắc chung ở cutMachine.ts).
-  const detailMachine = machineLabel(linesMachine(detail?.lines))
+  const detailMachine = detail?.source === 'IMPORT'
+    ? machineModeLabel(importedMachineMode(detail.lines))
+    : machineLabel(linesMachine(detail?.lines))
   // Chi tiết có nhãn máy từng kiểu cắt (MC Tự động / MC Laser theo loại cây): "Máy cắt: MC Laser" bên cạnh dễ bị hiểu là máy thứ hai
   // -> ghi là máy dùng để TÍNH (13/11/2026).
   const detailHasPatternMachines = detail?.lines?.some((l) => l.patterns?.some((pt) => (pt.machineGroups?.length ?? 0) > 0)) ?? false
@@ -189,7 +192,9 @@ export default function CuttingProposalsPage() {
   const renderBadge = (p: CuttingProposal) => {
     if (p.displayStatus === 'CALCULATING') return <CalculatingBadge requestedAt={p.requestedAt} />
     const s = DISPLAY_LABELS[p.displayStatus as Exclude<CuttingProposalDisplayStatus, 'SUPERSEDED'>]
-    return <span style={{ ...badge, background: s.bg, color: s.color }}>{s.label}</span>
+    // Bảng nhập từ tool không so ngưỡng hao nên không có gì để ghi "Đạt".
+    const label = p.source === 'IMPORT' && p.displayStatus === 'OK' ? 'Đã nhập' : s.label
+    return <span style={{ ...badge, background: s.bg, color: s.color }}>{label}</span>
   }
   const reasonOf = (p: CuttingProposal) => (p.displayStatus === 'NEEDS_ACTION' ? p.displayReason : null)
   const renderStatus = (p: CuttingProposal) => (
@@ -199,7 +204,8 @@ export default function CuttingProposalsPage() {
     </div>
   )
 
-  const retryBtn = (p: CuttingProposal) => (
+  // Xưởng của phương án nhập bảng cắt từ tool thì ERP không tính lại được (BE trả 409).
+  const retryBtn = (p: CuttingProposal) => p.cutSource !== 'IMPORT' && (
     <button
       onClick={() => setRetryTarget(p)}
       style={buttonStyle('secondary', 'sm')}
@@ -222,7 +228,7 @@ export default function CuttingProposalsPage() {
       </div>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 12, color: 'var(--text3)', marginBottom: 'var(--space-4)' }}>
         <Info size={13} style={{ flexShrink: 0, marginTop: 1 }} />
-        Phase 7 (cắt sắt) chưa có màn nghiệp vụ riêng — &quot;Tính lại&quot; tạm thời đặt ở đây (chỉ dùng khi cần xử lý).
+        Xem lại mọi phương án cắt. Phương án &quot;Cần xử lý&quot; thì bấm &quot;Tính lại&quot;.
       </div>
 
       <div style={{ marginBottom: 'var(--space-4)' }}>
@@ -323,7 +329,7 @@ export default function CuttingProposalsPage() {
                 {detail && (
                   <div style={{ fontSize: 12, color: 'var(--text3)' }}>
                     {detail.salesOrderCode ?? '—'} — {detail.mfgProductCode}
-                    {detailMachine && <span> · {detailHasPatternMachines ? `Tính theo thông số ${detailMachine}` : `Máy cắt: ${detailMachine}`}</span>}
+                    {detailMachine && <span> · {detail.source === 'IMPORT' ? `Bảng cắt nhập từ tool · ${detailMachine}` : detailHasPatternMachines ? `Tính theo thông số ${detailMachine}` : `Máy cắt: ${detailMachine}`}</span>}
                     {/* Tổng thời gian giải THẬT cộng dồn mọi loại sắt (2026-09-22) - mức tổng quan
                         "ở ngoài", tách bạch với thời gian riêng từng dòng hiện trong bảng bên dưới. */}
                     {detail.totalSolveSeconds != null && (
@@ -333,14 +339,7 @@ export default function CuttingProposalsPage() {
                 )}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                {detail?.displayStatus === 'NEEDS_ACTION' && (
-                  <button
-                    onClick={() => setRetryTarget(detail)}
-                    style={buttonStyle('secondary', 'sm')}
-                  >
-                    Tính lại
-                  </button>
-                )}
+                {detail?.displayStatus === 'NEEDS_ACTION' && retryBtn(detail)}
                 <button
                   onClick={() => { setDetailId(null); setDetail(null) }}
                   aria-label="Đóng"

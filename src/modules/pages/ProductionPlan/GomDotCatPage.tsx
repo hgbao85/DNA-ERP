@@ -72,6 +72,9 @@ import FixOptionsPanel from './gomDotCat/FixOptionsPanel'
 import { outlineBtn } from './gomDotCat/gomDotCatStyles'
 import { MachineParamsBody, MachineParamsButton } from './gomDotCat/MachineParams'
 import RecheckBanner from './gomDotCat/RecheckBanner'
+import type { CutSources } from './cutSourceRules'
+import { useCutSources } from './useCutSources'
+import LoadingState from '../../../components/LoadingState'
 import SettingsPanel from './gomDotCat/SettingsPanel'
 import { tabBtn } from '../../../styles/buttons'
 import { BOSS_ACCENT, BossPageHeader, NoteList } from '../Boss/bossUi'
@@ -203,11 +206,19 @@ interface Props {
   mode?: 'qlsx' | 'khsx' | 'view'
 }
 
-export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: recheckProp, readOnly: readOnlyProp = false, mode: modeProp }: Props) {
+/** Biết xưởng nào nhập bảng cắt từ tool (29/12/2026) rồi mới dựng màn: tab, máy cắt và lời gọi tính đều theo đó. */
+export default function GomDotCatPage(props: Props) {
+  const sources = useCutSources()
+  return sources ? <CutPage {...props} sources={sources} /> : <LoadingState />
+}
+
+function CutPage({ onDone, onRecheckChanged, recheck: recheckProp, readOnly: readOnlyProp = false, mode: modeProp, sources }: Props & { sources: CutSources }) {
   const mode = modeProp ?? (readOnlyProp ? 'view' : 'qlsx')
+  // Mọi xưởng nhập bảng cắt từ tool thì ERP không tính cho ai: không tải bảng SKU, chỉ còn danh sách phương án.
+  const { anySolver, anyImport, laserImport } = sources
   // readOnly = Giám đốc (không chọn gì); canCalc = QLSX (cài đặt, ô số bộ, nút Tính, tính lại / xoá / huỷ lượt).
   const readOnly = mode === 'view'
-  const canCalc = mode === 'qlsx'
+  const canCalc = mode === 'qlsx' && anySolver
   const [data, setData] = useState<CuttingBatchCandidateList | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -228,7 +239,8 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   // 2 tab: "Chọn và tính" (việc thường ngày) | "Kết quả đã tính" (theo dõi + tạo lệnh). Tách đôi để
   // KHSX không phải cuộn qua bảng SKU + khối chế độ cắt mới thấy kết quả solver.
   // KHSX chỉ làm việc ở tab phương án (luồng mới 08/12/2026: không còn chọn xưởng cho SKU trước khi tính).
-  const [tab, setTab] = useState<'choose' | 'results'>(mode === 'khsx' ? 'results' : 'choose')
+  const onlyResults = mode === 'khsx' || !anySolver
+  const [tab, setTab] = useState<'choose' | 'results'>(onlyResults ? 'results' : 'choose')
   const [expandedSolveId, setExpandedSolveId] = useState<string | null>(null)
   const openedOnce = useRef(false)
   // "Hao hụt sắt mặc định tối đa (%)": mức chung của công ty, KHSX chỉ ĐỌC (2026-09-30, theo yêu cầu: ô này khoá;
@@ -241,7 +253,10 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   // Máy cắt KHSX chọn cho ĐÚNG đợt sắp tính. null = theo mặc định của hệ thống (Admin > Cấu hình hệ thống > Máy cắt).
   // Đứng độc lập với chế độ cắt ở trên: hai chế độ "Bình thường" / "Chấp nhận hao hụt cao hơn" áp cho cả hai máy.
   // Luồng mới 08/12/2026 (Quản lý): QLSX ưu tiên MC Tự động cho cả 2 xưởng; trường hợp đặc biệt mới chọn MC Laser.
-  const [machine, setMachine] = useState<SolverMachine | null>(mode === 'qlsx' ? 'tu_dong' : null)
+  const [pickedMachine, setPickedMachine] = useState<SolverMachine | null>(mode === 'qlsx' ? 'tu_dong' : null)
+  // Xưởng có máy laze nhập từ tool thì ERP chỉ tính MC Tự động. Suy ra ở đây để máy lấy lại từ phương án Laser cũ ("Tính lại") hay máy
+  // mặc định của hệ thống cũng không gửi đi được.
+  const machine: SolverMachine | null = laserImport ? 'tu_dong' : pickedMachine
   // Xưởng cơ khí KHSX chọn cho đợt sắp tính (13/11/2026) - BẮT BUỘC, không tự chọn sẵn. '' = chưa chọn.
   const [workshops, setWorkshops] = useState<Workshop[]>([])
   // Luồng mới 08/12/2026: QLSX không chọn xưởng. Máy MC Laser (hoặc "theo mặc định" mà mặc định là Laser) = Xưởng Phú An (xưởng duy
@@ -328,6 +343,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
   // Danh sách lệnh đổi xưởng chờ kiểm lại do ProductionPlanApp nạp (dùng chung với số đỏ ở menu) - khỏi gọi trùng.
   const recheck = recheckProp ?? []
   const load = useCallback(() => {
+    if (!anySolver) return
     const seq = ++loadSeq.current
     setLoading(true)
     setDeepVerifying(false)
@@ -374,7 +390,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
       })
       .catch((e) => { if (seq === loadSeq.current) setError(errMsg(e, 'Không tải được danh sách SKU')) })
       .finally(() => { if (seq === loadSeq.current) setLoading(false) })
-  }, [stockLengths, usedMachine, canCalc])
+  }, [stockLengths, usedMachine, canCalc, anySolver])
 
   // Gõ chiều dài tới đâu tải lại tới đó, nhưng CHỜ 400ms: không debounce thì gõ "5850" bắn 4
   // request, và request của "5" (số vô lý) có thể về sau cùng rồi ghi đè kết quả đúng.
@@ -462,6 +478,13 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
       .catch((e) => setError(errMsg(e, 'Không tải được tiến độ tính phương án cắt')))
   }, [])
   useEffect(() => { loadSolves() }, [loadSolves])
+
+  /** Nút "Tải lại": lấy cả danh sách phương án, vì bảng nhập từ tool do thống kê Phôi đưa vào lúc màn đang mở. */
+  const reload = () => {
+    setError(null)
+    load()
+    loadSolves()
+  }
 
   /** Xoá 1 lượt tính khỏi "Kết quả đã tính" (thử nhiều lần thì danh sách tràn lan). Lỗi (vd đang tính) hiện ngay trong hộp xác nhận. */
   const handleDiscard = (solve: CuttingBatchSolve) => {
@@ -670,7 +693,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
     // mà KHSX chỉ muốn đổi chế độ thì không được vô tình đổi cả máy. Các loại sắt khác máy nhau (không nên xảy ra) thì dùng máy KHSX đã chọn.
     const usedMachines = new Set((solve.lines ?? []).map((l) => l.machine).filter((m): m is SolverMachine => !!m))
     // Lượt có xưởng (Phú An - MC Laser) mà dòng cắt lẫn 2 máy thì giữ MC Laser để tính lại vẫn cho Phú An.
-    setMachine(usedMachines.size === 1 ? [...usedMachines][0] : (o?.solverMachine ?? (o?.workshopId ? 'laser' : null)))
+    setPickedMachine(usedMachines.size === 1 ? [...usedMachines][0] : (o?.solverMachine ?? (o?.workshopId ? 'laser' : null)))
     // Điền lại ĐÚNG chế độ lượt đó đã dùng để KHSX chỉ việc đổi rồi Tính lại.
     setOverrideTouched(false)
     if (o?.solverMaxWastePctOverride != null) {
@@ -924,8 +947,9 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
       workshops={workshops}
       workshopId={workshopId}
       laserWorkshopName={laserWorkshop?.name ?? (machineChoice && machineChoice !== 'tu_dong' ? 'Xưởng Phú An' : null)}
+      laserImport={laserImport}
       selectedWorkshop={selectedWorkshop} workshopMaxSizes={workshopMaxSizes} selectedCount={selected.size}
-      usedMachine={machine} forcedMachine={null} defaultMachine={defaults?.solverMachine} onMachine={setMachine}
+      usedMachine={machine} forcedMachine={null} defaultMachine={defaults?.solverMachine} onMachine={setPickedMachine}
       maxWastePct={defaults?.solverMaxWastePercentage}
       modeText={cutMode === 'ACCEPT_OVER' ? 'Chấp nhận hao hụt cao hơn' : 'Bình thường'}
       modeOpen={showOverride} onToggleMode={() => setOverrideOpen((v) => !v)} overrideNeeded={overrideNeeded}
@@ -961,7 +985,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
       <BossPageHeader
         title="Tối ưu cắt sắt"
         actions={(
-          <button onClick={load} style={buttonStyle('secondary', 'md')}>
+          <button onClick={reload} style={buttonStyle('secondary', 'md')}>
             <RefreshCw size={14} /> Tải lại
           </button>
         )}
@@ -972,15 +996,20 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
             <NoteList items={readOnly
               ? [
                 'Giám đốc chỉ xem.',
-                'Xem kết quả đã tính ở tab "Kết quả đã tính"; không tính lại được.',
+                ...(anySolver ? ['Xem kết quả đã tính ở tab "Kết quả đã tính"; không tính lại được.'] : []),
               ]
               : mode === 'khsx'
               ? [
-                'Phương án QLSX tính xong hiện ở đây.',
-                <><b>Phương án MC Tự động</b>: chọn xưởng, phần mềm tính lại theo xưởng đó rồi tạo lệnh.</>,
-                <><b>Phương án MC Laser</b>: làm ở Xưởng Phú An, tạo lệnh luôn.</>,
-                'Chưa ổn thì trả lại QLSX.',
+                ...(anySolver ? [
+                  'Phương án QLSX tính xong hiện ở đây.',
+                  <><b>Phương án MC Tự động</b>: chọn xưởng, phần mềm tính lại theo xưởng đó rồi tạo lệnh.</>,
+                  <><b>Phương án MC Laser</b>: làm ở Xưởng Phú An, tạo lệnh luôn.</>,
+                ] : []),
+                ...(anyImport ? ['Bảng cắt thống kê Phôi nhập từ tool nằm cùng danh sách, tạo lệnh như phương án thường.'] : []),
+                anyImport ? 'Chưa ổn thì bấm Trả lại, ghi lý do.' : 'Chưa ổn thì trả lại QLSX.',
               ]
+              : !anySolver
+              ? ['Thống kê Phôi nhập bảng cắt từ tool, KHSX tạo lệnh sản xuất.']
               : [
                 'Chọn các SKU muốn cắt chung một đợt để bớt số cây sắt phải mua.',
                 <>Chỉ gồm SKU <b title="Sếp duyệt rồi thì đã chốt phương án cắt riêng, không gộp được nữa.">Sếp chưa duyệt</b>.</>,
@@ -991,23 +1020,24 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
       {/* Lệnh đổi xưởng - KHSX kiểm lại phương án cắt (luồng mới 08/12/2026: trả về KHSX như trước gói 1). */}
       {mode === 'khsx' && <RecheckBanner items={recheck} isMobile={isMobile} ask={ask} onChanged={onRecheckChanged} />}
       {/* 2 tab. Số trên tab kết quả = lượt đang có; chấm xanh = có lượt đã tính xong dùng được để tạo lệnh. */}
-      {/* Tab cấp 1 dạng gạch chân (cùng dáng UnderlineTabs của màn Giám đốc) nhưng vẫn là nút <button> (e2e tìm theo vai trò nút). */}
-      <div style={{ display: 'flex', columnGap: 4, margin: '14px 0 16px', borderBottom: '1px solid var(--border)', overflowX: 'auto' }}>
+      {/* Tab cấp 1 dạng gạch chân (cùng dáng UnderlineTabs của màn Giám đốc) nhưng vẫn là nút <button> (e2e tìm theo vai trò nút).
+          Đường kẻ đáy vẽ bằng bóng inset như UnderlineTabs: viền + tab lấn 1 px làm hiện thanh cuộn dọc thừa. */}
+      <div style={{ display: 'flex', columnGap: 4, margin: '14px 0 16px', boxShadow: 'inset 0 -1px 0 var(--border)', overflowX: 'auto' }}>
         {([
-          ...(mode === 'khsx' ? [] : [{ key: 'choose', label: 'Chọn và tính' }] as const),
-          { key: 'results', label: mode === 'khsx' ? 'Phương án chờ tạo lệnh' : 'Kết quả đã tính' },
+          ...(onlyResults ? [] : [{ key: 'choose', label: 'Chọn và tính' }] as const),
+          { key: 'results', label: onlyResults ? 'Phương án chờ tạo lệnh' : 'Kết quả đã tính' },
         ] as const).map((t) => {
           const active = tab === t.key
           const count = t.key === 'results' ? solves.length : 0
           // (30/11/2026) Trước đây "4 · xong" khi chỉ 1 lượt xong, 3 lượt còn đang tính - xem resultsTabBadge.
           const tabBadge = resultsTabBadge(solves)
-          // KHSX chỉ có 1 mục: hiện như tiêu đề khối (không phải nút) để không ai tưởng còn tab khác (B-22).
-          const Tag = mode === 'khsx' ? 'div' : 'button'
+          // Chỉ có 1 mục: hiện như tiêu đề khối (không phải nút) để không ai tưởng còn tab khác (B-22).
+          const Tag = onlyResults ? 'div' : 'button'
           return (
             <Tag
               key={t.key}
-              {...(mode === 'khsx' ? {} : { onClick: () => setTab(t.key as 'choose' | 'results') })}
-              style={{ ...tabBtn(active, BOSS_ACCENT), gap: 8, minHeight: 44, padding: '0 14px', fontSize: 14, fontWeight: active ? 650 : 500, color: active ? 'var(--text)' : 'var(--text2)', ...(mode === 'khsx' ? { cursor: 'default', borderBottom: '2px solid transparent' } : {}) }}
+              {...(onlyResults ? {} : { onClick: () => setTab(t.key as 'choose' | 'results') })}
+              style={{ ...tabBtn(active, BOSS_ACCENT), marginBottom: 0, gap: 8, minHeight: 44, padding: '0 14px', fontSize: 14, fontWeight: active ? 650 : 500, color: active ? 'var(--text)' : 'var(--text2)', ...(onlyResults ? { cursor: 'default', borderBottom: '2px solid transparent' } : {}) }}
             >
               {t.label}
               {t.key === 'results' && count > 0 && (
@@ -1298,6 +1328,7 @@ export default function GomDotCatPage({ onDone, onRecheckChanged, recheck: reche
           workshops={workshops}
           readOnly={readOnly}
           mode={mode}
+          sources={sources}
           onReturn={async (sv, reason) => {
             await returnCuttingBatchSolve(sv.id, reason)
             loadSolves()

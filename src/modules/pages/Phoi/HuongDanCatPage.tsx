@@ -34,6 +34,7 @@ import { fmtBundles, isSplitLaserRow, isSplitLine } from '../../../utils/cutMach
 import { fmtBars, fmtMm, fmtNum, fmtPct } from '../../../utils/numberFormat'
 import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { PatternMachineCell } from '../ProductionPlan/CuttingSolvePanel'
+import { pinNotes } from '../ProductionPlan/cutSourceRules'
 import LoadingState from '../../../components/LoadingState'
 import LoadErrorState from '../../../components/LoadErrorState'
 import { BossPageHeader } from '../Boss/bossUi'
@@ -225,7 +226,7 @@ function PiCuttingGuide({ pi, onBack }: { pi: PiOption; onBack: () => void }) {
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {lines.map(l => <MaterialGuide key={l.materialId} poNumber={detail!.poNumber} line={l} laserAllowed={laserAllowed} outputs={outputs} stepLines={stepLines} />)}
+          {lines.map(l => <MaterialGuide key={l.materialId} poNumber={detail!.poNumber} line={l} laserAllowed={laserAllowed} outputs={outputs} stepLines={stepLines} notes={pinNotes(detail?.importPins, l.materialId)} />)}
           <PhoiPiecesBlock pieces={pieces} />
         </div>
       )}
@@ -233,11 +234,13 @@ function PiCuttingGuide({ pi, onBack }: { pi: PiOption; onBack: () => void }) {
   )
 }
 
-function MaterialGuide({ poNumber, line, laserAllowed, outputs, stepLines }: {
+function MaterialGuide({ poNumber, line, laserAllowed, outputs, stepLines, notes }: {
   poNumber: string; line: CuttingProposalLine; laserAllowed: boolean
   /** Số sản lượng theo (loại sắt, cỡ đoạn); null = chưa có (BE cũ / thiếu quyền) thì bảng không có 4 cột mới. */
   outputs: Map<string, SegmentOutput> | null
   stepLines: Map<string, StepLine[]>
+  /** Đoạn chốt trong file nhập mà ERP không theo dõi. */
+  notes: string[]
 }) {
   const { columns, columnLabels, rows } = buildCuttingGuideTable(line)
   const pieces = buildPieceSummary(line)
@@ -268,6 +271,7 @@ function MaterialGuide({ poNumber, line, laserAllowed, outputs, stepLines }: {
           {machineText && (
             <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 2 }}>Máy cắt: <b>{machineText}</b></div>
           )}
+          {notes.map((t) => <div key={t} style={{ fontSize: 12, color: 'var(--text2)', marginTop: 2 }}>{t}</div>)}
           {/* Cỡ đặt riêng (auto_scan mở lại 2026-08-26) - PHẢI nổi bật, không để thợ/Mua hàng
               tưởng nhầm đây là cây chuẩn 6000mm vẫn hay đặt. */}
           {line.lengthSource === 'scan' && (

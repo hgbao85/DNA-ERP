@@ -7,6 +7,10 @@
 > **Đã triển khai 2026-08-14** (cùng ngày) — mục 4 (bước 1-5) đã code xong, xem "Kết quả triển
 > khai" ở cuối file. Phần 5 (chưa quyết) vẫn còn nguyên, chưa làm.
 
+> **Cập nhật 29/12/2026:** màn Kho phôi bỏ mục "Đoạn thừa (chờ xử lý)" vì chưa bao giờ có số (không loại sắt nào được khai đoạn
+> `cutLengthMm = 0`). Thay bằng mục **"Cây lẻ"**: cây sắt khác chiều dài chuẩn, gồm khúc thừa xưởng giữ lại, thống kê Phôi nhập tay
+> (`POST /phoi-offcuts`). Quyết định #3, #7, bước 1, bước 4 (ý "Đoạn thừa") và mục 5 dưới đây chỉ còn để tra lại.
+
 ## 1. Vấn đề đang giải quyết
 
 [KhoPhoiPage.tsx](../src/modules/pages/Phoi/KhoPhoiPage.tsx) (mục sidebar "Kho phôi", dưới "Lịch sử

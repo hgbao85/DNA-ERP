@@ -137,7 +137,7 @@ export function groupHint(
   group: Pick<CuttingPatternMachineGroup, 'machineClass' | 'punchedSegments'>, laserAllowed: boolean, splitLaser = false,
 ): string | null {
   if (laserAllowed && group.machineClass === 'LASER' && splitLaser && (group.punchedSegments ?? []).length === 0) {
-    return 'Cắt MC Laser cả kiểu: kiểu có đoạn phải dập, quá 5 cỡ đoạn, hoặc phần lẻ vượt giới hạn cắt tay của MC Tự động'
+    return 'Cắt MC Laser cả kiểu, không chia bó cho MC Tự động'
   }
   if (laserAllowed) return group.machineClass === 'LASER' ? 'Có đoạn dập lỗ ô van: không cắt máy tự động' : null;
   return (group.punchedSegments ?? []).length > 0 ? 'Xưởng không có laze: lỗ công nhân làm tay' : null;

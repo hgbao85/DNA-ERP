@@ -10,7 +10,7 @@ export const errBorder = (err: string | undefined): CSSProperties | null => (err
 
 export const labelStyle: CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text2)', marginBottom: 4 }
 export const errorStyle: CSSProperties = { color: 'var(--fg-c62828)', fontSize: 12, marginTop: 4 }
-export const helpStyle: CSSProperties = { fontSize: 11, color: 'var(--text3)', marginTop: 4, lineHeight: 1.5 }
+export const helpStyle: CSSProperties = { fontSize: 11, color: 'var(--text2)', marginTop: 4, lineHeight: 1.5 }
 export const fullRow: CSSProperties = { gridColumn: '1 / -1' }
 export const colGap4: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }
 export const sectionDivider: CSSProperties = { borderTop: '1px solid var(--border)', paddingTop: 'var(--space-4)' }

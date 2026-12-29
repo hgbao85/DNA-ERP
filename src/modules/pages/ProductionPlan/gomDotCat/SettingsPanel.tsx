@@ -27,6 +27,8 @@ export interface SettingsPanelProps {
   workshopId: string
   /** Luồng mới 08/12/2026: QLSX không chọn xưởng. MC Laser = tên Xưởng Phú An (tự gắn); null = MC Tự động, KHSX chọn xưởng sau. */
   laserWorkshopName: string | null
+  /** Tên xưởng có máy laze khi xưởng đó nhập bảng cắt từ tool (CutSources.laserImport): khoá MC Laser, kèm 1 dòng lý do. */
+  laserImport: string | null
   selectedWorkshop: Workshop | null
   /** Luật số cỡ đoạn/cây của xưởng đang chọn (nếu có). */
   workshopMaxSizes: number | undefined
@@ -76,6 +78,7 @@ function StatusLines({ p }: { p: Props }) {
   const ws = p.selectedWorkshop
   return (
     <>
+      {p.laserImport && <div style={statusLine(amber)}>{p.laserImport} nhập bảng cắt từ tool nên ở đây chỉ tính {MACHINE_LABEL.tu_dong}.</div>}
       <div style={statusLine('var(--text2)')}>
         {p.laserWorkshopName
           ? <>MC Laser chỉ có ở <b>{p.laserWorkshopName}</b> - phương án tính cho xưởng này, KHSX không phải chọn xưởng.</>
@@ -127,7 +130,7 @@ function HelpBox() {
 
 export default function SettingsPanel({ panelRef, ...p }: SettingsPanelProps) {
   const machine: MachineFieldProps = {
-    value: p.usedMachine, locked: p.forcedMachine != null, onChange: p.onMachine, help: HELP_MACHINE,
+    value: p.usedMachine, locked: p.forcedMachine != null, laserLocked: p.laserImport != null, onChange: p.onMachine, help: HELP_MACHINE,
     defaultLabel: p.defaultMachine ? MACHINE_LABEL[p.defaultMachine] : null,
   }
   const mode: ModeFieldProps = { modeText: p.modeText, open: p.modeOpen, onToggle: p.onToggleMode, highlight: p.overrideNeeded }

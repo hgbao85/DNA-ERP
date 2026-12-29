@@ -41,6 +41,10 @@ import StageDailyPage from '../Floor/StageDailyPage'
 import PieceSyncView from './PieceSyncView'
 import StatsEntryPage from '../StatsEntry/StatsEntryPage'
 import { canUseStatsEntry } from '../StatsEntry/statsEntryModel'
+import CutImportPage from '../CutImport/CutImportPage'
+import { useCutImportStatus } from '../CutImport/useCutImportStatus'
+import { runGuarded } from '../../../utils/leaveGuard'
+import { loadCutSources } from '../ProductionPlan/useCutSources'
 import { floorTabForUrl, qlsxTabForUrl, teamViewForUrl } from '../Floor/qlsxUi'
 import { pickAllowedTab } from './pickAllowedTab'
 
@@ -53,7 +57,7 @@ type TabId =
   | 'materials' | 'warehouses' | 'setup'
   | 'kcs-phoi' | 'kcs-han' | 'kcs-son' | 'kcs-go' | 'loi-kcs-phoi'
   | 'san-luong-xuong' | 'so-bao-vuot-doan' | 'xem-cac-to' | 'sat-sku-huy' | 'tien-do-theo-ngay' | 'dong-bo-phoi-han' | 'nhap-san-luong'
-  | 'toi-uu-cat-sat'
+  | 'toi-uu-cat-sat' | 'nhap-bang-cat'
 
 const TAB_VALUES: TabId[] = [
   'lenh-sx', 'ke-hoach', 'phoi-xac-nhan-nhan-sat', 'phoi-lenh-sx', 'phoi-huong-dan-cat', 'phoi-dinh-muc-manh', 'phoi-kho-phoi',
@@ -61,7 +65,7 @@ const TAB_VALUES: TabId[] = [
   'weaving-points', 'sku-list',
   'materials', 'warehouses', 'setup',
   'kcs-phoi', 'kcs-han', 'kcs-son', 'kcs-go', 'loi-kcs-phoi', 'san-luong-xuong', 'so-bao-vuot-doan', 'xem-cac-to', 'sat-sku-huy', 'tien-do-theo-ngay',
-  'dong-bo-phoi-han', 'nhap-san-luong', 'toi-uu-cat-sat',
+  'dong-bo-phoi-han', 'nhap-san-luong', 'toi-uu-cat-sat', 'nhap-bang-cat',
 ]
 const isTabId = (v: string | null): v is TabId => !!v && (TAB_VALUES as string[]).includes(v)
 
@@ -109,6 +113,7 @@ const SPEC_ICON = {
 // Mục cùng nhóm đứng liền nhau trong thứ tự cũ của từng vai nên không đổi chỗ mục nào.
 const NAV_GROUP: Record<string, { key: string; label: string }> = {
   'nhap-san-luong': { key: 'nhap', label: 'Nhập liệu' },
+  'nhap-bang-cat': { key: 'nhap', label: 'Nhập liệu' },
   'lenh-sx': { key: 'dieu-hanh', label: 'Điều hành' },
   'ke-hoach': { key: 'dieu-hanh', label: 'Điều hành' },
   'toi-uu-cat-sat': { key: 'dieu-hanh', label: 'Điều hành' },
@@ -158,6 +163,8 @@ export default function MfgApp({ onBack }: MfgAppProps) {
   const canSeeWarehouses = isDirector || isWarehouse || isProdMgr
   // Gói 2 (08/12/2026): tài khoản có statsStages nhập sản lượng thay công nhân - mục riêng trong phân hệ sẵn có của họ.
   const canStatsEntry = canUseStatsEntry(user)
+  // 26/12/2026: "Nhập bảng cắt" - chỉ có khi có xưởng nhập từ tool và tài khoản được nhập.
+  const cutImport = useCutImportStatus()
 
   // Readable if-else chain thay cho ternary lồng 6 cấp
   let initialTab: TabId = 'lenh-sx'
@@ -216,6 +223,7 @@ export default function MfgApp({ onBack }: MfgAppProps) {
   const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
     // 10/12/2026: "Nhập sản lượng" đứng ĐẦU menu của tài khoản được giao (việc dùng hằng ngày); tab mặc định không đổi.
     ...(canStatsEntry ? [{ id: 'nhap-san-luong' as TabId, label: 'Nhập sản lượng', icon: <PencilLine size={16} /> }] : []),
+    ...(cutImport.show ? [{ id: 'nhap-bang-cat' as TabId, label: 'Nhập bảng cắt', icon: <Scissors size={16} /> }] : []),
     // 'pi-list' (PIListPage) đã bị gỡ; màn thay thế là LenhSXPage ở tab 'lenh-sx' (nhánh render dưới đã cho isDirector).
     ...(isDirector ? [{ id: 'lenh-sx' as TabId, label: 'Lệnh sản xuất mới', icon: <ClipboardList size={16} /> }] : []),
     ...(isDirector ? [{ id: 'ke-hoach' as TabId, label: 'Kế hoạch SX', icon: <CalendarClock size={16} /> }] : []),
@@ -268,9 +276,14 @@ export default function MfgApp({ onBack }: MfgAppProps) {
   useEffect(() => { void refreshWorkQueue() }, [tab, refreshWorkQueue])
   // Gói 1: số đỏ màn tính chuyển từ KHSX sang QLSX - nhóm SKU gộp được để đạt ngưỡng. (Lệnh đổi xưởng chờ kiểm lại: luồng mới
   // 08/12/2026 trả về KHSX, xem ProductionPlanApp.)
-  const { data: cutSuggestions } = useFetch(() => (isProdMgr ? getCuttingBatchSuggestions() : Promise.resolve([])), [isProdMgr])
+  // Mọi xưởng nhập bảng cắt từ tool thì ERP không gợi ý gộp đợt (BE trả 409), khỏi hỏi.
+  const { data: cutSuggestions } = useFetch(
+    async () => (isProdMgr && (await loadCutSources()).anySolver ? getCuttingBatchSuggestions() : []),
+    [isProdMgr],
+  )
   const cutBadge = (cutSuggestions ?? []).filter((s) => s.outcome === 'FIXED_BY_MERGE').length
   const badgeByTab: Partial<Record<TabId, number>> = {
+    'nhap-bang-cat': cutImport.badge,
     'lenh-sx': workQueue.qlsxProductionQueue,
     'toi-uu-cat-sat': isProdMgr ? cutBadge : undefined,
     'ke-hoach': isProdMgr ? workQueue.qlsxAwaitingFinish : undefined,
@@ -313,9 +326,10 @@ export default function MfgApp({ onBack }: MfgAppProps) {
     g.items.push({ id: n.id, label: n.label, icon: n.icon, badge: n.badge, title: n.title })
   }
   const activeId = tab === 'setup' ? `setup:${setupSubTab}` : tab
-  const onSelect = (id: string) => {
+  const goMenu = (id: string) => {
     if (id.startsWith('setup:')) { selectMenuTab('setup'); setSetupSubTab(id.slice('setup:'.length) as SetupSubTab) } else selectMenuTab(id as TabId)
   }
+  const onSelect = (id: string) => { if (id === activeId) goMenu(id); else runGuarded(() => goMenu(id)) }
 
   // ── Main content ───────────────────────────────────────────────────────
   const content = (
@@ -350,6 +364,7 @@ export default function MfgApp({ onBack }: MfgAppProps) {
         {tab === 'materials' && canSeeWarehouses && <MfgAllMaterialsPage />}
         {tab === 'warehouses' && canSeeWarehouses && <MfgWarehousesPage />}
         {tab === 'nhap-san-luong' && canStatsEntry && <StatsEntryPage />}
+        {tab === 'nhap-bang-cat' && cutImport.show && <CutImportPage onOpenStock={isPhoi ? () => setTab('phoi-kho-phoi') : undefined} />}
         {tab === 'setup' && user?.mfgRole === 'SPEC_STEEL' && setupSubTab === 'vat-tu' && <MaterialYieldRecipesPage canManageActive={false} />}
         {tab === 'setup' && user?.mfgRole === 'SPEC_STEEL' && setupSubTab !== 'vat-tu' && <SpecSteelPage subTab={setupSubTab as 'dinh-muc' | 'catalog'} />}
         {tab === 'setup' && user?.mfgRole === 'SPEC_ACCESSORY' && <SpecDetailQuotaPage subTab={setupSubTab as 'dinh-muc' | 'catalog'} onSubTabChange={setSetupSubTab} />}
@@ -366,7 +381,7 @@ export default function MfgApp({ onBack }: MfgAppProps) {
       groups={groups}
       activeId={activeId}
       onSelect={onSelect}
-      onBack={onBack}
+      onBack={onBack && (() => runGuarded(onBack))}
       roleLabel={roleLabel}
       topSlot={(isPhoi || isHan || isSon || isKcs) ? <FloorStoppedBanner /> : undefined}
       maxWidth={1600}

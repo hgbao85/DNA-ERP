@@ -6,7 +6,7 @@
  */
 import type { MaterialChoice } from '../types/sku';
 import { http } from './core/http';
-import type { MachineMode, SolverMachine } from '../types/admin';
+import type { CutPlanSource, MachineMode, SolverMachine } from '../types/admin';
 import type { CuttingBundleSummary, CuttingPatternMachineGroup, PatternBundles } from './cutting-proposals-api';
 
 /**
@@ -354,8 +354,8 @@ export interface CuttingSolveLine {
   /** Ngưỡng đã áp khi tính (đã gồm đặc cách của đợt). */
   maxWastePctThreshold: number | null;
   overThreshold: boolean | null;
-  /** Mức hao hụt MẶC ĐỊNH của công ty lúc xem (khác `maxWastePctThreshold` - có thể là trần 100% của chế độ đơn gấp). */
-  normalWastePctThreshold?: number;
+  /** Mức hao hụt MẶC ĐỊNH của công ty lúc xem (khác `maxWastePctThreshold` - có thể là trần 100% của chế độ đơn gấp). null = bảng nhập từ tool, không so ngưỡng. */
+  normalWastePctThreshold?: number | null;
   /** Hao hụt thật đã VƯỢT mức mặc định (chỉ lọt vì chế độ "Chấp nhận hao hụt cao hơn"). */
   usedWasteOverride?: boolean;
   timedOut: boolean | null;
@@ -390,6 +390,16 @@ export interface CuttingBatchSolve {
   /** Có khi đang tính: các loại sắt SẼ được giải. */
   pendingMaterials?: { materialId: string; materialCode: string; materialName: string }[] | null;
   solverOptions?: SolverOverrideInput | null;
+  /** IMPORT = bảng cắt nhập từ tool (không phải ERP tính). */
+  source?: CutPlanSource;
+  /** Xưởng của lượt tính HIỆN lấy bảng cắt từ đâu (Cấu hình hệ thống); chưa có xưởng thì theo `source`. */
+  cutSource?: CutPlanSource;
+  importedByName?: string | null;
+  importFileNames?: string[];
+  /** Đoạn chốt trong file mà ERP không theo dõi. */
+  importPins?: { materialId: string; cutLengthMm: number; count: number }[];
+  /** Bảng nhập cắt thừa bao nhiêu đoạn so với định mức. */
+  importExtraSegments?: number;
   /** Chỉ có ở lượt DRAFT: đã đủ điều kiện tạo lệnh sản xuất chưa, hoặc vì sao chưa. */
   invoiceReadiness?: { ready: boolean; reason: string | null; warning?: string | null } | null;
 }

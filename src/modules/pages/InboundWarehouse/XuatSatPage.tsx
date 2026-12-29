@@ -39,6 +39,8 @@ import { BossPageHeader } from '../Boss/bossUi'
 import { useRealtimeRefetch } from '../../../realtime/hooks'
 import LenhCode from '../../../components/LenhCode'
 import SatTraVeChoXacNhan from './SatTraVeChoXacNhan'
+import { getProductionInvoice } from '../../../services/production-invoices-api'
+import { CutReimportNotice } from '../ProductionPlan/CutReimportNotice'
 
 const ACCENT = 'var(--module-accent, var(--blue))'
 
@@ -118,6 +120,13 @@ export default function XuatSatPage({ embedded = false }: { embedded?: boolean }
       return true
     },
   })
+  // Lệnh đang chờ nhập lại bảng cắt: số cây của kế hoạch sắp đổi. Gắn kèm PI như planData; đọc lỗi thì không hiện gì.
+  const { data: markData, refetch: refetchMark } = useFetch(
+    () => (selPiId ? getProductionInvoice(selPiId).then(pi => ({ piId: selPiId, cutReimport: pi.cutReimport })) : Promise.resolve(null)),
+    [selPiId],
+  )
+  useRealtimeRefetch(['production-invoices', 'cutting-proposals'], () => { void refetchMark() })
+  const cutReimport = selPiId && markData?.piId === selPiId ? markData.cutReimport : null
   // Chiều dài cây mặc định — ưu tiên đúng chiều dài phương án cắt sắt đã chốt cho vật tư này
   // (item.bestStockLengthMm, nay lấy thẳng từ CuttingProposalLine, xem steel-issues-api.ts). Từ 01/12/2026 ô chiều dài
   // khoá theo phương án (chỉ nhập tay với phương án cũ chưa ghi chiều dài). Fallback 6000mm (chuẩn duy nhất đang dùng) khi
@@ -232,12 +241,18 @@ export default function XuatSatPage({ embedded = false }: { embedded?: boolean }
           </div>
         </div>
 
+        {cutReimport && (
+          <div style={{ marginBottom: 12 }}>
+            <CutReimportNotice cutReimport={cutReimport} next={plan.length > 0 ? 'Số cây bên dưới theo bảng cắt cũ, sắp đổi. Nên chờ bảng mới rồi mới xuất.' : undefined} />
+          </div>
+        )}
+
         {planError ? (
           <div style={{ ...emptyBox, color: 'var(--fg-dc2626)' }}>Lỗi tải kế hoạch xuất sắt: {planError}</div>
         ) : !planReady ? <LoadingState /> : plan.length === 0 ? (
           <div style={emptyBox}>
-            Chưa có phương án cắt sắt đã duyệt cho lệnh này — báo KHSX tính/duyệt phương án trước khi
-            xuất được.
+            Lệnh này chưa có phương án cắt dùng được nên chưa xuất sắt được — báo Admin. Xưởng nhập
+            bảng cắt từ tool thì nhờ thống kê Phôi nhập lại.
           </div>
         ) : (
           <div style={{ ...tableWrap, ...tableScrollBox }}>
@@ -319,7 +334,7 @@ export default function XuatSatPage({ embedded = false }: { embedded?: boolean }
                             {hasPlanLengths(item) ? (
                               // 01/12/2026: chiều dài cây khoá theo phương án cắt đã duyệt, chỉ chọn trong các chiều dài của phương án.
                               <select
-                                title={`Phương án cắt đã duyệt dùng cây ${planLengthsText(item)}. Không đổi chiều dài; muốn dùng cây khác, báo người lập kế hoạch tính lại phương án.`}
+                                title={`Phương án cắt đã duyệt dùng cây ${planLengthsText(item)}. Không đổi chiều dài; muốn dùng cây khác, báo người lập kế hoạch đổi phương án cắt.`}
                                 value={effectiveBarLen(item, barLen[key], suggested)}
                                 disabled={(item.lengths?.length ?? 0) <= 1}
                                 onChange={e => setBarLen(p => ({ ...p, [key]: e.target.value }))}

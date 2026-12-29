@@ -27,6 +27,8 @@ import {
 } from '../../../utils/cutMachine'
 import { fmtBars, fmtMm, fmtNum, fmtPercent } from '../../../utils/numberFormat'
 import { stockLengthBreakdown } from '../../../utils/stockLengthBreakdown'
+import { fmtDateTime } from '../../../utils/dateFormat'
+import { canRecalcPlan, importedMachineMode, pinNotes, redoByImport, reworkWorkshops, type CutSources, type ImportPin } from './cutSourceRules'
 
 const TH: React.CSSProperties = {
   textAlign: 'left', fontSize: 12, fontWeight: 600,
@@ -125,7 +127,7 @@ function StatusBadge({ solve }: { solve: CuttingBatchSolve }) {
   }
   return (
     <span style={{ ...base, background: 'var(--bg-e8f5e9)', color: 'var(--fg-166534)' }}>
-      <Check size={12} /> Đã tính xong
+      <Check size={12} /> {solve.source === 'IMPORT' ? 'Chờ tạo lệnh' : 'Đã tính xong'}
     </span>
   )
 }
@@ -198,7 +200,9 @@ export function PatternMachineCell({ groups, laserAllowed, splitLaser = false }:
  * (2) cách cắt từng cây - mỗi kiểu là các đoạn trên một cây và số cây cắt theo kiểu đó. Cho KHSX hiểu VÌ SAO ra
  * ngần ấy cây trước khi tạo lệnh sản xuất.
  */
-function LineDetail({ line, laserAllowed }: { line: SolveLineLike; laserAllowed: boolean }) {
+function LineDetail({ line, laserAllowed, noRecompute, imported, importPins }: {
+  line: SolveLineLike; laserAllowed: boolean; noRecompute?: boolean; imported?: boolean; importPins?: ImportPin[]
+}) {
   const sizes = [...(line.pieceSummary ?? [])].sort((a, b) => b.size - a.size)
   const patterns = [...(line.patterns ?? [])].sort((a, b) => b.barCount - a.barCount || a.patternIndex - b.patternIndex)
   const sub: React.CSSProperties = { fontSize: 12, fontWeight: 700, color: 'var(--text2)', margin: '2px 0 6px' }
@@ -210,10 +214,11 @@ function LineDetail({ line, laserAllowed }: { line: SolveLineLike; laserAllowed:
   // CS2 (20/11/2026): có cây lẻ kho Phôi thì ghi dài cây của từng kiểu cắt.
   const hasLen = stockLengthBreakdown(line).some((e) => e.leftover)
   if (sizes.length === 0 && patterns.length === 0) {
-    return <div style={{ fontSize: 12.5, color: 'var(--text3)' }}>Phương án này chưa lưu chi tiết các đoạn cắt. Bấm “Tính lại” để có.</div>
+    return <div style={{ fontSize: 12.5, color: 'var(--text3)' }}>Phương án này chưa lưu chi tiết các đoạn cắt.{noRecompute ? '' : ' Bấm “Tính lại” để có.'}</div>
   }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {pinNotes(importPins, line.materialId).map((t) => <div key={t} style={{ fontSize: 12.5, color: 'var(--text2)' }}>{t}</div>)}
       {sizes.length > 0 && (
         <div>
           <div style={sub}>Các đoạn cần cắt</div>
@@ -235,8 +240,9 @@ function LineDetail({ line, laserAllowed }: { line: SolveLineLike; laserAllowed:
                     <td style={NUM}>{p.demand}</td>
                     <td style={NUM}>
                       {p.produced}
-                      {p.produced > p.demand && (
-                        <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--text3)' }} title="Dư ra khi cắt cho vừa cây">dư {p.produced - p.demand}</span>
+                      {p.produced > p.demand && (imported
+                        ? <b style={{ marginLeft: 6, fontSize: 12, color: 'var(--amber)' }}>thừa {fmtNum(p.produced - p.demand)}</b>
+                        : <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--text3)' }} title="Dư ra khi cắt cho vừa cây">dư {p.produced - p.demand}</span>
                       )}
                     </td>
                   </tr>
@@ -300,7 +306,7 @@ function LineDetail({ line, laserAllowed }: { line: SolveLineLike; laserAllowed:
 /** Bảng kết quả theo từng loại sắt: số cây mua, chiều dài cây, hao hụt, đạt/vượt/không cắt được.
  *  Màn hẹp (< 640 px, isMobile): mỗi loại sắt là một THẺ (13/11/2026) - bảng 6 cột phải vuốt ngang mới thấy số. */
 export function SolveLinesTable({
-  lines, totalBarsAll, wastePercentage, totalSolveSeconds, isMobile, machineContext,
+  lines, totalBarsAll, wastePercentage, totalSolveSeconds, isMobile, machineContext, noRecompute, imported, importPins,
 }: {
   lines: SolveLineLike[]
   totalBarsAll: number | null
@@ -309,6 +315,12 @@ export function SolveLinesTable({
   isMobile: boolean
   /** Xưởng của phương án (chỉ chi tiết phương án có); thiếu = coi như laze dùng được. laserAllowed=false -> nhóm laze ghi "MC Tự động · lỗ làm tay". */
   machineContext?: CuttingMachineContext | null
+  /** Bảng nhập, hoặc xưởng của phương án đang nhập từ tool: không nhắc "Tính lại". */
+  noRecompute?: boolean
+  /** Bảng nhập từ tool: không so ngưỡng hao (29/12/2026), chỉ ghi số hao; cắt thừa đoạn là bất thường nên phải nổi lên (bộ giải thì dư vài đoạn là chuyện thường). */
+  imported?: boolean
+  /** Đoạn chốt trong file nhập mà ERP không theo dõi. */
+  importPins?: ImportPin[]
 }) {
   // Loại sắt đang mở chi tiết (bấm vào dòng để mở/đóng).
   const [openMaterial, setOpenMaterial] = useState<string | null>(null)
@@ -369,7 +381,7 @@ export function SolveLinesTable({
     ) : '—'
   )
   // Mọi dòng cùng 1 ngưỡng thì ghi ngưỡng 1 lần ở đầu cột "Hao hụt" (bảng), không lặp ở từng ô.
-  const thresholdOf = (l: SolveLineLike) => l.normalWastePctThreshold ?? l.maxWastePctThreshold
+  const thresholdOf = (l: SolveLineLike) => (imported ? null : l.normalWastePctThreshold ?? l.maxWastePctThreshold)
   const headThreshold = lines.length > 0 && lines.every((l) => thresholdOf(l) != null && thresholdOf(l) === thresholdOf(lines[0])) ? thresholdOf(lines[0]) : null
   const wasteCell = (l: SolveLineLike, inline = false) => (
     <>
@@ -380,11 +392,16 @@ export function SolveLinesTable({
         : headThreshold == null && <div style={{ fontSize: 11, color: 'var(--text2)' }}>ngưỡng {fmtNum(thresholdOf(l))}%</div>)}
     </>
   )
+  /** Số đoạn bảng nhập cắt thừa so với định mức. */
+  const extraOf = (l: SolveLineLike) => (l.pieceSummary ?? []).reduce((t, p) => t + Math.max(0, p.produced - p.demand), 0)
+  const extraText = (l: SolveLineLike) => (extraOf(l) > 0 ? <b style={{ fontWeight: 600, color: 'var(--amber)' }}>Thừa {fmtNum(extraOf(l))} đoạn</b> : null)
+  /** Bảng nhập không có gì để kết luận: cột cuối chỉ ghi đoạn thừa, không loại sắt nào thừa thì bỏ cột. */
+  const hasResultCol = !imported || lines.some((l) => extraOf(l) > 0)
   /** Lý do + nới số cỡ + nhãn máy: nằm dưới tên loại sắt. */
   const notes = (l: SolveLineLike) => (
     <>
       {l.displayReason && (
-        <div style={{ fontSize: 11.5, color: 'var(--text3)', marginTop: 3, maxWidth: 420 }}>{l.displayReason}</div>
+        <div style={{ fontSize: 11.5, color: 'var(--text2)', marginTop: 3, maxWidth: 420 }}>{l.displayReason}</div>
       )}
       {/* Nới số cỡ đoạn/cây so với luật xưởng (13/11/2026): cảnh báo nhẹ, không phải lỗi. */}
       {l.sizesRelaxNote && (
@@ -401,7 +418,7 @@ export function SolveLinesTable({
     return (
       <span style={{ display: 'inline-flex', flexDirection: 'column', minWidth: 0 }} title={l.materialCode}>
         <b style={{ overflowWrap: 'anywhere' }}>{main}</b>
-        {main !== l.materialCode && <span style={{ fontSize: 11.5, fontWeight: 400, color: 'var(--text3)' }}>{l.materialCode}</span>}
+        {main !== l.materialCode && <span style={{ fontSize: 11.5, fontWeight: 400, color: 'var(--text2)' }}>{l.materialCode}</span>}
       </span>
     )
   }
@@ -442,13 +459,15 @@ export function SolveLinesTable({
               {notes(l)}
               <div style={sub}>
                 <span aria-label="Chiều dài cây">{lengthCell(l)}</span>
-                {' · hao '}
+                {' · hao hụt '}
                 <span aria-label="Hao hụt">{wasteCell(l, true)}</span>
               </div>
-              <div style={{ fontSize: 12, marginTop: 4, color: showResult ? undefined : 'var(--text2)' }} aria-label="Kết quả">{lineResult(l)}</div>
+              {imported
+                ? extraText(l) && <div style={{ fontSize: 12, marginTop: 4 }}>{extraText(l)}</div>
+                : <div style={{ fontSize: 12, marginTop: 4, color: showResult ? undefined : 'var(--text2)' }} aria-label="Kết quả">{lineResult(l)}</div>}
               {open && hasDetail && (
                 <div style={{ marginTop: 8 }} onClick={(e) => e.stopPropagation()}>
-                  <LineDetail line={l} laserAllowed={laserAllowed} />
+                  <LineDetail line={l} laserAllowed={laserAllowed} noRecompute={noRecompute} imported={imported} importPins={importPins} />
                 </div>
               )}
             </div>
@@ -473,7 +492,7 @@ export function SolveLinesTable({
             <th style={{ ...TH, textAlign: 'right' }}>Số cây mua</th>
             <th style={TH}>Chiều dài cây</th>
             <th style={{ ...TH, textAlign: 'right' }}>Hao hụt{headThreshold != null && <span style={{ fontWeight: 400 }}> (ngưỡng {fmtNum(headThreshold)}%)</span>}</th>
-            <th style={TH}>Kết quả</th>
+            {hasResultCol && <th style={TH}>{imported ? 'Đoạn thừa' : 'Kết quả'}</th>}
           </tr>
         </thead>
         <tbody>
@@ -495,12 +514,12 @@ export function SolveLinesTable({
               <td style={NUM}>{barsCell(l)}</td>
               <td style={TD}>{lengthCell(l)}</td>
               <td style={NUM}>{wasteCell(l)}</td>
-              <td style={TD}>{lineResult(l)}</td>
+              {hasResultCol && <td style={TD}>{imported ? (extraText(l) ?? '—') : lineResult(l)}</td>}
             </tr>
             {open && hasDetail && (
               <tr>
-                <td colSpan={5} style={{ ...TD, background: 'var(--surface2)', padding: '12px 14px' }}>
-                  <LineDetail line={l} laserAllowed={laserAllowed} />
+                <td colSpan={hasResultCol ? 5 : 4} style={{ ...TD, background: 'var(--surface2)', padding: '12px 14px' }}>
+                  <LineDetail line={l} laserAllowed={laserAllowed} noRecompute={noRecompute} imported={imported} importPins={importPins} />
                 </td>
               </tr>
             )}
@@ -522,7 +541,7 @@ export function SolveLinesTable({
               <td style={{ ...NUM, fontWeight: 700 }}>
                 {wastePercentage != null ? `${fmtPercent(wastePercentage)}%` : '—'}
               </td>
-              <td style={{ ...TD, fontSize: 11.5, color: 'var(--text3)' }}>{totalText}</td>
+              {hasResultCol && <td style={{ ...TD, fontSize: 11.5, color: 'var(--text3)' }}>{totalText}</td>}
             </tr>
           </tfoot>
         )}
@@ -562,10 +581,13 @@ interface Props {
   onReturn?: (solve: CuttingBatchSolve, reason: string) => Promise<void>
   /** Luồng mới 08/12/2026: KHSX chọn xưởng cho phương án chưa có xưởng (MC Tự động) - phần mềm tính lại theo xưởng đó. */
   onRework?: (solve: CuttingBatchSolve, workshopId: string) => Promise<void>
+  /** Xưởng nào nhập bảng cắt từ tool (29/12/2026). Thẻ ERP tính và thẻ nhập nằm chung nên chữ, nút xét theo `source` / `cutSource` của TỪNG thẻ. */
+  sources: CutSources
 }
 
 /** Máy cắt đã dùng cho lượt tính: ưu tiên máy BE ghi trên từng loại sắt (đã quy đổi theo mặc định), rồi tới máy KHSX chọn. */
 export function solveMachine(s: CuttingBatchSolve): MachineMode | null {
+  if (s.source === 'IMPORT') return importedMachineMode(s.lines)
   // Chế độ 2 máy (01/12/2026): chỉ lượt này mới ghi laserBars trong tóm tắt bó (kể cả 0).
   if ((s.lines ?? []).some((l) => l.bundleSummary?.laserBars !== undefined)) return 'laser_tu_dong'
   // Dòng khả thi chưa ghi máy = phương án cũ = MC Laser (quy tắc chung ở utils/cutMachine.ts).
@@ -625,8 +647,9 @@ function summaryText(s: CuttingBatchSolve, workshops: { id: string; name: string
  */
 export default function CuttingSolvePanel({
   solves, expandedId, onToggle, creating, onCreateInvoice, onRecalc, onDiscard, onCancel, onGoChoose, isMobile, workshops, readOnly: readOnlyProp = false,
-  mode: modeProp, onReturn, onRework,
+  mode: modeProp, onReturn, onRework, sources,
 }: Props) {
+  const { anySolver, anyImport } = sources
   const mode = modeProp ?? (readOnlyProp ? 'view' : 'qlsx')
   // readOnly = không có nút của người TÍNH (tính lại / xoá / huỷ / quay lại chỉnh) - KHSX và Giám đốc.
   const readOnly = mode !== 'qlsx'
@@ -670,7 +693,9 @@ export default function CuttingSolvePanel({
   if (solves.length === 0) {
     return (
       <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '24px 16px', textAlign: 'center', fontSize: 13, color: 'var(--text2)' }}>
-        {mode === 'khsx' ? 'Chưa có phương án nào QLSX đã tính. QLSX tính xong thì phương án hiện ở đây để chọn xưởng và tạo lệnh sản xuất.' : readOnly ? 'Chưa có lượt tính nào.' : (<>
+        {!anySolver ? 'Chưa có bảng cắt nào chờ. Thống kê Phôi nhập ở Nhập bảng cắt.' : mode === 'khsx' ? (anyImport
+          ? 'Chưa có phương án nào. QLSX tính xong hoặc thống kê Phôi nhập bảng cắt thì phương án hiện ở đây để tạo lệnh sản xuất.'
+          : 'Chưa có phương án nào QLSX đã tính. QLSX tính xong thì phương án hiện ở đây để chọn xưởng và tạo lệnh sản xuất.') : readOnly ? 'Chưa có lượt tính nào.' : (<>
           Chưa có lượt tính nào. Sang tab{' '}
           <button onClick={onGoChoose} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--fg-e65100)', fontWeight: 600, fontSize: 13 }}>
             Chọn và tính
@@ -691,6 +716,18 @@ export default function CuttingSolvePanel({
         // QLSX/Sếp sẽ thấy để KHSX không bất ngờ.
         const warning = ready ? (s.invoiceReadiness?.warning ?? null) : null
         const skuCount = (s.items ?? []).length
+        const imported = s.source === 'IMPORT'
+        const rework = reworkWorkshops(workshops ?? [], sources, s.totalBarsAll === 0)
+        // Trả lại thì ai làm tiếp: theo nơi xưởng của thẻ HIỆN lấy bảng cắt, không theo cách thẻ này đã làm.
+        const toStats = redoByImport(s, sources)
+        const canRecalc = !readOnly && canRecalcPlan(s, sources)
+        const returnTarget = toStats ? 'thống kê Phôi' : 'QLSX'
+        const returnHint = toStats
+          ? 'Phương án chưa ổn? Trả lại để thống kê Phôi nhập bảng cắt mới.'
+          : 'Phương án chưa ổn (hao cao, sai máy, sai chiều dài cây)? Trả lại để QLSX tính lại.'
+        const approveHint = imported
+          ? 'Sếp sẽ duyệt đúng bảng cắt này.'
+          : 'Sếp sẽ duyệt đúng phương án này — bộ giải không chạy lại sau khi duyệt.'
         const showReturn = canCreate && !!onReturn && (s.status === 'DRAFT' || s.status === 'FAILED') && s.displayStatus !== 'CALCULATING'
         const showCreate = ready && canCreate && !!s.solverOptions?.workshopId
         // Cả 2 dải cùng hiện và không đang nhập lý do trả lại -> gộp 1 hàng chân thẻ.
@@ -729,6 +766,7 @@ export default function CuttingSolvePanel({
               {/* Mã đơn: 2 đơn cùng SKU cho ra 2 thẻ trùng tên SKU - thiếu dòng này KHSX không biết thẻ nào của đơn nào. */}
               {solveOrderCodes(s) && <span style={{ fontSize: 11.5, color: 'var(--text2)' }}>đơn {solveOrderCodes(s)}</span>}
               <span style={{ fontSize: 12.5, color: 'var(--text2)' }}>{summaryText(s, workshops ?? [])}</span>
+              {!!s.importExtraSegments && <b style={{ fontSize: 12.5, color: 'var(--amber)' }}>thừa {fmtNum(s.importExtraSegments)} đoạn</b>}
               <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                 <StatusBadge solve={s} />
                 {open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
@@ -737,7 +775,17 @@ export default function CuttingSolvePanel({
 
             {open && (
               <div style={{ borderTop: '1px solid var(--border)' }}>
-                {s.displayStatus !== 'CALCULATING' && (
+                {imported && (
+                  <div style={{ padding: '9px 14px', borderBottom: '1px solid var(--border)', background: 'var(--surface2)', fontSize: 12, color: 'var(--text2)', overflowWrap: 'anywhere' }}>
+                    <div>
+                      <b>Nhập từ tool</b>
+                      {s.importedByName ? <> · {s.importedByName}</> : null}
+                      {' · '}{fmtDateTime(s.completedAt ?? s.requestedAt)}
+                    </div>
+                    {(s.importFileNames?.length ?? 0) > 0 && <div style={{ marginTop: 3 }}>File: {s.importFileNames!.join(', ')}</div>}
+                  </div>
+                )}
+                {!imported && s.displayStatus !== 'CALCULATING' && (
                   <div style={{ padding: '9px 14px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', borderBottom: '1px solid var(--border)', background: 'var(--surface2)' }}>
                     {/* flex-basis 260px: nếu để flex:1 + minWidth:0 thì ở điện thoại chữ bị ép thành cột 19px, 2 nút không xuống dòng. */}
                     <span style={{ fontSize: 12, color: 'var(--text2)', flex: '1 1 260px', minWidth: 0 }}>
@@ -752,7 +800,7 @@ export default function CuttingSolvePanel({
                         )
                       })}
                     </span>
-                    {!readOnly && <button
+                    {canRecalc && <button
                       onClick={() => onRecalc(s)}
                       style={buttonStyle('secondary', isMobile ? 'lg' : 'sm')}
                     >
@@ -792,13 +840,13 @@ export default function CuttingSolvePanel({
                 {/* (30/11/2026) Đã huỷ: 1 dòng xám thay hộp đỏ "Solver lỗi". */}
                 {s.displayStatus === 'CANCELLED' && (
                   <div style={{ padding: '11px 14px', fontSize: 12.5, color: 'var(--text2)' }}>
-                    Đã huỷ lượt tính{s.completedAt ? ` lúc ${fmtShortTime(s.completedAt)}` : ''}.{readOnly ? '' : ' Muốn có kết quả thì bấm “Tính lại với chế độ khác” hoặc tính lại ở tab “Chọn và tính”.'}
+                    Đã huỷ lượt tính{s.completedAt ? ` lúc ${fmtShortTime(s.completedAt)}` : ''}.{canRecalc ? ' Muốn có kết quả thì bấm “Tính lại với chế độ khác” hoặc tính lại ở tab “Chọn và tính”.' : ''}
                   </div>
                 )}
 
                 {s.status === 'FAILED' && s.displayStatus !== 'CALCULATING' && s.displayStatus !== 'CANCELLED' && (
                   <div style={{ margin: '11px 14px', background: 'var(--bg-fee2e2)', border: '1px solid var(--fg-fca5a5)', color: 'var(--fg-991b1b)', borderRadius: 'var(--radius)', padding: '9px 12px', fontSize: 12.5 }}>
-                    Solver lỗi: {s.errorMessage ?? 'không rõ nguyên nhân'}.{readOnly ? ' QLSX tính lại.' : ' Quay lại tab “Chọn và tính” để tính lại.'}
+                    Solver lỗi: {s.errorMessage ?? 'không rõ nguyên nhân'}.{toStats ? '' : readOnly ? ' QLSX tính lại.' : ' Quay lại tab “Chọn và tính” để tính lại.'}
                   </div>
                 )}
 
@@ -809,6 +857,9 @@ export default function CuttingSolvePanel({
                     wastePercentage={s.wastePercentage}
                     totalSolveSeconds={s.totalSolveSeconds}
                     isMobile={isMobile}
+                    noRecompute={imported || toStats}
+                    imported={imported}
+                    importPins={s.importPins}
                   />
                 )}
 
@@ -817,7 +868,7 @@ export default function CuttingSolvePanel({
                     <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
                     <span>
                       <b>Chưa tạo được lệnh sản xuất:</b> {reason}{' '}
-                      {!readOnly && <button onClick={onGoChoose} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--fg-e65100)', fontWeight: 600, fontSize: 12.5 }}>
+                      {canRecalc && <button onClick={onGoChoose} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--fg-e65100)', fontWeight: 600, fontSize: 12.5 }}>
                         Quay lại chỉnh
                       </button>}
                     </span>
@@ -834,9 +885,13 @@ export default function CuttingSolvePanel({
                 {/* Gói 1: QLSX tính xong thì KHSX tạo lệnh - QLSX chỉ thấy trạng thái. */}
                 {ready && mode === 'qlsx' && (
                   <div style={{ padding: '11px 14px', borderTop: '1px solid var(--border)', fontSize: 12.5, color: 'var(--text2)' }}>
-                    {s.solverOptions?.workshopId
+                    {imported
+                      ? 'Chờ KHSX tạo lệnh sản xuất từ bảng cắt này. KHSX thấy chưa ổn sẽ “Trả lại” kèm lý do.'
+                      : s.solverOptions?.workshopId
                       ? 'Chờ KHSX tạo lệnh sản xuất từ phương án này. KHSX thấy chưa ổn sẽ “Trả lại” kèm lý do.'
-                      : 'Chờ KHSX chọn xưởng (phần mềm tính lại theo xưởng đó) rồi tạo lệnh. KHSX thấy chưa ổn sẽ “Trả lại” kèm lý do.'}
+                      : anySolver
+                      ? 'Chờ KHSX chọn xưởng (phần mềm tính lại theo xưởng đó) rồi tạo lệnh. KHSX thấy chưa ổn sẽ “Trả lại” kèm lý do.'
+                      : 'Phương án chưa có xưởng nên chưa tạo lệnh được. KHSX sẽ “Trả lại” để thống kê Phôi nhập bảng cắt.'}
                   </div>
                 )}
 
@@ -846,7 +901,7 @@ export default function CuttingSolvePanel({
                     {returnFor === s.id ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                         <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text)' }} htmlFor={`return-${s.id}`}>
-                          Lý do trả lại cho QLSX (bắt buộc)
+                          Lý do trả lại cho {returnTarget} (bắt buộc)
                         </label>
                         <textarea
                           id={`return-${s.id}`}
@@ -872,14 +927,14 @@ export default function CuttingSolvePanel({
                             style={{ ...buttonStyle('danger', isMobile ? 'lg' : 'md'), fontWeight: 600, opacity: returnBusy || !returnText.trim() ? 0.5 : 1, cursor: returnBusy || !returnText.trim() ? 'not-allowed' : 'pointer' }}
                           >
                             {returnBusy && <Loader2 size={13} className="spin" />}
-                            Gửi trả lại QLSX
+                            Gửi trả lại {returnTarget}
                           </button>
                         </div>
                       </div>
                     ) : (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                         <span style={{ fontSize: 12, color: 'var(--text2)', flex: '1 1 240px', minWidth: 0 }}>
-                          Phương án chưa ổn (hao cao, sai máy, sai chiều dài cây)? Trả lại để QLSX tính lại.
+                          {returnHint}
                         </span>
                         {returnBtn}
                       </div>
@@ -889,7 +944,12 @@ export default function CuttingSolvePanel({
 
                 {/* Luồng mới 08/12/2026: phương án MC Tự động chưa có xưởng - KHSX chọn xưởng, phần mềm tính lại theo xưởng đó
                     (trừ đoạn tồn + cây lẻ của xưởng) rồi mới tạo lệnh. MC Laser thì đã tính cho Xưởng Phú An. */}
-                {ready && canCreate && !s.solverOptions?.workshopId && (
+                {ready && canCreate && !s.solverOptions?.workshopId && !anySolver && (
+                  <div style={{ padding: '11px 14px', borderTop: '1px solid var(--border)', fontSize: 12.5, color: 'var(--text2)' }}>
+                    Phương án tính trước đây chưa có xưởng nên chưa tạo lệnh được. Trả lại để thống kê Phôi nhập bảng cắt.
+                  </div>
+                )}
+                {ready && canCreate && !s.solverOptions?.workshopId && anySolver && (
                   <div style={{ padding: '11px 14px', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <span style={{ fontSize: 12.5, color: 'var(--text2)' }}>
                       Phương án MC Tự động chưa có xưởng. Chọn xưởng làm lệnh này - phần mềm tính lại theo xưởng đó (trừ đoạn tồn, cây lẻ của xưởng) rồi mới tạo lệnh được.
@@ -903,7 +963,7 @@ export default function CuttingSolvePanel({
                         style={{ padding: '7px 9px', fontSize: 13, border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--surface)', color: 'var(--text)', minWidth: 160, flex: isMobile ? '1 1 auto' : '0 0 auto' }}
                       >
                         <option value="">— Chọn xưởng —</option>
-                        {(workshops ?? []).map((w) => <option key={w.id} value={String(w.id)}>{w.name}</option>)}
+                        {rework.options.map((w) => <option key={w.id} value={w.id} disabled={w.locked}>{w.label}</option>)}
                       </select>
                       <button
                         onClick={() => void submitRework(s)}
@@ -919,6 +979,7 @@ export default function CuttingSolvePanel({
                         Tính lại theo xưởng
                       </button>
                     </div>
+                    {rework.hint && <div style={{ fontSize: 12, color: 'var(--text2)' }}>{rework.hint}</div>}
                     {reworkError && reworkBusy === null && <div role="alert" style={{ fontSize: 12.5, color: 'var(--fg-b91c1c)' }}>{reworkError}</div>}
                   </div>
                 )}
@@ -927,7 +988,7 @@ export default function CuttingSolvePanel({
                 {showCreate && !merged && (
                   <div style={{ padding: '11px 14px', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                     <span style={{ fontSize: 12, color: 'var(--text2)', flex: 1, minWidth: isMobile ? 0 : 240 }}>
-                      Lệnh làm ở <b>{solveWorkshopName(s, workshops ?? []) ?? 'xưởng đã chọn'}</b>. Sếp sẽ duyệt đúng phương án này — bộ giải không chạy lại sau khi duyệt.
+                      Lệnh làm ở <b>{solveWorkshopName(s, workshops ?? []) ?? 'xưởng đã chọn'}</b>. {approveHint}
                     </span>
                     {createBtn}
                   </div>
@@ -937,8 +998,8 @@ export default function CuttingSolvePanel({
                 {merged && (
                   <div style={{ padding: '11px 14px', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                     <span style={{ fontSize: 12, color: 'var(--text2)', flex: 1, minWidth: isMobile ? 0 : 240 }}>
-                      Lệnh làm ở <b>{solveWorkshopName(s, workshops ?? []) ?? 'xưởng đã chọn'}</b>. Sếp sẽ duyệt đúng phương án này — bộ giải không chạy lại sau khi duyệt.
-                      {' '}Phương án chưa ổn (hao cao, sai máy, sai chiều dài cây)? Trả lại để QLSX tính lại.
+                      Lệnh làm ở <b>{solveWorkshopName(s, workshops ?? []) ?? 'xưởng đã chọn'}</b>. {approveHint}
+                      {' '}{returnHint}
                     </span>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', width: isMobile ? '100%' : undefined, flexDirection: isMobile ? 'column' : 'row' }}>
                       {returnBtn}

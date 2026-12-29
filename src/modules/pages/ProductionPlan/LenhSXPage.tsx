@@ -1,6 +1,9 @@
 import MaterialChoiceTags from '../../../components/MaterialChoiceTags'
 import { useEffect, useRef, useState } from 'react'
 import { focusAttr } from '../../../utils/notificationLink'
+import { CutReimportBadge, CutReimportNotice } from './CutReimportNotice'
+import { orderCutByImport, REIMPORT_SHOWN } from './cutSourceRules'
+import { useCutSources } from './useCutSources'
 import { useFetch } from '../../../hooks/useFetch'
 import * as api from '../../../services/api'
 import { useAuth } from '../../../context/AuthContext'
@@ -311,6 +314,9 @@ function partialSendMessage(sent: { name: string; count: number }[], failedWareh
 export default function LenhSXPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { user, isBoss } = useAuth()
   const isQlsx = user?.mfgRole === 'PRODUCTION_MANAGER'
+  // Xưởng của lệnh có thể nhập bảng cắt từ tool (29/12/2026): chỉ để đổi vài câu nói về việc tính cắt.
+  const cutSources = useCutSources()
+  const [allReimports, setAllReimports] = useState(false)
   // QLSX theo xưởng (2026-11-12): QLSX có phạm vi chỉ thấy lệnh của xưởng mình. Đổi xưởng của lệnh là việc của KHSX (16/11/2026), QLSX không đổi.
   // Điện thoại: bảng SKU dạng lưới 7-8 cột cố định không vừa - xếp chồng SKU + dải 6 ô ngày có nhãn (2 hàng × 3).
   const isMobile = useIsMobile()
@@ -321,6 +327,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
   // chỉ cần giữ PI, không cần idx của 1 dòng SKU cụ thể nữa.
   const [approveTarget, setApproveTarget] = useState<any | null>(null)
   const [rejectTarget, setRejectTarget] = useState<any | null>(null)
+  const rejectToTool = orderCutByImport(rejectTarget, cutSources)
   const [rejectReason, setRejectReason] = useState('')
   const [rejecting, setRejecting] = useState(false)
   const [qlsxTarget, setQlsxTarget] = useState<any | null>(null)
@@ -1042,6 +1049,34 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
   if (isLoading) return <LoadingState />
   if (error || !pis) return <LoadErrorState error={error ?? 'Không rõ nguyên nhân'} onRetry={refetch} />
 
+  // Lệnh cần nhập lại bảng cắt (26/12/2026): ở danh sách thì đứng ngay dưới tên màn, trên mọi tab vì lệnh đã chạy nằm ở "Đang chạy" và
+  // Giám đốc / QLSX không có tab đó. Đang mở 1 lệnh thì chỉ hiện của lệnh đó, trên cùng.
+  const openPi = (isBoss || isQlsx) ? viewingApprovalGroup?.pi : viewingPI
+  const reimportNotices = (() => {
+    const flagged = (openPi ? [openPi] : (Array.isArray(pis) ? pis : []))
+      .filter((p) => p.cutReimport && p.status !== 'CANCELLED' && !(isQlsx && !isBoss && p.canManage === false))
+    if (flagged.length === 0) return null
+    const shown = allReimports ? flagged : flagged.slice(0, REIMPORT_SHOWN)
+    const hidden = flagged.length - shown.length
+    return (
+      <div style={{ display:'flex', flexDirection:'column', gap:8, marginBottom:14 }}>
+        {shown.map((p) => (
+          <CutReimportNotice
+            key={p.id}
+            code={p.displayCode || p.code}
+            cutReimport={p.cutReimport}
+            focusProps={focusAttr('PRODUCTION_INVOICE', p.id)}
+          />
+        ))}
+        {hidden > 0 && (
+          <button onClick={() => setAllReimports(true)} style={{ ...buttonStyle('secondary', isMobile ? 'lg' : 'sm'), alignSelf: isMobile ? 'stretch' : 'flex-start' }}>
+            Xem thêm {hidden} lệnh
+          </button>
+        )}
+      </div>
+    )
+  })()
+
   return (
     <div>
 
@@ -1065,6 +1100,8 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
           </button>
         </div>
       )}
+
+      {openPi && reimportNotices}
 
       {isBoss || isQlsx ? (
         viewingApprovalGroup ? (
@@ -1092,6 +1129,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
                     <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
                       <LenhCode pi={pi} size={18} />
                       {recheckBlocked && <RecheckBadge />}
+                      {pi.cutReimport && <CutReimportBadge />}
                     </div>
                     {/* Sếp đã có dòng lý do dưới nút Duyệt; QLSX thì nói rõ đang chờ ai (câu "vào Tối ưu cắt sắt…" là việc của KHSX). */}
                     {recheckBlocked && !isBoss && (
@@ -1162,7 +1200,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
                 </div>
 
                 {solverOverrideNote(pi)}
-                <CuttingPlanNote plan={pi.cuttingPlan} isMobile={isMobile} machine={pi.solverMachine} />
+                <CuttingPlanNote key={pi.cuttingPlan?.proposalId} plan={pi.cuttingPlan} isMobile={isMobile} machine={pi.solverMachine} />
                 {isBoss && <ApprovalBlocks piId={pi.id} itemIds={items.map((it) => it.id)} />}
 
                 {/* Danh sách SKU trong PI */}
@@ -1293,6 +1331,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
               />
             )}
             {!embedded && isMobile && <div style={{ marginBottom:12 }}>{searchBox}</div>}
+            {reimportNotices}
 
             <div style={{ border:'1px solid var(--border)', borderRadius:'var(--radius-lg)', overflow:'hidden', background:'var(--surface)' }}>
               {piGroups.length === 0 ? (embedded
@@ -1308,6 +1347,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
                     {/* Lệnh vừa đổi xưởng (kể cả lệnh CHƯA duyệt, từ 13/11/2026) -> KHSX vào Tối ưu cắt sắt bấm "Đã kiểm"; Sếp chưa duyệt được tới lúc đó.
                         Nhãn nằm nhóm trái cạnh mã lệnh (13/11/2026) để cột "Hạn hoàn thành" của mọi dòng thẳng hàng. */}
                     {pi.cuttingRecheckRequired && <RecheckBadge style={{ marginLeft:8 }} />}
+                    {pi.cutReimport && <span style={{ marginLeft:8 }}><CutReimportBadge /></span>}
                     {pi.isMerged && (
                       <span style={{ marginLeft:8, fontSize:10, fontWeight:700, padding:'1px 7px', borderRadius:20, background:'var(--surface2)', color:'var(--text2)' }}>
                         ĐỢT GỘP
@@ -1353,6 +1393,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
                         <div style={{ minWidth:0, flex: isMobile ? '1 1 100%' : '1 1 200px' }}>
                           <LenhCode pi={pi} />
                           {pi.cuttingRecheckRequired && <div style={{ marginTop:3 }}><RecheckBadge /></div>}
+                          {pi.cutReimport && <div style={{ marginTop:3 }}><CutReimportBadge /></div>}
                         </div>
                         <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap' }}>
                           <Factory size={13} color="var(--fg-1d4ed8)"/>
@@ -1459,6 +1500,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
                     {commonStatus && <ProdApprovalBadge status={commonStatus} />}
                     {headerWorkshop && <WorkshopChip workshop={headerWorkshop} />}
                     {pi.cuttingRecheckRequired && <RecheckBadge />}
+                    {pi.cutReimport && <CutReimportBadge />}
                   </div>
                   {pi.isMerged && (
                     <div style={{ fontSize:11, fontWeight:700, color:'var(--text2)', marginTop:3 }}>
@@ -1700,6 +1742,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
             </>}
           />
 
+          {reimportNotices}
           {/* Phần A – Đợt 9 (YC2): "Đang lập" = PI chưa chạy · "Đang chạy" = có SKU Sếp đã duyệt, lệnh chưa Kết thúc (sửa mốc → Sếp duyệt lại) */}
           <UnderlineTabs<'planning' | 'running'>
             ariaLabel="Danh sách lệnh"
@@ -1727,6 +1770,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
                     <LenhCode pi={pi} />
                     {/* Nhãn kiểm lại phương án cắt nằm nhóm trái như danh sách Sếp/QLSX (13/11/2026). */}
                     {pi.cuttingRecheckRequired && <div style={{ marginTop:3 }}><RecheckBadge /></div>}
+                    {pi.cutReimport && <div style={{ marginTop:3 }}><CutReimportBadge /></div>}
                     {/* Phần A – Đợt 2: SKU chưa gửi mà thiếu số LSX */}
                     {(() => {
                       const missing = items.filter((it: any) => (!it.prodApproval || it.prodApproval.status === 'REJECTED') && !it.lsxCode?.trim()).length
@@ -2186,7 +2230,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
                 <div style={{ background:'var(--bg-f5f3ff)', border:'1px solid var(--fg-ddd6fe)', borderRadius:8, padding:'10px 14px', marginBottom:14, fontSize:12.5, color:'var(--fg-5b21b6)' }}>
                   <b>Đợt gộp {pi.displayCode || pi.code}</b> — duyệt sẽ cho sản xuất <b>cả {items.length} SKU</b> trong{' '}
                   {/* Luồng "Solve trước" (2026-09-30): phương án đã tính sẵn, duyệt KHÔNG chạy solver lại. */}
-                  đợt và {pi.cuttingPlan ? 'dùng chung phương án cắt đã tính bên dưới' : 'tính phương án cắt chung một lần'} cho cả nhóm:
+                  đợt và {pi.cuttingPlan ? (pi.cuttingPlan.source === 'IMPORT' ? 'dùng chung bảng cắt nhập từ tool bên dưới' : 'dùng chung phương án cắt đã tính bên dưới') : orderCutByImport(pi, cutSources) ? 'dùng chung một bảng cắt' : 'tính phương án cắt chung một lần'} cho cả nhóm:
                   <div style={{ marginTop:5, fontSize:12 }}>
                     {items.map((it: any) => it.productVariant?.mfgProduct?.factoryCode ?? '—').join(' · ')}
                   </div>
@@ -2195,7 +2239,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
 
               {/* Nhắc lại ngay trước nút bấm - đây là thứ Sếp đang thật sự chấp thuận về mặt tiền. */}
               {solverOverrideNote(pi, true)}
-              <CuttingPlanNote plan={pi.cuttingPlan} isMobile={isMobile} machine={pi.solverMachine} />
+              <CuttingPlanNote key={pi.cuttingPlan?.proposalId} plan={pi.cuttingPlan} isMobile={isMobile} machine={pi.solverMachine} />
 
               {/* PI + hạn hoàn thành */}
               <div style={{ display:'flex', gap:10, marginBottom:14 }}>
@@ -2265,7 +2309,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
               <h3 style={{ margin:0, fontSize:16, fontWeight:700, display:'flex', alignItems:'center', gap:8 }}>
                 {rejectAsKhsxReturn
-                  ? <><Undo2 size={16} color="var(--fg-b91c1c)"/> Trả lệnh về Tối ưu cắt sắt</>
+                  ? <><Undo2 size={16} color="var(--fg-b91c1c)"/> {rejectToTool ? 'Trả lệnh về chờ nhập bảng cắt' : 'Trả lệnh về Tối ưu cắt sắt'}</>
                   : <><ThumbsDown size={16} color="var(--fg-b91c1c)"/> Từ chối sản xuất</>}
               </h3>
               <button onClick={() => { setRejectTarget(null); setRejectReason('') }} disabled={rejecting}
@@ -2288,7 +2332,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
                 <div style={{ fontSize:13, color:'var(--text2)', marginBottom:10 }}>
                   <div style={{ background:'var(--bg-fef2f2)', border:'1px solid var(--fg-fecaca)', borderRadius:8, padding:'10px 12px', color:'var(--fg-991b1b)' }}>
                     Trả về sẽ <b>xoá lệnh sản xuất {rejectTarget.displayCode || rejectTarget.code}</b> (chưa gửi Sếp) và đưa{' '}
-                    {pending.length > 1 ? <b>{pending.length} SKU</b> : '1 SKU'}{' '}về màn &quot;Tối ưu cắt sắt&quot; kèm lý do. Phương án cắt của lệnh bỏ đi - QLSX tính lại, rồi KHSX tạo lệnh lại (số LSX đã nhập vẫn giữ).
+                    {pending.length > 1 ? <b>{pending.length} SKU</b> : '1 SKU'}{' '}{rejectToTool ? 'về chờ nhập bảng cắt' : 'về màn "Tối ưu cắt sắt"'} kèm lý do. {rejectToTool ? 'Bảng cắt của lệnh bỏ đi - thống kê Phôi nhập lại, rồi KHSX tạo lệnh lại' : 'Phương án cắt của lệnh bỏ đi - QLSX tính lại, rồi KHSX tạo lệnh lại'} (số LSX đã nhập vẫn giữ).
                     <div style={{ marginTop:5, fontSize:12 }}>{codes}</div>
                   </div>
                 </div>
@@ -2298,9 +2342,9 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
                   <div style={{ background:'var(--bg-fef2f2)', border:'1px solid var(--fg-fecaca)', borderRadius:8, padding:'10px 12px', color:'var(--fg-991b1b)' }}>
                     Từ chối sẽ <b>xoá lệnh sản xuất {rejectTarget.displayCode || rejectTarget.code}</b> và trả{' '}
                     {pending.length > 1 ? <b>{pending.length} SKU</b> : '1 SKU'} về đơn hàng gốc kèm
-                    lý do. KHSX sẽ thấy{' '}
-                    {pending.length > 1 ? 'chúng' : 'nó'}{' '}
-                    lại ở màn &quot;Tối ưu cắt sắt&quot; để gộp/cắt lại từ đầu.
+                    lý do. {rejectToTool
+                      ? 'Bảng cắt của lệnh bỏ đi: thống kê Phôi nhập lại, rồi KHSX tạo lệnh lại.'
+                      : `KHSX sẽ thấy ${pending.length > 1 ? 'chúng' : 'nó'} lại ở màn "Tối ưu cắt sắt" để gộp/cắt lại từ đầu.`}
                     <div style={{ marginTop:5, fontSize:12 }}>{codes}</div>
                   </div>
                 </div>
@@ -2309,7 +2353,7 @@ export default function LenhSXPage({ embedded = false }: { embedded?: boolean } 
             <textarea
               value={rejectReason}
               onChange={e => setRejectReason(e.target.value)}
-              placeholder={rejectAsKhsxReturn ? 'Nhập lý do trả về (VD: tồn kho đổi, cần tính lại)...' : 'Nhập lý do từ chối...'}
+              placeholder={rejectAsKhsxReturn ? (rejectToTool ? 'Nhập lý do trả về (VD: tồn kho đổi, cần nhập lại bảng cắt)...' : 'Nhập lý do trả về (VD: tồn kho đổi, cần tính lại)...') : 'Nhập lý do từ chối...'}
               rows={3}
               autoFocus
               style={{ width:'100%', padding:'8px 10px', border:'1px solid var(--border)', borderRadius:6, fontSize:13, background:'var(--surface)', color:'var(--text)', boxSizing:'border-box', resize:'vertical' }}

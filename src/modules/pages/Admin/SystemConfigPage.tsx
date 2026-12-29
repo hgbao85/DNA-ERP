@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Building2, CheckCircle2, ClipboardList, QrCode, Scissors, ShoppingCart } from 'lucide-react'
 import { useFetch } from '../../../hooks/useFetch'
 import { getSystemConfig, updateSystemConfig } from '../../../services/api'
+import { CUT_IMPORT_CHANGED } from '../CutImport/useCutImportStatus'
+import { invalidateCutSources } from '../ProductionPlan/useCutSources'
 import { getWorkshops } from '../../../services/workshops-api'
 import type { Workshop } from '../../../types/workshop'
 import type { SolverMachine, SystemConfig } from '../../../types/admin'
@@ -32,7 +34,7 @@ const TABS: { id: TabId; label: string; icon: React.ReactNode; desc: string }[] 
     id: 'xuong', label: 'Xưởng & tem QR', icon: <QrCode size={15} />,
     desc: 'Địa chỉ in trên tem QR máy xưởng (màn Sản lượng xưởng đọc).',
   },
-  { id: 'may-cat', label: 'Máy cắt', icon: <Scissors size={15} />, desc: 'Cấu hình thật của màn Tối ưu cắt sắt.' },
+  { id: 'may-cat', label: 'Máy cắt', icon: <Scissors size={15} />, desc: 'Bảng cắt của từng xưởng lấy từ đâu và thông số máy cắt.' },
   {
     id: 'ke-hoach', label: 'Kế hoạch sản xuất', icon: <ClipboardList size={15} />,
     desc: 'Tiền tố số LSX, thể tích cont và năng lực sản xuất.',
@@ -151,7 +153,7 @@ export default function SystemConfigPage() {
   // Chữ đang gõ của nhóm "Máy cắt" (khoá = tên field). Lỗi kiểm tra hiện NGAY dưới ô sai, không chỉ một dòng chung ở cuối form.
   const [mcText, setMcText] = useState<McText>({})
   const [mcErrors, setMcErrors] = useState<McErrors>({})
-  // Danh sách xưởng cho khối "Số cỡ đoạn tối đa trên 1 cây theo xưởng". Đọc lỗi thì khối báo không tải được, phần còn lại vẫn dùng.
+  // Danh sách xưởng cho nhóm "Theo xưởng" của tab Máy cắt. Đọc lỗi thì nhóm báo không tải được, phần còn lại vẫn dùng.
   const [workshops, setWorkshops] = useState<Workshop[]>([])
   const [workshopsError, setWorkshopsError] = useState<string | null>(null)
   // Bảng số cây/bó theo quy cách đang soạn (null = chưa sửa, hiện theo dữ liệu đã lưu) + lỗi từng dòng (khoá = key dòng).
@@ -183,6 +185,9 @@ export default function SystemConfigPage() {
     invalidateLsxPrefixes()
     invalidateCountableUnits()
     invalidatePlanningParams()
+    invalidateCutSources()
+    // Mục "Nhập bảng cắt" ở menu hiện / ẩn ngay theo ô "Bảng cắt lấy từ".
+    window.dispatchEvent(new Event(CUT_IMPORT_CHANGED))
   }
 
   /** Ô sai đang ở tab đang mở thì ở lại; không thì chuyển sang tab của ô sai đầu tiên (và sang thẻ máy có ô sai). */

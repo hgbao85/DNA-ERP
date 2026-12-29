@@ -14,6 +14,7 @@ import { tableWrap, tbl, th, td, row, tableScrollBox, stickyHeaderRow } from '..
 import { cardTitle } from '../../../../styles/typography'
 import { compactTableMinWidth } from './AdminEntityPage'
 import { focusAttr } from '../../../../utils/notificationLink'
+import { visibleFilters, type AdminReadOnlyFilterDef } from './adminListFilters'
 
 export interface AdminReadOnlyColumn<T> {
   key: string
@@ -23,14 +24,6 @@ export interface AdminReadOnlyColumn<T> {
   render?: (row: T) => ReactNode
   /** Cột trạng thái: trên điện thoại đưa lên góc phải thẻ (badge) thay vì chìm trong lưới nhãn / giá trị (I-08). */
   isStatus?: boolean
-}
-
-export interface AdminReadOnlyFilterDef<T> {
-  key: string
-  label: string
-  color?: string
-  bg?: string
-  predicate: (row: T) => boolean
 }
 
 // Namespaced để không bao giờ trùng với 1 filter key nghiệp vụ thật — key filter do config
@@ -79,8 +72,9 @@ export default function AdminReadOnlyList<T extends { id: number | string }>({ c
 
   const filterOptions = useMemo(() => {
     if (!config.filters) return null
-    return [{ key: ALL_FILTER_KEY, label: 'Tất cả' }, ...config.filters.map(f => ({ key: f.key, label: f.label, color: f.color, bg: f.bg }))]
-  }, [config.filters])
+    const shown = visibleFilters(config.filters, items, activeFilter)
+    return [{ key: ALL_FILTER_KEY, label: 'Tất cả' }, ...shown.map(f => ({ key: f.key, label: f.label, color: f.color, bg: f.bg }))]
+  }, [config.filters, items, activeFilter])
 
   const countFor = (key: string) => {
     if (key === ALL_FILTER_KEY) return items.length

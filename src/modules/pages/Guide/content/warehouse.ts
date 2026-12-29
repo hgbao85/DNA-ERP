@@ -23,11 +23,12 @@ export const warehouseGroup: GuideGroup = {
       purpose:
         'Có 9 kho. Phú An 7 kho: Phôi, Hàn, Sơn, Phụ kiện, Thành phẩm 1, 2, 3. Phước An 2 kho: Phôi, Hàn. Mảnh đi theo dòng sản xuất: kho Phôi/Hàn/Sơn (khung cơ khí) → mảnh cần đan xuất thẳng từ kho Sơn ra điểm đan (kho Phụ kiện cấp dây, gỗ, đinh, nút kèm bằng phiếu riêng), mảnh không đan chuyển thẳng sang kho Thành phẩm của lệnh → kho Thành phẩm. Mỗi tài khoản thủ kho làm ở 1 kho tại một thời điểm và chỉ thấy bộ tab của kho đó. Từ 12/12/2026 có thêm kho Gỗ Phú An cho hàng gỗ / sofa: giữ mảnh gỗ tổ gỗ làm, đạt KCS thì chuyển sang kho Thành phẩm.',
       steps: [
-        'Kho Phôi (Phú An, Phước An): Tổng hợp vật tư, Nhập kho, Xuất theo đơn hàng, Chuyển kho ngoài đơn hàng (chỉ để chuyển đá cắt sang kho Hàn cùng xưởng), Lịch sử kho, Phân phối nội bộ (xuất sắt, xuất vật tư TP, phiếu xuất), Tồn đoạn (xem và kiểm kê đoạn sắt đã cắt), Văn phòng phẩm.',
+        'Kho Phôi (Phú An, Phước An): Tổng hợp vật tư, Nhập kho, Xuất theo đơn hàng, Chuyển kho ngoài đơn hàng (chỉ để chuyển đá cắt sang kho Hàn cùng xưởng), Lịch sử kho, Phân phối nội bộ (xuất sắt, xuất vật tư TP, phiếu xuất), Tồn đoạn (xem và kiểm kê đoạn sắt đã cắt, cây lẻ), Văn phòng phẩm.',
         'Kho Hàn (Phú An, Phước An) và Kho Sơn: Tổng hợp vật tư, Nhập kho, Xuất theo đơn hàng, Lịch sử kho, Phân phối nội bộ (xuất vật tư hàn — hoặc sơn —, Xuất đan, phiếu xuất), Văn phòng phẩm.',
         'Kho Phụ kiện: Tổng hợp vật tư, Nhập kho, Xuất theo đơn hàng, Chuyển kho ngoài đơn hàng, Lịch sử kho, Vật tư kèm đan, Quản lý điểm đan, Văn phòng phẩm.',
         'Kho Thành phẩm: Tổng hợp vật tư, Nhập kho, Xuất theo đơn hàng, Chuyển kho ngoài đơn hàng, Lịch sử kho, Lắp ráp (hàng gỗ / sofa), Chuyền kiểm, Đóng gói, Theo dõi nhập đan, Văn phòng phẩm.',
         'Kho Gỗ (Phú An): Tổ gỗ báo mảnh, Tồn mảnh, Tổng hợp kho, Xuất theo đơn hàng (chuyển mảnh gỗ sang kho Thành phẩm), Lịch sử kho, Văn phòng phẩm, Vật tư cần về.',
+        'Tài khoản kho khác được giao thống kê tổ Phôi có thêm "Kho phôi": xem đoạn, cây lẻ của kho Phôi xưởng mình và nhập khúc thừa.',
         'Tab "Nhập kho" có 2 tab con: "Nhập kho" (nhận hàng mua về) và "Nhập nội bộ" (xác nhận phiếu chuyển từ kho khác). Số đỏ cạnh "Nhập kho" trên menu = tổng số việc đang chờ bạn ở cả hai tab con.',
       ],
       result: 'Biết chính xác mình cần thao tác ở tab nào, tránh tìm nhầm sang tab của kho khác.',
@@ -89,10 +90,10 @@ export const warehouseGroup: GuideGroup = {
     },
     {
       id: 'wh-ton-doan',
-      title: 'Tồn đoạn & kiểm kê đoạn (kho Phôi)',
+      title: 'Tồn đoạn, cây lẻ & kiểm kê đoạn (kho Phôi)',
       roles: ['warehouse'],
       purpose:
-        'Tab "Tồn đoạn" của kho Phôi cho thấy đoạn sắt đã cắt đang nằm trong kho, theo từng MÃ ĐOẠN (loại sắt + chiều dài cắt + công đoạn: trơn / dập / uốn...). Thủ kho không nhập tay đoạn vào hay ra: Phôi KCS đạt thì đoạn tự vào, Hàn / Sơn báo thì tự trừ. Thủ kho chỉ chỉnh khi kiểm kê.',
+        'Tab "Tồn đoạn" của kho Phôi cho thấy đoạn sắt đã cắt đang nằm trong kho, theo từng MÃ ĐOẠN (loại sắt + chiều dài cắt + công đoạn: trơn / dập / uốn...). Thủ kho không nhập tay đoạn vào hay ra: Phôi KCS đạt thì đoạn tự vào, Hàn / Sơn báo thì tự trừ. Thủ kho chỉ chỉnh khi kiểm kê. Mục "Cây lẻ" cùng màn là cây sắt khác chiều dài chuẩn, gồm khúc thừa xưởng giữ lại để cắt tiếp.',
       preconditions: ['Đang làm ở kho Phôi (Phú An hoặc Phước An).'],
       mock: {
         title: 'Kho phôi',
@@ -101,13 +102,15 @@ export const warehouseGroup: GuideGroup = {
           ['SAT-002 — đoạn 800mm · Dập', '15', '10 (1 lệnh)', '5', 'cái', 'Kiểm kê'],
           ['SAT-001 — đoạn 400mm · Trơn', '30', '0', '30', 'cái', 'Kiểm kê'],
         ],
-        buttons: ['Đoạn chuẩn', 'Đoạn thừa (chờ xử lý)', 'Kiểm kê'],
+        buttons: ['Đoạn đã cắt · 45', 'Cây lẻ · 7', 'Kiểm kê'],
       },
       steps: [
         'Mở tab "Tồn đoạn". Màn chỉ hiện kho Phôi bạn đang làm.',
         'Đếm thực tế số đoạn của một mã đoạn, bấm "Kiểm kê" ở dòng đó.',
         { text: 'Nhập SỐ ĐẾM ĐƯỢC (không phải số chênh), ghi chú (bắt buộc), xem dòng "Chênh" rồi bấm "Ghi kiểm kê".', critical: true },
         'Mã đoạn chưa có dòng nào trên màn (chưa từng có tồn) thì báo IT, không tự thêm được.',
+        'Khúc thừa còn dài, xưởng giữ lại: mở mục "Cây lẻ", bấm "Nhập khúc thừa", chọn loại sắt, nhập chiều dài và số cây rồi bấm "Lưu vào kho". Chiều dài lưu theo bội 50 mm, làm tròn xuống. Thống kê Phôi cũng nhập được.',
+        'Cây lẻ đếm lại cũng bằng nút "Kiểm kê" ở dòng đó.',
       ],
       tables: [
         {
@@ -125,13 +128,14 @@ export const warehouseGroup: GuideGroup = {
         'Số âm (chữ đỏ) là dữ liệu cũ trước khi quản đoạn theo lệnh, chưa được chuyển đổi. Màn có băng cảnh báo "báo IT". Khi dữ liệu đoạn cũ chưa chuyển, phần mềm KHÔNG cho ghi kiểm kê đoạn (báo lỗi) để số bạn nhập không bị xoá khi chuyển — báo IT chuyển xong rồi mới nhập lại số đếm.',
         'Đếm ít hơn phần "Giữ cho lệnh" thì Hàn / Sơn của lệnh đó sẽ thiếu đoạn (phần mềm ghi "Sổ báo vượt đoạn" cho QLSX) — hộp kiểm kê có cảnh báo khi xảy ra.',
         'Lệnh đổi xưởng thì phần đoạn lệnh còn giữ tự chuyển sang kho Phôi của xưởng mới, thủ kho không cần làm phiếu cho đoạn.',
+        'Đừng nhập đoạn cắt dư ở "Nhập khúc thừa": đoạn dư được KCS đạt là tự vào cột "Dư", nhập thêm sẽ thành hai lần.',
       ],
       commonErrors: [
         { issue: '"Tồn ... vừa đổi (... → ...) - tải lại rồi nhập lại số đếm"', cause: 'Trong lúc bạn đếm, Hàn / Sơn báo hoặc KCS Phôi đạt làm tồn thay đổi.', fix: 'Tải lại trang, đếm lại nếu cần, nhập lại số đếm.' },
         { issue: '"Chưa ghi kiểm kê đoạn được: dữ liệu đoạn cũ chưa được chuyển sang cách quản theo lệnh…"', cause: 'Dữ liệu đoạn cũ chưa được IT chuyển đổi.', fix: 'Báo IT chuyển đổi xong rồi nhập lại số đếm. Số đã gõ chưa được ghi.' },
         { issue: '"Bạn chỉ kiểm kê được kho mình phụ trách"', cause: 'Đang làm kho khác.', fix: 'Đổi "Kho đang làm" sang đúng kho Phôi.' },
       ],
-      tags: ['tồn đoạn', 'kiểm kê đoạn', 'kho phôi', 'giữ cho lệnh', 'dư', 'mã đoạn', 'đếm đoạn'],
+      tags: ['tồn đoạn', 'kiểm kê đoạn', 'kho phôi', 'giữ cho lệnh', 'dư', 'mã đoạn', 'đếm đoạn', 'cây lẻ', 'khúc thừa'],
       sourceRefs: ['src/modules/pages/Phoi/KhoPhoiPage.tsx', 'src/modules/pages/InboundWarehouse/InboundWarehouseApp.tsx'],
     },
     {
@@ -516,11 +520,12 @@ export const warehouseGroup: GuideGroup = {
       result: 'Khi phiếu xuất được xác nhận, tồn kho sắt bị trừ theo đúng cỡ chiều dài cây; tổ Phôi coi như đã nhận đủ số cây và cắt được ngay (từ 07/12/2026 không phải nhận thêm ở "Nhập sản lượng" nữa; người ký nhận trên phiếu chịu trách nhiệm nếu thiếu); Sắt La và thanh nhôm cũng vậy. Các lần đã xuất hiện ở bảng lịch sử bên dưới (Thời gian / Vật tư / Dài / Số cây / Trạng thái).',
       warnings: [
         'Khi máy cắt rảnh tự kéo lệnh kế tiếp mà sắt của lệnh còn giữ trong kho, thủ kho kho Phôi của xưởng làm lệnh nhận thông báo "Xuất sắt lệnh … xuống Phôi ngay" (liệt kê loại sắt và số cây chưa xuất). Thông báo liệt kê mọi loại sắt của lệnh còn chưa xuất; xuất đủ số cần thì thông báo tự đóng ở lượt kiểm kế tiếp (chậm nhất khoảng 10 phút). QLSX chia máy cắt bằng tay chỉ gửi thông báo này khi nhắc nền đang bật; lượt nhắc nền cũng tự báo lại những lệnh đã chia mà chưa có thông báo. Lệnh vừa đổi xưởng mà sắt còn ở kho xưởng cũ thì máy chưa kéo: thủ kho kho cũ lập phiếu chuyển trước, kho xưởng mới nhận xong máy mới kéo.',
+        'Lệnh có khung vàng "Cần nhập lại bảng cắt" thì nên chờ thống kê Phôi nhập bảng mới rồi mới xuất, vì số cây sắp đổi. Đã xuất cây nào thì lệnh giữ bảng cũ.',
         'Cột "Cần" lấy từ phương án cắt đã duyệt (số cây thực sự cần), KHÔNG phải suy trực tiếp từ định mức (công thức sản xuất).',
         'Nếu Tổ Phôi xác nhận nhận với số đếm được khác số đã xuất, bảng lịch sử hiện thêm dòng "Phôi nhận N/M cây" — hệ thống không tự sửa lại tồn kho theo số lệch này, cần đối chiếu thủ công nếu nghi sai sót.',
       ],
       commonErrors: [
-        { issue: '"Chưa có phương án cắt sắt đã duyệt cho PI này..."', cause: 'PI chưa có phương án cắt dùng được (thường chỉ gặp ở lệnh cũ còn đang tính, hoặc phương án bị lỗi).', fix: 'Báo KHSX/Admin kiểm tra phương án cắt của PI trước khi xuất sắt.' },
+        { issue: '"Lệnh chưa có phương án cắt được duyệt cho …"', cause: 'Lệnh chưa có phương án cắt dùng được: đang tính, bị lỗi, hoặc đang chờ nhập lại bảng cắt.', fix: 'Báo Admin kiểm tra phương án cắt của lệnh. Xưởng nhập bảng cắt từ tool thì nhờ thống kê Phôi nhập lại ở "Nhập bảng cắt" > "Cần nhập lại".' },
         { issue: '"Tồn kho vật lý cây dài ...mm (... cây) không đủ xuất ... cây..."', cause: 'Không đủ cây sắt đúng chiều dài đó trong kho (có thể kho chỉ còn chiều dài khác, hoặc bị điều chỉnh tay).', fix: 'Kiểm tra lại tồn kho theo đúng chiều dài, báo Admin nếu nghi ngờ số liệu sai.' },
       ],
       statuses: [
@@ -557,6 +562,7 @@ export const warehouseGroup: GuideGroup = {
         'Mỗi phiếu chỉ cho một kho — chọn dòng của nhiều kho thì phải tách thành nhiều phiếu.',
         'Một dòng không xuất được (thiếu tồn, vượt định mức, lệnh chưa Bắt đầu...) thì cả phiếu không xuất; phiếu vẫn chờ ký để sửa (huỷ, lập lại).',
         'Phiếu đang lập chỉ giữ trong trình duyệt — tải lại trang trước khi bấm "Tạo phiếu xuất" là mất các dòng chưa tạo.',
+        'Phiếu có dòng sắt còn "Chờ ký" thì bảng cắt của lệnh đó chưa đổi được. Không xuất nữa thì huỷ phiếu sớm.',
         'Chốt, pat thành phẩm của công thức đã bật tồn chung KHÔNG cần lấy phiếu xuất: Phôi báo cắt vào tồn chung, Hàn báo mảnh thì phần mềm tự trừ.',
         'Hàng đếm dùng ít cho nhiều lệnh (vd mỗi lệnh 0,24 cuộn dây hàn): mỗi lệnh xuất tròn 1, còn hàng mua chỉ làm tròn 1 lần cho cả đơn, nên kho có thể hết trước khi các lệnh sau xuất được. Phần dư của lệnh trước để dưới xưởng dùng cho lệnh sau; dòng còn số lẻ chưa xuất của lệnh sau là lệch sổ, không phải thiếu hàng - chỉ báo Mua hàng khi xưởng hết hàng thật.',
         'Phiếu in theo mẫu Phiếu xuất kho 02-VT (bổ sung IEA), khổ A4 ngang: mỗi dòng ghi LSX và mã hàng, dòng dùng chung ghi "DÙNG CHUNG".',

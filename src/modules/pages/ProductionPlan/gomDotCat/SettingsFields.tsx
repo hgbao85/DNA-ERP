@@ -64,6 +64,8 @@ export interface MachineFieldProps {
   value: MachineMode | null
   /** Xưởng có máy bắt buộc: ô khoá. */
   locked: boolean
+  /** Xưởng có máy laze nhập bảng cắt từ tool: chỉ chọn được MC Tự động. */
+  laserLocked: boolean
   defaultLabel: string | null
   onChange: (m: SolverMachine | null) => void
   help: string
@@ -78,8 +80,8 @@ export function MachineField({ p, isMobile }: { p: MachineFieldProps; isMobile: 
       </div>
       <select id="solver-machine" value={p.value ?? ''} disabled={p.locked} style={fieldCtl(isMobile)}
         onChange={(e) => p.onChange(e.target.value === '' ? null : (e.target.value as SolverMachine))}>
-        <option value="">{p.defaultLabel ? `Theo mặc định (${p.defaultLabel})` : 'Theo mặc định'}</option>
-        <option value="laser">{MACHINE_LABEL.laser}</option>
+        <option value="" disabled={p.laserLocked}>{p.defaultLabel ? `Theo mặc định (${p.defaultLabel})` : 'Theo mặc định'}</option>
+        <option value="laser" disabled={p.laserLocked}>{MACHINE_LABEL.laser}</option>
         <option value="tu_dong">{MACHINE_LABEL.tu_dong}</option>
         {/* Chế độ 2 máy chỉ có khi xưởng khoá (ô đã khoá) - KHSX không tự chọn được. */}
         {p.value === 'laser_tu_dong' && <option value="laser_tu_dong">{MACHINE_MODE_LABEL.laser_tu_dong}</option>}

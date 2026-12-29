@@ -363,7 +363,7 @@ const haoHutHangLoat: GuideArticle = {
   ],
   commonErrors: [
     { issue: 'Nút "Áp dụng" bị mờ', cause: 'Chưa chọn vật tư/nhóm nào, hoặc nhóm đã chọn không có vật tư nào sửa được (vd chỉ toàn Sắt "Phần mềm").', fix: 'Chọn ít nhất một vật tư, hoặc một nhóm có vật tư sửa được.' },
-    { issue: '"Vật tư nhóm Sắt không có % hao hụt để sửa - ngưỡng hao hụt cắt do KHSX quyết định ở màn "Tối ưu cắt sắt""', cause: 'Mọi vật tư đã chọn đều là Sắt "Phần mềm".', fix: 'Không sửa được ở đây — đúng thiết kế.' },
+    { issue: '"Vật tư nhóm Sắt không có % hao hụt để sửa - ngưỡng hao hụt khi cắt là một mức chung, không đặt theo từng vật tư"', cause: 'Mọi vật tư đã chọn đều là Sắt "Phần mềm".', fix: 'Không sửa được ở đây — đúng thiết kế.' },
     { issue: '"Không tìm thấy vật tư nào để cập nhật"', cause: 'Nhóm đã chọn không còn vật tư nào, hoặc các vật tư đã chọn vừa bị xoá.', fix: 'Tải lại trang rồi chọn lại.' },
   ],
   tags: ['sửa hao hụt hàng loạt', 'hàng loạt', 'bulk', '% hao hụt'],

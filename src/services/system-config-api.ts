@@ -25,6 +25,8 @@ export async function updateSystemConfig(data: Partial<SystemConfig>): Promise<S
     countableUnits: data.countableUnits,
     // Nhóm "Máy cắt" (Tối ưu cắt sắt). Không có trong draft -> undefined thì BE giữ nguyên.
     solverMachine: data.solverMachine,
+    // Bảng cắt lấy từ đâu theo xưởng (29/12/2026) - phải liệt kê ở đây thì BE mới nhận.
+    cutPlanSourceByWorkshop: data.cutPlanSourceByWorkshop,
     // Thông số MC Laser (11/11): BE có từ trước nhưng màn Cấu hình chưa có ô sửa - phải liệt kê ở đây thì BE mới nhận.
     solverBladeWidthMm: data.solverBladeWidthMm,
     solverTrimStartMm: data.solverTrimStartMm,

@@ -28,9 +28,9 @@ export function lengthGuard(item: Pick<BeSteelIssuePlanItem, 'lengths'> & { best
   const lens = planLengthsText(item)
   const allOdd = item.lengths!.every(e => isOddLength(item, e.lengthMm))
   if (allOdd) {
-    return `Phương án cắt chỉ dùng cây ${lens}, không thêm cây ${len}mm vào phiếu. Cây ${lens} chưa có trong kho Phôi - báo người lập kế hoạch tính lại phương án.`
+    return `Phương án cắt chỉ dùng cây ${lens}, không thêm cây ${len}mm vào phiếu. Cây ${lens} chưa có trong kho Phôi - báo người lập kế hoạch đổi phương án cắt.`
   }
-  return `Phương án cắt chỉ dùng cây ${lens}, không thêm cây ${len}mm vào phiếu. Cây ${lens} chưa có trong kho thì chờ Mua hàng mua về, hoặc báo người lập kế hoạch tính lại phương án.`
+  return `Phương án cắt chỉ dùng cây ${lens}, không thêm cây ${len}mm vào phiếu. Cây ${lens} chưa có trong kho thì chờ Mua hàng mua về, hoặc báo người lập kế hoạch đổi phương án cắt.`
 }
 
 /**
@@ -43,11 +43,11 @@ export function effectiveBarLen(item: Pick<BeSteelIssuePlanItem, 'lengths'>, cho
   return item.lengths!.some(e => String(e.lengthMm) === chosen) ? chosen : String(suggested)
 }
 
-/** Chữ phụ cạnh số tồn: tồn 0 mà còn phải xuất = chưa có cây đó (cây chuẩn: chờ mua về; cây lẻ: báo tính lại phương án). null = không cần. */
+/** Chữ phụ cạnh số tồn: tồn 0 mà còn phải xuất = chưa có cây đó (cây chuẩn: chờ mua về; cây lẻ: báo đổi phương án cắt). null = không cần. */
 export function stockPendingHint(e: Pick<LengthEntry, 'lengthMm' | 'requiredBars' | 'issuedBars' | 'physicalStockQty'>, isOdd = false): string | null {
   if (e.physicalStockQty === 0 && e.requiredBars - e.issuedBars > 0) {
     return isOdd
-      ? `chưa có cây ${e.lengthMm}mm trong kho Phôi - báo người lập kế hoạch tính lại phương án`
+      ? `chưa có cây ${e.lengthMm}mm trong kho Phôi - báo người lập kế hoạch đổi phương án cắt`
       : `chưa có cây ${e.lengthMm}mm, chờ mua về`
   }
   return null
@@ -61,4 +61,4 @@ export function otherStockText(item: Pick<BeSteelIssuePlanItem, 'otherStock'>): 
 }
 
 /** Gợi ý cho thủ kho: muốn cắt tạm bằng cây khác thì không tự đổi được. */
-export const OTHER_STOCK_NOTE = 'Muốn cắt tạm bằng cây đang có thì báo người lập kế hoạch tính lại phương án.'
+export const OTHER_STOCK_NOTE = 'Muốn cắt tạm bằng cây đang có thì báo người lập kế hoạch đổi phương án cắt.'

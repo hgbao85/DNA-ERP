@@ -8,7 +8,7 @@
  */
 import { http, withIdempotencyKey } from './core/http';
 import { getAllPages } from './core/getAllPages';
-import type { SolverMachine } from '../types/admin';
+import type { CutPlanSource, SolverMachine } from '../types/admin';
 
 export type CuttingProposalStatus = 'CALCULATING' | 'DRAFT' | 'FAILED' | 'APPROVED' | 'SUPERSEDED';
 
@@ -120,8 +120,8 @@ export interface CuttingProposalLine {
   /** Ngưỡng đã áp khi tính — ĐÃ gồm ngưỡng đặc cách của đợt (nếu có). */
   maxWastePctThreshold: number | null;
   overThreshold: boolean | null;
-  /** Ngưỡng hao hụt THƯỜNG của loại sắt này — mức đáng lẽ phải đạt nếu đợt không xin đặc cách. */
-  normalWastePctThreshold: number;
+  /** Ngưỡng hao hụt THƯỜNG của loại sắt này — mức đáng lẽ phải đạt nếu đợt không xin đặc cách. null = bảng nhập từ tool, không so ngưỡng. */
+  normalWastePctThreshold: number | null;
   /** true = dòng này chỉ lọt được nhờ ngưỡng đặc cách của đợt. Đây chính là chỗ tiền sắt bị chi
    *  thêm so với lệ thường, nên phải hiện rõ chứ không chỉ nói chung "đã duyệt". */
   usedWasteOverride: boolean;
@@ -165,6 +165,18 @@ export interface CuttingProposal {
   requestedAt: string;
   completedAt: string | null;
   approvedAt: string | null;
+  /** IMPORT = bảng cắt nhập từ tool. */
+  source?: CutPlanSource;
+  /** Xưởng của phương án HIỆN lấy bảng cắt từ đâu (Cấu hình hệ thống); chưa có xưởng thì theo `source`. */
+  cutSource?: CutPlanSource;
+  importedByName?: string | null;
+  importFileNames?: string[];
+  /** Chỉ GET /cutting-proposals/:id: đoạn chốt trong file mà ERP không theo dõi. BE cũ thiếu = rỗng. */
+  importPins?: { materialId: string; cutLengthMm: number; count: number }[];
+  /** Bảng nhập cắt thừa bao nhiêu đoạn so với định mức. */
+  importExtraSegments?: number;
+  /** Chỉ GET /:id: chỗ người nhập đã sửa so với file. */
+  importChanges?: { kind: 'BARS' | 'LENGTH' | 'STEEL' | 'STOCK_USE'; where: string; from: string | null; to: string }[];
   lines?: CuttingProposalLine[];
   /** Danh sách loại sắt SẼ được giải, hiện ngay khi displayStatus=CALCULATING (không cần đợi
    *  solver trả lời) - null/rỗng khi đã có `lines` thật hoặc phương án cũ tính trước khi có field

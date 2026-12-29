@@ -45,7 +45,7 @@ function useMyOutput(range: OutputRange) {
   }
 }
 
-/** Gói 2: số ĐÃ LÀM (tính lương) của kỳ theo người làm - chỉ hiện ở xưởng thống kê nhập thay (BE trả 1 con số cho mọi loại việc). */
+/** Gói 2: số ĐÃ LÀM của kỳ theo người làm - chỉ hiện ở xưởng thống kê nhập thay (BE trả 1 con số cho mọi loại việc). */
 function DoneCard({ lines, periodLabel }: { lines: string[]; periodLabel: string }) {
   return (
     <section aria-label="Số đã làm" style={card}>
@@ -53,7 +53,7 @@ function DoneCard({ lines, periodLabel }: { lines: string[]; periodLabel: string
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 18, fontWeight: 700 }}>
         {lines.map((l) => <div key={l}>{l}</div>)}
       </div>
-      <div style={hint}>Số thống kê nhập cho bạn, dùng để tính lương. Lần nào thống kê hủy sẽ không tính.</div>
+      <div style={hint}>Số thống kê nhập cho bạn. Lần nào thống kê hủy sẽ không tính.</div>
     </section>
   )
 }

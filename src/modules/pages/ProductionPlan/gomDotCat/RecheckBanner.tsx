@@ -8,6 +8,7 @@ import { AlertTriangle } from 'lucide-react'
 import { confirmCuttingRecheck, type CuttingRecheckItem } from '../../../../services/production-invoices-api'
 import { errMsg } from '../../../../utils/errors'
 import type { useConfirm } from '../../../../hooks/useConfirm'
+import { redoWays } from '../cutSourceRules'
 
 type Ask = ReturnType<typeof useConfirm>['ask']
 
@@ -27,8 +28,14 @@ const doneBtn = (isMobile: boolean, busy: boolean): React.CSSProperties => ({
 
 const changedAt = (iso: string) => format(new Date(iso), 'dd/MM HH:mm')
 
-function RecheckRow({ item, isMobile, busy, error, onConfirm }: {
-  item: CuttingRecheckItem; isMobile: boolean; busy: boolean; error: string | null; onConfirm: () => void
+const BY_QLSX = 'QLSX tính lại'
+const BY_STATS = 'thống kê Phôi nhập lại bảng cắt'
+
+function RecheckRow({ item, isMobile, busy, error, showWay, onConfirm }: {
+  item: CuttingRecheckItem; isMobile: boolean; busy: boolean; error: string | null
+  /** Danh sách có cả lệnh ERP tính lẫn lệnh nhập từ tool: mỗi lệnh ghi cách của nó. */
+  showWay: boolean
+  onConfirm: () => void
 }) {
   const ws = item.workshopName ?? 'chưa rõ xưởng'
   return (
@@ -42,6 +49,7 @@ function RecheckRow({ item, isMobile, busy, error, onConfirm }: {
             {!isMobile && <span style={{ marginLeft: 8, color: 'var(--text2)' }}>· Đổi lúc {changedAt(item.requiredAt)}</span>}
           </div>
           {isMobile && <div style={{ color: 'var(--text2)', fontSize: 12 }}>Đổi lúc {changedAt(item.requiredAt)}</div>}
+          {showWay && <div style={{ color: 'var(--text2)', fontSize: 12 }}>Cần cắt khác: {redoWays([item], BY_QLSX, BY_STATS)}</div>}
         </div>
         <button disabled={busy} onClick={onConfirm} style={doneBtn(isMobile, busy)}>
           {busy ? 'Đang lưu…' : 'Đã kiểm'}
@@ -58,6 +66,7 @@ export default function RecheckBanner({ items, isMobile, ask, onChanged }: {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [err, setErr] = useState<{ id: string; msg: string } | null>(null)
   if (items.length === 0) return null
+  const mixed = new Set(items.map((r) => r.cutSource === 'IMPORT')).size > 1
 
   const confirmItem = (r: CuttingRecheckItem) => {
     const ws = r.workshopName ?? 'chưa rõ xưởng'
@@ -95,25 +104,25 @@ export default function RecheckBanner({ items, isMobile, ask, onChanged }: {
           (lệnh đã duyệt thì không kiểm: sắt đã giữ đi theo phiếu chuyển kho).
         </li>
         <li>
-          Không đủ thì chưa bấm được: đổi lệnh về lại xưởng cũ, hoặc nhờ Giám đốc Từ chối lệnh để QLSX tính lại
-          theo xưởng mới.
+          Không đủ thì chưa bấm được: đổi lệnh về lại xưởng cũ, hoặc nhờ Giám đốc Từ chối lệnh để {redoWays(items, BY_QLSX, BY_STATS)}
+          {' '}theo xưởng mới.
         </li>
         <li>
           Phần mềm không kiểm luật cắt riêng của xưởng mới (máy cắt, số cỡ đoạn/cây). Cần cắt khác thì:
         </li>
         <li style={{ marginLeft: 16 }}>
           Lệnh chưa duyệt: đổi lệnh về xưởng cũ, hoặc nhờ Giám đốc Từ chối lệnh (lệnh luồng cũ còn SKU Chờ QLSX thì
-          bấm Trả lệnh về) để tính lại theo xưởng mới.
+          bấm Trả lệnh về) để {redoWays(items, 'tính lại', BY_STATS)} theo xưởng mới.
         </li>
         <li style={{ marginLeft: 16 }}>
-          Lệnh đã duyệt: chỉ đổi được về xưởng cũ, hiện chưa có cách tính lại theo xưởng mới.
+          Lệnh đã duyệt: chỉ đổi được về xưởng cũ, hiện chưa có cách {redoWays(items, 'tính lại', 'nhập lại bảng cắt')} theo xưởng mới.
         </li>
         <li>Giám đốc chưa duyệt được lệnh tới khi bấm Đã kiểm.</li>
       </ul>
       <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {items.map((r) => (
           <RecheckRow key={r.productionInvoiceId} item={r} isMobile={isMobile} busy={busyId === r.productionInvoiceId}
-            error={err?.id === r.productionInvoiceId ? err.msg : null} onConfirm={() => confirmItem(r)} />
+            error={err?.id === r.productionInvoiceId ? err.msg : null} showWay={mixed} onConfirm={() => confirmItem(r)} />
         ))}
       </div>
     </div>

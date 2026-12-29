@@ -35,7 +35,7 @@ function ImpactBody({ d }: { d: CancelImpactDto }) {
 
       <div style={sectionTitle}>Sắt đã xuất{scope}</div>
       {d.steelIssued.length === 0 ? (
-        <div style={muted}>Chưa xuất sắt - huỷ thì tính lại phương án cắt cho phần còn lại (lệnh gộp).</div>
+        <div style={muted}>Chưa xuất sắt - huỷ thì phương án cắt phải làm lại cho phần còn lại (lệnh gộp).</div>
       ) : (
         <div style={tableBox}>
           <table style={{ width: '100%', minWidth: 520, borderCollapse: 'collapse' }}>

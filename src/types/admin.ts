@@ -44,6 +44,8 @@ export type SolverMachine = 'laser' | 'tu_dong';
 /** Máy khoá theo xưởng (01/12/2026): thêm 'laser_tu_dong' = xưởng có đủ 2 máy - tính như MC Laser rồi chia kiểu cắt sang bó
  *  MC Tự động / cắt tay / MC Laser. Chỉ là chế độ tính, không lưu vào lệnh (lệnh chỉ ghi laser | tu_dong). */
 export type MachineMode = SolverMachine | 'laser_tu_dong';
+/** Bảng cắt của xưởng lấy từ đâu: SOLVER = ERP tự tính, IMPORT = thống kê Phôi nhập từ tool. */
+export type CutPlanSource = 'SOLVER' | 'IMPORT';
 
 /** Cấu hình chung của công ty — hiện chỉ để Admin xem/sửa, chưa có nghiệp vụ nào đọc động. */
 export interface SystemConfig {
@@ -108,6 +110,8 @@ export interface SystemConfig {
   solverMaxSizesPerBarByWorkshop: Record<string, number>;
   /** Máy cắt BẮT BUỘC theo xưởng (13/11/2026): khoá = code xưởng, giá trị 'laser' | 'tu_dong'. Xưởng có khoá thì mọi lượt tính dùng máy này, KHSX không đổi được. */
   solverMachineByWorkshop: Record<string, MachineMode>;
+  /** Bảng cắt lấy từ đâu theo xưởng (29/12/2026): khoá = code xưởng; xưởng không có khoá = ERP tự tính. */
+  cutPlanSourceByWorkshop: Record<string, CutPlanSource>;
   /** MC Tự động: số cây/bó cho phép THEO QUY CÁCH (khoá = mã V20, H13-26, FI19...). Bảng rỗng = dùng solverBundleFactors chung. */
   solverBundleFactorsBySpec: Record<string, number[]>;
   /** Thể tích container 40HC (m³, 2 số lẻ) dùng tính load cont của SKU (Phần A YC9). Mặc định 68. */

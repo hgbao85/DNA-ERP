@@ -16,7 +16,7 @@ import { lenhDisplayCode, lenhLsxCodes } from '../utils/lenhCode';
 import type { WorkshopRef } from '../types/workshop';
 import { http, PURCHASE_WRITE_TIMEOUT_MS } from './core/http';
 import { getAllPages } from './core/getAllPages';
-import type { SolverMachine } from '../types/admin';
+import type { CutPlanSource, MachineMode, SolverMachine } from '../types/admin';
 import type { MaterialChoice } from '../types/sku';
 import type { ContainerLoad } from '../types/containerLoad';
 // Phần A – Đợt 9 (YC2): sửa kế hoạch ở mọi giai đoạn + Sếp duyệt lại.
@@ -91,6 +91,15 @@ interface BeProductionInvoiceItem {
   pendingCancelRequest?: { id: string; reason: string; requestedAt: string } | null;
 }
 
+/** Lệnh phải nhập lại bảng cắt từ tool (BE: cutReimport). */
+export interface CutReimport {
+  reason: string;
+  /** ISO. */
+  at: string;
+  /** Xưởng của lệnh HIỆN lấy bảng cắt từ đâu: SOLVER = xưởng đã về ERP tự tính, Admin bấm "Tạo lại". */
+  source: CutPlanSource;
+}
+
 interface BeProductionInvoice {
   id: string;
   code: string;
@@ -127,9 +136,14 @@ interface BeProductionInvoice {
     wastePercentage: number | null;
     /** Có loại sắt vượt ngưỡng hao hụt - QLSX/Sếp phải thấy cảnh báo trước khi duyệt. */
     hasOverThreshold?: boolean;
+    /** Bảng nhập từ tool cắt thừa bao nhiêu đoạn so với định mức. */
+    extraSegments?: number;
     /** Máy cắt đã dùng tính phương án (đã quy đổi theo mặc định) - để Sếp thấy dù KHSX không chọn riêng. */
-    machine?: SolverMachine | null;
+    machine?: MachineMode | null;
+    source?: CutPlanSource;
   } | null;
+  /** Lệnh phải nhập lại bảng cắt từ tool. */
+  cutReimport?: CutReimport | null;
   createdAt: string;
   updatedAt: string;
   items: BeProductionInvoiceItem[];
@@ -246,6 +260,7 @@ function toPI(pi: BeProductionInvoice) {
     solverOverrideReason: pi.solverOverrideReason ?? null,
     solverOverrideEvidence: pi.solverOverrideEvidence ?? null,
     cuttingPlan: pi.cuttingPlan ?? null,
+    cutReimport: pi.cutReimport ?? null,
     items: pi.items.map(toItem),
     stages: [] as unknown[],
   };
@@ -408,6 +423,8 @@ export interface CuttingRecheckItem {
   piCode: string;
   displayCode: string;
   workshopName: string | null;
+  /** Xưởng mới lấy bảng cắt từ đâu. */
+  cutSource: CutPlanSource;
   requiredAt: string;
 }
 

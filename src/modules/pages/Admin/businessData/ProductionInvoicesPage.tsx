@@ -3,7 +3,9 @@ import { useState } from 'react'
 import { Factory } from 'lucide-react'
 import { getProductionInvoices, recomputeNonSteelPurchase } from '../../../../services/api'
 import { errMsg } from '../../../../utils/errors'
+import type { CutReimport } from '../../../../services/production-invoices-api'
 import { Chip, type Tone } from '../../Boss/bossUi'
+import { CutReimportBadge } from '../../ProductionPlan/CutReimportNotice'
 import { buttonStyle } from '../../../../components/ui/Button'
 import AdminReadOnlyList, { type AdminReadOnlyListConfig } from '../shared/AdminReadOnlyList'
 import { pickRetryItem, type RetryItem } from './retryPurchaseModel'
@@ -15,8 +17,8 @@ interface ProductionInvoice {
   deadline?: string
   status: string
   exportOrder?: { poNumber: string }
-  createdBy?: { name: string }
   items?: RetryItem[]
+  cutReimport?: CutReimport | null
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -48,7 +50,9 @@ function RecomputeNonSteelButton({ pi }: { pi: ProductionInvoice }) {
     setBusy(true); setMsg(null)
     try {
       await recomputeNonSteelPurchase(pi.id, item.id)
-      setMsg({ ok: true, text: cancelled ? 'Đã đóng' : 'Đã tạo lại' })
+      // Lệnh cần bảng cắt mới mà xưởng để ERP tự tính: máy tính sau khi trả lời, xong hay không thì có tin báo.
+      const done = pi.cutReimport?.source === 'SOLVER' ? 'ERP đang tính lại bảng cắt' : 'Đã tạo lại'
+      setMsg({ ok: true, text: cancelled ? 'Đã đóng' : done })
     } catch (e) {
       setMsg({ ok: false, text: errMsg(e, cancelled ? 'Không đóng được' : 'Không tạo lại được') })
     } finally {
@@ -86,12 +90,20 @@ export default function ProductionInvoicesPage() {
       { key: 'displayCode', label: 'Số LSX', render: (p) => p.displayCode ?? '—' },
       { key: 'exportOrder', label: 'Đơn xuất khẩu', render: (p) => p.exportOrder?.poNumber ?? '—' },
       { key: 'deadline', label: 'Deadline', render: (p) => fmtDate(p.deadline) },
-      { key: 'status', label: 'Trạng thái', isStatus: true, render: (p) => <Chip tone={STATUS_TONE[p.status] ?? 'neutral'}>{STATUS_LABEL[p.status] ?? p.status}</Chip> },
-      { key: 'createdBy', label: 'Người tạo', render: (p) => p.createdBy?.name ?? '—' },
+      {
+        key: 'status', label: 'Trạng thái', isStatus: true, width: 190,
+        render: (p) => (
+          <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+            <Chip tone={STATUS_TONE[p.status] ?? 'neutral'}>{STATUS_LABEL[p.status] ?? p.status}</Chip>
+            {p.cutReimport && <CutReimportBadge />}
+          </span>
+        ),
+      },
       // CS3 rà soát 18/11: cùng nút chạy lại cả phần duyệt phương án cắt tính trước bị lỗi (BE retryProductionOrder).
       { key: 'nonSteelPurchase', label: 'Tạo lại dòng mua / phương án cắt', render: (p) => <RecomputeNonSteelButton pi={p} /> },
     ],
     filters: [
+      { key: 'CUT_REIMPORT', label: 'Cần nhập lại bảng cắt', color: 'var(--fg-b45309)', bg: 'var(--bg-fffbeb)', hideWhenEmpty: true, predicate: (p) => p.cutReimport != null },
       { key: 'PLANNING', label: 'Lên kế hoạch', predicate: (p) => p.status === 'PLANNING' },
       { key: 'PRODUCING', label: 'Đang sản xuất', predicate: (p) => p.status === 'PRODUCING' },
       { key: 'DONE', label: 'Hoàn thành', predicate: (p) => p.status === 'DONE' },

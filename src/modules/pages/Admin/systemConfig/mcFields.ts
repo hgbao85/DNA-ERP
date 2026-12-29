@@ -2,7 +2,7 @@
  * Định nghĩa các ô của nhóm "Máy cắt" và "Kế hoạch sản xuất" - cấu hình thật cho bộ giải Đề xuất thanh sắt (màn Tối ưu cắt sắt
  * đọc). Các tham số số nhập dạng chữ (giữ được lúc đang gõ dở "2,"), chỉ đổi thành số + kiểm tra khi bấm Lưu.
  */
-import type { SolverMachine } from '../../../../types/admin'
+import type { CutPlanSource, SolverMachine, SystemConfig } from '../../../../types/admin'
 import { fmtNum } from '../../../../utils/numberFormat'
 import type { TabId } from './configFields'
 
@@ -15,6 +15,20 @@ export type McNumName =
 /** Ô "số cỡ đoạn tối đa trên 1 cây" theo xưởng: khoá lỗi/chữ đang gõ = `wsSizes:<code xưởng>`. */
 export const WS_SIZES_PREFIX = 'wsSizes:'
 export type McKey = McNumName | 'solverBundleFactors' | 'solverBundleFactorsBySpec' | 'solverStockLengths' | `wsSizes:${string}`
+
+type CutSourceMap = SystemConfig['cutPlanSourceByWorkshop']
+
+/** `importing` = mọi xưởng nhập bảng cắt từ tool nên thu gọn phần thông số ERP tự tính. Chưa tải được danh sách xưởng thì không thu gọn. */
+export function cutConfigView(workshops: { code: string }[], sources: CutSourceMap | undefined) {
+  return { importing: workshops.length > 0 && workshops.every((w) => sources?.[w.code] === 'IMPORT') }
+}
+
+/** Đổi nơi lấy bảng cắt của 1 xưởng. ERP tự tính là mặc định nên bỏ khoá. */
+export function setCutSource(sources: CutSourceMap | undefined, code: string, source: CutPlanSource): CutSourceMap {
+  const map = { ...sources }
+  if (source === 'SOLVER') delete map[code]; else map[code] = source
+  return map
+}
 
 /** Mỗi ô: `help` = lời giải thích ngắn (tối đa 2 dòng ở máy tính), `more` = phần dài hơn, bấm "Xem thêm" mới mở. */
 export interface McField { name: McNumName; label: string; help: string; more?: string; integer: boolean; min: number; max: number }
