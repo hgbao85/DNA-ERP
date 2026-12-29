@@ -78,6 +78,7 @@ const FIELD_LABEL: Record<string, string> = {
   deletedAt: 'Đã xoá lúc',
   quantity: 'Số lượng',
   unit: 'Đơn vị',
+  sharedIssue: 'Xuất dùng chung',
   note: 'Ghi chú',
   reason: 'Lý do',
   buyerId: 'Người mua',

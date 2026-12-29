@@ -545,7 +545,8 @@ export const warehouseGroup: GuideGroup = {
       steps: [
         'Ở các tab Xuất sắt / Xuất vật tư hàn / Xuất vật tư sơn, nhập số lượng rồi bấm "Thêm vào phiếu" — dòng vào "Phiếu đang lập" (số trên nút tab "Phiếu xuất" là số dòng đang chờ).',
         'Hàng tính theo cái, tấm, gói, cuộn… (đếm được): ô số lượng chỉ nhận số nguyên; định mức còn lẻ (vd 0,24 cuộn) vẫn xuất được tròn 1. Hàng kg, lít, m vẫn nhập số lẻ như cũ.',
-        'Cần xuất vật tư không theo lệnh nào (đá cắt, khí...): ở tab "Phiếu xuất" chọn vật tư ở dòng "Dùng chung", nhập số lượng, ghi việc dùng, bấm "Thêm dòng". Dòng dùng chung chỉ lấy từ tồn chưa giữ cho lệnh nào.',
+        'Cần xuất vật tư không theo lệnh nào (đá cắt, khí...): ở tab "Phiếu xuất" chọn vật tư ở dòng "Dùng chung", nhập số lượng, ghi việc dùng, bấm "Thêm dòng". Dòng dùng chung chỉ lấy từ tồn chưa giữ cho lệnh nào. Riêng vật tư Admin đánh dấu "Dùng chung" ở ô "Cách xuất kho" (bánh đá, màng PE, băng keo, sơn dặm...) lấy theo số đang có trong kho.',
+        'Kho Thành phẩm và kho Phụ kiện: khối "Xuất dùng chung" nằm cuối màn "Xuất theo đơn hàng". Vật tư đã đánh dấu dùng chung không hiện trong danh sách vật tư của từng lệnh nữa.',
         'Sắt phi và la tấm của chốt, pat đã chuyển sang tồn chung của xưởng: xuất cho Phôi cũng bằng dòng "Dùng chung" (không theo lệnh). Danh sách "Dùng chung" tự có thêm các loại sắt này; sắt cây vẫn xuất theo lệnh.',
         'Ghi người nhận (tuỳ chọn) rồi bấm "Tạo phiếu xuất" — hệ thống cấp số XK-yymmdd-NNN, phiếu nằm ở "Phiếu chờ ký". Lúc này CHƯA trừ tồn kho.',
         { text: 'Bấm "In phiếu", đưa người nhận ký, chụp phiếu đã ký, bấm "Ảnh phiếu đã ký" chọn ảnh rồi "Xác nhận xuất".', critical: true },
@@ -563,6 +564,7 @@ export const warehouseGroup: GuideGroup = {
       commonErrors: [
         { issue: '"Mỗi phiếu xuất chỉ cho một kho..."', cause: 'Các vật tư đã chọn nằm ở nhiều kho khác nhau.', fix: 'Bỏ bớt dòng, tạo nhiều phiếu.' },
         { issue: '"Cần ảnh phiếu xuất đã có chữ ký người nhận"', cause: 'Chưa tải ảnh phiếu ký.', fix: 'Chụp phiếu đã ký, bấm "Ảnh phiếu đã ký" rồi xác nhận lại.' },
+        { issue: '"Vật tư ... xuất dùng chung, không xuất theo lệnh..."', cause: 'Vật tư đã được đánh dấu xuất dùng chung.', fix: 'Bỏ dòng đó khỏi phiếu của lệnh, lập bằng dòng "Dùng chung".' },
         { issue: '"Phiếu ...: tồn chưa giữ cho lệnh nào của ... chỉ còn ..."', cause: 'Dòng dùng chung lấy vào phần đã giữ cho lệnh sản xuất.', fix: 'Giảm số lượng dùng chung, hoặc xuất theo lệnh nếu dùng cho lệnh đó.' },
       ],
       statuses: [

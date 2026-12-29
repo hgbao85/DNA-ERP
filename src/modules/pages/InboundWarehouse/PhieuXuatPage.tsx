@@ -77,8 +77,9 @@ function SlipContent({ text }: { text: string }) {
 const subHeading: React.CSSProperties = { fontSize: 14, fontWeight: 650, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }
 
 /** `listOnly`: chỉ danh sách phiếu chờ ký / đã xuất, không có giỏ lập phiếu (kho Phụ kiện - phiếu vật tư kèm đan lập ở màn
- *  Vật tư kèm đan). */
-export default function PhieuXuatPage({ listOnly = false }: { listOnly?: boolean } = {}) {
+ *  Vật tư kèm đan). `sharedOnly` (28/12/2026): kho Thành phẩm / Phụ kiện lập phiếu chỉ gồm dòng dùng chung, vật tư theo lệnh vẫn lập ở
+ *  chi tiết từng lệnh. */
+export default function PhieuXuatPage({ listOnly = false, sharedOnly = false }: { listOnly?: boolean; sharedOnly?: boolean } = {}) {
   const { user } = useAuth()
   const isMobile = useIsMobile()
   const cart = useIssueSlipCart()
@@ -128,7 +129,12 @@ export default function PhieuXuatPage({ listOnly = false }: { listOnly?: boolean
     scope,
     stockedHereIds: new Set((myQuants ?? []).filter(q => q.materialId && q.qty > 0).map(q => String(q.materialId))),
     sharedPoolInputIds: sharedPoolInputIds(recipes),
-  }), [materials, scope, myQuants, recipes])
+    markedOnly: sharedOnly,
+  }), [materials, scope, myQuants, recipes, sharedOnly])
+  const sharedPicked = sharedOptions.find(x => String(x.id) === sharedMaterialId)
+  const sharedOnHand = sharedPicked && myQuants
+    ? myQuants.filter(q => String(q.materialId) === sharedMaterialId).reduce((s, q) => s + q.qty, 0)
+    : null
 
   // 22/12/2026: vật tư dùng chung tính theo đơn vị đếm thì ô SL chỉ nhận số nguyên (BE chặn số lẻ khi lập phiếu).
   const sharedCountable = !!(sharedOptions.find(x => String(x.id) === sharedMaterialId) as SharedLineMaterial | undefined)?.countable
@@ -178,10 +184,10 @@ export default function PhieuXuatPage({ listOnly = false }: { listOnly?: boolean
       {!listOnly && <div style={card}>
         <div style={head}>
           <FileText size={16} color="var(--module-accent, var(--blue))" />
-          <b style={{ fontSize: 14 }}>Phiếu đang lập</b>
+          <b style={{ fontSize: 14 }}>{sharedOnly ? 'Xuất dùng chung' : 'Phiếu đang lập'}</b>
           <details style={{ flexBasis: '100%', fontSize: 12, color: 'var(--text2)' }}>
             <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách làm</summary>
-            <div style={{ marginTop: 4 }}>Thêm dòng từ các tab xuất sắt / vật tư TP / vật tư hàn / vật tư sơn{hasHandover ? ' / giao đoạn, giao mảnh' : ''}, hoặc dòng dùng chung bên dưới. Mỗi phiếu chỉ cho một kho.{hasHandover ? ' Được gộp nhiều lệnh.' : ''}</div>
+            {sharedOnly ? <div style={{ marginTop: 4 }}>Dùng cho vật tư xuất theo nhu cầu, không gắn lệnh. Chọn vật tư, nhập số lượng, bấm Thêm dòng, rồi nhập người nhận và tạo phiếu. Vật tư của từng lệnh vẫn lập phiếu ở danh sách lệnh phía trên.</div> : <div style={{ marginTop: 4 }}>Thêm dòng từ các tab xuất sắt / vật tư TP / vật tư hàn / vật tư sơn{hasHandover ? ' / giao đoạn, giao mảnh' : ''}, hoặc dòng dùng chung bên dưới. Mỗi phiếu chỉ cho một kho.{hasHandover ? ' Được gộp nhiều lệnh.' : ''}</div>}
           </details>
         </div>
         {cart.lines.length === 0 ? (
@@ -206,7 +212,8 @@ export default function PhieuXuatPage({ listOnly = false }: { listOnly?: boolean
           </div>
         )}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end', padding: '10px 14px', borderTop: '1px solid var(--border)' }}>
-          <span style={{ flexBasis: '100%', fontSize: 12, color: 'var(--text2)' }}>Dòng dùng chung (không theo lệnh, lấy từ tồn chưa giữ):</span>
+          <span style={{ flexBasis: '100%', fontSize: 12, color: 'var(--text2)' }}>{sharedOnly ? 'Vật tư dùng chung (không theo lệnh):' : 'Dòng dùng chung (không theo lệnh, lấy từ tồn chưa giữ):'}{sharedOnHand != null && sharedPicked && <> Kho đang có <b>{fmtQty(sharedOnHand)}</b> {sharedPicked.unit}.</>}</span>
+          {sharedOnly && materials && sharedOptions.length === 0 && <span style={{ flexBasis: '100%', fontSize: 12, color: 'var(--text3)' }}>Chưa có vật tư nào của kho này được đánh dấu xuất dùng chung. Admin đánh dấu ở Quản trị &gt; Vật tư, ô &quot;Cách xuất kho&quot;.</span>}
           <label style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12, fontWeight: 600, color: 'var(--text2)', ...(isMobile ? { flexBasis: '100%' } : { maxWidth: 280 }) }}>
             <select value={sharedMaterialId} onChange={e => setSharedMaterialId(e.target.value)} style={{ ...input, ...fieldH }} aria-label="Vật tư dùng chung">
               <option value="">Chọn vật tư…</option>

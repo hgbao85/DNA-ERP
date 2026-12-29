@@ -34,6 +34,8 @@ interface Material {
   purchaseRoundUp?: boolean | null
   /** Số đơn vị trong 1 hộp khi cấp kèm đan (26/12/2026, vd đinh F10: 3358). */
   issuePackQty?: number | null
+  /** Xuất dùng chung (28/12/2026): thủ kho xuất theo nhu cầu, không gắn lệnh. */
+  sharedIssue?: boolean
   imageUrl?: string | null
   /** Chỉ dùng lúc TẠO MỚI (ghi 1 bút toán OPENING_BALANCE vào StockLedger) - không phải cột
    *  thật trên Material nên không hiện ở bảng, và bị bỏ qua khi sửa vật tư (xem BE update()). */
@@ -205,7 +207,7 @@ export default function MaterialsPage() {
       },
       {
         key: 'warehouseId', label: 'Kho', width: 90, mobile: 'hidden',
-        render: (m) => <span style={{ overflowWrap: 'anywhere' }}>{warehouseName(m.warehouseId)}</span>,
+        render: (m) => <span style={{ overflowWrap: 'anywhere' }}>{warehouseName(m.warehouseId)}{m.sharedIssue && <span style={{ color: 'var(--text2)', fontSize: 11 }}> · xuất dùng chung</span>}</span>,
       },
       {
         // Chỉ đọc - "Sửa nhanh tồn kho" đã chuyển hẳn sang Admin > Quản lý kho (2026-09-14, theo
@@ -346,6 +348,12 @@ export default function MaterialsPage() {
         name: 'issuePackQty', label: 'Số lượng mỗi hộp (cấp kèm đan theo hộp)', type: 'number',
         showIf: (v) => !isSoftwareSteel(v),
         placeholder: 'Vd đinh F10: 3358. Để trống nếu không cấp theo hộp',
+      },
+      {
+        name: 'sharedIssue', label: 'Cách xuất kho', type: 'select',
+        emptyOptionLabel: 'Theo lệnh sản xuất',
+        showIf: (v) => !isSteelGroup(v),
+        options: [{ value: 'true', label: 'Dùng chung, không gắn lệnh (vd bánh đá, màng PE, băng keo)' }],
       },
       { name: 'imageUrl', label: 'Ảnh vật tư', type: 'image' },
     ],
