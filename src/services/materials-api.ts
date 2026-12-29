@@ -44,6 +44,8 @@ export interface BeMaterial {
   purchaseRoundUp: boolean | null;
   /** Số đơn vị trong 1 hộp khi cấp kèm đan (26/12/2026, vd đinh F10: 3358). null = không cấp theo hộp. */
   issuePackQty: number | null;
+  /** Xuất dùng chung (28/12/2026): xuất bằng dòng "Dùng chung" theo tồn thật, không xuất theo lệnh. BE cũ chưa trả = không. */
+  sharedIssue?: boolean;
   imageUrl: string | null;
   isActive: boolean;
   createdAt: string;
@@ -112,6 +114,11 @@ function decodeRoundUp(v: unknown): boolean | null | undefined {
   return v as null | undefined;
 }
 
+/** Ô chọn "Cách xuất kho": để trống (hoặc ẩn ở nhóm Sắt) = xuất theo lệnh. */
+function decodeSharedIssue(v: unknown): boolean {
+  return v === true || v === 'true';
+}
+
 export async function createMaterial(data: Record<string, unknown>): Promise<BeMaterial> {
   const created = await http.post<BeMaterial>('/materials', {
     code: data.code,
@@ -129,6 +136,7 @@ export async function createMaterial(data: Record<string, unknown>): Promise<BeM
     purchaseWastePercentage: data.purchaseWastePercentage,
     purchaseRoundUp: decodeRoundUp(data.purchaseRoundUp),
     issuePackQty: data.issuePackQty || undefined,
+    sharedIssue: decodeSharedIssue(data.sharedIssue),
     openingQty: data.openingQty || undefined,
     imageUrl: data.imageUrl || undefined,
   });
@@ -156,6 +164,7 @@ export async function updateMaterial(id: number | string, data: Record<string, u
     purchaseWastePercentage: data.purchaseWastePercentage ?? null,
     purchaseRoundUp: decodeRoundUp(data.purchaseRoundUp),
     issuePackQty: data.issuePackQty || null,
+    sharedIssue: decodeSharedIssue(data.sharedIssue),
     imageUrl: data.imageUrl,
     isActive: data.isActive,
   });

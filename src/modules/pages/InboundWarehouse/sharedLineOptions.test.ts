@@ -66,6 +66,17 @@ describe('sharedLineOptions (AC13: danh sách Dùng chung của phiếu xuất)'
     expect(out.map(m => m.code)).toEqual(['A', 'C'])
   })
 
+  it('markedOnly: chỉ còn vật tư đánh dấu xuất dùng chung, kho khác vẫn phải có tồn ở kho mình', () => {
+    const list = [
+      mat({ id: 20, code: 'MANG-PE', sharedIssue: true }),
+      mat({ id: 21, code: 'THUNG' }),
+      mat({ id: 22, code: 'BANG-KEO', sharedIssue: true, warehouseCode: 'KHO-B' }),
+      mat({ id: 23, code: 'SON-DAM', sharedIssue: true, warehouseCode: 'KHO-B' }),
+    ]
+    const out = sharedLineOptions({ materials: list, scope: 'KHO-A', stockedHereIds: new Set(['22']), markedOnly: true, kindOf })
+    expect(out.map(m => m.code)).toEqual(['BANG-KEO', 'MANG-PE'])
+  })
+
   it('materials null → mảng rỗng', () => {
     expect(sharedLineOptions({ materials: null, scope: null, kindOf })).toEqual([])
   })

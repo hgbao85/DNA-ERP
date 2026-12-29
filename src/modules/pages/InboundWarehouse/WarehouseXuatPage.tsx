@@ -231,6 +231,7 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
   const isGoScope = isFamilyScope(scope, 'go')
   const isPieceScope = isFamilyScope(scope, PIECE_TRANSFER_SCOPE) || isGoScope
   const isShipScope = isFamilyScope(scope, SHIP_SCOPE)
+  const isPhuKienScope = isFamilyScope(scope, 'vat-tu-tp')
 
   const [orders, setOrders]         = useState<Order[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -785,9 +786,10 @@ export default function WarehouseXuatPage({ scope }: { scope: string }) {
       {isPieceScope && <DoneTransfersPanel warehouseId={myWarehouse?.id ?? null} />}
       {/* Phiếu xuất đóng gói chờ ký / đã xuất của kho (09/11/2026). */}
       {/* 07/12/2026 (V15): kho thành phẩm chỉ có booking cũng thấy danh sách phiếu (gồm phiếu XK của booking). */}
-      {!isPieceScope && ((packagingOrders ?? []).length > 0 || (accessoryOrders ?? []).length > 0 || isShipScope || scope == null) && (
+      {!isPieceScope && ((packagingOrders ?? []).length > 0 || (accessoryOrders ?? []).length > 0 || isShipScope || isPhuKienScope || scope == null) && (
         <div style={{ marginTop: 24 }}>
-          <IssueSlipCartProvider><PhieuXuatPage listOnly /></IssueSlipCartProvider>
+          {/* 28/12/2026: kho Thành phẩm / Phụ kiện lập được phiếu vật tư dùng chung (màng PE, băng keo...) không gắn lệnh. */}
+          <IssueSlipCartProvider><PhieuXuatPage sharedOnly={isShipScope || isPhuKienScope} listOnly={!(isShipScope || isPhuKienScope)} /></IssueSlipCartProvider>
         </div>
       )}
     </div>

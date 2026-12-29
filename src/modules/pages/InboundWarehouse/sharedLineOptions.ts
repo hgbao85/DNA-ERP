@@ -13,6 +13,8 @@ export interface SharedLineMaterial {
   warehouseCode?: string | null
   /** Vật tư tính theo đơn vị đếm (22/12/2026) - BE trả cờ thì ô số lượng chỉ nhận số nguyên. Thiếu (BE cũ) coi như không. */
   countable?: boolean
+  /** Vật tư đánh dấu "Xuất dùng chung" (28/12/2026) - BE xuất theo tồn thật ở kho của thủ kho. */
+  sharedIssue?: boolean
 }
 
 export interface SharedLineRecipe {
@@ -31,15 +33,18 @@ export function sharedLineOptions<M extends SharedLineMaterial>(args: {
   /** Mã vật tư có tồn > 0 ở kho mình (đá cắt đã chuyển sang kho Hàn...). */
   stockedHereIds?: ReadonlySet<string>
   sharedPoolInputIds?: ReadonlySet<string>
+  /** Kho Thành phẩm / Phụ kiện (28/12/2026): chỉ hiện vật tư đánh dấu "Xuất dùng chung", vật tư khác vẫn xuất theo lệnh. */
+  markedOnly?: boolean
   /** Cho test thay thế; mặc định theo utils/warehouseKinds. */
   kindOf?: (code: string | null | undefined) => WarehouseKind | null
 }): M[] {
-  const { materials, scope, stockedHereIds = new Set<string>(), sharedPoolInputIds: poolInputs = new Set<string>() } = args
+  const { materials, scope, stockedHereIds = new Set<string>(), sharedPoolInputIds: poolInputs = new Set<string>(), markedOnly = false } = args
   const kindOf = args.kindOf ?? warehouseKindOf
   const scopeKind = kindOf(scope)
   return (materials ?? [])
     .filter(m => {
       if (!m.isActive || !m.warehouseCode) return false
+      if (markedOnly && !m.sharedIssue) return false
       // Sắt chỉ vào khi là vật tư vào của công thức đã bật; sắt khác xuất theo lệnh.
       if (m.steelSubGroup != null && !poolInputs.has(String(m.id))) return false
       return !scope
