@@ -82,7 +82,7 @@ export const adminGroup: GuideGroup = {
         'Nhập Họ tên, Tên đăng nhập, Email, Mật khẩu và chọn Vai trò theo bảng trên.',
         { text: 'Nếu Vai trò là Nhân viên: chọn "Loại nhân viên", rồi chọn ô kèm theo của loại đó.', critical: true },
         'Bấm "Lưu".',
-        'Tài khoản thống kê (người nhập sản lượng thay công nhân): ở cột "Chức năng" của dòng tài khoản bấm "Nhập thay", tick "Tổ được nhập thay" (Phôi / Hàn / Sơn...). Tài khoản có ít nhất 1 tổ sẽ thấy mục "Nhập sản lượng"; bỏ hết tổ thì không còn nhập thay. Mọi xưởng đều dùng cách này, không còn nút bật / tắt theo xưởng.',
+        'Tài khoản thống kê (người nhập sản lượng thay công nhân): ở cột "Chức năng" của dòng tài khoản bấm "Nhập thay", tick "Tổ được nhập thay" (Phôi / Hàn / Sơn...), rồi chọn "Xưởng được nhập". Gắn xưởng thì tài khoản chỉ nhập số cho xưởng đó; để "Mọi xưởng" thì nhập được cho tất cả. Tổ Sơn chọn xưởng có máy sơn. Tài khoản có ít nhất 1 tổ sẽ thấy mục "Nhập sản lượng"; bỏ hết tổ thì không còn nhập thay và bỏ luôn xưởng. Mọi xưởng đều dùng cách này, không còn nút bật / tắt theo xưởng.',
         'Tài khoản công nhân xưởng: dòng công nhân có nút "Xưởng" ở cột "Chức năng" (tài khoản thường mới có nút "Nhập thay"). Bấm "Xưởng" để gắn xưởng cho công nhân; công nhân chưa gắn xưởng thì người thống kê không chọn được. Đổi xưởng sẽ đăng xuất công nhân trên mọi máy. Công nhân đăng nhập bằng tên đăng nhập và mật khẩu, không quét mã, không tự báo, chỉ xem "Sản lượng của tôi".',
         'Chuyền kiểm / Đóng gói: không ghi tên công nhân, không cần tạo tài khoản công nhân cho hai tổ này. Thủ kho thành phẩm nhập số cho cả tổ.',
       ],

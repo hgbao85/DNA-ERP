@@ -16,8 +16,9 @@ import { isFamilyScope } from '../../../utils/warehouseFamily'
 import { fixedWarehouseName } from '../../../utils/warehouseKinds'
 import { getWorkshops, type WorkshopWithStats } from '../../../services/workshops-api'
 import { setUserStatsAccess, type StatsStage } from '../../../services/users-api'
+import { hasWorkshop } from '../../../services/users-mapper'
 import type { Workshop } from '../../../types/workshop'
-import { functionLines, statsButtonLabel, statsModalTitle } from './usersFunctionLines'
+import { functionLines, statsButtonLabel, statsModalTitle, statsAccessPayload, statsLine } from './usersFunctionLines'
 
 const ROLE_LABEL: Record<SystemUser['role'], string> = {
   ADMIN: 'Quản trị viên',
@@ -78,7 +79,7 @@ function chucNangOf(u: SystemUser, whName?: (code: string) => string | undefined
   } else if (u.isFloorWorker) tags.push(u.workshopName ?? 'Chưa gắn xưởng')
   if (!u.mfgRole && u.warehouseScope) warehouse = whName?.(u.warehouseScope) ?? fixedWarehouseName(u.warehouseScope) ?? `Kho ${WAREHOUSE_SCOPE_LABEL[u.warehouseScope] ?? u.warehouseScope}`
   // 10/12/2026: "Nhập thay" và kho tách thành dòng riêng (trước đây nối chung một dòng bằng dấu phẩy).
-  return functionLines({ main: tags, stats: u.statsStages && u.statsStages.length > 0 ? statsStagesText(u.statsStages) : null, warehouse })
+  return functionLines({ main: tags, stats: statsLine(statsStagesText(u.statsStages ?? []), u.workshopName), warehouse })
 }
 
 // ─── Khối "Loại nhân viên" ─────────────────────────────────────────────────
@@ -329,13 +330,16 @@ function statsStagesText(stages: readonly string[]): string {
 
 const confirmBtn: React.CSSProperties = { ...buttonStyle('primary', 'md'), padding: '0 18px' }
 
-/** Gán "Tổ được nhập thay" cho 1 tài khoản (màn "Nhập sản lượng" chỉ hiện với tài khoản có ít nhất 1 tổ) và xưởng cho tài khoản công nhân. */
+/** Gán "Tổ được nhập thay" cho 1 tài khoản (màn "Nhập sản lượng" chỉ hiện với tài khoản có ít nhất 1 tổ) và xưởng cho tài khoản thống kê / công nhân. */
 function StatsAccessModal({ user, onClose, onDone }: { user: SystemUser | null; onClose: () => void; onDone: () => void }) {
   const [stages, setStages] = useState<StatsStage[]>((user?.statsStages ?? []) as StatsStage[])
   const [workshopId, setWorkshopId] = useState(user?.workshopId ? String(user.workshopId) : '')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const { data: workshops } = useFetch<WorkshopWithStats[]>(() => getWorkshops().catch(() => [] as WorkshopWithStats[]))
+
+  // QLSX / KCS đã có "Xưởng phụ trách" ở form sửa tài khoản - không chọn xưởng ở đây.
+  const workshopByRole = hasWorkshop(user?.mfgRole)
 
   const toggle = (v: StatsStage) => setStages(cur => (cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]))
   const close = () => { if (!saving) onClose() }
@@ -345,12 +349,12 @@ function StatsAccessModal({ user, onClose, onDone }: { user: SystemUser | null; 
     setSaving(true)
     setError(null)
     try {
-      await setUserStatsAccess(user.id, {
-        // Công nhân xưởng chỉ gán xưởng; tổ nhập thay chỉ cho tài khoản thống kê.
-        ...(user.isFloorWorker ? {} : { statsStages: STATS_STAGE_OPTIONS.map(o => o.value).filter(v => stages.includes(v)) }),
-        // Chỉ công nhân xưởng mới có xưởng ở đây; QLSX / KCS gắn xưởng ở form sửa tài khoản.
-        ...(user.isFloorWorker ? { workshopId: workshopId || null } : {}),
-      })
+      await setUserStatsAccess(user.id, statsAccessPayload({
+        isFloorWorker: user.isFloorWorker,
+        workshopByRole,
+        stages: STATS_STAGE_OPTIONS.map(o => o.value).filter(v => stages.includes(v)),
+        workshopId,
+      }))
       onDone()
       onClose()
     } catch (e) {
@@ -369,7 +373,7 @@ function StatsAccessModal({ user, onClose, onDone }: { user: SystemUser | null; 
         </p>
       )}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        {/* Công nhân xưởng không có tổ nhập thay (chỉ tài khoản thống kê có) - hộp này chỉ chọn xưởng. */}
+        {/* Công nhân xưởng không có tổ nhập thay - hộp này chỉ chọn xưởng. Tài khoản thống kê chọn tổ rồi chọn xưởng. */}
         {!user?.isFloorWorker && (
           <div>
             <label style={fieldLabel}>Tổ được nhập thay</label>
@@ -384,6 +388,18 @@ function StatsAccessModal({ user, onClose, onDone }: { user: SystemUser | null; 
             <span style={{ display: 'block', fontSize: 11, color: 'var(--text3)', marginTop: 4 }}>
               Tài khoản có ít nhất 1 tổ sẽ thấy màn &quot;Nhập sản lượng&quot; và nhập số thay công nhân của tổ đó.
               Bỏ hết tổ = không còn nhập thay.
+            </span>
+          </div>
+        )}
+        {!user?.isFloorWorker && !workshopByRole && stages.length > 0 && (
+          <div>
+            <label htmlFor="stats-workshop" style={fieldLabel}>Xưởng được nhập</label>
+            <select id="stats-workshop" value={workshopId} onChange={e => setWorkshopId(e.target.value)} style={fieldSelect}>
+              <option value="">Mọi xưởng (không giới hạn)</option>
+              {(workshops ?? []).map(w => <option key={w.id} value={String(w.id)}>{w.name}</option>)}
+            </select>
+            <span style={{ display: 'block', fontSize: 11, color: 'var(--text3)', marginTop: 4 }}>
+              Gắn xưởng thì tài khoản chỉ nhập số cho xưởng đó. Tổ Sơn chọn xưởng có máy sơn.
             </span>
           </div>
         )}
