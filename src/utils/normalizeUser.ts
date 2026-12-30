@@ -29,6 +29,16 @@ interface NormalizableUser {
 }
 
 /**
+ * Họ tên hiển thị: "Họ Tên" (lastName trước, firstName sau), cùng cách ghép của BE. Tài khoản cũ tên một chữ lưu trùng ở cả 2 ô
+ * ("Nhàn" / "Nhàn") thì hiện 1 lần.
+ */
+export function joinName(firstName?: string | null, lastName?: string | null): string {
+  const first = (firstName ?? '').trim();
+  const last = (lastName ?? '').trim();
+  return first === last ? first : `${last} ${first}`.trim();
+}
+
+/**
  * Chuẩn hoá user về model phẳng của FE. Suy `role` phẳng từ roles[] (RBAC N-N) và gộp
  * name từ firstName/lastName khi cần.
  */
@@ -37,7 +47,7 @@ export function normalizeUser(raw: NormalizableUser): User {
   const role: User['role'] =
     raw.role ?? (roles.includes('ADMIN') ? 'ADMIN' : roles.includes('BOSS') ? 'BOSS' : 'WAREHOUSE_STAFF');
 
-  const name = raw.name ?? `${raw.firstName ?? ''} ${raw.lastName ?? ''}`.trim();
+  const name = raw.name ?? joinName(raw.firstName, raw.lastName);
 
   return {
     id: raw.id as number,
