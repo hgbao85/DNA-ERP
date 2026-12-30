@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CuttingBatchCandidate, CuttingBatchCandidateList } from '../services/cutting-batch-api';
-import { chipStatus, countBySku, mergeVerified } from './mergeHints';
+import { chipStatus, mergeVerified } from './mergeHints';
 
 type Mat = CuttingBatchCandidate['materials'][number];
 const mat = (materialId: string, over: boolean, verified = true, pct = 0.5) =>
@@ -44,9 +44,3 @@ describe('mergeVerified', () => {
   });
 });
 
-describe('countBySku', () => {
-  it('đếm mã trùng, nhiều nhất trước, mã đơn lẻ không có ×1', () => {
-    const ps = ['GHE-TINH-YEU', 'GHE-J55', 'GHE-J55', 'BAN-8', 'GHE-TINH-YEU', 'GHE-J55'].map((c, i) => item(String(i), c, null, []));
-    expect(countBySku(ps)).toBe('GHE-J55 ×3 · GHE-TINH-YEU ×2 · BAN-8');
-  });
-});

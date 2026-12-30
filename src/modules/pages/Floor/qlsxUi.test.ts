@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BeWorkstation } from '../../../services/floor-api'
 import {
-  blockedTextOf, countedOf, countNonCutUnassigned, isCutUnassigned, isWorkshopUnassigned, kindWithMachine, qlsxTabForUrl, teamViewForUrl,
+  countedOf, countNonCutUnassigned, isCutUnassigned, isWorkshopUnassigned, kindWithMachine, qlsxTabForUrl, teamViewForUrl,
   summarizeCutMachines,
 } from './qlsxUi'
 
@@ -67,19 +67,7 @@ describe('kindWithMachine', () => {
   })
 })
 
-describe('blockedTextOf / countedOf (S5: dòng xám không đếm)', () => {
-  it('BE mới: theo blockedReason của BE; null = chấm được', () => {
-    expect(blockedTextOf('LENH_DUNG')).toBe('Lệnh đang tạm dừng / đã kết thúc - chưa chấm được')
-    expect(blockedTextOf('CHUA_GAN_SKU')).toBe('Dữ liệu cũ chưa gắn SKU - chưa chấm được, báo IT')
-    expect(blockedTextOf(null)).toBeNull()
-    // BE mới đã nói chấm được (null) thì KHÔNG suy lại từ order = null
-    expect(blockedTextOf(null, true)).toBeNull()
-  })
-  it('BE cũ chưa có trường (undefined): chỉ khi order = null mới suy ra chưa gắn SKU', () => {
-    expect(blockedTextOf(undefined, true)).toBe('Dữ liệu cũ chưa gắn SKU - chưa chấm được, báo IT')
-    expect(blockedTextOf(undefined, false)).toBeNull()
-    expect(blockedTextOf(undefined)).toBeNull()
-  })
+describe('countedOf (S5: dòng xám không đếm)', () => {
   it('chỉ đếm dòng không xám', () => {
     const rows = [{ blocked: null }, { blocked: 'x' }, { blocked: null }]
     expect(countedOf(rows)).toHaveLength(2)

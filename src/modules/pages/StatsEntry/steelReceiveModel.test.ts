@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canReceiveSteel, defaultSteelWorkshopId, digitsOnly, receiveConfirm, receiveCountOf } from './steelReceiveModel'
+import { canReceiveSteel, digitsOnly, receiveConfirm, receiveCountOf } from './steelReceiveModel'
 
 describe('canReceiveSteel', () => {
   it('chỉ tổ Phôi hoặc Admin', () => {
@@ -43,10 +43,3 @@ describe('receiveConfirm', () => {
   })
 })
 
-describe('defaultSteelWorkshopId', () => {
-  it('chỉ chọn sẵn khi có đúng 1 xưởng', () => {
-    expect(defaultSteelWorkshopId([{ id: '3' }])).toBe('3')
-    expect(defaultSteelWorkshopId([{ id: '3' }, { id: '4' }])).toBeNull()
-    expect(defaultSteelWorkshopId(null)).toBeNull()
-  })
-})

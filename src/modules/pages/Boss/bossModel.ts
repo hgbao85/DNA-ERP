@@ -5,7 +5,6 @@ import type {
   BossDeliveryRow,
   BossDigestResendResult,
   BossMaterialDueRow,
-  BossMaterialsDue,
   BossPendingApprovals,
   BossRejectionRow,
   BossRejectionSku,
@@ -164,12 +163,6 @@ export function sortDeliveryRows(rows: BossDeliveryRow[]): BossDeliveryRow[] {
   return [...rows].sort((a, b) => rank(a) - rank(b) || a.daysLeft - b.daysLeft)
 }
 
-/** "Trễ 1 lệnh · Sắp trễ 1 lệnh"; cả hai bằng 0 thì "Không có". */
-export function deliveryHeadline(d: BossDelivery): string {
-  if (d.late === 0 && d.dueSoon === 0) return 'Không có'
-  return `Trễ ${d.late} lệnh · Sắp trễ ${d.dueSoon} lệnh`
-}
-
 /** "Chưa biết tình trạng đóng gói của N lệnh" hoặc null khi không có. */
 export const deliveryUnknownText = (d: BossDelivery): string | null =>
   d.unknown > 0 ? `Chưa biết tình trạng đóng gói của ${d.unknown} lệnh` : null
@@ -184,12 +177,6 @@ export function deliveryDaysText(r: Pick<BossDeliveryRow, 'status' | 'daysLeft'>
 export const deliveryRowSkuText = (r: BossDeliveryRow): string => r.skuCodes.join(', ')
 
 // ── Thẻ 3: vật tư tới hạn chót chưa về ─────────────────────────────────────────
-
-/** "Quá hạn 1 · Hạn hôm nay 1"; cả hai bằng 0 thì "Không có". */
-export function materialsHeadline(m: BossMaterialsDue): string {
-  if (m.overdue === 0 && m.deadlineToday === 0) return 'Không có'
-  return `Quá hạn ${m.overdue} · Hạn hôm nay ${m.deadlineToday}`
-}
 
 const fmtQty = (n: number): string => (Number.isFinite(n) ? n.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : '')
 

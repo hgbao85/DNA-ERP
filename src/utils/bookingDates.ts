@@ -43,14 +43,6 @@ export function vnDayOfIso(iso: string | null | undefined): string | null {
   return local ? local.slice(0, 10) : null
 }
 
-/** "Ngày hạn" của booking = ngày sớm hơn giữa ngày lấy cont và ngày (giờ VN) của CUT OFF. null khi không có cả hai. */
-export function bookingDueDay(b: { pickupDate: string | null; cutOffAt: string | null }): string | null {
-  const pickup = b.pickupDate ? b.pickupDate.slice(0, 10) : null
-  const cutOff = vnDayOfIso(b.cutOffAt)
-  if (pickup && cutOff) return pickup <= cutOff ? pickup : cutOff
-  return pickup ?? cutOff
-}
-
 const dayToUtcMs = (day: string): number => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(day)
   return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN

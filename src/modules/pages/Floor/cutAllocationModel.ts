@@ -34,12 +34,6 @@ export function fmtDayMonth(ymd: string | null | undefined): string | null {
   return m ? `${m[3]}/${m[2]}` : null
 }
 
-/** "2026-11-13" -> "13/11/2026". */
-export function fmtDayMonthYear(ymd: string | null | undefined): string | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd ?? '')
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : null
-}
-
 export interface PriorityChip { key: 'phoiStart' | 'bookingDue' | 'deadline'; text: string }
 
 /** Chip ưu tiên của dòng: "N1 13/11", "Booking 15/11", "Hạn 20/11" - cái nào có thì hiện. */

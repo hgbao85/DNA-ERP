@@ -7,6 +7,9 @@
 > **Đã triển khai 2026-08-14** (cùng ngày) — mục 4 (bước 1-5) đã code xong, xem "Kết quả triển
 > khai" ở cuối file. Phần 5 (chưa quyết) vẫn còn nguyên, chưa làm.
 
+> **Cập nhật 30/12/2026:** `src/lib/quy-doi-sat.ts` đã xoá vì không còn chỗ nào dùng (đúng ý bước 5). Các đoạn nhắc file này bên dưới
+> chỉ còn để tra lại; muốn xem code cũ thì lấy trong lịch sử git.
+
 > **Cập nhật 29/12/2026:** màn Kho phôi bỏ mục "Đoạn thừa (chờ xử lý)" vì chưa bao giờ có số (không loại sắt nào được khai đoạn
 > `cutLengthMm = 0`). Thay bằng mục **"Cây lẻ"**: cây sắt khác chiều dài chuẩn, gồm khúc thừa xưởng giữ lại, thống kê Phôi nhập tay
 > (`POST /phoi-offcuts`). Quyết định #3, #7, bước 1, bước 4 (ý "Đoạn thừa") và mục 5 dưới đây chỉ còn để tra lại.
@@ -111,7 +114,7 @@ Sau khi bước 4 xong và xác nhận qua browser thật, xoá phần không c�
 - `getDoanTonKho()`, `DoanTon` (`phoi-sat.service.ts`) — kiểm tra kỹ trước khi xoá, các trang khác
   của Phôi (`LenhSanXuatPhoi`, `LichSuNhanSatPage`) đã cutover sang `steel-issues-api.ts` từ
   2026-08-13/14 nên nhiều khả năng không còn ai gọi.
-- [quy-doi-sat.ts](../src/lib/quy-doi-sat.ts) (`quyDoiDoan`, `CutPattern`...) và
+- `quy-doi-sat.ts` (đã xoá 30/12/2026) (`quyDoiDoan`, `CutPattern`...) và
   [phan-loai-doan-sat.ts](../src/lib/mock/phan-loai-doan-sat.ts) (`computeDoanKho`) — chỉ xoá nếu
   `grep` xác nhận không còn import nào khác ngoài `KhoPhoiPage.tsx`.
 

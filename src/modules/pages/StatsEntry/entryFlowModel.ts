@@ -168,12 +168,6 @@ export function openStep(
   return order.find((f) => !chosen[f]) ?? null
 }
 
-/** Bước nào được hiện (đã chọn hoặc đang mở): các bước sau bước chưa chọn đầu tiên bị ẩn. */
-export function visibleSteps(chosen: Readonly<Record<SummaryField, boolean>>, order: readonly SummaryField[]): SummaryField[] {
-  const firstMissing = order.findIndex((f) => !chosen[f])
-  return firstMissing < 0 ? [...order] : order.slice(0, firstMissing + 1)
-}
-
 /** Chọn mặc định của lựa chọn dùng chung: nếu giá trị đã lưu không còn trong danh sách xưởng thì bỏ. */
 export function keepWorkshop(sel: EntrySelection, validIds: readonly string[]): EntrySelection {
   if (!sel.workshopId || validIds.includes(sel.workshopId)) return sel

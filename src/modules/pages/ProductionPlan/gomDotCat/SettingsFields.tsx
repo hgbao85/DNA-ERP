@@ -42,23 +42,6 @@ export interface WorkshopFieldProps {
   help: string
 }
 
-export function WorkshopField({ p, isMobile }: { p: WorkshopFieldProps; isMobile: boolean }) {
-  return (
-    <Field basis={200} isMobile={isMobile}>
-      <div style={fieldLabel}>
-        <label htmlFor="solver-workshop">Xưởng cơ khí</label>
-        <span aria-hidden="true" style={{ color: 'var(--fg-b91c1c)' }} title="Bắt buộc">*</span>
-        <QMark text={p.help} />
-      </div>
-      <select id="solver-workshop" value={p.value} onChange={(e) => p.onChange(e.target.value)} aria-required="true"
-        style={{ ...fieldCtl(isMobile), border: `1px solid ${p.highlight ? AMBER_EDGE : NORMAL_EDGE}` }}>
-        <option value="">— Chọn xưởng —</option>
-        {p.workshops.map((w) => <option key={w.id} value={String(w.id)}>{w.name}</option>)}
-      </select>
-    </Field>
-  )
-}
-
 export interface MachineFieldProps {
   /** Máy hiệu lực (máy bắt buộc theo xưởng, không thì máy KHSX chọn). */
   value: MachineMode | null

@@ -236,10 +236,6 @@ export async function getDeadlineChangeBatches(q: { status?: DeadlineChangeBatch
   return http.get<DeadlineChangeBatchDto[]>('/deadline-changes', { params: q });
 }
 
-export async function getDeadlineChangeBatch(batchId: string): Promise<DeadlineChangeBatchDto> {
-  return http.get<DeadlineChangeBatchDto>(`/deadline-changes/${batchId}`);
-}
-
 /** Sếp quyết: yêu cầu trong danh sách → duyệt (áp mốc), yêu cầu chờ còn lại → từ chối (cần lý do). */
 export async function decideDeadlineChangeBatch(batchId: string, input: DecideDeadlineBatchInput): Promise<DeadlineChangeBatchDto> {
   return http.post<DeadlineChangeBatchDto>(`/deadline-changes/${batchId}/decide`, input);

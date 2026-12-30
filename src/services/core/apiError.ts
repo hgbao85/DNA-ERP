@@ -45,9 +45,3 @@ export function isTransientApiError(e: unknown): boolean {
   return e instanceof ApiError && (e.statusCode === 0 || e.statusCode === 429 || e.statusCode >= 500);
 }
 
-/** Câu BE trả khi sai tên đăng nhập/mật khẩu: bản cũ tiếng Anh + bản tiếng Việt (FE và BE có thể không lên cùng lúc). */
-const INVALID_CREDENTIAL_MESSAGES = new Set(['Invalid credentials', 'Tên đăng nhập hoặc mật khẩu không đúng']);
-
-export function isInvalidCredentials(e: unknown): boolean {
-  return e instanceof ApiError && INVALID_CREDENTIAL_MESSAGES.has(e.message);
-}

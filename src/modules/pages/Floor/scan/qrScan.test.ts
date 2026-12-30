@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { create } from 'qrcode'
 import jsQR from 'jsqr'
 import { locationLink, locationTemsHtml, palletLink, palletTemsHtml, workstationLink } from '../qrPrint'
-import { cameraErrorText, floorHrefOf, locationTokenOf, NOT_A_TEM, parseWorkstationQr, wrongKindText } from './qrScan'
+import { cameraErrorText, locationTokenOf, NOT_A_TEM, parseWorkstationQr, wrongKindText } from './qrScan'
 
 describe('parseWorkstationQr', () => {
   it('đọc mã máy từ link tem (cả khi tem in ở tên miền khác)', () => {
@@ -19,11 +19,6 @@ describe('parseWorkstationQr', () => {
     expect(parseWorkstationQr(palletLink('p a/1', 'https://erp.example.com'))).toEqual({ ok: true, kind: 'pallet', pallet: 'p a/1' })
     // cả 2 tham số: ưu tiên tem máy (tem cũ)
     expect(parseWorkstationQr('https://x.vn/floor?ws=W1&pallet=P1')).toEqual({ ok: true, kind: 'ws', ws: 'W1' })
-  })
-
-  it('đường dẫn trong app sau khi quét', () => {
-    expect(floorHrefOf({ ok: true, kind: 'ws', ws: 'a b' })).toBe('/floor?ws=a%20b')
-    expect(floorHrefOf({ ok: true, kind: 'pallet', pallet: 'P/1' })).toBe('/floor?pallet=P%2F1')
   })
 
   it.each([
@@ -95,7 +90,6 @@ describe('tem vị trí kho Thành phẩm (25/11/2026, VI_TRI_KHO)', () => {
     expect(parseWorkstationQr(locationLink('l a/1', 'https://erp.example.com'))).toEqual({ ok: true, kind: 'loc', loc: 'l a/1' })
     expect(parseWorkstationQr('https://x.vn/floor?pallet=P1&loc=L1')).toEqual({ ok: true, kind: 'pallet', pallet: 'P1' })
     expect(parseWorkstationQr('https://x.vn/floor?loc=')).toEqual({ ok: false, error: NOT_A_TEM })
-    expect(floorHrefOf({ ok: true, kind: 'loc', loc: 'L/1' })).toBe('/floor?loc=L%2F1')
   })
 
   it('ô nhập của màn kho: nhận link tem ô hoặc token, từ chối tem máy / link lạ', () => {

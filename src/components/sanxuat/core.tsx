@@ -140,13 +140,6 @@ export const timeVN = (iso: string) => {
 }
 const minutesSince = (iso: string | null) => iso == null ? Infinity : Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
 
-const lineStats = (lines: ProcLine[]) => {
-  const need = lines.reduce((s, x) => s + x.needQty, 0)
-  const done = lines.reduce((s, x) => s + x.doneQty, 0)
-  const pct = need > 0 ? Math.round((done / need) * 100) : 0
-  return { need, done, pct }
-}
-
 // perManh / manhFromLine (chặn trần theo định mức) / dongBoOf / lechOf / qtyPerUnitOf: xem syncSummary.ts (2026-11-17).
 export { perManh, manhFromLine, dongBoOf, lechOf, qtyPerUnitOf, syncSummary } from './syncSummary'
 export const perSku = (m: ProcManh) => m.perSku && m.perSku > 0 ? m.perSku : 1

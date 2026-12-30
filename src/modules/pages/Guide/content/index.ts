@@ -30,10 +30,3 @@ export function allArticles() {
   return GUIDE_GROUPS.flatMap(g => g.articles.map(a => ({ group: g, article: a })));
 }
 
-export function findArticle(id: string) {
-  for (const g of GUIDE_GROUPS) {
-    const a = g.articles.find(a => a.id === id);
-    if (a) return { group: g, article: a };
-  }
-  return null;
-}

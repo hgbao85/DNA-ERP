@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { areaAriaLabel, areaStatusText, countText, filterChecksByArea, groupAreas, isFilterable } from './dataHealthMap'
+import { areaAriaLabel, areaStatusText, countText, filterChecksByArea, isFilterable } from './dataHealthMap'
 
 // Kiểu cục bộ tối thiểu (khớp contract mục 4 của thiết kế); kiểu thật sẽ nằm ở services/data-health-api.
 type Status = 'RED' | 'YELLOW' | 'GREEN' | 'GRAY'
@@ -24,26 +24,6 @@ function area(over: Partial<Area> = {}): Area {
     checkCount: 2, openCount: 0, newCount: 0, failedCount: 0, notRunCount: 0, ...over,
   }
 }
-
-describe('AC11 groupAreas: chia 3 nhóm, đánh số luồng chính từ 1', () => {
-  it('FLOW đánh số 1..n theo thứ tự; nhánh và dùng chung không đánh số', () => {
-    const r = groupAreas([
-      area({ code: 'A', label: 'A' }),
-      area({ code: 'G', label: 'Gỗ / sofa', kind: 'BRANCH' }),
-      area({ code: 'B', label: 'B' }),
-      area({ code: 'N', label: 'Người và máy', kind: 'SUPPORT' }),
-      area({ code: 'C', label: 'C' }),
-    ] as never)
-    expect(r.flow.map((a) => [a.code, a.no])).toEqual([['A', 1], ['B', 2], ['C', 3]])
-    expect(r.branch.map((a) => a.code)).toEqual(['G'])
-    expect(r.support.map((a) => a.code)).toEqual(['N'])
-    expect(r.branch[0]).not.toHaveProperty('no')
-    expect(r.support[0]).not.toHaveProperty('no')
-  })
-  it('danh sách rỗng thì 3 nhóm rỗng', () => {
-    expect(groupAreas([] as never)).toEqual({ flow: [], branch: [], support: [] })
-  })
-})
 
 describe('AC11 areaStatusText: chữ theo trạng thái', () => {
   it('RED: số dòng theo định dạng vi-VN (dấu chấm nghìn)', () => {

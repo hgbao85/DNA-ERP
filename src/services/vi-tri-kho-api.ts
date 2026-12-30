@@ -121,16 +121,6 @@ export const getViTriKhoConfig = () => http.get<{ enabled: boolean }>('/vi-tri-k
 
 // ─── Công nhân đóng gói ───────────────────────────────────────────────────────────────────
 
-export function scanFloorLocation(token: string, p: { ws?: string; itemId?: string | null } = {}) {
-  const q = new URLSearchParams()
-  if (p.ws) q.set('ws', p.ws)
-  if (p.itemId) q.set('itemId', p.itemId)
-  const s = q.toString()
-  return http.get<Off | { enabled: true; location: VtkScannedLocation; mixWarning: string | null }>(
-    `/vi-tri-kho/floor/scan/${enc(token)}${s ? `?${s}` : ''}`,
-  )
-}
-
 // ─── Thủ kho Thành phẩm ───────────────────────────────────────────────────────────────────
 
 export const getLocations = () =>

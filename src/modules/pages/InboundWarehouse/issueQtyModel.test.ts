@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isFractionalForCountable, issueInputMax, issueQtyFromInput, normalizeIssueInput } from './issueQtyModel'
+import { issueInputMax, issueQtyFromInput, normalizeIssueInput } from './issueQtyModel'
 
 describe('issueInputMax', () => {
   it('hàng đếm: bỏ phần lẻ của trần; hàng khác giữ nguyên', () => {
@@ -43,11 +43,3 @@ describe('issueQtyFromInput', () => {
   })
 })
 
-describe('isFractionalForCountable', () => {
-  it('chỉ báo lẻ với hàng đếm', () => {
-    expect(isFractionalForCountable('1.5', true)).toBe(true)
-    expect(isFractionalForCountable('2', true)).toBe(false)
-    expect(isFractionalForCountable('1.5', false)).toBe(false)
-    expect(isFractionalForCountable('', true)).toBe(false)
-  })
-})

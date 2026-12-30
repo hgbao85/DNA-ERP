@@ -172,22 +172,9 @@ export interface GradeCkInput {
   note?: string
 }
 
-const key = (idempotencyKey: string) => ({ headers: { 'Idempotency-Key': idempotencyKey } })
 const enc = encodeURIComponent
 
 export const getCkDgConfig = () => http.get<{ enabled: boolean }>('/ck-dg/config')
-
-export function getCkDgScan(ws: string, itemId?: string | null) {
-  return http.get<CkDgScanContext>(`/ck-dg/scan/${enc(ws)}${itemId ? `?itemId=${enc(itemId)}` : ''}`)
-}
-
-export function reportCkBatch(ws: string, data: ReportCkInput, idempotencyKey: string) {
-  return http.post<{ replay: boolean; batch: CkBatch }>(`/ck-dg/scan/${enc(ws)}/transfer-check`, data, key(idempotencyKey))
-}
-
-export function reportPacking(ws: string, data: { itemId: string; qty: number; note?: string; locationId?: string }, idempotencyKey: string) {
-  return http.post<{ replay: boolean; report: DgReport; mixWarning?: string | null }>(`/ck-dg/scan/${enc(ws)}/packing`, data, key(idempotencyKey))
-}
 
 export function getKcsCkBatches(status: CkBatchStatus = 'AWAITING_KCS') {
   return http.get<{ enabled: boolean; batches: CkBatch[]; defectReasons: CkDefectReason[] }>(`/ck-dg/kcs/batches?status=${status}`)

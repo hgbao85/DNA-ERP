@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   isOrderWorkable, isPiWorkable, keepWorkshop, nextPisToTry, nextRecentCount, noWorkersText, NO_WORKERS_TEXT, openStep,
   orderStateLabel, pickDefaultOrder, piBlockedLabel, pisCoveredByRows, selectedWorkRowId, sliceRecent, sortOrders, sortPis,
-  steelBlock, steelWaitingLine, STEEL_OLD_TEXT, summaryParts, visibleSteps, withSaveName, RECENT_FIRST,
+  steelBlock, steelWaitingLine, STEEL_OLD_TEXT, summaryParts, withSaveName, RECENT_FIRST,
   pausedPiSet, isPiPaused, pausedLast, workRowsToShow, entryBlockReason, withBlockReason,
 } from './entryFlowModel'
 import { EMPTY_SELECTION } from './statsEntryModel'
@@ -175,12 +175,6 @@ describe('tóm tắt các bước đã chọn', () => {
     expect(openStep(all, order, null)).toBeNull()
     expect(openStep(all, order, 'stage')).toBe('stage')
     expect(openStep(all, ['workshopId'], 'workerId')).toBeNull()
-  })
-
-  it('chỉ hiện các bước tới bước chưa chọn đầu tiên', () => {
-    const order = ['workshopId', 'stage', 'workstationId', 'workerId'] as const
-    expect(visibleSteps({ workshopId: true, stage: false, workstationId: false, workerId: false }, order)).toEqual(['workshopId', 'stage'])
-    expect(visibleSteps({ workshopId: true, stage: true, workstationId: true, workerId: true }, order)).toHaveLength(4)
   })
 
   it('xưởng đã lưu không còn trong danh sách thì bỏ cả các bước sau', () => {

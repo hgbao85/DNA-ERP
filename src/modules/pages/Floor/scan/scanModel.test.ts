@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BeMyOutputRow, BeScanContext, BeScanMaterial } from '../../../../services/floor-api'
 import {
-  anySegmentOverMax, groupByDay, hasPickablePi, kcsBatchLabel, kcsLabel, kcsLabelRowIds, materialsForSku, missingPiecesText,
-  needPiAction, noPiText, PALLET_ONLY_REASON, pickablePis, soleStagePi, opCaption, pieceAction, pieceConfirmRow, pieceMaxNow, reportTitle, rowBadges, segmentAction, segmentConfirmRows,
+  anySegmentOverMax, groupByDay, hasPickablePi, kcsBatchLabel, kcsLabel, kcsLabelRowIds, materialsForSku, missingPiecesText, noPiText, PALLET_ONLY_REASON, pickablePis, soleStagePi, opCaption, pieceAction, pieceConfirmRow, pieceMaxNow, rowBadges, segmentAction, segmentConfirmRows,
   segmentLeft, segmentLeftText, segmentLines, segmentMaxNow, segmentOverMax, segmentPlanText, segmentSummary, showMoreToggle, splitByReceived,
   STATE_LABEL, totalsText, workerPendingText,
   doneByKindLines, emptyOutputText, enteredByText, isStatsLockedMessage, isSteelReceiveKind, kcsRowLabel, isStatsLocked, kcsCardNote, lockedReasonText, STATS_LOCKED_FALLBACK,
@@ -58,13 +57,6 @@ describe('chọn lệnh (bỏ hàng đợi 23/11/2026)', () => {
     expect(missingPiecesText(-3)).toBe('còn thiếu 0 mảnh')
   })
 
-  it('tiêu đề theo loại máy', () => {
-    expect(reportTitle({ kind: 'STEEL_RECEIVE', processStep: null, stage: 'PHOI' })).toBe('Nhận sắt')
-    expect(reportTitle({ kind: 'CUT', processStep: null, stage: 'PHOI' })).toBe('Báo cắt')
-    expect(reportTitle({ kind: 'STEP', processStep: 'UON', stage: 'PHOI' })).toBe('Báo Uốn')
-    expect(reportTitle({ kind: 'STEP', processStep: null, stage: 'PHOI' })).toBe('Báo công đoạn')
-    expect(reportTitle({ kind: 'PIECE', processStep: null, stage: 'HAN' })).toBe('Báo Hàn')
-  })
 })
 
 describe('số đoạn theo cỡ', () => {
@@ -222,11 +214,6 @@ describe('nút chính ở cuối màn', () => {
     expect(pieceAction({ busy: false, pieceName: 'Chân', n: 4 })).toEqual({ label: 'Lưu 4 Chân', disabled: false, reason: null })
   })
 
-  it('chưa chọn lệnh: máy cắt có Việc của máy thì chỉ về khối đó', () => {
-    expect(needPiAction({ kind: 'CUT' }, true)).toEqual({ label: 'Nhập số đoạn', disabled: true, reason: 'Chọn lệnh ở Việc của máy trước' })
-    expect(needPiAction({ kind: 'CUT' }, false).reason).toBe('Chọn lệnh ở trên trước')
-    expect(needPiAction({ kind: 'PIECE' }, false).label).toBe('Nhập số mảnh')
-  })
 })
 
 describe('khối Việc của máy', () => {

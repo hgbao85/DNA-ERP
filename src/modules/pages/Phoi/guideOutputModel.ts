@@ -113,7 +113,3 @@ export function piecesSummaryText(pieces: { remaining: number }[]): string | nul
   return missing > 0 ? `Mảnh Phôi: còn thiếu ${missing.toLocaleString('vi-VN')} · xem ↓` : 'Mảnh Phôi: đủ'
 }
 
-/** Tiến độ Phôi của từng lệnh theo mã lệnh (ghép với danh sách lệnh của màn). */
-export function progressByCode(rows: BeStageProgressRow[] | null | undefined): Map<string, BeStageProgressRow> {
-  return new Map((rows ?? []).map((r) => [r.code, r]))
-}

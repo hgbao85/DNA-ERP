@@ -11,12 +11,10 @@ import {
   MATERIALS_DUE_TARGET,
   buildRejectionQuery,
   deliveryDaysText,
-  deliveryHeadline,
   deliveryUnknownText,
   digestResendText,
   isBossPage,
   materialDaysText,
-  materialsHeadline,
   mergeRejectionPages,
   pendingLines,
   pendingSummaryText,
@@ -101,11 +99,6 @@ describe('thẻ 2: hạn giao', () => {
     piId: 'p', displayCode: 'LSX-1', skuCodes: ['A'], deadline: '2026-12-10', daysLeft: 0, status: 'DUE_SOON', ...over,
   })
 
-  it('tiêu đề và Không có', () => {
-    expect(deliveryHeadline({ late: 1, dueSoon: 1, unknown: 0, rows: [] })).toBe('Trễ 1 lệnh · Sắp trễ 1 lệnh')
-    expect(deliveryHeadline({ late: 0, dueSoon: 0, unknown: 0, rows: [] })).toBe('Không có')
-  })
-
   it('câu "chưa biết" chỉ khi unknown > 0', () => {
     expect(deliveryUnknownText({ late: 0, dueSoon: 0, unknown: 1, rows: [] })).toBe('Chưa biết tình trạng đóng gói của 1 lệnh')
     expect(deliveryUnknownText({ late: 0, dueSoon: 0, unknown: 0, rows: [] })).toBeNull()
@@ -130,10 +123,6 @@ describe('thẻ 2: hạn giao', () => {
 })
 
 describe('thẻ 3: vật tư', () => {
-  it('tiêu đề và Không có', () => {
-    expect(materialsHeadline({ overdue: 1, deadlineToday: 1, rows: [] })).toBe('Quá hạn 1 · Hạn hôm nay 1')
-    expect(materialsHeadline({ overdue: 0, deadlineToday: 0, rows: [] })).toBe('Không có')
-  })
   it('chữ số ngày', () => {
     expect(materialDaysText({ daysLeft: -2 })).toBe('Quá hạn 2 ngày')
     expect(materialDaysText({ daysLeft: 0 })).toBe('Hạn chót hôm nay')
