@@ -240,6 +240,7 @@ function LineDetail({ line, laserAllowed, noRecompute, imported, importPins }: {
                     <td style={NUM}>{p.demand}</td>
                     <td style={NUM}>
                       {p.produced}
+                      {!!p.manualCut && <span style={{ marginLeft: 6, fontSize: 12, color: 'var(--text2)' }}>+ {fmtNum(p.manualCut)} cắt tay từ phôi dư</span>}
                       {p.produced > p.demand && (imported
                         ? <b style={{ marginLeft: 6, fontSize: 12, color: 'var(--amber)' }}>thừa {fmtNum(p.produced - p.demand)}</b>
                         : <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--text3)' }} title="Dư ra khi cắt cho vừa cây">dư {p.produced - p.demand}</span>

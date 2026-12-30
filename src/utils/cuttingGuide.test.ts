@@ -354,6 +354,10 @@ describe('demandText - đoạn dư lấy từ kho (nghiệp vụ câu 14a, 24/11
   it('có đoạn dư trong kho: "30 (có sẵn 5, cắt 25)"', () => {
     expect(demandText({ size: 1990, demand: 25, produced: 26, names: [], fromStock: 5 })).toBe('30 (có sẵn 5, cắt 25)');
   });
+  it('đoạn khai cắt tay từ phôi dư: ghi rõ phần cắt tay', () => {
+    expect(demandText({ size: 100, demand: 40, produced: 0, names: [], manualCut: 40 })).toBe('40 (cắt tay 40 từ phôi dư)');
+    expect(demandText({ size: 100, demand: 35, produced: 10, names: [], fromStock: 5, manualCut: 25 })).toBe('40 (có sẵn 5, cắt tay 25 từ phôi dư, cắt 10)');
+  });
   it('không có: giữ số như cũ, chưa có số thì "—"', () => {
     expect(demandText({ size: 1990, demand: 30, produced: 30, names: [] })).toBe(30);
     expect(demandText({ size: 1990, demand: NaN, produced: 30, names: [] })).toBe('—');
@@ -369,6 +373,8 @@ describe('bản in / Excel ghi đoạn dư lấy từ kho (câu 14a)', () => {
   });
   it('bản in: ô SL cần có "có sẵn 5"', () => {
     expect(buildPrintSectionHtml(withStock(), false)).toContain('30 (có sẵn 5, cắt 25)');
+    const byHand = makeLine({ pieceSummary: [{ size: 100, demand: 40, produced: 0, names: ['tai'], manualCut: 40 }] });
+    expect(buildPrintSectionHtml(byHand, false)).toContain('40 (cắt tay 40 từ phôi dư)');
   });
 });
 

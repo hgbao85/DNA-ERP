@@ -85,6 +85,8 @@ export interface CuttingProposalPieceSummary {
   names: string[];
   /** Nghiệp vụ câu 14a (24/11/2026): số đoạn dư có sẵn trong kho Phôi đã dùng trước - `demand` là phần còn phải cắt. */
   fromStock?: number;
+  /** Bảng nhập từ tool: số đoạn cắt tay từ phôi dư, không nằm trong kiểu cắt nào - `demand` vẫn gồm số này. */
+  manualCut?: number;
 }
 
 export interface CuttingProposalLine {
@@ -176,7 +178,7 @@ export interface CuttingProposal {
   /** Bảng nhập cắt thừa bao nhiêu đoạn so với định mức. */
   importExtraSegments?: number;
   /** Chỉ GET /:id: chỗ người nhập đã sửa so với file. */
-  importChanges?: { kind: 'BARS' | 'LENGTH' | 'STEEL' | 'STOCK_USE'; where: string; from: string | null; to: string }[];
+  importChanges?: { kind: 'BARS' | 'LENGTH' | 'STEEL' | 'STOCK_USE' | 'MANUAL_CUT'; where: string; from: string | null; to: string }[];
   lines?: CuttingProposalLine[];
   /** Danh sách loại sắt SẼ được giải, hiện ngay khi displayStatus=CALCULATING (không cần đợi
    *  solver trả lời) - null/rỗng khi đã có `lines` thật hoặc phương án cũ tính trước khi có field

@@ -139,6 +139,7 @@ describe('chữ của bảng nhập', () => {
     expect(importChangeText({ kind: 'BARS', where: 'Sắt vuông 15, V15 kiểu 2', from: '38', to: '1380' })).toBe('Sắt vuông 15, V15 kiểu 2: 1.380 cây (file ghi 38)')
     expect(importChangeText({ kind: 'LENGTH', where: 'Sắt vuông 15', from: '5850', to: '6000' })).toBe('Sắt vuông 15: cây 6.000 mm (file ghi 5.850)')
     expect(importChangeText({ kind: 'STOCK_USE', where: 'Sắt vuông 15, đoạn 450 mm', from: null, to: '12' })).toBe('Sắt vuông 15, đoạn 450 mm: lấy 12 đoạn từ kho Phôi')
+    expect(importChangeText({ kind: 'MANUAL_CUT', where: 'Sắt vuông 14, đoạn 100 mm', from: null, to: '1200' })).toBe('Sắt vuông 14, đoạn 100 mm: cắt tay 1.200 đoạn từ phôi dư')
     expect(importChangeText({ kind: 'STEEL', where: 'V15', from: 'V15', to: 'Sắt vuông 15 dày 0,6' })).toBe('V15 trong file là Sắt vuông 15 dày 0,6')
   })
 

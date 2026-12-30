@@ -91,6 +91,12 @@ export function useCutImportDraft(options: CutImportOptions | null) {
   const fresh = !!input && preview?.input === input && !error
   const pending = !!input && !fresh && !error
 
+  /** Số đoạn cắt tay khai cho mã đang chọn: đổi mã thì khai lại, đổi số bộ thì giữ (thiếu thêm vẫn báo đỏ). */
+  const dropHandCuts = (items: Record<string, number>) => {
+    const ids = (m: Record<string, number>) => Object.keys(m).sort().join()
+    if (ids(items) !== ids(pickedRef.current.items)) setEdits((e) => (e.manualCut ? { ...e, manualCut: undefined } : e))
+  }
+
   const retryPreview = () => { setPreviewError(null); setTick((t) => t + 1) }
 
   /** ERP tìm mã theo file; mã người nhập đã tự chọn thì giữ. */
@@ -111,6 +117,7 @@ export function useCutImportDraft(options: CutImportOptions | null) {
         if (pickedRef.current.by === 'USER') return
         const group = result.autoPick === null ? null : result.groups[result.autoPick]
         const items = group ? groupSelection(group, optionsRef.current?.items ?? []) : null
+        dropHandCuts(items ?? {})
         setPicked((cur) => (cur.by === 'USER' ? cur : items ? { items, by: group!.by } : { items: {}, by: null }))
       },
       // Tìm lỗi thì người nhập tự chọn, không chặn.
@@ -162,7 +169,10 @@ export function useCutImportDraft(options: CutImportOptions | null) {
   }
 
   /** Người nhập tự tick / đổi số bộ. Bỏ tick hết thì ERP được tìm lại ở lần đổi file sau. */
-  const pickItems = (items: Record<string, number>) => setPicked({ items, by: Object.keys(items).length ? 'USER' : null })
+  const pickItems = (items: Record<string, number>) => {
+    dropHandCuts(items)
+    setPicked({ items, by: Object.keys(items).length ? 'USER' : null })
+  }
 
   const reset = (nextReimport: CutImportReimport | null = null) => {
     generation.current++
@@ -213,7 +223,7 @@ export function useCutImportDraft(options: CutImportOptions | null) {
   return {
     files, fileErrors, reading, summaries, addFiles, removeFile,
     items: picked.items, pickedBy: picked.by, pickItems,
-    autoSelect: (items: Record<string, number>, by: PickedBy) => setPicked({ items, by }),
+    autoSelect: (items: Record<string, number>, by: PickedBy) => { dropHandCuts(items); setPicked({ items, by }) },
     match, matching,
     workshopId, setWorkshopPick, reimport,
     edits, setEdits, steel, setSteel,

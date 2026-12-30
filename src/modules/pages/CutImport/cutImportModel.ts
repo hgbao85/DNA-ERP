@@ -98,6 +98,7 @@ export function compactEdits(e: CutImportEdits): CutImportEdits | undefined {
   if (e.lengths?.length) out.lengths = e.lengths
   if (e.purchaseLengths && Object.keys(e.purchaseLengths).length) out.purchaseLengths = e.purchaseLengths
   if (e.stockUse?.length) out.stockUse = e.stockUse
+  if (e.manualCut?.length) out.manualCut = e.manualCut
   return Object.keys(out).length ? out : undefined
 }
 
@@ -160,6 +161,12 @@ export function setStockUse(edits: CutImportEdits, segmentSpecId: string, qty: n
   return { ...edits, stockUse }
 }
 
+export function setManualCut(edits: CutImportEdits, segmentSpecId: string, qty: number | null): CutImportEdits {
+  const manualCut = (edits.manualCut ?? []).filter((s) => s.segmentSpecId !== segmentSpecId)
+  if (qty !== null) manualCut.push({ segmentSpecId, qty })
+  return { ...edits, manualCut }
+}
+
 export function setMaterialChoice(edits: CutImportEdits, specText: string, materialId: string | null): CutImportEdits {
   const materialChoices = { ...edits.materialChoices }
   if (materialId === null) delete materialChoices[specText]
@@ -167,10 +174,11 @@ export function setMaterialChoice(edits: CutImportEdits, specText: string, mater
   return { ...edits, materialChoices }
 }
 
-/** Bỏ 1 file: bỏ số cây đã sửa của file đó (mã kiểu cắt bắt đầu bằng "<key file>|"). */
+/** Bỏ 1 file: bỏ số cây đã sửa của file đó (mã kiểu cắt bắt đầu bằng "<key file>|") và số đoạn cắt tay đã khai theo bảng cũ. */
 export function dropFileEdits(edits: CutImportEdits, fileKey: string): CutImportEdits {
-  if (!edits.bars) return edits
-  return { ...edits, bars: Object.fromEntries(Object.entries(edits.bars).filter(([id]) => !id.startsWith(`${fileKey}|`))) }
+  const rest = { ...edits, manualCut: undefined }
+  if (!edits.bars) return rest
+  return { ...rest, bars: Object.fromEntries(Object.entries(edits.bars).filter(([id]) => !id.startsWith(`${fileKey}|`))) }
 }
 
 /** Số đoạn cần xin lấy từ kho Phôi để hết thiếu; null = không phải chỗ thiếu hoặc kho không đủ bù. */
@@ -179,6 +187,26 @@ export function stockOffer(s: CutSegmentRow): number | null {
   const qty = s.fromStock - s.delta
   return qty > s.fromStock && s.stockFree >= qty ? qty : null
 }
+
+/** Các đoạn đang thiếu mà khai cắt tay từ phôi dư được; `qty` = tổng số khai để hết thiếu. */
+export function handCutOffers(segments: CutSegmentRow[]): { seg: CutSegmentRow; qty: number }[] {
+  return segments.filter((s) => s.status === 'SHORT' && s.canCutByHand && s.segmentSpecId).map((seg) => ({ seg, qty: seg.manualCut - seg.delta }))
+}
+
+/** Khai một lượt mọi đoạn đang mời. */
+export const acceptHandCuts = (edits: CutImportEdits, offers: { seg: CutSegmentRow; qty: number }[]): CutImportEdits =>
+  offers.reduce((e, o) => setManualCut(e, o.seg.segmentSpecId!, o.qty), edits)
+
+/** "Cắt tay 40 đoạn 100 mm từ phôi dư"; nhiều cỡ thì gộp một nút. */
+export function handCutLabel(offers: { seg: CutSegmentRow }[]): string {
+  const missing = fmtNum(offers.reduce((t, o) => t - o.seg.delta, 0))
+  return offers.length === 1
+    ? `Cắt tay ${missing} đoạn ${fmtNum(offers[0].seg.cutLengthMm)} mm từ phôi dư`
+    : `Cắt tay cả ${offers.length} cỡ từ phôi dư (${missing} đoạn)`
+}
+
+/** Tổng số đoạn đã khai cắt tay. */
+export const handCutTotal = (segments: CutSegmentRow[]) => segments.reduce((t, s) => t + s.manualCut, 0)
 
 // ---------- Đặt lỗi / lưu ý vào đúng chỗ ----------
 
@@ -297,7 +325,9 @@ export function lineStatus(preview: CutImportPreview, materialId: string, blocks
     return { tone: 'bad', status }
   }
   const extra = total('EXTRA')
-  return extra ? { tone: 'warn', status: `Thừa ${fmtNum(extra)} đoạn` } : { tone: 'ok', status: 'Đủ' }
+  if (extra) return { tone: 'warn', status: `Thừa ${fmtNum(extra)} đoạn` }
+  const byHand = handCutTotal(segs)
+  return { tone: 'ok', status: byHand ? `Đủ, cắt tay ${fmtNum(byHand)} đoạn` : 'Đủ' }
 }
 
 /** Danh sách loại sắt bên trái: loại phải chọn đứng trước, rồi tới các dòng sắt theo thứ tự BE trả. */
@@ -358,7 +388,7 @@ export function segmentText(s: CutSegmentRow | null): { count: string; status: s
   if (!s) return { count: '–', status: '' }
   const d = fmtNum(Math.abs(s.delta))
   return {
-    count: s.status === 'PIN' ? fmtNum(s.cut) : `${fmtNum(s.cut + s.fromStock)} / ${fmtNum(s.need)}`,
+    count: s.status === 'PIN' ? fmtNum(s.cut) : `${fmtNum(s.cut + s.fromStock + s.manualCut)} / ${fmtNum(s.need)}`,
     status: s.status === 'OK' ? 'Đủ' : s.status === 'SHORT' ? `Thiếu ${d}` : s.status === 'EXTRA' ? `Thừa ${d}` : s.status === 'PIN' ? 'Chốt' : 'Lạ',
   }
 }

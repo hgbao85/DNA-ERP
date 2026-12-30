@@ -92,11 +92,12 @@ export function pinNotes(pins: ImportPin[] | null | undefined, materialId: strin
 }
 
 /** 1 chỗ người nhập đã sửa so với file (BE: importChanges của chi tiết bảng nhập). */
-export function importChangeText(c: { kind: 'BARS' | 'LENGTH' | 'STEEL' | 'STOCK_USE'; where: string; from: string | null; to: string }): string {
+export function importChangeText(c: { kind: 'BARS' | 'LENGTH' | 'STEEL' | 'STOCK_USE' | 'MANUAL_CUT'; where: string; from: string | null; to: string }): string {
   const n = (v: string | null) => fmtNum(Number(v))
   if (c.kind === 'BARS') return `${c.where}: ${n(c.to)} cây (file ghi ${n(c.from)})`
   if (c.kind === 'LENGTH') return `${c.where}: cây ${n(c.to)} mm (file ghi ${n(c.from)})`
   if (c.kind === 'STOCK_USE') return `${c.where}: lấy ${n(c.to)} đoạn từ kho Phôi`
+  if (c.kind === 'MANUAL_CUT') return `${c.where}: cắt tay ${n(c.to)} đoạn từ phôi dư`
   return `${c.where} trong file là ${c.to}`
 }
 

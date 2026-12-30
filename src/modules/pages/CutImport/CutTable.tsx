@@ -9,7 +9,8 @@ import Button from '../../../components/ui/Button'
 import { fmtNum } from '../../../utils/numberFormat'
 import type { CutImportEdits, CutIssue, CutLine, CutSegmentRow } from '../../../services/cut-import-api'
 import {
-  bundleText, columnGroups, MACHINE_NAME, noteText, patternGroups, pct, segmentText, setBars, setLength, setPurchaseLength, setStockUse, shortMessage, stockOffer, warningTitle,
+  acceptHandCuts, bundleText, columnGroups, handCutLabel, handCutOffers, MACHINE_NAME, noteText, patternGroups, pct, segmentText, setBars, setLength, setManualCut, setPurchaseLength,
+  setStockUse, shortMessage, stockOffer, warningTitle,
 } from './cutImportModel'
 import { linkBtn, Messages, NumberInput, num } from './ui'
 
@@ -53,6 +54,7 @@ export default function CutTable({ line, segments, blocks, warnings, canSave, ed
   const inputHeight = isMobile ? 44 : 36
   const short = blocks.some((b) => b.code === 'SEGMENT_SHORT')
   const offers = own.map((s) => ({ seg: s, qty: stockOffer(s) })).filter((o) => o.qty !== null)
+  const byHand = handCutOffers(own)
 
   // Từng cạnh riêng: cột ghim trái đổi paddingLeft, trộn với padding thì React cảnh báo khi đổi cỡ màn.
   const side = { paddingLeft: isMobile ? 6 : 8, paddingRight: isMobile ? 6 : 8 }
@@ -99,13 +101,14 @@ export default function CutTable({ line, segments, blocks, warnings, canSave, ed
         <div style={redBar}>
           <div style={{ flex: '1 1 240px', minWidth: 0 }}>
             <Messages items={blocks.map((b) => shortMessage(b.message, line.label))} max={4} moreText={(n) => `Còn ${fmtNum(n)} chỗ nữa, xem các ô đỏ ở bảng dưới`} />
-            {short && offers.length === 0 && <div style={{ fontWeight: 400 }}>Sửa số cây ở bảng dưới.</div>}
+            {short && offers.length === 0 && byHand.length === 0 && <div style={{ fontWeight: 400 }}>Sửa số cây ở bảng dưới.</div>}
           </div>
           {offers.map(({ seg, qty }) => (
             <Button key={seg.cutLengthMm} size="lg" onClick={() => onEdit(setStockUse(edits, seg.segmentSpecId!, qty))}>
               Lấy {fmtNum(qty! - seg.fromStock)} đoạn {fmtNum(seg.cutLengthMm)} mm từ kho Phôi
             </Button>
           ))}
+          {byHand.length > 0 && <Button size="lg" onClick={() => onEdit(acceptHandCuts(edits, byHand))}>{handCutLabel(byHand)}</Button>}
         </div>
       )}
 
@@ -113,6 +116,12 @@ export default function CutTable({ line, segments, blocks, warnings, canSave, ed
         <div key={s.cutLengthMm} style={plainBar}>
           <span>Lấy <b style={num}>{fmtNum(s.fromStock)} đoạn {fmtNum(s.cutLengthMm)} mm</b> từ kho Phôi</span>
           <button type="button" style={linkBtn} onClick={() => onEdit(setStockUse(edits, s.segmentSpecId!, null))}>Bỏ</button>
+        </div>
+      ))}
+      {own.filter((s) => s.manualCut > 0).map((s) => (
+        <div key={`tay-${s.cutLengthMm}`} style={plainBar}>
+          <span>Cắt tay <b style={num}>{fmtNum(s.manualCut)} đoạn {fmtNum(s.cutLengthMm)} mm</b> từ phôi dư, không có trong file</span>
+          <button type="button" style={linkBtn} onClick={() => onEdit(setManualCut(edits, s.segmentSpecId!, null))}>Bỏ</button>
         </div>
       ))}
       {purchase && odd.map((l) => (

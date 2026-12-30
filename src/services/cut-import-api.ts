@@ -33,6 +33,8 @@ export interface CutImportEdits {
   lengths?: { materialId: string; fileLengthMm: number; stockLengthMm: number }[]
   purchaseLengths?: Record<string, number>
   stockUse?: { segmentSpecId: string; qty: number }[]
+  /** Đoạn V14 ngắn tool chừa ra, xưởng cắt tay từ phôi dư (29/12/2026). */
+  manualCut?: { segmentSpecId: string; qty: number }[]
 }
 
 export interface CutImportPreviewInput {
@@ -123,7 +125,11 @@ export interface CutSegmentRow {
   cut: number
   fromStock: number
   stockFree: number
-  /** cut + fromStock - need. */
+  /** Số đoạn đã khai cắt tay từ phôi dư. */
+  manualCut: number
+  /** Cỡ này khai cắt tay được (BE quyết). */
+  canCutByHand: boolean
+  /** cut + fromStock + manualCut - need. */
   delta: number
   status: CutSegmentStatus
 }

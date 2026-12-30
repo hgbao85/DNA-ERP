@@ -10,7 +10,7 @@ import { useIsCompact, useIsMobile } from '../../../hooks/useMediaQuery'
 import { fmtNum } from '../../../utils/numberFormat'
 import type { CutImportOptions, CutImportPreview } from '../../../services/cut-import-api'
 import {
-  choosable, dayText, extraConfirmText, extraSegments, groupSelection, MACHINE_NAME, nextErrorPlace, nothingReadable, onlyMachine, pct, resolveSteel, savedLines, selectionText, setMaterialChoice, specKey, splitIssues, steelEntries, stockOnlySteels, warningTitle, wrongItem,
+  choosable, dayText, extraConfirmText, extraSegments, handCutTotal, groupSelection, MACHINE_NAME, nextErrorPlace, nothingReadable, onlyMachine, pct, resolveSteel, savedLines, selectionText, setMaterialChoice, specKey, splitIssues, steelEntries, stockOnlySteels, warningTitle, wrongItem,
   type SplitIssues,
 } from './cutImportModel'
 import { DropZone, FileList } from './DropZone'
@@ -95,7 +95,7 @@ export default function NewImportTab({ draft, options, onStopReimport, onHistory
 
   // Quên file của máy kia là chỗ hay sót nhất: đang thiếu đoạn mà mới có file 1 loại máy thì nhắc.
   const single = onlyMachine(draft.summaries)
-  const askOtherFile = !!data && !filesOpen && single !== null && data.segments.some((s) => s.status === 'SHORT')
+  const askOtherFile = !!data && !filesOpen && single !== null && data.segments.some((s) => s.status === 'SHORT' && !s.canCutByHand)
 
   const openPicker = () => { setPickerWanted(true); scrollTo(PICKER_ID) }
   const goToPick = () => (suggestions.length && !pickerOpen ? scrollTo(SUGGEST_ID) : openPicker())
@@ -373,7 +373,8 @@ function Footer({ draft, data, hasItems, nothing, isMobile, isCompact, onPick, o
   } else if (draft.fresh && data && s) {
     if (data.canSave) {
       const extra = extraSegments(data)
-      text = <><b style={{ color: 'var(--text)' }}>{fmtNum(s.bars)} cây</b> · hao hụt <b style={{ color: 'var(--text)' }}>{pct(s.wastePct)}</b> · {extra > 0 ? <b style={{ color: 'var(--amber)' }}>thừa {fmtNum(extra)} đoạn</b> : 'đủ đoạn'}</>
+      const byHand = handCutTotal(data.segments)
+      text = <><b style={{ color: 'var(--text)' }}>{fmtNum(s.bars)} cây</b> · hao hụt <b style={{ color: 'var(--text)' }}>{pct(s.wastePct)}</b> · {extra > 0 ? <b style={{ color: 'var(--amber)' }}>thừa {fmtNum(extra)} đoạn</b> : 'đủ đoạn'}{byHand > 0 && `, cắt tay ${fmtNum(byHand)} đoạn`}</>
       button = <Button variant="primary" size="lg" disabled={draft.saving} style={draft.saving ? undefined : openBorder} onClick={onSave}>{draft.saving ? 'Đang lưu…' : 'Lưu bảng cắt'}</Button>
     } else if (data.blocks.length) {
       text = <>Còn <b style={{ color: 'var(--text)' }}>{data.blocks.length} chỗ</b> phải xử lý</>

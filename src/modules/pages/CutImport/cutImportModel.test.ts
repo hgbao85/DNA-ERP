@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import type { CutFileSummary, CutImportItem, CutImportPreview, CutLine, CutPatternRow, CutSegmentRow } from '../../../services/cut-import-api'
 import { readCutWorkbook, CUT_IMPORT_MAX_ROWS } from './cutFileReader'
 import {
-  buildPreviewInput, bundleText, columnGroups, compactEdits, dayText, dropFileEdits, extraConfirmText, extraSegments, fileText, groupSelection, HISTORY_STATUS, historyNote, lockReason, matchesItem,
-  nextErrorPlace, noteText, nothingReadable, onlyMachine, parseWhole, pct, patternGroups, resolveSteel, savedLines, setBars, setLength, setStockUse, shortMessage, splitIssues, steelEntries, stockOffer, stockOnlySteels,
+  acceptHandCuts, buildPreviewInput, bundleText, columnGroups, compactEdits, dayText, dropFileEdits, extraConfirmText, extraSegments, fileText, groupSelection, handCutLabel, handCutOffers, handCutTotal, HISTORY_STATUS, historyNote, lockReason, matchesItem,
+  nextErrorPlace, noteText, nothingReadable, onlyMachine, parseWhole, pct, patternGroups, resolveSteel, savedLines, segmentText, setBars, setLength, setManualCut, setStockUse, shortMessage, splitIssues, steelEntries, stockOffer, stockOnlySteels,
   tabFromUrl,
 } from './cutImportModel'
 
@@ -28,7 +28,7 @@ const line = (materialId: string, over: Partial<CutLine> = {}): CutLine => ({
 })
 
 const segment = (materialId: string, over: Partial<CutSegmentRow> = {}): CutSegmentRow => ({
-  materialId, label: materialId, cutLengthMm: 800, segmentSpecId: 'seg-1', names: [], need: 100, cut: 100, fromStock: 0, stockFree: 0, delta: 0,
+  materialId, label: materialId, cutLengthMm: 800, segmentSpecId: 'seg-1', names: [], need: 100, cut: 100, fromStock: 0, stockFree: 0, manualCut: 0, canCutByHand: false, delta: 0,
   status: 'OK', ...over,
 })
 
@@ -136,6 +136,8 @@ describe('sửa số', () => {
     expect(edited.bars).toEqual({ 'f1|0|3': 12 })
     expect(compactEdits(setBars(edited, { id: 'f1|0|3', barsInFile: 10 }, 10))).toBeUndefined()
     expect(dropFileEdits({ bars: { 'f1|0|3': 1, 'f2|0|3': 2 } }, 'f1').bars).toEqual({ 'f2|0|3': 2 })
+    // Số cắt tay khai theo bảng cũ: đổi file thì phải khai lại.
+    expect(compactEdits(dropFileEdits({ manualCut: [{ segmentSpecId: 's', qty: 80 }] }, 'f1'))).toBeUndefined()
   })
 
   it('dài cây: đổi mọi dài trong file của nhóm, đổi lại đúng file thì bỏ', () => {
@@ -162,6 +164,32 @@ describe('sửa số', () => {
     expect(stockOffer(segment('m', { status: 'SHORT', delta: -2, fromStock: 3, stockFree: 5 }))).toBe(5)
     expect(stockOffer(segment('m'))).toBeNull()
     expect(setStockUse(setStockUse({}, 's', 5), 's', null).stockUse).toEqual([])
+  })
+
+  const ngan = (over: Partial<CutSegmentRow> = {}) =>
+    segment('m', { cutLengthMm: 100, segmentSpecId: 'n1', need: 40, cut: 0, status: 'SHORT', delta: -40, canCutByHand: true, ...over })
+
+  it('cắt tay từ phôi dư: chỉ mời ở đoạn đang thiếu mà BE cho khai', () => {
+    expect(handCutOffers([ngan(), segment('m', { status: 'SHORT', delta: -5 }), ngan({ status: 'OK', delta: 0, manualCut: 40 })])).toEqual([{ seg: ngan(), qty: 40 }])
+    // Đã khai 30 mà còn thiếu 10 thì khai lại thành 40.
+    expect(handCutOffers([ngan({ manualCut: 30, delta: -10 })])[0].qty).toBe(40)
+  })
+
+  it('cắt tay: một nút cho mọi cỡ, bỏ từng cỡ, có gửi lên máy chủ', () => {
+    const offers = handCutOffers([ngan(), ngan({ cutLengthMm: 80, segmentSpecId: 'n2', delta: -20 })])
+    expect(handCutLabel(offers)).toBe('Cắt tay cả 2 cỡ từ phôi dư (60 đoạn)')
+    expect(handCutLabel(offers.slice(0, 1))).toBe('Cắt tay 40 đoạn 100 mm từ phôi dư')
+    const edits = acceptHandCuts({}, offers)
+    expect(compactEdits(edits)).toEqual({ manualCut: [{ segmentSpecId: 'n1', qty: 40 }, { segmentSpecId: 'n2', qty: 20 }] })
+    expect(compactEdits(setManualCut(setManualCut(edits, 'n1', null), 'n2', null))).toBeUndefined()
+  })
+
+  it('cắt tay: đếm vào số đã đủ, danh sách loại sắt ghi rõ', () => {
+    const done = ngan({ status: 'OK', delta: 0, cut: 10, manualCut: 30 })
+    expect(segmentText(done)).toEqual({ count: '40 / 40', status: 'Đủ' })
+    expect(handCutTotal([done, segment('m')])).toBe(30)
+    const p = preview({ canSave: true, lines: [line('m')], segments: [done] })
+    expect(steelEntries(p, splitIssues(p))[0]).toMatchObject({ tone: 'ok', status: 'Đủ, cắt tay 30 đoạn' })
   })
 })
 

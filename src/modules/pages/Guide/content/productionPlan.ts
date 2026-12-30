@@ -251,6 +251,7 @@ export const productionPlanGroup: GuideGroup = {
       result: 'Lệnh sản xuất dùng đúng bảng cắt đã nhập; số sắt giữ kho và số sắt cần mua tính theo bảng đó.',
       warnings: [
         'Bảng cắt ghi "thừa N đoạn" màu vàng là cắt nhiều hơn định mức: mở bảng ra xem loại sắt nào thừa, hỏi thống kê Phôi hoặc trả lại nếu gõ nhầm số.',
+        'Bảng cắt ghi "cắt tay N đoạn từ phôi dư" là đoạn V14 dưới 120 mm: tool không đưa vào lệnh cắt, tổ Phôi cắt tay. Không phải bảng thiếu đoạn.',
         '% hao hụt của bảng nhập chỉ để xem: phần mềm không so với mức "Hao hụt tối đa" và không báo vượt ngưỡng.',
         'QLSX không tính cắt cho xưởng nhập từ tool, chỉ theo dõi bảng đang chờ và lệnh cần nhập lại. Phú An nhập từ tool thì QLSX chỉ tính được MC Tự động ("MC Laser" bị khoá).',
         'KHSX không "Tính lại theo xưởng" sang xưởng nhập từ tool được (trừ mã hàng không cắt sắt): bấm "Trả lại" ở phương án đó rồi báo thống kê Phôi nhập bảng cắt.',

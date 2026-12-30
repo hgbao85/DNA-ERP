@@ -333,6 +333,8 @@ export interface CuttingSolvePieceSummary {
   demand: number;
   produced: number;
   names: string[];
+  /** Bảng nhập từ tool: số đoạn cắt tay từ phôi dư (nằm trong `demand`). */
+  manualCut?: number;
 }
 
 /** 1 loại sắt trong kết quả tính. */

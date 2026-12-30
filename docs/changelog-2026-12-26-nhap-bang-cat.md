@@ -52,6 +52,14 @@ Lý do, luật và ghi chú deploy: xem changelog cùng tên ở repo BE. **Mỗ
 - Màn xuất sắt của lệnh đang "Cần nhập lại bảng cắt": khung nhắc số cây bên dưới sắp đổi, nên chờ bảng mới. Chỉ nhắc, không khoá nút.
 - Hướng dẫn trong app: thêm bài nhập bảng cắt, nhập khúc thừa; sửa các bài của KHSX, QLSX, Giám đốc, kho, Admin.
 
+## Bổ sung 29/12: đoạn V14 ngắn cắt tay từ phôi dư
+
+- Màn "Nhập bảng cắt": chỗ báo thiếu đoạn V14 dưới 120 mm có nút "Cắt tay N đoạn … mm từ phôi dư"; nhiều cỡ thì một nút khai hết. Khai xong thì hết đỏ, dòng đó ghi số cắt tay kèm nút "Bỏ".
+- Bỏ file hoặc đổi mã hàng thì phải khai lại. Chỉ còn thiếu đoạn cắt tay được thì không nhắc "Mới có file của … nên đang thiếu đoạn" nữa.
+- Số đoạn cắt tay hiện ở: chân màn nhập, "Đã sửa so với file" của bảng đã nhập, bảng số đoạn ở "Tối ưu cắt sắt", "Hướng dẫn cắt" của Phôi và bản in.
+- "Năng suất máy cắt": đoạn cắt tay không tính cho máy (máy chủ tính), hướng dẫn trong app ghi thêm câu này.
+- Cần máy chủ bản cùng ngày (có `manualCut`, `canCutByHand`).
+
 ## Kiểm
 
 - vitest đủ bộ 221 file, 2.356 ca (sau khi ghép với bản "xuất dùng chung" `caabd0d`), đạt hết; eslint sạch; `tsc` không có lỗi mới.

@@ -331,6 +331,7 @@ function MaterialGuide({ poNumber, line, laserAllowed, outputs, stepLines, notes
                   </td>
                   <td style={{ ...tdR, fontWeight: 700 }}>
                     {fmtNum(p.produced)}
+                    {!!p.manualCut && <div style={{ fontSize: 11, fontWeight: 400, color: 'var(--text2)', whiteSpace: 'nowrap' }} title="Không nằm trong kiểu cắt nào: tổ Phôi cắt tay từ phôi dư, báo cắt như đoạn khác">(+{fmtNum(p.manualCut)} cắt tay từ phôi dư)</div>}
                     {!Number.isNaN(p.demand) && p.produced > p.demand && <div style={{ fontSize: 11, fontWeight: 400, color: 'var(--text3)', whiteSpace: 'nowrap' }} title="Đoạn dư cắt từ khúc thừa cây mua cuối - báo cắt, làm đủ công đoạn, KCS chấm rồi vào phần dư kho Phôi">(+{fmtNum(p.produced - p.demand)} đoạn dư)</div>}
                   </td>
                   {outputs && (o ? <>

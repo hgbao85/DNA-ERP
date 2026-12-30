@@ -124,10 +124,18 @@ export function cutMachineLineText(line: CuttingProposalLine, laserAllowed = tru
 
 const fmtDemand = (n: number): string | number => (Number.isNaN(n) ? '—' : n);
 
-/** SL cần của bảng tổng kết: có đoạn dư lấy từ kho (câu 14a) thì "30 (có sẵn 5, cắt 25)". */
+/** SL cần của bảng tổng kết: có đoạn dư lấy từ kho (câu 14a) thì "30 (có sẵn 5, cắt 25)"; có đoạn khai cắt tay thì
+ *  "40 (cắt tay 30 từ phôi dư, cắt 10)". */
 export function demandText(p: CuttingProposalPieceSummary): string | number {
-  if (!p.fromStock || Number.isNaN(p.demand)) return fmtDemand(p.demand);
-  return `${p.demand + p.fromStock} (có sẵn ${p.fromStock}, cắt ${p.demand})`;
+  const stock = p.fromStock ?? 0;
+  const byHand = p.manualCut ?? 0;
+  if ((!stock && !byHand) || Number.isNaN(p.demand)) return fmtDemand(p.demand);
+  const parts = [
+    ...(stock ? [`có sẵn ${stock}`] : []),
+    ...(byHand ? [`cắt tay ${byHand} từ phôi dư`] : []),
+    ...(!byHand || p.demand > byHand ? [`cắt ${p.demand - byHand}`] : []),
+  ];
+  return `${p.demand + stock} (${parts.join(', ')})`;
 }
 
 /** Cột "Máy" (nhãn lớp máy + đoạn dập) chỉ có khi ít nhất một kiểu cắt có machineGroups - không có dữ liệu thì giữ nguyên bảng như cũ. */
@@ -199,7 +207,7 @@ export function buildPrintSectionHtml(line: CuttingProposalLine, pageBreakBefore
   const summaryRows = pieces
     .map(
       (p) => `<tr><td class="l">${escapeHtml(p.names.join(', ') || '—')}</td><td>${fmtNum(p.size)}</td>` +
-        `<td>${Number.isNaN(p.demand) ? '—' : p.fromStock ? escapeHtml(String(demandText(p))) : fmtNum(p.demand)}</td><td>${fmtNum(p.produced)}</td></tr>`,
+        `<td>${Number.isNaN(p.demand) ? '—' : p.fromStock || p.manualCut ? escapeHtml(String(demandText(p))) : fmtNum(p.demand)}</td><td>${fmtNum(p.produced)}</td></tr>`,
     )
     .join('');
   const hasBundles = rows.some((r) => fmtBundles(r.bundles) !== null);
