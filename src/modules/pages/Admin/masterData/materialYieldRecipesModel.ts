@@ -68,3 +68,33 @@ export function recomputeResultLines(res: SharedPoolRecomputeResult): string[] {
   }
   return lines
 }
+
+/** Vật tư tự làm đang dùng mà nguyên liệu cắt chưa được tính mua (BE `GET /material-yield-recipes/missing`, 29/12/2026). */
+export interface MissingYieldRecipe {
+  materialId: string
+  materialCode: string
+  materialName: string
+  unit: string
+  hasInactiveRecipe: boolean
+  /** Đã có công thức nhưng chưa bật "Theo tồn chung". */
+  needsSharedPool: boolean
+  products: string[]
+  lenhCodes: string[]
+  requiredQty: number
+}
+
+/** Câu đầu dải cảnh báo; số lệnh đếm mỗi lệnh 1 lần dù dùng nhiều pat. */
+export function missingRecipeTitle(rows: MissingYieldRecipe[], needsSharedPool = false): string {
+  const orders = new Set(rows.flatMap(r => r.lenhCodes)).size
+  const head = needsSharedPool
+    ? `${rows.length} vật tư đã có công thức nhưng chưa bật "Theo tồn chung"`
+    : `${rows.length} vật tư đang dùng chưa có công thức cắt`
+  return orders > 0 ? `${head}, ảnh hưởng ${orders} lệnh đang mở` : head
+}
+
+/** Danh sách mã lệnh rút gọn: tối đa `max` mã đầu + "và N lệnh khác". */
+export function shortLenhList(codes: string[], max = 5): string {
+  if (codes.length === 0) return 'Chưa có lệnh'
+  const more = codes.length - max
+  return codes.slice(0, max).join(', ') + (more > 0 ? ` và ${more} lệnh khác` : '')
+}
