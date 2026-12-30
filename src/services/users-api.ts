@@ -76,7 +76,7 @@ export type StatsStage = 'PHOI' | 'HAN' | 'SON';
 /**
  * Gói 2: Admin gán "Tổ được nhập thay" cho tài khoản bất kỳ và (chỉ với công nhân xưởng) gán / bỏ xưởng. PATCH có chủ đích CHỈ gửi 2
  * trường này - không đi qua updateUser (vốn gửi cả vai trò và thuộc tính sản xuất, sửa công nhân qua đó sẽ đổi vai trò).
- * `workshopId`: id xưởng; null = bỏ gắn xưởng; bỏ trống = không đụng.
+ * `workshopId`: xưởng của công nhân, hoặc xưởng mà tài khoản thống kê được nhập; null = bỏ gắn xưởng; bỏ trống = không đụng.
  */
 export async function setUserStatsAccess(
   id: number | string,
