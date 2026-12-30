@@ -1,9 +1,10 @@
 /**
  * Mapping thuần (không gọi mạng) giữa mô hình phẳng FE (SystemUser) và BE (RBAC N-N).
  * Tách khỏi `users-api.ts` để "gọi API" và "business mapping" không nằm chung 1 file.
- * Hợp đồng BE: xem docs (FE⇄BE map tạo account) — roleIds UUID, tách firstName/lastName,
+ * Hợp đồng BE: xem docs (FE⇄BE map tạo account) — roleIds UUID, tách firstName/lastName (Họ = lastName),
  * tạo = POST /users rồi PATCH /users/:id/mfg-attributes, password min 8, response roles[]=tên.
  */
+import { joinName } from '../utils/normalizeUser';
 import type { SystemUser } from '../types/admin';
 import type { BeUserProfile } from '../types/auth';
 import { isFamilyScope } from '../utils/warehouseFamily';
@@ -42,7 +43,7 @@ export function mapBeToFe(u: BeUserWithStats): SystemUser {
     // BE dùng UUID (string); SystemUser.id là number — cast để tương thích key/consumer cũ.
     id: u.id as unknown as number,
     username: u.username,
-    name: `${u.firstName} ${u.lastName}`.trim(),
+    name: joinName(u.firstName, u.lastName),
     email: u.email ?? u.username, // công nhân xưởng không có email - hiện tên đăng nhập thay vì "null"
     password: '',
     role: toFeRole(u.roles),
@@ -64,12 +65,12 @@ export function mapBeToFe(u: BeUserWithStats): SystemUser {
   };
 }
 
-// ─── §4: tách "Nguyễn Văn A" → firstName "Nguyễn", lastName "Văn A" ───────────
+// ─── §4: họ tên. BE: lastName = Họ (và chữ lót), firstName = Tên; mọi nơi hiện "Họ Tên" ───
+/** "Nguyễn Văn A" → lastName "Nguyễn Văn", firstName "A". Một chữ → chỉ có Tên, Họ để trống. */
 export function splitName(name: string): { firstName: string; lastName: string } {
-  const s = String(name ?? '').trim();
-  const i = s.indexOf(' ');
-  if (i < 0) return { firstName: s, lastName: s }; // 1 từ: BE thường yêu cầu lastName → fallback
-  return { firstName: s.slice(0, i), lastName: s.slice(i + 1) };
+  const s = String(name ?? '').trim().replace(/\s+/g, ' ');
+  const i = s.lastIndexOf(' ');
+  return { firstName: s.slice(i + 1), lastName: i < 0 ? '' : s.slice(0, i) };
 }
 
 // mfg-attributes chỉ áp dụng cho role WAREHOUSE_STAFF (ADMIN/BOSS không có khối "Loại nhân viên").
