@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  backendErrorText, formatSharedPoolSince, isSharedPoolOn, recomputeResultLines, sharedPoolColumnText, sharedPoolPatchValue,
+  backendErrorText, formatSharedPoolSince, isSharedPoolOn, missingRecipeTitle, recomputeResultLines, sharedPoolColumnText, sharedPoolPatchValue,
+  shortLenhList,
 } from './materialYieldRecipesModel'
 
 describe('giờ bật tồn chung (AC1)', () => {
@@ -76,5 +77,27 @@ describe('recomputeResultLines ("Tính mua tồn chung" từng xưởng)', () =>
       '  SAT-PHI-8: cần 1, có sẵn 0, đang về 46 → giảm 10',
       'Phước An: không có vật tư nào cần mua.',
     ])
+  })
+})
+
+describe('cảnh báo vật tư chưa có công thức cắt', () => {
+  const row = (materialCode: string, lenhCodes: string[]) => ({
+    materialId: materialCode, materialCode, materialName: materialCode, unit: 'Cái', hasInactiveRecipe: false, needsSharedPool: false, products: ['A'], lenhCodes, requiredQty: 1,
+  })
+  it('lệnh dùng nhiều pat chỉ đếm 1 lần', () => {
+    expect(missingRecipeTitle([row('P1', ['GG-001', 'GG-002']), row('P2', ['GG-002'])]))
+      .toBe('2 vật tư đang dùng chưa có công thức cắt, ảnh hưởng 2 lệnh đang mở')
+  })
+  it('nhóm chưa bật tồn chung có câu riêng', () => {
+    expect(missingRecipeTitle([row('P1', ['GG-001'])], true))
+      .toBe('1 vật tư đã có công thức nhưng chưa bật "Theo tồn chung", ảnh hưởng 1 lệnh đang mở')
+  })
+  it('chưa có lệnh thì không nói tới lệnh', () => {
+    expect(missingRecipeTitle([row('P1', [])])).toBe('1 vật tư đang dùng chưa có công thức cắt')
+    expect(shortLenhList([])).toBe('Chưa có lệnh')
+  })
+  it('rút gọn danh sách lệnh dài', () => {
+    expect(shortLenhList(['1', '2'], 2)).toBe('1, 2')
+    expect(shortLenhList(['1', '2', '3'], 2)).toBe('1, 2 và 1 lệnh khác')
   })
 })

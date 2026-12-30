@@ -15,7 +15,8 @@ import AdminEntityPage, { type AdminEntityConfig } from '../shared/AdminEntityPa
 import SearchableSelect from '../../../../components/SearchableSelect'
 import Modal from '../../../../components/Modal'
 import { btnSecondary } from '../../../../styles/buttons'
-import { recomputeSharedPoolPurchase } from '../../../../services/material-yield-recipes-api'
+import MissingRecipeBanner from './MissingRecipeBanner'
+import { getMissingYieldRecipes, recomputeSharedPoolPurchase } from '../../../../services/material-yield-recipes-api'
 import {
   backendErrorText, formatSharedPoolSince, recomputeResultLines, sharedPoolColumnText, sharedPoolPatchValue,
   type SharedPoolRecomputeResult,
@@ -98,6 +99,7 @@ function RecomputeSharedPoolButton({ onDone }: { onDone: () => void }) {
 export default function MaterialYieldRecipesPage({ canManageActive = true }: { canManageActive?: boolean } = {}) {
   const { data: materialsData } = useFetch(() => getMaterials(), [])
   const { data: groupsData } = useFetch(() => getMaterialGroups(), [])
+  const missing = useFetch(() => getMissingYieldRecipes(), [])
   const materials = materialsData ?? []
   const groups = groupsData ?? []
   const steelGroupId = groups.find(g => g.systemKey === MATERIAL_GROUP_SYSTEM_KEYS.STEEL_BAR)?.id
@@ -244,6 +246,8 @@ export default function MaterialYieldRecipesPage({ canManageActive = true }: { c
       title: 'Xóa định mức',
       message: `Xóa định mức "${materialLabel(m.outputMaterialId, m.outputMaterialName)}" ← "${materialLabel(m.inputMaterialId, m.inputMaterialName)}"? Hành động này không thể hoàn tác.`,
     }),
+    // Khai / bật / xoá công thức xong thì dải cảnh báo phải đổi theo.
+    onMutate: () => { void missing.refetch() },
     guardSave: () => (materialsData == null || groupsData == null ? 'Chưa tải được danh sách Vật tư - thử lại' : undefined),
     api: {
       list: async () => {
@@ -260,5 +264,10 @@ export default function MaterialYieldRecipesPage({ canManageActive = true }: { c
     },
   }
 
-  return <AdminEntityPage config={config} />
+  return (
+    <>
+      <MissingRecipeBanner rows={missing.data} error={missing.error} />
+      <AdminEntityPage config={config} />
+    </>
+  )
 }

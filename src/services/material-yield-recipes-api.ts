@@ -32,6 +32,23 @@ export async function getMaterialYieldRecipes(): Promise<BeMaterialYieldRecipe[]
   return Array.isArray(res) ? res : res.data;
 }
 
+/** Vật tư tự làm (pat, chân nhôm...) đang dùng mà nguyên liệu cắt chưa được tính mua. */
+export interface BeMissingYieldRecipe {
+  materialId: string;
+  materialCode: string;
+  materialName: string;
+  unit: string;
+  hasInactiveRecipe: boolean;
+  needsSharedPool: boolean;
+  products: string[];
+  lenhCodes: string[];
+  requiredQty: number;
+}
+
+export async function getMissingYieldRecipes(): Promise<BeMissingYieldRecipe[]> {
+  return http.get<BeMissingYieldRecipe[]>('/material-yield-recipes/missing');
+}
+
 export async function createMaterialYieldRecipe(
   data: Record<string, unknown>,
 ): Promise<BeMaterialYieldRecipe> {

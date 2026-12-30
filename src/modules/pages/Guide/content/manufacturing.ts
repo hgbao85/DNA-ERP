@@ -897,6 +897,8 @@ export const manufacturingGroup: GuideGroup = {
       ],
       result: 'Thủ kho thấy nhu cầu nguyên liệu ở "Phân phối nội bộ > Xuất vật tư TP > Không gắn mảnh"; Tổ Phôi báo công đoạn ở "Lệnh sản xuất" > "VT không gắn mảnh"; KCS duyệt ở tab Phôi > "VT không gắn mảnh".',
       warnings: [
+        'Đầu màn có dải vàng "… vật tư đang dùng chưa có công thức cắt" khi còn thiếu: ghi rõ mã nào, SKU nào, lệnh nào. Vật tư trong dải này chưa được tính mua nguyên liệu, nên khai càng sớm càng tốt. Khai đủ thì dải tự mất, nhưng vật tư không đi kèm mảnh khi xuất đan (như pat) còn phải được Admin bật "Theo tồn chung" thì mới được tính mua. Lệnh đã duyệt trước đó không tự tính mua lại, nhờ Admin kiểm tra.',
+        'Dải vàng thứ hai nêu vật tư đã có công thức nhưng chưa bật "Theo tồn chung", cũng chưa được tính mua. Đếm và nhập tồn đầu kỳ của pat, sắt phi, la tấm trước, rồi Admin mới bật; bật khi chưa nhập tồn sẽ mua dư.',
         'Định mức chưa khai công đoạn nào thì Tổ Phôi không báo sản lượng được (màn hình nhắc "Định mức này chưa khai công đoạn nào").',
         'Chỉ Admin thấy và đổi được ô "Hoạt động" của một định mức; chuyên viên định mức mảnh chỉ thêm/sửa/xoá.',
       ],
