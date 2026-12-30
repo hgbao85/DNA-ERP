@@ -26,41 +26,6 @@ export const toQty = (s: string): number => {
   return Number.isFinite(n) ? n : 0
 }
 
-/**
- * C1 + C3: công nhân chuyền kiểm báo đạt / lỗi cho 1 mảnh. Lỗi > 0 thì bắt buộc nguyên nhân + ít nhất 1 ảnh; đạt + lỗi không vượt
- * "còn kiểm được" (Hiện có − đã kiểm − chờ KCS − đã bỏ).
- */
-export function ckReportCheck(o: {
-  pieceChosen: boolean
-  passed: number
-  defect: number
-  reasonId: string | null
-  photoCount: number
-  available: number
-  busy?: boolean
-}): FormCheck {
-  if (o.busy) return no('Đang lưu…')
-  if (!o.pieceChosen) return no('Chọn mảnh trước')
-  if (o.passed + o.defect <= 0) return no('Nhập số đạt hoặc số lỗi')
-  if (o.passed + o.defect > o.available) {
-    return no(o.available <= 0 ? 'Mảnh này chưa còn hàng để kiểm' : `Đạt + lỗi vượt số còn kiểm được (${o.available})`)
-  }
-  if (o.defect > 0 && !o.reasonId) return no('Có lỗi thì chọn nguyên nhân')
-  if (o.defect > 0 && o.photoCount < 1) return no('Có lỗi thì chụp ít nhất 1 ảnh')
-  return ok
-}
-
-/** D1 + D2: công nhân đóng gói báo số bộ - không vượt số còn đóng được (bộ đã qua KCS chuyền kiểm, số lượng lệnh). */
-export function packingCheck(o: { itemChosen: boolean; qty: number; available: number; busy?: boolean }): FormCheck {
-  if (o.busy) return no('Đang lưu…')
-  if (!o.itemChosen) return no('Chọn lệnh trước')
-  if (o.qty <= 0) return no('Nhập số bộ đã đóng')
-  if (o.qty > o.available) {
-    return no(o.available <= 0 ? 'Chưa có bộ nào qua KCS chuyền kiểm để đóng' : `Vượt số còn đóng được (${o.available})`)
-  }
-  return ok
-}
-
 /** Số KCS chấm cho 1 đợt. Câu 9a (chốt 25/11/2026): không còn chấm "bỏ" - scrap luôn 0, giữ trường để gửi BE / đọc đợt cũ. */
 export interface KcsGrade {
   passed: number

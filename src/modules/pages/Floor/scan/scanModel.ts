@@ -2,7 +2,6 @@
 import type {
   BeDoneByKind, BeMyOutputRow, BeScanContext, BeScanMaterial, BeScanOrder, BeScanPieceItem, BeScanSegment, BeStagePi, BeWorkstationBrief, MyOutputState,
 } from '../../../../services/floor-api'
-import { MACHINE_LABEL } from '../../../../utils/cutMachine'
 import { dayKey, describeError, STAGE_LABEL, STEP_LABEL, type OutputTotal } from '../floorUi'
 import type { ConfirmRow } from './ScanParts'
 
@@ -53,16 +52,6 @@ export function orderReportable(o: Pick<BeScanOrder, 'floorStage' | 'cutContinue
   return o.floorStage === 'ACTIVE' || !!o.cutContinued
 }
 
-/** SKU chọn sẵn: SKU đang chọn nếu còn trong lệnh; không thì SKU đang chạy đầu tiên, rồi SKU cắt tiếp, rồi SKU đầu. */
-export function defaultScanOrder<T extends Pick<BeScanOrder, 'productionOrderId' | 'floorStage' | 'cutContinued'>>(
-  orders: T[], selectedId: string | null,
-): T | null {
-  return orders.find((o) => o.productionOrderId === selectedId)
-    ?? orders.find((o) => o.floorStage === 'ACTIVE')
-    ?? orders.find((o) => o.cutContinued)
-    ?? orders[0] ?? null
-}
-
 /** Có lệnh nào để chọn báo không. */
 export function hasPickablePi(ctx: BeScanContext): boolean {
   return pickablePis(ctx).length > 0
@@ -84,21 +73,6 @@ export function noPiText(stage: BeWorkstationBrief['stage']): string {
   if (stage === 'HAN') return 'Tổ Hàn chưa có lệnh nào làm được: chưa có mảnh Phôi đạt KCS, hoặc quản lý chưa cho làm sản phẩm.'
   if (stage === 'SON') return 'Tổ Sơn chưa có lệnh nào làm được: chưa có khung Hàn đạt KCS, hoặc quản lý chưa cho làm sản phẩm.'
   return 'Tổ Phôi chưa có lệnh nào để làm: máy chưa được chia việc, hoặc quản lý chưa cho làm sản phẩm.'
-}
-
-/** Tiêu đề màn theo loại máy. */
-export function reportTitle(w: Pick<BeWorkstationBrief, 'kind' | 'processStep' | 'stage'>): string {
-  if (w.kind === 'STEEL_RECEIVE') return 'Nhận sắt'
-  if (w.kind === 'CUT') return 'Báo cắt'
-  if (w.kind === 'STEP') return `Báo ${STEP_LABEL[w.processStep ?? ''] ?? 'công đoạn'}`
-  return `Báo ${STAGE_LABEL[w.stage]}`
-}
-
-/** Dòng phụ dưới tiêu đề: mã máy · loại máy cắt · xưởng · tổ (21/11/2026: mã thay tên - màn QLSX bỏ tên gọi). */
-export function workstationSubtitle(w: BeWorkstationBrief): string {
-  const type = w.kind === 'CUT' && w.cutMachineType ? ` · ${MACHINE_LABEL[w.cutMachineType]}` : ''
-  const shop = w.workshopName ? ` · ${w.workshopName}` : ''
-  return `${w.code}${type}${shop} · tổ ${STAGE_LABEL[w.stage]}`
 }
 
 // ─── Phôi: số đoạn theo cỡ ───────────────────────────────────────────────────
@@ -218,15 +192,6 @@ export function pieceAction(o: { busy: boolean; pieceName: string | null; n: num
   if (!o.n) return { label: 'Nhập số mảnh', disabled: true, reason: 'Gõ số mảnh vào ô bên trái' }
   if (o.over) return { label: `Lưu ${o.n} ${o.pieceName}`, disabled: true, reason: OVER_MAX_REASON }
   return { label: `Lưu ${o.n} ${o.pieceName}`, disabled: false, reason: null }
-}
-
-/** Chưa chọn lệnh nào nên chưa có ô nhập: vẫn hiện nút tắt kèm lý do. */
-export function needPiAction(w: Pick<BeWorkstationBrief, 'kind'>, hasMachineWork: boolean): ScanAction {
-  return {
-    label: w.kind === 'PIECE' ? 'Nhập số mảnh' : 'Nhập số đoạn',
-    disabled: true,
-    reason: w.kind === 'CUT' && hasMachineWork ? NEED_PI_REASON_CUT : NEED_PI_REASON,
-  }
 }
 
 // ─── khối Việc của máy ───────────────────────────────────────────────────────

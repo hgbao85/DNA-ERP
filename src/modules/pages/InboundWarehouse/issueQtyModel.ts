@@ -40,13 +40,6 @@ export function issueQtyFromInput(raw: string | undefined, remaining: number, co
   return Math.max(0, Math.min(max, n))
 }
 
-/** Số ghi lẻ (không nguyên) của hàng đếm: dùng để khoá nút / báo đỏ khi chuỗi chưa được chuẩn hoá. */
-export function isFractionalForCountable(raw: string, countable: boolean): boolean {
-  if (!countable || raw === '') return false
-  const n = Number(raw)
-  return Number.isFinite(n) && Math.abs(n - Math.round(n)) > 1e-9
-}
-
 /** Vật tư cấp theo hộp (26/12/2026, đinh F10): số hộp gợi ý = phần còn thiếu làm tròn lên hộp chẵn. */
 export function suggestPacks(remaining: number, packQty: number): number {
   const rest = round4(remaining)

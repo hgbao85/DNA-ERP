@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { BeStageDetail } from '../../../services/floor-api'
-import { missingText, phoiMaterialsOf, shortMaterials } from './piDetailModel'
+import { phoiMaterialsOf, shortMaterials } from './piDetailModel'
 import { FLOOR_PAGE_NOTE, FLOOR_TABS } from './QlsxFloorPage'
 import { steelShortHint } from './progressModel'
 
@@ -74,12 +74,6 @@ describe('"(+N cắt lại)" ở cỡ đoạn (Phôi)', () => {
 })
 
 describe('AC31 - chữ màn QLSX (bỏ hàng đợi 23/11/2026)', () => {
-  it('missingText: đợt đang mở chỉ ghi "N đợt đang mở", không "chờ gửi"', () => {
-    const t = missingText({ lines: 0, materials: 1, materialsNotReceived: 0, pieces: 2 }, 3)
-    expect(t).toBe('Còn thiếu 1 loại sắt · 2 mảnh · 3 đợt đang mở')
-    expect(missingText({ lines: 4, materials: 0, materialsNotReceived: 0, pieces: 0 }, 0)).toBe('Còn thiếu 4 dòng')
-    expect(t).not.toMatch(/gửi/i)
-  })
   it('AC31: không còn tab "Sản lượng & hàng đợi"; tab mở sẵn là Chia máy cắt', () => {
     expect(FLOOR_TABS.map((t) => t.label)).toEqual(['Chia máy cắt', 'Báo cáo', 'Máy & tem QR', 'Công nhân'])
     expect(FLOOR_TABS[0].id).toBe('cut')

@@ -103,15 +103,10 @@ export function isValidTransferRoute(fromCode: string, toCode: string): boolean 
   return TRANSFER_ROUTES[fromFamily] === toFamily
 }
 
-export function canSendFrom(code: string): boolean {
-  const family = warehouseFamilyOf(code)
-  return !!family && family in TRANSFER_ROUTES
-}
-
 // Chuyển kho TỰ DO (quyết định nghiệp vụ, gỡ isValidTransferRoute() ở BE create()) - hộp thư
 // "chờ nhập" (NhapNoiBoSection) giờ nhận từ MỌI kho, không còn giới hạn theo gia đình. Luôn trả
 // true - chỉ còn kiểm tra warehouseCode có resolve ra 1 kho thật hay không ở nơi gọi (myWarehouse).
-// TRANSFER_ROUTES/isValidTransferRoute/canSendFrom KHÔNG đổi - vẫn dùng cho luồng piece-transfer
+// TRANSFER_ROUTES/isValidTransferRoute KHÔNG đổi - vẫn dùng cho luồng piece-transfer
 // (mảnh/vật tư thành phẩm gắn PI, xem pieceDestOptions ở WarehouseXuatPage.tsx).
 export function canReceiveAt(_code: string): boolean {
   return true

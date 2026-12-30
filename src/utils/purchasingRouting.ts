@@ -87,14 +87,6 @@ export function rollupStatusOf(items: { status: ProposalStatus }[]): ProposalSta
   return 'new'
 }
 
-/** materialId (khớp `Material.id`) -> buyerId (`string | null`) đã suy ra CHO ĐÚNG DÒNG này -
- *  helper nhỏ dùng chung giữa `groupItemsByBuyer` và bất kỳ chỗ nào cần tra buyerId thô (không qua
- *  lăng kính "có phải của tôi không" như `isItemMine`). */
-function buyerIdOf(materialId: number | null | undefined, buyerByMaterialId: MaterialBuyerMap): string | null {
-  if (materialId == null) return null
-  return buyerByMaterialId.get(materialId) ?? null
-}
-
 export const UNASSIGNED_BUYER = '__unassigned__'
 
 export interface BuyerGroup<T> {
@@ -105,25 +97,3 @@ export interface BuyerGroup<T> {
   items: T[]
 }
 
-// Gộp item của 1 đơn (có thể gồm nhiều PurchaseProposal, xem groupByRequestId ở BossApp.tsx) theo
-// NGƯỜI MUA phụ trách (Material.buyerId) - Sếp cần xem/duyệt riêng từng người đề xuất trong cùng 1
-// đơn gộp (2026-08-25, "duyệt riêng từng người mua hàng" tiếp tục mở rộng: trước đó BE/FE đã tách
-// được theo LƯỢT GỬI, nhưng nếu 2 người CÙNG lúc đang SUBMITTED thì màn "So sánh giá" vẫn gộp
-// chung 1 danh sách phẳng - Sếp bấm Duyệt/Từ chối 1 lần là dính luôn cả 2 người). Giữ thứ tự xuất
-// hiện đầu tiên của mỗi buyer trong `items` (ổn định qua re-render, không tự sắp xếp lại ngẫu nhiên).
-export function groupItemsByBuyer<T extends { materialId?: number }>(
-  items: T[],
-  buyerByMaterialId: MaterialBuyerMap,
-): BuyerGroup<T>[] {
-  const order: string[] = []
-  const map = new Map<string, T[]>()
-  for (const item of items) {
-    const key = buyerIdOf(item.materialId, buyerByMaterialId) ?? UNASSIGNED_BUYER
-    if (!map.has(key)) {
-      map.set(key, [])
-      order.push(key)
-    }
-    map.get(key)!.push(item)
-  }
-  return order.map((buyerId) => ({ buyerId, items: map.get(buyerId)! }))
-}

@@ -4,7 +4,6 @@
  */
 
 import { receiveVerdict, type ReceiveVerdict } from '../Floor/floorUi'
-import type { BeEntryWorkshop } from '../../../services/floor-entry-api'
 
 /** Mục "Nhận sắt" chỉ hiện với tài khoản có tổ Phôi trong `statsStages` hoặc Admin. */
 export function canReceiveSteel(user: { role?: string | null; statsStages?: readonly string[] | null } | null | undefined): boolean {
@@ -50,7 +49,3 @@ export function receiveConfirm(count: number, issued: number): ReceiveConfirmVie
   }
 }
 
-/** Xưởng chọn sẵn khi chỉ có đúng 1 xưởng. */
-export function defaultSteelWorkshopId(workshops: readonly Pick<BeEntryWorkshop, 'id'>[] | null | undefined): string | null {
-  return workshops && workshops.length === 1 ? workshops[0].id : null
-}

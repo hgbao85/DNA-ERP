@@ -4,7 +4,7 @@
  * đi qua progressModel.ts (cùng công thức BE) nên khớp thẻ PI và "Tổng hợp lệnh SX".
  */
 
-import type { BeFloorProgress, BeFloorReview, BeStageDetail } from '../../../services/floor-api'
+import type { BeFloorReview, BeStageDetail } from '../../../services/floor-api'
 import { lechOf, qtyPerUnitOf, type ProcLine } from '../../../components/sanxuat/core'
 import { mapPhoiProgress, type PhoiMaterialView } from '../../../components/sanxuat/PhoiMaterialBoard'
 import { bucketLine, isShort, percentOf, pieceLine, remainingQty, steelShortHint, sumBuckets, type ProgressBuckets, type ProgressLineInput } from './progressModel'
@@ -219,15 +219,6 @@ export function abnormalities(
     out.push({ kind: 'unbalanced', text: `Số mảnh đã báo chưa đồng bộ thành bộ (mảnh này nhiều, mảnh kia ít): ${unbalanced.join(', ')}` })
   }
   return out
-}
-
-/** "Còn thiếu 5 loại sắt (2 chưa nhận sắt) · 3 mảnh · 4 đợt đang mở" - chỉ ghi phần có. */
-export function missingText(m: BeFloorProgress['missing'], openBatches: number): string {
-  const parts: string[] = []
-  if (m.materials > 0) parts.push(`${m.materials} loại sắt${m.materialsNotReceived > 0 ? ` (${m.materialsNotReceived} chưa nhận sắt)` : ''}`)
-  if (m.pieces > 0) parts.push(`${m.pieces} mảnh`)
-  const head = parts.length ? `Còn thiếu ${parts.join(' · ')}` : `Còn thiếu ${m.lines} dòng`
-  return openBatches > 0 ? `${head} · ${openBatches} đợt đang mở` : head
 }
 
 /** Nhãn công đoạn của breakdown BE ('CAT', 'UON', ..., 'PIECE'). */

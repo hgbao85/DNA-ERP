@@ -10,17 +10,6 @@ export interface GroupedAreas {
   support: DataHealthArea[]
 }
 
-/** Chia 3 nhóm giữ thứ tự BE trả; luồng chính đánh số từ 1. */
-export function groupAreas(areas: DataHealthArea[]): GroupedAreas {
-  const out: GroupedAreas = { flow: [], branch: [], support: [] }
-  for (const a of areas) {
-    if (a.kind === 'FLOW') out.flow.push({ ...a, no: out.flow.length + 1 })
-    else if (a.kind === 'BRANCH') out.branch.push(a)
-    else out.support.push(a)
-  }
-  return out
-}
-
 /** Số dòng của một phép kiểm: "N dòng", chạm trần thì "N+ dòng" (N = số dòng đã lưu). */
 export function countText(check: { findings: unknown[]; truncated?: boolean }): string {
   return `${check.findings.length.toLocaleString('vi-VN')}${check.truncated ? '+' : ''} dòng`

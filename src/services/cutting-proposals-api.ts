@@ -196,14 +196,8 @@ export async function getCuttingProposal(id: string): Promise<CuttingProposal> {
   return http.get<CuttingProposal>(`/cutting-proposals/${id}`);
 }
 
-/** Mọi phương án cắt (mọi trạng thái) đã tính cho 1 PO — dùng để tìm bản APPROVED mới nhất khi
- *  Phôi cần tra đúng pattern đã duyệt lúc báo cắt xong (xem steel-issues-api.ts). */
-export async function getCuttingProposalsForOrder(productionOrderId: string): Promise<CuttingProposal[]> {
-  return getAllPages<CuttingProposal>(`/production-orders/${productionOrderId}/cutting-proposals`);
-}
-
 /** Mọi phương án cắt (mọi trạng thái) phủ 1 PI — gồm cả phương án neo thẳng vào PI (đợt gộp) lẫn
- *  neo vào từng PO thành viên (SKU cắt riêng). Dùng thay getCuttingProposalsForOrder() từ khi
+ *  neo vào từng PO thành viên (SKU cắt riêng). Dùng thay lối lấy theo PO từ khi
  *  SteelIssue gộp theo cả PI (changelog 2026-08-18-xuat-sat-po-pi-vat-tu.md). */
 export async function getCuttingProposalsForInvoice(productionInvoiceId: string): Promise<CuttingProposal[]> {
   return getAllPages<CuttingProposal>(`/production-invoices/${productionInvoiceId}/cutting-proposals`);

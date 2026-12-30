@@ -59,13 +59,6 @@ export function wrongKindText(kind: FloorQr['kind'], accept: readonly FloorQr['k
   return `Đây là ${KIND_TEM[kind]}, không phải ${want || 'tem cần quét'}.`
 }
 
-/** Đường dẫn trong app sau khi quét được tem (đổi máy, hoặc mở pallet). */
-export function floorHrefOf(qr: FloorQr): string {
-  if (qr.kind === 'ws') return `/floor?ws=${encodeURIComponent(qr.ws)}`
-  if (qr.kind === 'loc') return `/floor?loc=${encodeURIComponent(qr.loc)}`
-  return `/floor?pallet=${encodeURIComponent(qr.pallet)}`
-}
-
 /** Lời báo khi không mở được camera (tên lỗi theo chuẩn getUserMedia). */
 export function cameraErrorText(name: string | undefined): string {
   switch (name) {

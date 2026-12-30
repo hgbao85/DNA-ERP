@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { CkBatch, DgReport } from '../../../../services/ck-dg-api'
 import {
-  batchKcsText, batchReportText, cancelReasonOk, ckReportCheck, isCkBatch, isCkDgRole, kcsDefaults, kcsExtraDefect,
-  kcsDefectOverText, kcsGradeCheck, kcsSetPassed, matchesQuery, monitorTotals, packingCheck, reconcileTotals, toQty,
+  batchKcsText, batchReportText, cancelReasonOk, isCkBatch, isCkDgRole, kcsDefaults, kcsExtraDefect,
+  kcsDefectOverText, kcsGradeCheck, kcsSetPassed, matchesQuery, monitorTotals, reconcileTotals, toQty,
 } from './ckDgModel'
 
 const batch = (over: Partial<CkBatch> = {}): CkBatch => ({
@@ -27,35 +27,6 @@ describe('ckDgModel', () => {
     expect(isCkDgRole(null)).toBe(false)
     expect(toQty('')).toBe(0)
     expect(toQty('12a')).toBe(12)
-  })
-
-  describe('ckReportCheck (C1, C3)', () => {
-    const base = { pieceChosen: true, passed: 3, defect: 0, reasonId: null, photoCount: 0, available: 5 }
-    it('hợp lệ', () => expect(ckReportCheck(base)).toEqual({ ok: true, reason: null }))
-    it('chưa chọn mảnh / số 0', () => {
-      expect(ckReportCheck({ ...base, pieceChosen: false }).reason).toBe('Chọn mảnh trước')
-      expect(ckReportCheck({ ...base, passed: 0 }).reason).toBe('Nhập số đạt hoặc số lỗi')
-    })
-    it('vượt còn kiểm được', () => {
-      expect(ckReportCheck({ ...base, passed: 4, defect: 2 }).reason).toMatch(/vượt số còn kiểm được \(5\)/)
-      expect(ckReportCheck({ ...base, available: 0 }).reason).toMatch(/chưa còn hàng/)
-    })
-    it('có lỗi: bắt buộc nguyên nhân + ảnh', () => {
-      expect(ckReportCheck({ ...base, defect: 1 }).reason).toMatch(/nguyên nhân/)
-      expect(ckReportCheck({ ...base, defect: 1, reasonId: '3' }).reason).toMatch(/ảnh/)
-      expect(ckReportCheck({ ...base, defect: 1, reasonId: '3', photoCount: 1 }).ok).toBe(true)
-    })
-    it('đang lưu khoá nút', () => expect(ckReportCheck({ ...base, busy: true }).ok).toBe(false))
-  })
-
-  describe('packingCheck (D1, D2)', () => {
-    it('chặn theo số còn đóng được', () => {
-      expect(packingCheck({ itemChosen: true, qty: 2, available: 2 }).ok).toBe(true)
-      expect(packingCheck({ itemChosen: true, qty: 3, available: 2 }).reason).toMatch(/\(2\)/)
-      expect(packingCheck({ itemChosen: true, qty: 1, available: 0 }).reason).toMatch(/qua KCS chuyền kiểm/)
-      expect(packingCheck({ itemChosen: false, qty: 1, available: 5 }).reason).toBe('Chọn lệnh trước')
-      expect(packingCheck({ itemChosen: true, qty: 0, available: 5 }).reason).toMatch(/Nhập số/)
-    })
   })
 
   describe('KCS chuyền kiểm (C2)', () => {

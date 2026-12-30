@@ -858,18 +858,6 @@ export const floorAdmin = {
     if (p.stage) q.set('stage', p.stage)
     return http.get<BeFloorStats>(`/floor/stats?${q.toString()}`)
   },
-  /** @deprecated Từ P1 KCS tự chấm; BE trả 403 "Từ nay KCS tự chấm ... QLSX không cần gửi KCS nữa". Chỉ giữ cho tới khi màn hình bỏ chỗ gọi. */
-  sendCutBundle: (id: string) => http.post<unknown>(`/floor/review/cut-bundles/${id}/send-kcs`),
-  /** @deprecated Xem sendCutBundle. */
-  sendProductionBatch: (id: string) => http.post<unknown>(`/floor/review/production-batches/${id}/send-kcs`),
-  /** @deprecated Xem sendCutBundle. */
-  sendStepGroup: (g: {
-    productionInvoiceId: string
-    materialId: string
-    step: string
-    productionOrderId: string
-    workerId: string | null
-  }) => http.post<unknown>('/floor/review/step-groups/send-kcs', g),
   /** Sản lượng theo lệnh của tổ (23/11/2026). QLSX gắn xưởng: BE tự lấy xưởng của họ; tài khoản tổ chỉ xem tổ mình. */
   stageProgress: (stage: FloorStage, workshopId?: string | null, productionInvoiceIds?: string[]) => {
     const q = new URLSearchParams({ stage })

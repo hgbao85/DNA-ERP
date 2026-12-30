@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BeFloorReview, BeStageDetail } from '../../../services/floor-api'
 import { lechOf, type ProcLine } from '../../../components/sanxuat/core'
-import { abnormalities, missingText, openBatchesOf, phoiMaterialsOf, piecesOf, shortMaterials, shortPieces, summarize, syncComparable, unbalancedOrders, unmadeOf } from './piDetailModel'
+import { abnormalities, openBatchesOf, phoiMaterialsOf, piecesOf, shortMaterials, shortPieces, summarize, syncComparable, unbalancedOrders, unmadeOf } from './piDetailModel'
 
 const seg = (cutLengthMm: number, s: { required: number; done: number; failed?: number; openQty?: number; awaitingQcQty?: number; extraNeed?: number; shortQty?: number }, byOrder?: { productionOrderId: string | null; required: number; done: number; failed: number; openQty?: number; awaitingQcQty?: number }[]) => ({
   segmentSpecId: String(cutLengthMm), cutLengthMm, failed: 0, openQty: 0, awaitingQcQty: 0, ...s, byOrder: byOrder ?? [],
@@ -82,12 +82,6 @@ describe('piDetailModel', () => {
     expect(all).toEqual([expect.objectContaining({ key: 'p7', required: 20, reported: 14, remaining: 6, awaiting: 1, open: 1 })])
     expect(piecesOf(d, '42')[0]).toMatchObject({ required: 10, reported: 4, remaining: 6 })
     expect(shortPieces(all).map((p) => p.key)).toEqual(['p7'])
-  })
-
-  it('dòng tóm tắt còn thiếu trên thẻ PI', () => {
-    expect(missingText({ lines: 39, materials: 6, materialsNotReceived: 4, pieces: 0 }, 4)).toBe('Còn thiếu 6 loại sắt (4 chưa nhận sắt) · 4 đợt đang mở')
-    expect(missingText({ lines: 5, materials: 0, materialsNotReceived: 0, pieces: 5 }, 0)).toBe('Còn thiếu 5 mảnh')
-    expect(missingText({ lines: 2, materials: 0, materialsNotReceived: 0, pieces: 0 }, 0)).toBe('Còn thiếu 2 dòng')
   })
 
   describe('failedQty của mảnh (KCS chấm lỗi 4 ở đợt 10)', () => {

@@ -67,12 +67,7 @@ function isLoading(code: string): boolean {
   return !cache.has(code) && !failed.has(code)
 }
 
-/** Mã lệnh hiển thị của 1 mã PI (đang tải / không phải mã PI thì trả lại chính chuỗi đó). */
-export function useLenhCode(piCode: string | null | undefined): string | null {
-  return useLenhCodeState(piCode).display
-}
-
-/** Như useLenhCode nhưng báo thêm `loading` = đang tra mã PI (chưa có kết quả, chưa lỗi). */
+/** Đổi mã PI ra mã lệnh, kèm `loading` = đang tra mã PI (chưa có kết quả, chưa lỗi). */
 export function useLenhCodeState(piCode: string | null | undefined): { display: string | null; loading: boolean } {
   useSyncExternalStore(subscribe, () => version, () => version)
   const code = piCode?.trim() || null

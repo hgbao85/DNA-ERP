@@ -57,9 +57,3 @@ export function deadlineInfo(iso: string | null | undefined, now = new Date()): 
 /** Màu chữ của hạn giao (trên nền sáng). */
 export const DEADLINE_COLOR: Record<DeadlineTone, string> = { normal: 'var(--text3)', soon: 'var(--amber)', late: 'var(--red)' }
 
-/** "Hạn 25/12" hoặc "Hạn 20/11 · quá hạn"; không có hạn thì null. `lower` = viết thường chữ đầu ("hạn 25/12"). */
-export function deadlineLabel(iso: string | null | undefined, lower = false, now = new Date()): string | null {
-  const i = deadlineInfo(iso, now)
-  if (!i) return null
-  return `${lower ? 'hạn' : 'Hạn'} ${i.date}${i.tone === 'late' ? ' · quá hạn' : ''}`
-}

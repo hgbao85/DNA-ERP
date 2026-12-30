@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deadlineInfo, deadlineLabel, deadlineText, stageEmptyText, stageMissingText } from './stageOutputModel'
+import { deadlineInfo, deadlineText, stageEmptyText, stageMissingText } from './stageOutputModel'
 
 describe('stageOutputModel', () => {
   it('còn thiếu / đủ số', () => {
@@ -32,11 +32,5 @@ describe('deadlineInfo (màu hạn giao)', () => {
   it('không có hạn / sai định dạng: null', () => {
     expect(deadlineInfo(null, now)).toBeNull()
     expect(deadlineInfo('x', now)).toBeNull()
-  })
-  it('nhãn: viết hoa / viết thường, thêm "quá hạn"', () => {
-    expect(deadlineLabel('2026-12-25', false, now)).toBe('Hạn 25/12')
-    expect(deadlineLabel('2026-12-25', true, now)).toBe('hạn 25/12')
-    expect(deadlineLabel('2026-12-18', true, now)).toBe('hạn 18/12 · quá hạn')
-    expect(deadlineLabel(null, false, now)).toBeNull()
   })
 })

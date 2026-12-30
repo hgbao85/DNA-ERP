@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { VtkStockRow } from '../../../../services/vi-tri-kho-api'
 import {
-  bulkLocationCodes, compareLocationCode, containerCloseProblems, dgLocationCheck, matchesStock, moveCheck, normalizeZone, pickCheck,
+  bulkLocationCodes, compareLocationCode, matchesStock, moveCheck, normalizeZone, pickCheck,
   shipQtyFromContainers, shipReadiness, stockTotal, toQty, tripleText,
 } from './viTriKhoModel'
 
@@ -38,12 +38,6 @@ describe('viTriKhoModel (vị trí kho Thành phẩm, 25/11/2026)', () => {
     expect(Object.keys(stockTotal([]))).not.toContain('shippedQty')
   })
 
-  it('V2: bật vị trí kho thì phải quét ô trước khi lưu đóng gói', () => {
-    expect(dgLocationCheck({ required: false, locationId: null }).ok).toBe(true)
-    expect(dgLocationCheck({ required: true, locationId: null })).toEqual({ ok: false, reason: 'Quét tem ô cất thùng trước' })
-    expect(dgLocationCheck({ required: true, locationId: '5' }).ok).toBe(true)
-  })
-
   it('V4: chuyển ô - đủ bước, ô đi khác ô đến, không vượt số ở ô đi', () => {
     const base = { fromCode: 'A-01-01', toCode: 'A-01-02', itemId: '1', qty: 3, available: 3 }
     expect(moveCheck(base).ok).toBe(true)
@@ -64,12 +58,6 @@ describe('viTriKhoModel (vị trí kho Thành phẩm, 25/11/2026)', () => {
     expect(pickCheck({ container: open, line: { remainingQty: 3 }, stockQty: 5, qty: 3 }).ok).toBe(true)
     // Lượt 6: không truyền tồn ô (quét ô khác được) thì chỉ kẹp theo số còn phải lấy.
     expect(pickCheck({ container: open, line: { remainingQty: 3 }, qty: 3 }).ok).toBe(true)
-  })
-
-  it('V7: đóng cont cần số cont, seal, ≥ 1 ảnh, có hàng (cùng luật BE)', () => {
-    expect(containerCloseProblems({ containerNo: '', sealNo: ' ', photoUrls: [], totalQty: 0 }))
-      .toEqual(['nhập số cont', 'nhập số seal', 'chụp ít nhất 1 ảnh load cont', 'cont chưa có hàng'])
-    expect(containerCloseProblems({ containerNo: 'MSCU1', sealNo: 'S1', photoUrls: ['https://x/a.jpg'], totalQty: 2 })).toEqual([])
   })
 
   it('xuất booking: số thực xuất = tổng hàng trong mọi cont theo dòng; chỉ xác nhận khi mọi cont đã đóng', () => {

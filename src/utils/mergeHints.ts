@@ -46,19 +46,3 @@ export function mergeVerified(prev: CuttingBatchCandidateList, deep: CuttingBatc
   };
 }
 
-/** Loại sắt -> mọi đơn trong bảng dùng loại đó. */
-export function itemsByMaterialOf(items: CuttingBatchCandidate[]): Map<string, CuttingBatchCandidate[]> {
-  const map = new Map<string, CuttingBatchCandidate[]>();
-  for (const it of items) for (const m of it.materials) map.set(m.materialId, [...(map.get(m.materialId) ?? []), it]);
-  return map;
-}
-
-/** "GHE-J55 ×9 · GHE-TINH-YEU ×8 · BAN-8-MEIYING-J55" - đếm đơn trùng mã SKU, nhiều nhất trước. */
-export function countBySku(items: CuttingBatchCandidate[]): string {
-  const counts = new Map<string, number>();
-  for (const p of items) counts.set(p.mfgProductCode, (counts.get(p.mfgProductCode) ?? 0) + 1);
-  return [...counts]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .map(([code, n]) => (n > 1 ? `${code} ×${n}` : code))
-    .join(' · ');
-}

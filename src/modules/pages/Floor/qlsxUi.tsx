@@ -118,14 +118,6 @@ export function fmtTime(iso: string): string {
   return `${time} ${d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
 }
 
-/** "5 phút" / "3 giờ" / "2 ngày" - đã chờ bao lâu. */
-export function ageText(iso: string, now = Date.now()): string {
-  const min = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000))
-  if (min < 60) return `${min} phút`
-  if (min < 60 * 24) return `${Math.round(min / 60)} giờ`
-  return `${Math.round(min / 1440)} ngày`
-}
-
 /** Đợt chờ quá lâu (>= 4 giờ) thì tô màu để QLSX không bỏ sót. */
 export const isStale = (iso: string, now = Date.now()) => now - new Date(iso).getTime() >= 4 * 3600 * 1000
 
@@ -135,15 +127,6 @@ export const isStale = (iso: string, now = Date.now()) => now - new Date(iso).ge
 export const BLOCKED_TEXT: Record<BeReviewBlockedReason, string> = {
   LENH_DUNG: 'Lệnh đang tạm dừng / đã kết thúc - chưa chấm được',
   CHUA_GAN_SKU: 'Dữ liệu cũ chưa gắn SKU - chưa chấm được, báo IT',
-}
-
-/**
- * Lý do dòng chưa chấm được. BE mới trả `blockedReason` (null = chấm được); chỉ khi BE cũ CHƯA có trường này (undefined)
- * mới suy từ `legacyUnassigned` (nhóm công đoạn có order = null).
- */
-export function blockedTextOf(blockedReason: BeReviewBlockedReason | null | undefined, legacyUnassigned = false): string | null {
-  if (blockedReason === undefined) return legacyUnassigned ? BLOCKED_TEXT.CHUA_GAN_SKU : null
-  return blockedReason ? BLOCKED_TEXT[blockedReason] : null
 }
 
 /** Số đợt tính vào số đếm = các dòng KHÔNG xám. Cùng nghĩa `summary.open` của BE (pill tab và số đầu khối dùng 1 cách đếm). */

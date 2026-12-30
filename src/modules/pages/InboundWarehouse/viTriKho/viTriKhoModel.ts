@@ -68,12 +68,6 @@ export function stockTotal(rows: VtkStockRow[]): VtkStockTotal {
   }), { inStockQty: 0, loadingQty: 0, unplacedQty: 0, toPackQty: 0 })
 }
 
-/** V2: công nhân đóng gói phải quét ô trước khi lưu (khi bật vị trí kho). */
-export function dgLocationCheck(o: { required: boolean; locationId: string | null }): FormCheck {
-  if (!o.required) return ok
-  return o.locationId ? ok : no('Quét tem ô cất thùng trước')
-}
-
 /** V4: chuyển ô - quét ô đi + ô đến khác nhau, chọn bộ 3, số không vượt số đang ở ô đi. */
 export function moveCheck(o: { fromCode: string | null; toCode: string | null; itemId: string | null; qty: number; available: number; busy?: boolean }): FormCheck {
   if (o.busy) return no('Đang lưu…')
@@ -97,16 +91,6 @@ export function pickCheck(o: { container: Pick<VtkContainer, 'status'> | null; l
   // Lượt 6: lấy hàng không còn kẹp theo ô gợi ý (quét ô khác được) - không truyền stockQty thì để BE kiểm tồn ô thật.
   if (o.stockQty !== undefined && o.qty > o.stockQty) return no(`Ô này chỉ có ${o.stockQty} bộ`)
   return ok
-}
-
-/** V7: lý do chưa đóng cont được (rỗng = đóng được) - như BE containerCloseProblems. */
-export function containerCloseProblems(c: { containerNo: string | null; sealNo: string | null; photoUrls: string[]; totalQty: number }): string[] {
-  const out: string[] = []
-  if (!c.containerNo?.trim()) out.push('nhập số cont')
-  if (!c.sealNo?.trim()) out.push('nhập số seal')
-  if (c.photoUrls.filter((u) => u.trim()).length === 0) out.push('chụp ít nhất 1 ảnh load cont')
-  if (c.totalQty <= 0) out.push('cont chưa có hàng')
-  return out
 }
 
 /** Số thực xuất từng dòng booking = tổng hàng của dòng đó trong mọi cont (bật vị trí kho). */

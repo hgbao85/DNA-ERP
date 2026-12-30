@@ -10,14 +10,5 @@ export const HELP_MACHINE = `${MACHINE_LABEL.laser} cắt từng cây. ${MACHINE
 
 export const HELP_LENGTH = 'Cây chuẩn của công ty; bấm Đổi để đặt chiều dài khác cho từng loại sắt. Đổi chiều dài thì tính lại cả bảng.'
 
-/** Giải thích ô Xưởng: có luật số cỡ đoạn/cây của xưởng thì nêu luật, không thì câu chung. */
-export function helpWorkshop(workshopName: string | undefined, maxSizes: number | undefined): string {
-  if (workshopName && maxSizes != null) {
-    return `${workshopName}: tối đa ${maxSizes} cỡ đoạn/cây; giữ cây chuẩn (và chiều dài đang có trong kho) trước, nới số cỡ nếu cần, `
-      + 'chỉ khi vẫn không đạt mới dò cây đặt riêng — có ghi lý do. Ước tính trên bảng chưa áp luật này; kết quả Tính mới áp.'
-  }
-  return 'Chọn xưởng sẽ làm lệnh. Xưởng đi kèm lượt tính: hệ thống áp luật cắt của xưởng (nếu có) và lệnh tạo ra mang sẵn xưởng này.'
-}
-
 /** Ghi chú MC Tự động: số ước tính ở bảng chưa tính ràng buộc cắt theo bó. */
 export const TU_DONG_NOTE = 'Số ước tính ở bảng chưa tính ràng buộc cắt theo bó — số chính thức có sau khi bấm Tính.'

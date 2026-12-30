@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  activeWorkshopId, buildReportBody, buildSubmitBody, isNegativeStock, needsWorkshopPick, parseReportQty, remainingNeed, summaryLine,
+  activeWorkshopId, buildReportBody, buildSubmitBody, isNegativeStock, parseReportQty, remainingNeed, summaryLine,
   withoutTonChung, workshopParam, type TonChungRecipe, type TonChungSummaryRow,
 } from './tonChungModel'
 
@@ -70,13 +70,6 @@ describe('parseReportQty (AC16: số cần 0 vẫn cho nhập, số báo phải 
 })
 
 describe('xưởng của lần báo (AC15, K4)', () => {
-  it('BE trả "Chọn xưởng …" → cần chọn xưởng; lỗi khác / rỗng → không', () => {
-    expect(needsWorkshopPick('Chọn xưởng để xem tồn chung')).toBe(true)
-    expect(needsWorkshopPick('Không đủ quyền')).toBe(false)
-    expect(needsWorkshopPick(null)).toBe(false)
-    expect(needsWorkshopPick(undefined)).toBe(false)
-    expect(needsWorkshopPick('')).toBe(false)
-  })
   it('tài khoản có xưởng → không gửi workshopId (kể cả khi đã chọn)', () => {
     expect(workshopParam('w1', 'w2')).toBeUndefined()
   })

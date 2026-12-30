@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { BePhoiProgressItem } from '../../../services/steel-issues-api'
 import type { BeStageProgressRow } from '../../../services/floor-api'
 import {
-  chunkIds, cutOutputsOf, needShown, outputKey, phoiDoneLabel, piecesSummaryText, progressByCode, progressById, segmentOutputOf, stepLinesOf, stepLinesText, waitingText,
+  chunkIds, cutOutputsOf, needShown, outputKey, phoiDoneLabel, piecesSummaryText, progressById, segmentOutputOf, stepLinesOf, stepLinesText, waitingText,
 } from './guideOutputModel'
 
 const seg = (cutLengthMm: number, o: Partial<{ required: number; done: number; failed: number; openQty: number; awaitingQcQty: number }>) => ({
@@ -97,11 +97,5 @@ describe('nhãn', () => {
     expect(phoiDoneLabel('2026-11-22T20:00:00.000Z')).toBe('Xong Phôi 23/11')
     expect(phoiDoneLabel(null)).toBeNull()
     expect(phoiDoneLabel('không phải ngày')).toBeNull()
-  })
-  it('ghép tiến độ theo mã lệnh', () => {
-    const rows = [{ code: 'GP-1', percent: 40 }, { code: 'GP-2', percent: 100 }] as BeStageProgressRow[]
-    expect(progressByCode(rows).get('GP-2')?.percent).toBe(100)
-    expect(progressByCode(rows).get('GP-9')).toBeUndefined()
-    expect(progressByCode(undefined).size).toBe(0)
   })
 })

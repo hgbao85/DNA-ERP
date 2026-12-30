@@ -83,11 +83,6 @@ export function buildSubmitBody(recipeId: string, step: ProcessStep, workshopId?
   return { recipeId, step, ...(workshopId ? { workshopId } : {}) }
 }
 
-/** BE trả 400 "Chọn xưởng để xem tồn chung" cho tài khoản không có xưởng → FE cho chọn xưởng. */
-export function needsWorkshopPick(errorMessage: string | null | undefined): boolean {
-  return !!errorMessage && errorMessage.includes('Chọn xưởng')
-}
-
 /** Xưởng gửi lên: tài khoản có xưởng thì để BE tự lấy (không gửi). */
 export function workshopParam(userWorkshopId: string | null | undefined, picked: string): string | undefined {
   if (userWorkshopId) return undefined

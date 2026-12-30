@@ -272,10 +272,6 @@ export function getHandoverBoardDetail(productionInvoiceId: string): Promise<Han
   return http.get<HandoverBoardDetail>(`/stage-handover/board?productionInvoiceId=${encodeURIComponent(productionInvoiceId)}`)
 }
 
-export function getHandoverOverrides(productionInvoiceId: string): Promise<HandoverOverride[]> {
-  return http.get<HandoverOverride[]>(`/stage-handover/overrides?productionInvoiceId=${encodeURIComponent(productionInvoiceId)}`)
-}
-
 export interface CreateHandoverOverrideInput {
   productionInvoiceId: string
   stage: OverrideStage

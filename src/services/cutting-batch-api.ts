@@ -497,20 +497,6 @@ export async function getCuttingDefaults(): Promise<CuttingDefaults> {
   return http.get<CuttingDefaults>('/system-config/cutting-defaults');
 }
 
-/**
- * KHSX đổi ngưỡng hao hụt mặc định cho cắt sắt. BE ghi lịch sử (ai đổi, từ bao nhiêu sang bao nhiêu)
- * và báo Sếp + QLSX; không cần duyệt. Chỉ áp cho lượt tính TỪ SAU (lượt đã tính giữ nguyên).
- */
-export async function updateMaxWastePercentage(
-  solverMaxWastePercentage: number,
-  reason?: string,
-): Promise<CuttingDefaults> {
-  return http.put<CuttingDefaults>('/system-config/cutting-defaults/max-waste', {
-    solverMaxWastePercentage,
-    ...(reason && reason.trim() !== '' ? { reason: reason.trim() } : {}),
-  });
-}
-
 // ── Khối "Đợt đang chọn" (2026-10-24) ─────────────────────────────────────────
 
 /** 1 kết quả bộ giải gọn cho 1 cách xử lý. */
