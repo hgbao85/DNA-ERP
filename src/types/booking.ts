@@ -11,7 +11,8 @@
  * - bookedOtherQty   = đã xếp ở booking KHÁC chưa huỷ (phần chưa xuất).
  * - availableQty     = max(0, orderQty − orderShippedQty − bookedOtherQty) = số tối đa booking này được giữ cho dòng đó.
  * - packedQty        = đã đóng gói (bộ).
- * - readyQty         = max(0, packedQty − orderShippedQty) - "đã đóng gói − đã xuất" (v8 5.8).
+ * - readyQty         = hàng sẵn của DÒNG LỆNH = đã đóng gói − đã xuất của chính lệnh đó (v8 5.8). Không phải packedQty − orderShippedQty:
+ *                      orderShippedQty gồm cả phần của lệnh khác cùng dòng đơn.
  * - shortQty (dòng booking) = số bộ còn thiếu hàng sẵn sau khi chia hàng sẵn (readyQty) cho các booking cùng dòng đơn theo
  *   "ngày hạn" = ngày sớm hơn giữa ngày lấy cont và ngày (giờ VN) của CUT OFF.
  */

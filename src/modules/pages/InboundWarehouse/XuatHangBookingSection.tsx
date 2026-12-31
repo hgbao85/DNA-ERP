@@ -176,7 +176,7 @@ function BookingShipCard({ booking, onDone }: { booking: Booking; onDone: (slipC
             <tr>
               <th style={th}>Lệnh</th><th style={th}>PO khách</th><th style={th}>Mã hàng</th>
               <th style={{ ...th, textAlign: 'right' }}>Xếp booking</th>
-              <th style={{ ...th, textAlign: 'right' }} title="Đã đóng gói − đã xuất của dòng đơn">Hàng sẵn</th>
+              <th style={{ ...th, textAlign: 'right' }} title="Đã đóng gói − đã xuất của lệnh này">Hàng sẵn</th>
               <th style={{ ...th, textAlign: 'right' }}>{contQty ? 'Đã đóng cont (bộ)' : 'Thực xuất (bộ)'}</th>
             </tr>
           </thead>

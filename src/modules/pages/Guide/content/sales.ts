@@ -221,7 +221,7 @@ export const salesGroup: GuideGroup = {
         'Số tối đa được xếp cho một dòng = số lượng dòng đơn − đã xuất − đã xếp ở booking khác chưa huỷ. Nhập vượt thì ô báo đỏ "vượt số còn lại" và không lưu được.',
         'Huỷ booking sẽ trả lại số đã xếp để booking khác dùng.',
         'Cho phép xếp cả hàng chưa làm xong (chỉ cảnh báo, không chặn). Dòng nào nhập nhiều hơn số hàng sẵn sàng sẽ hiện "chưa đủ hàng".',
-        '"Chưa đủ hàng" tính bằng: đã đóng gói − đã xuất. Khi hàng sẵn không đủ cho các booking cùng một dòng đơn, hệ thống chia hàng sẵn theo ngày hạn (ngày lấy cont hoặc ngày CUT OFF, ngày nào sớm hơn) - booking có hạn sớm hơn được chia trước.',
+        '"Chưa đủ hàng" tính bằng: đã đóng gói − đã xuất của từng lệnh. Dòng đơn tách ra nhiều lệnh thì xếp đúng dòng của lệnh còn hàng. Khi hàng sẵn không đủ cho các booking cùng một lệnh, hệ thống chia hàng sẵn theo ngày hạn (ngày lấy cont hoặc ngày CUT OFF, ngày nào sớm hơn) - booking có hạn sớm hơn được chia trước.',
         'Mỗi ngày hệ thống gửi cảnh báo tới Sales, KHSX và thủ kho thành phẩm khi còn từ 1 ngày trở xuống tới ngày lấy cont hoặc CUT OFF mà booking vẫn còn thiếu hàng.',
         'Số m³ = số bộ × thể tích thùng × số thùng mỗi bộ, so với 68 m³ × số container. SKU chưa có kích thước thùng thì chưa tính được m³ (có dòng báo "Chưa tính được m³ của SKU ...").',
         'Nếu SKU đang nằm ở kho khác kho gom, màn hình nhắc cần chuyển về kho gom trước khi đóng cont.',
