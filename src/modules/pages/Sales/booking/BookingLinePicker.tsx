@@ -167,9 +167,9 @@ function QtyWarnings({ c, n, saved }: { c: BookingCandidate; n: number; saved: n
       {n > c.availableQty && <div style={{ color: 'var(--fg-e24b4a)', fontSize: 11, fontWeight: 600, marginTop: 3 }}>vượt số còn lại {nf(c.availableQty)}</div>}
       {/* Đã lưu và còn thiếu: 1 dòng duy nhất (số thiếu sau khi chia hàng sẵn theo ngày) - không lặp thêm dòng "chưa đủ hàng". */}
       {saved > 0 ? (
-        <div style={{ color: 'var(--fg-c62828)', fontSize: 11, fontWeight: 600, marginTop: 3 }}>thiếu {nf(saved)} bộ (đã đóng gói − đã xuất = {nf(c.readyQty)})</div>
+        <div style={{ color: 'var(--fg-c62828)', fontSize: 11, fontWeight: 600, marginTop: 3 }}>thiếu {nf(saved)} bộ (lệnh này còn {nf(c.readyQty)} bộ đã đóng gói chưa xuất)</div>
       ) : n > c.readyQty && n <= c.availableQty && (
-        <div style={{ color: 'var(--fg-e65100)', fontSize: 11, marginTop: 3 }}>chưa đủ hàng: đã đóng gói − đã xuất = {nf(c.readyQty)}</div>
+        <div style={{ color: 'var(--fg-e65100)', fontSize: 11, marginTop: 3 }}>chưa đủ hàng: lệnh này còn {nf(c.readyQty)} bộ đã đóng gói chưa xuất</div>
       )}
     </>
   )
@@ -224,8 +224,8 @@ function EditList({ groups, qty, onQtyChange, savedShort, isMobile }: {
                     <div style={{ fontWeight: 700, fontSize: 13 }}>{c.factoryCode} <span style={{ fontWeight: 400, color: 'var(--text2)' }}>– {c.skuName}</span></div>
                     <div style={{ fontSize: 12, marginTop: 2 }}>Lệnh: <LenhText code={c.lenhCode} /> · Hạn giao {fmtDay(c.deliveryDate) || '—'}</div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px 10px', fontSize: 12, color: 'var(--text2)', marginTop: 8 }}>
-                      <span>SL đơn: {nf(c.orderQty)}</span><span>Đã xuất: {nf(c.orderShippedQty)}</span>
-                      <span>Booking khác: {nf(c.bookedOtherQty)}</span><span>Đã đóng gói: {nf(c.packedQty)}</span>
+                      <span>SL đơn: {nf(c.orderQty)}</span><span>Đã xuất (cả đơn): {nf(c.orderShippedQty)}</span>
+                      <span>Booking khác: {nf(c.bookedOtherQty)}</span><span>Đã đóng gói (lệnh này): {nf(c.packedQty)}</span>
                       <span>m³/bộ: {vol(c)}</span><span>Kho: {c.itemWarehouseName ?? '—'}</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
@@ -248,7 +248,7 @@ function EditList({ groups, qty, onQtyChange, savedShort, isMobile }: {
       <table style={{ width: '100%', minWidth: 940, borderCollapse: 'collapse' }}>
         <thead>
           <tr style={{ background: 'var(--surface2)', borderBottom: '1px solid var(--border)' }}>
-            {['Lệnh SX', 'SKU', 'Hạn giao', 'SL đơn', 'Đã xuất', 'Xếp booking khác', 'Đã đóng gói', 'Còn được xếp', 'Nhập SL', 'm³/bộ', 'Kho đóng gói'].map((h, i) => (
+            {['Lệnh SX', 'SKU', 'Hạn giao', 'SL đơn', 'Đã xuất (cả đơn)', 'Xếp booking khác', 'Đã đóng gói (lệnh này)', 'Còn được xếp', 'Nhập SL', 'm³/bộ', 'Kho đóng gói'].map((h, i) => (
               <th key={h} style={{ ...th, textAlign: i >= 3 && i <= 7 ? 'right' : 'left' }}>{h}</th>
             ))}
           </tr>

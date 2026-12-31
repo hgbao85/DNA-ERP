@@ -427,7 +427,7 @@ export const warehouseGroup: GuideGroup = {
       purpose: 'Xuất thành phẩm cho khách theo từng booking (container) mà Kinh doanh đã xác nhận và gom về kho của bạn. Nút "Xuất giao" theo từng dòng đơn cũ đã bỏ — mọi lần xuất hàng đều đi qua booking.',
       preconditions: [
         'Kinh doanh đã xác nhận booking và chọn kho thành phẩm gom hàng là kho của bạn (thông báo "Booking … cần đóng cont" về chuông).',
-        'Hàng đã đóng gói đủ số định xuất: cột "Hàng sẵn" = đã đóng gói − đã xuất của dòng đơn.',
+        'Hàng đã đóng gói đủ số định xuất: cột "Hàng sẵn" = đã đóng gói − đã xuất của lệnh đó. Dòng đơn tách ra nhiều lệnh thì mỗi lệnh tính riêng.',
       ],
       mock: {
         title: 'Xuất hàng theo booking',
