@@ -26,6 +26,8 @@ export interface BeMaterial {
    *  STEEL_BAR, null với mọi nhóm khác. Dùng để lọc riêng Sắt/Tự tính/Vật tư thành phẩm ở
    *  SpecSteelPage.tsx - xem MaterialPicker.tsx (steelSubGroup prop). */
   steelSubGroup: 'SOFTWARE' | 'SELF_CALC' | 'FINISHED_COMPONENT' | null;
+  /** Phân loại con cho vật tư dùng trong mảnh gỗ: Gỗ / Vải / Mút. */
+  pieceMaterialKind?: 'WOOD' | 'FABRIC' | 'FOAM' | null;
   warehouseId: string | null;
   /** Denormalized từ Warehouse.code/name — cùng lý do materialGroupName ở trên. */
   warehouseCode: string | null;

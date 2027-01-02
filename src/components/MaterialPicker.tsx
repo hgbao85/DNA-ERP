@@ -10,6 +10,7 @@ export interface PickedMaterial {
   spec: string | null
   /** Phân loại của vật tư (PAINT/ACCESSORY/CUSHION/PACKAGING) - null nếu chưa gán. */
   detailKind?: string | null
+  pieceMaterialKind?: 'WOOD' | 'FABRIC' | 'FOAM' | null
 }
 
 /**
@@ -34,7 +35,7 @@ export interface PickedMaterial {
  * SpecSteelPage.tsx. Bỏ trống cho các picker không phải Sắt.
  */
 export default function MaterialPicker({
-  value, onSelect, materialGroupId, detailKind, steelSubGroup, placeholder = 'Chọn vật tư…', hideCodeInValue = false, filter,
+  value, onSelect, materialGroupId, detailKind, steelSubGroup, pieceMaterialKind, placeholder = 'Chọn vật tư…', hideCodeInValue = false, filter,
 }: {
   value: PickedMaterial | null
   onSelect: (m: PickedMaterial | null) => void
@@ -42,6 +43,7 @@ export default function MaterialPicker({
   /** Một phân loại, hoặc nhiều (vd tab Phụ kiện nhận cả "Phụ kiện" lẫn "Nệm"). */
   detailKind?: 'PAINT' | 'ACCESSORY' | 'CUSHION' | 'PACKAGING' | Array<'PAINT' | 'ACCESSORY' | 'CUSHION' | 'PACKAGING'>
   steelSubGroup?: 'SOFTWARE' | 'SELF_CALC' | 'FINISHED_COMPONENT'
+  pieceMaterialKind?: 'WOOD' | 'FABRIC' | 'FOAM'
   placeholder?: string
   /** true = ô hiển thị vật tư ĐÃ CHỌN chỉ ghi tên (không ghi mã). Danh sách thả xuống vẫn kèm mã để phân biệt các vật tư trùng tên và tìm theo mã. */
   hideCodeInValue?: boolean
@@ -54,6 +56,7 @@ export default function MaterialPicker({
     && (detailKind == null || (m.detailKind != null && [detailKind].flat().includes(m.detailKind)))
     && (steelSubGroup == null || m.steelSubGroup === steelSubGroup
         || (steelSubGroup === 'SOFTWARE' && m.steelSubGroup == null))
+    && (pieceMaterialKind == null || m.pieceMaterialKind === pieceMaterialKind)
     && (filter == null || filter(m))
   )
 
@@ -68,7 +71,7 @@ export default function MaterialPicker({
           <strong>{m.code}</strong> <span style={{ color: 'var(--text3)' }}>— {m.name} ({m.unit}){m.spec ? ` · ${m.spec}` : ''}</span>
         </span>
       )}
-      onSelect={(m) => onSelect({ id: m.id, code: m.code, name: m.name, unit: m.unit, spec: m.spec, detailKind: m.detailKind })}
+      onSelect={(m) => onSelect({ id: m.id, code: m.code, name: m.name, unit: m.unit, spec: m.spec, detailKind: m.detailKind, pieceMaterialKind: m.pieceMaterialKind })}
       placeholder={placeholder}
       emptyText={
         materialGroupId == null

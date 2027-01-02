@@ -16,7 +16,7 @@ import { QUOTA_LIST_FILTERS, matchQuotaFilter, type QuotaListFilter } from './qu
 import { useMaterialGroupIds } from '../../../hooks/useMaterialGroupIds'
 import * as api from '../../../services/api'
 import { useAuth } from '../../../context/AuthContext'
-import type { Sku, ManhRow, ManhChildRow, ManhChildGroup, ProcessStep, SkuMaterialOption } from '../../../types/sku'
+import type { Sku, ManhRow, ManhChildRow, ManhChildGroup, PieceMaterialKind, ProcessStep, SkuMaterialOption } from '../../../types/sku'
 import MaterialOptionsPanel from '../../../components/MaterialOptionsPanel'
 import ZoomableImage from '../../../components/ZoomableImage'
 import {
@@ -39,6 +39,7 @@ import { useRealtimeRefetch } from '../../../realtime/hooks'
 type ManChild = {
   id: number
   group: ManhChildGroup
+  pieceMaterialKind?: PieceMaterialKind
   materialId: number
   loaiSatName: string
   specs: string
@@ -85,6 +86,11 @@ const GROUP_LABELS: Record<ManhChildGroup, string> = {
   // Hàng gỗ/sofa (12/12/2026, quản lý câu 11b): gỗ / vải / mút khai theo từng mảnh gỗ.
   go: 'Gỗ / vải / mút',
 }
+const PIECE_MATERIAL_KIND_LABELS: Record<PieceMaterialKind, string> = {
+  WOOD: 'Gỗ',
+  FABRIC: 'Vải',
+  FOAM: 'Mút',
+}
 // Nhóm con Sắt tương ứng từng tab - dùng để lọc MaterialPicker (steelSubGroup prop) và catalog.
 const STEEL_SUB_GROUP_OF: Partial<Record<ManhChildGroup, 'SOFTWARE' | 'SELF_CALC' | 'FINISHED_COMPONENT'>> = {
   sat: 'SOFTWARE', vatTuTP: 'SELF_CALC', vatTuThanhPham: 'FINISHED_COMPONENT',
@@ -124,7 +130,7 @@ const toManh = (r: ManhRow): Manh => ({
     // cũ (xem comment đầu materials-api.ts) - ép qua Number() biến "5" thành 5 thật, làm
     // startEditChild() không bao giờ khớp lại được với materials[].id (vẫn là chuỗi "5"), ô chọn
     // vật tư trống trơn và nút Lưu khoá cứng mỗi khi sửa dòng đã lưu. Giữ nguyên giá trị gốc.
-    id: i + 1, group: c.group, materialId: (c.materialId ?? '') as unknown as number, loaiSatName: c.name,
+    id: i + 1, group: c.group, pieceMaterialKind: c.pieceMaterialKind, materialId: (c.materialId ?? '') as unknown as number, loaiSatName: c.name,
     specs: c.specs ?? '', cutLengthMm: c.length ?? '', soLuong: c.qty ?? '', note: c.note ?? '', unit: c.unit ?? '',
     processSteps: c.processSteps ?? [], piecesPerBar: c.piecesPerBar ?? '', photoUrl: c.photoUrl ?? '',
     photoFile: null, photoPreview: '', includeInWeaving: c.includeInWeaving ?? false,
@@ -134,7 +140,7 @@ const toManhRow = (m: Manh): ManhRow => ({
   id: m.id, name: m.tenManh, qtyPerSku: m.soLuong,
   needsHan: m.needsHan, needsSon: m.needsSon, needsGo: m.needsGo,
   children: m.children.map((c): ManhChildRow => ({
-    id: c.id, group: c.group, materialId: String(c.materialId), name: c.loaiSatName,
+    id: c.id, group: c.group, pieceMaterialKind: c.pieceMaterialKind, materialId: String(c.materialId), name: c.loaiSatName,
     specs: c.specs || undefined, length: c.cutLengthMm || undefined, qty: c.soLuong || undefined,
     note: c.note || undefined, unit: c.unit || undefined, photoUrl: c.photoUrl || undefined,
     processSteps: (c.group === 'sat' || c.group === 'vatTuTP') && c.processSteps.length > 0 ? c.processSteps : undefined,
@@ -348,6 +354,7 @@ export default function SpecSteelPage({ subTab }: {
   const [formNeedsGo, setFormNeedsGo] = useState(false)
   const [addingTo, setAddingTo] = useState<number | null>(null)
   const [childGroup, setChildGroup] = useState<ManhChildGroup>('sat')
+  const [childPieceMaterialKind, setChildPieceMaterialKind] = useState<PieceMaterialKind>('WOOD')
   const [childMaterial, setChildMaterial] = useState<PickedMaterial | null>(null)
   const [childSpec, setChildSpec] = useState('')
   const [childCutLengthMm, setChildCutLengthMm] = useState('')
@@ -638,6 +645,7 @@ export default function SpecSteelPage({ subTab }: {
 
   const resetChildForm = () => {
     setChildGroup('sat')
+    setChildPieceMaterialKind('WOOD')
     setChildMaterial(null); setChildSpec(''); setChildCutLengthMm(''); setChildSoLuong(''); setChildNote('')
     // Tick sẵn "Cắt" (2026-10-01, theo yêu cầu người dùng) - mọi vật tư nhóm Sắt/Tự tính đều phải
     // qua Phôi cắt trước, đỡ phải tự bấm mỗi lần thêm mới.
@@ -673,6 +681,7 @@ export default function SpecSteelPage({ subTab }: {
       const built: ManChild = {
         id: editing ? editing.childId : nextId,
         group: childGroup,
+        pieceMaterialKind: childGroup === 'go' ? childPieceMaterialKind : undefined,
         materialId: childMaterial.id,
         loaiSatName: `${childMaterial.code} — ${childMaterial.name}`,
         specs: childSpec,
@@ -703,7 +712,8 @@ export default function SpecSteelPage({ subTab }: {
     setAddingTo(manhId)
     setEditingChild({ manhId, childId: child.id })
     setChildGroup(child.group)
-    setChildMaterial(mat ? { id: mat.id, code: mat.code, name: mat.name, unit: mat.unit, spec: mat.spec } : null)
+    setChildPieceMaterialKind(child.pieceMaterialKind ?? 'WOOD')
+    setChildMaterial(mat ? { id: mat.id, code: mat.code, name: mat.name, unit: mat.unit, spec: mat.spec, pieceMaterialKind: mat.pieceMaterialKind } : null)
     setChildSpec(child.specs)
     setChildCutLengthMm(child.cutLengthMm)
     setChildSoLuong(child.soLuong)
@@ -1366,9 +1376,36 @@ export default function SpecSteelPage({ subTab }: {
                       ))}
                     </div>
                     {childGroup === 'go' && (
-                      <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 8 }}>
-                        Vải sofa nhiều màu: khai MỖI MÀU 1 dòng (vật tư phân loại Vải nệm, cùng số lượng). Các màu đó tự thành lựa chọn &quot;Màu vải&quot; Sales chọn theo từng dòng đơn - mua hàng / xuất phụ kiện chỉ tính màu đã chọn.
-                      </div>
+                      <>
+                        <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+                          {(Object.keys(PIECE_MATERIAL_KIND_LABELS) as PieceMaterialKind[]).map(kind => (
+                            <button
+                              key={kind}
+                              type="button"
+                              onClick={() => {
+                                setChildPieceMaterialKind(kind)
+                                setChildMaterial(null)
+                                setChildSpec('')
+                              }}
+                              style={{
+                                padding: '5px 12px',
+                                borderRadius: 'var(--radius)',
+                                cursor: 'pointer',
+                                fontSize: 12,
+                                fontWeight: 700,
+                                border: `1px solid ${childPieceMaterialKind === kind ? 'var(--fg-ef6c00)' : 'var(--border)'}`,
+                                background: childPieceMaterialKind === kind ? 'var(--bg-fff3e0)' : 'var(--surface)',
+                                color: childPieceMaterialKind === kind ? 'var(--fg-ef6c00)' : 'var(--text2)',
+                              }}
+                            >
+                              {PIECE_MATERIAL_KIND_LABELS[kind]}
+                            </button>
+                          ))}
+                        </div>
+                        <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 8 }}>
+                          Vải sofa nhiều màu: khai MỖI MÀU 1 dòng. Các màu đó tự thành lựa chọn &quot;Màu vải&quot; Sales chọn theo từng dòng đơn.
+                        </div>
+                      </>
                     )}
                     <div style={{ display: 'flex', gap: isMobile ? 12 : 25, alignItems: 'flex-end', flexWrap: 'wrap' }}>
                       <div style={isMobile ? { width: '100%' } : { width: 240 }}>
@@ -1379,7 +1416,8 @@ export default function SpecSteelPage({ subTab }: {
                           onSelect={m => { setChildMaterial(m); setChildSpec(m?.spec ?? '') }}
                           materialGroupId={groupIdOf(childGroup)}
                           steelSubGroup={steelSubGroupOf(childGroup)}
-                          placeholder={`Chọn ${GROUP_LABELS[childGroup].toLowerCase()}…`}
+                          pieceMaterialKind={childGroup === 'go' ? childPieceMaterialKind : undefined}
+                          placeholder={`Chọn ${childGroup === 'go' ? PIECE_MATERIAL_KIND_LABELS[childPieceMaterialKind].toLowerCase() : GROUP_LABELS[childGroup].toLowerCase()}…`}
                         />
                       </div>
                       <div style={fieldW(150)}>

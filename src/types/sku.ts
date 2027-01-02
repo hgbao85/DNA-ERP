@@ -80,6 +80,7 @@ export interface MaterialType {
  *  thống thứ 7 "SAT_TU_TINH" ngày 2026-09-30, đã bị revert cùng ngày). */
 /** 'go' (12/12/2026): gỗ / vải / mút của mảnh gỗ (hàng gỗ/sofa) - vật tư nhóm "Vật tư khác", BE group WOOD. */
 export type ManhChildGroup = 'sat' | 'day' | 'dinh' | 'tanRut' | 'nutNhua' | 'vatTuTP' | 'vatTuThanhPham' | 'go';
+export type PieceMaterialKind = 'WOOD' | 'FABRIC' | 'FOAM';
 
 /** 7 công đoạn phôi chi tiết có thể áp dụng cho 1 thanh sắt (group='sat') - đa chọn, vd 1 thanh
  *  vừa tán vừa dập. Khớp enum ProcessStep ở BE (schema.prisma). */
@@ -103,6 +104,8 @@ export interface QuotaReviewStatus {
 export interface ManhChildRow {
   id: number;
   group: ManhChildGroup;
+  /** Phân loại con của dòng Gỗ / Vải / Mút (group='go'). */
+  pieceMaterialKind?: PieceMaterialKind;
   /** Việc 2: id thật của SegmentSpec (group='sat', Material nhóm Sắt + chiều dài cắt) đứng
    *  sau dòng này; các nhóm còn lại không có SegmentSpec (đi qua PieceMaterialItem ở BE). */
   segmentSpecId?: string;

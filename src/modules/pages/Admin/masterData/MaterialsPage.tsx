@@ -20,6 +20,7 @@ interface Material {
   /** Nhóm con của Sắt (2026-10-01) - CHỈ có ý nghĩa khi materialGroupId thuộc nhóm systemKey
    *  STEEL_BAR. Xem MaterialsService.resolveSteelSubGroup (BE). */
   steelSubGroup?: 'SOFTWARE' | 'SELF_CALC' | 'FINISHED_COMPONENT' | null
+  pieceMaterialKind?: 'WOOD' | 'FABRIC' | 'FOAM' | null
   warehouseId?: string | null
   buyerId?: string | null
   /** CHỈ có ý nghĩa với vật tư nhóm Sắt - ngưỡng hao hụt tối đa khi cắt, gửi xuống solver cắt
@@ -66,6 +67,14 @@ const STEEL_SUB_GROUP_OPTIONS = [
 ]
 const STEEL_SUB_GROUP_LABEL: Record<string, string> = {
   SOFTWARE: 'Phần mềm', SELF_CALC: 'Tự tính', FINISHED_COMPONENT: 'Vật tư thành phẩm',
+}
+const PIECE_MATERIAL_KIND_OPTIONS = [
+  { value: 'WOOD', label: 'Gỗ' },
+  { value: 'FABRIC', label: 'Vải' },
+  { value: 'FOAM', label: 'Mút' },
+]
+const PIECE_MATERIAL_KIND_LABEL: Record<string, string> = {
+  WOOD: 'Gỗ', FABRIC: 'Vải', FOAM: 'Mút',
 }
 
 interface Warehouse {
@@ -206,6 +215,10 @@ export default function MaterialsPage() {
         render: (m) => isSteelGroup(m) && m.steelSubGroup ? STEEL_SUB_GROUP_LABEL[m.steelSubGroup] : '—',
       },
       {
+        key: 'pieceMaterialKind', label: 'Gỗ / Vải / Mút', width: 72,
+        render: (m) => m.pieceMaterialKind ? PIECE_MATERIAL_KIND_LABEL[m.pieceMaterialKind] : '—',
+      },
+      {
         key: 'warehouseId', label: 'Kho', width: 90, mobile: 'hidden',
         render: (m) => <span style={{ overflowWrap: 'anywhere' }}>{warehouseName(m.warehouseId)}{m.sharedIssue && <span style={{ color: 'var(--text2)', fontSize: 11 }}> · xuất dùng chung</span>}</span>,
       },
@@ -289,6 +302,11 @@ export default function MaterialsPage() {
         name: 'steelSubGroup', label: 'Nhóm con Sắt', type: 'select', required: true,
         showIf: isSteelGroup,
         options: STEEL_SUB_GROUP_OPTIONS,
+      },
+      {
+        name: 'pieceMaterialKind', label: 'Gỗ / Vải / Mút', type: 'select',
+        showIf: isOtherGroup,
+        options: PIECE_MATERIAL_KIND_OPTIONS,
       },
       {
         name: 'warehouseId', label: 'Kho', type: 'select',
