@@ -130,6 +130,7 @@ export async function createMaterial(data: Record<string, unknown>): Promise<BeM
     materialGroupId: data.materialGroupId || undefined,
     detailKind: data.detailKind || undefined,
     steelSubGroup: data.steelSubGroup || undefined,
+    pieceMaterialKind: data.pieceMaterialKind || undefined,
     warehouseId: data.warehouseId || undefined,
     buyerId: data.buyerId || undefined,
     // Truyền thẳng (KHÔNG `|| undefined`) - 0 là giá trị hợp lệ cho purchaseWastePercentage
@@ -161,6 +162,7 @@ export async function updateMaterial(id: number | string, data: Record<string, u
     materialGroupId: data.materialGroupId ?? null,
     detailKind: data.detailKind || undefined,
     steelSubGroup: data.steelSubGroup || undefined,
+    pieceMaterialKind: data.pieceMaterialKind ?? null,
     warehouseId: data.warehouseId ?? null,
     buyerId: data.buyerId ?? null,
     purchaseWastePercentage: data.purchaseWastePercentage ?? null,

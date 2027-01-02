@@ -140,6 +140,30 @@ describe('createMaterial — purchaseWastePercentage truyền thẳng kể cả 
   });
 });
 
+describe('createMaterial/updateMaterial — phân loại Gỗ / Vải / Mút', () => {
+  it('gửi pieceMaterialKind khi tạo và cập nhật vật tư', async () => {
+    post.mockResolvedValue({});
+    patch.mockResolvedValue({});
+
+    await createMaterial({
+      code: 'VTK-WOOD',
+      name: 'Gỗ test',
+      unit: 'm3',
+      pieceMaterialKind: 'WOOD',
+    });
+    await updateMaterial(1, { pieceMaterialKind: 'FABRIC' });
+
+    expect(post).toHaveBeenCalledWith(
+      '/materials',
+      expect.objectContaining({ pieceMaterialKind: 'WOOD' }),
+    );
+    expect(patch).toHaveBeenCalledWith(
+      '/materials/1',
+      expect.objectContaining({ pieceMaterialKind: 'FABRIC' }),
+    );
+  });
+});
+
 // Bug thật đã tìm ra khi review: input số trả về `undefined` khi bị xoá trắng
 // (AdminEntityPage.tsx) - undefined bị JSON.stringify bỏ khỏi payload PATCH, khiến BE không đụng
 // cột (tưởng "không gửi field" = giữ nguyên) dù người dùng vừa xoá trắng để xin về mặc định.
